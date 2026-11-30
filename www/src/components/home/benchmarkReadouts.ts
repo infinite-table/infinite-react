@@ -2,7 +2,8 @@
  * The home pages' benchmark numbers, computed at build time from the raw
  * samples of the latest run (src/benchmark/stats.ts, the same medians and
  * confidence intervals as /benchmark): the React run on the React home page,
- * the Vue run (src/benchmark/vueStats.ts) on the Vue one. Every grid of the
+ * the Vue run (src/benchmark/vueStats.ts) on the Vue one, the Angular run
+ * (src/benchmark/angularStats.ts) on the Angular one. Every grid of the
  * run is shown; the "of 4" badge only appears where Infinite Table wins
  * against each of them.
  */
@@ -13,6 +14,11 @@ import {
   type GridInfo,
   type MetricSummary,
 } from '@www/benchmark/stats';
+import {
+  ANGULAR_BENCHMARK_REPO,
+  ANGULAR_BENCHMARK_RUN_PATH,
+  angularBenchmark,
+} from '@www/benchmark/angularStats';
 import {
   VUE_BENCHMARK_REPO,
   VUE_BENCHMARK_RUN_PATH,
@@ -41,6 +47,21 @@ type Run = {
 };
 
 const SIZE = '1m';
+
+/** for "five runs each" in the home pages' text */
+export const NUMBER_WORDS = [
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+];
 
 export type ReadoutBar = {
   name: string;
@@ -135,9 +156,10 @@ function readoutsOf(run: Run, sortExclude: string[] = []) {
       ),
       readout(run, 'Memory with 1,000,000 rows', 'mount', 'heapMB', 'Lowest'),
     ],
-    footnote: `${versions.join(', ')}. Chrome ${env.chrome.split('.')[0]}, ${describeMachine(
-      env,
-    )}, medians of ${env.runs} runs.`,
+    runs: env.runs,
+    footnote: `${versions.join(', ')}. Chrome ${
+      env.chrome.split('.')[0]
+    }, ${describeMachine(env)}, medians of ${env.runs} runs.`,
   };
 }
 
@@ -166,5 +188,21 @@ export function getVueBenchmarkReadouts() {
     ...readoutsOf(vueBenchmark as unknown as Run, ['element-plus']),
     href: VUE_BENCHMARK_REPO,
     runPath: VUE_BENCHMARK_RUN_PATH,
+  };
+}
+
+/**
+ * The Angular run: the numbers of the Angular home page. Its report is the
+ * benchmark's repository.
+ *
+ * Every grid is in every readout. NG-ZORRO Table sorts with the compare
+ * functions its page gives the columns (as in its documentation), but the
+ * sorting is its own, so it is in the sort readout.
+ */
+export function getAngularBenchmarkReadouts() {
+  return {
+    ...readoutsOf(angularBenchmark as unknown as Run),
+    href: ANGULAR_BENCHMARK_REPO,
+    runPath: ANGULAR_BENCHMARK_RUN_PATH,
   };
 }

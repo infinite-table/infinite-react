@@ -1,20 +1,22 @@
 /*
  * /angular - the home page of Infinite Table for Angular (FrameworkHomePage.tsx:
- * the sections of the React home page with the Angular ports of its demos).
- * No benchmark section: there is no Angular run of the benchmark yet. Links
- * into the docs go to the Angular page where there is one, else to the React
- * page.
+ * the sections of the React home page with the Angular ports of its demos),
+ * with the numbers of the Angular benchmark. Links into the docs go to the
+ * Angular page where there is one, else to the React page.
  */
 import * as React from 'react';
 
 import { resolveFrameworkLink } from '@thedatagrid/docs-kit/frameworks';
 
+import { getStats } from '@www/compare/matrixUtils';
 import { docsHasPage } from '@www/utils/docsFrameworkContent';
 import { docsFrameworks } from '@www/utils/docsFrameworks';
 import { docsFrameworksText } from '@www/utils/docsFrameworksRegistry';
 import type { BlogPost } from '@www/utils/blogUtils';
 
+import { NUMBER_WORDS, getAngularBenchmarkReadouts } from './benchmarkReadouts';
 import { FrameworkHomePage } from './FrameworkHomePage';
+import { ReadoutCard, SectionBar } from './HomePage';
 
 /** A docs link for the Angular docs: its page, or the React one when it has none yet. */
 const angular = (path: string) => {
@@ -67,6 +69,12 @@ const PRINCIPLES = [
 ];
 
 export function AngularHomePage({ posts = [] }: { posts?: BlogPost[] }) {
+  const stats = getStats('infinite-angular');
+  const gzipKB = Math.round(stats.bundle.jsGzip / 1000);
+  const dependencies = stats.transitiveDependencyCount;
+  const bench = getAngularBenchmarkReadouts();
+  const runs = NUMBER_WORDS[bench.runs] ?? String(bench.runs);
+
   return (
     <FrameworkHomePage
       posts={posts}
@@ -78,9 +86,54 @@ export function AngularHomePage({ posts = [] }: { posts?: BlogPost[] }) {
           'A million rows, zero dependencies, fully declarative. Grouping, pivoting, aggregations, lazy loading and live updates, in one Angular component, with signals and templates.',
         specs: [
           { label: 'Rows', value: '1,000,000' },
-          { label: 'Dependencies', value: '0' },
+          { label: 'Dependencies', value: dependencies },
+          { label: 'Gzip', value: <>{gzipKB} kB</> },
           { label: 'Angular', value: '22' },
         ],
+        performance: (no) => (
+          <section className="home-sec" id="performance">
+            <SectionBar
+              no={no}
+              name="Performance"
+              aside={`${bench.readouts[0].bars.length} Angular grids, one benchmark`}
+            />
+            <div className="home-wrap">
+              <div className="home-sec__head">
+                <h2>Measured, not claimed.</h2>
+                <p>
+                  The same data, the same machine, the same gestures, {runs}{' '}
+                  runs each, with the Angular build of every grid. The benchmark
+                  is open: read the method, then run it yourself.
+                </p>
+              </div>
+              <div className="home-readouts">
+                {bench.readouts.map((readout) => (
+                  <ReadoutCard key={readout.label} readout={readout} />
+                ))}
+                <div className="home-readout">
+                  <div className="home-readout__top">
+                    <span className="home-label">Dependencies</span>
+                  </div>
+                  <div className="home-readout__num">{dependencies}</div>
+                  <p className="home-readout__note">
+                    Nothing but Angular.
+                    <br />
+                    <b>{gzipKB} kB</b> of gzipped JavaScript.
+                  </p>
+                </div>
+              </div>
+              <div className="home-footnote">
+                <span>
+                  {bench.footnote} Scrolling, live updates and the other
+                  scenarios are in the benchmark's repository.
+                </span>
+                <a href={bench.href} target="_blank" rel="noreferrer">
+                  Read the method and all the results →
+                </a>
+              </div>
+            </div>
+          </section>
+        ),
         pivot: {
           code: PIVOT_CODE,
           lang: 'angular-ts',

@@ -5,12 +5,12 @@
  * code and statistics). The raw samples of its latest run are copied to
  * public/benchmarks/<run>/results.json, and read like the React ones.
  */
-import results from '../../public/benchmarks/2026-11-17-vue-tanstack-table-ag-grid-primevue-element-plus-infinite-table/results.json';
+import results from '../../public/benchmarks/2026-11-27-vue-tanstack-table-ag-grid-primevue-element-plus-infinite-table/results.json';
 
 import { createBenchmarkStats, type GridInfo } from './stats';
 
 export const VUE_BENCHMARK_RUN_PATH =
-  '/benchmarks/2026-11-17-vue-tanstack-table-ag-grid-primevue-element-plus-infinite-table';
+  '/benchmarks/2026-11-27-vue-tanstack-table-ag-grid-primevue-element-plus-infinite-table';
 
 export const VUE_BENCHMARK_REPO =
   'https://github.com/infinite-table/vue-datagrid-performance-comparison';

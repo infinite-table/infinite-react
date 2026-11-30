@@ -9,7 +9,7 @@ import { getStats } from '@www/compare/matrixUtils';
 import { docsFrameworks } from '@www/utils/docsFrameworks';
 import type { BlogPost } from '@www/utils/blogUtils';
 
-import { getVueBenchmarkReadouts } from './benchmarkReadouts';
+import { NUMBER_WORDS, getVueBenchmarkReadouts } from './benchmarkReadouts';
 import { FrameworkHomePage } from './FrameworkHomePage';
 import { PRINCIPLES, ReadoutCard, SectionBar } from './HomePage';
 
@@ -41,6 +41,7 @@ export function VueHomePage({ posts = [] }: { posts?: BlogPost[] }) {
   const gzipKB = Math.round(stats.bundle.jsGzip / 1000);
   const dependencies = stats.transitiveDependencyCount;
   const bench = getVueBenchmarkReadouts();
+  const runs = NUMBER_WORDS[bench.runs] ?? String(bench.runs);
 
   return (
     <FrameworkHomePage
@@ -68,9 +69,9 @@ export function VueHomePage({ posts = [] }: { posts?: BlogPost[] }) {
               <div className="home-sec__head">
                 <h2>Measured, not claimed.</h2>
                 <p>
-                  The same data, the same machine, the same gestures, seven runs
-                  each, with the Vue build of every grid. The benchmark is open:
-                  read the method, then run it yourself.
+                  The same data, the same machine, the same gestures, {runs}{' '}
+                  runs each, with the Vue build of every grid. The benchmark is
+                  open: read the method, then run it yourself.
                 </p>
               </div>
               <div className="home-readouts">
