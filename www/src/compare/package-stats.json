@@ -1,7 +1,7 @@
 {
-  "measuredAt": "2026-11-11",
+  "measuredAt": "2026-11-30",
   "tools": {
-    "node": "v22.21.0",
+    "node": "v24.22.2",
     "npm": "11.19.1",
     "esbuild": "0.25.10"
   },
@@ -9,12 +9,12 @@
   "results": {
     "infinite-react": {
       "label": "Infinite Table (React)",
-      "measuredAt": "2026-11-11",
+      "measuredAt": "2026-11-30",
       "framework": "react",
       "packages": [
         {
           "name": "@infinite-table/infinite-react",
-          "version": "10.1.4"
+          "version": "11.0.1"
         }
       ],
       "directDependencies": [],
@@ -27,20 +27,20 @@
       "thirdPartyDependencyCount": 0,
       "transitiveDependencies": [],
       "bundle": {
-        "jsGzip": 144878,
-        "jsMinified": 497704,
-        "cssGzip": 5701,
-        "cssMinified": 61093
+        "jsGzip": 148513,
+        "jsMinified": 508899,
+        "cssGzip": 6549,
+        "cssMinified": 69359
       }
     },
     "infinite-vue": {
       "label": "Infinite Table (Vue)",
-      "measuredAt": "2026-11-11",
+      "measuredAt": "2026-11-30",
       "framework": "vue",
       "packages": [
         {
           "name": "@infinite-table/infinite-vue",
-          "version": "10.1.4"
+          "version": "11.0.1"
         }
       ],
       "directDependencies": [],
@@ -53,10 +53,36 @@
       "thirdPartyDependencyCount": 0,
       "transitiveDependencies": [],
       "bundle": {
-        "jsGzip": 126426,
-        "jsMinified": 440117,
-        "cssGzip": 5393,
-        "cssMinified": 59324
+        "jsGzip": 140352,
+        "jsMinified": 483342,
+        "cssGzip": 6260,
+        "cssMinified": 67685
+      }
+    },
+    "infinite-angular": {
+      "label": "Infinite Table (Angular)",
+      "measuredAt": "2026-11-30",
+      "framework": "angular",
+      "packages": [
+        {
+          "name": "@infinite-table/infinite-angular",
+          "version": "11.0.1"
+        }
+      ],
+      "directDependencies": [],
+      "peerDependencies": [
+        "@angular/core"
+      ],
+      "extraInstall": [],
+      "transitiveDependencyCount": 0,
+      "firstPartyDependencyCount": 0,
+      "thirdPartyDependencyCount": 0,
+      "transitiveDependencies": [],
+      "bundle": {
+        "jsGzip": 162945,
+        "jsMinified": 587461,
+        "cssGzip": 6252,
+        "cssMinified": 67685
       }
     },
     "ag-grid-community": {

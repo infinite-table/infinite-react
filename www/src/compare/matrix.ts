@@ -334,6 +334,7 @@ export const infinite: Product = {
   measurements: [
     { statsId: 'infinite-react', label: 'Infinite Table for React' },
     { statsId: 'infinite-vue', label: 'Infinite Table for Vue' },
+    { statsId: 'infinite-angular', label: 'Infinite Table for Angular' },
   ],
   features: {
     rowVirtualization: yes(

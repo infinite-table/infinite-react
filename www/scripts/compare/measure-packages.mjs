@@ -15,13 +15,15 @@
  *    lockfile) from the grid's own packages - `dependencies`, installed
  *    `optionalDependencies` and required `peerDependencies` - and counting
  *    every distinct package reached, except the grid's own packages. The walk
- *    does not enter the framework (react, react-dom, vue), so the framework
- *    and its own dependencies are never counted.
+ *    does not enter the framework (react, react-dom, vue, @angular/*), so the
+ *    framework and its own dependencies are never counted.
  * 3. Bundle size: esbuild bundles a minimal "render one grid" entry (the
  *    getting-started imports for that grid, including its CSS), minified, for
  *    the browser, with the framework external and everything else bundled.
  *    Fonts and images referenced from CSS are not counted. We report the gzip
- *    size (level 9) of the JS and CSS output.
+ *    size (level 9) of the JS and CSS output. Angular libraries ship partially
+ *    compiled (`ɵɵngDeclare*` calls); like the Angular CLI, the bundle runs
+ *    them through Angular's linker first, with the CLI's production defines.
  *
  * Results are written to www/src/compare/package-stats.json, which the
  * comparison pages read. Commit the file after a run.
@@ -31,8 +33,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { fileURLToPath } from 'node:url';
-
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ESBUILD_VERSION = '0.25.10';
 
@@ -57,6 +58,22 @@ const FRAMEWORK_RUNTIMES = {
     external: ['react', 'react-dom', 'react/jsx-runtime', 'react-dom/client'],
   },
   vue: { packages: ['vue'], external: ['vue'] },
+  angular: {
+    packages: [
+      '@angular/core',
+      '@angular/common',
+      '@angular/compiler',
+      '@angular/platform-browser',
+    ],
+    external: ['@angular/*', 'rxjs', 'rxjs/*'],
+    // partially compiled libraries: linked like the Angular CLI does
+    link: true,
+    define: {
+      ngDevMode: 'false',
+      ngJitMode: 'false',
+      ngI18nClosureMode: 'false',
+    },
+  },
 };
 
 const FRAMEWORK_PACKAGES = new Set(
@@ -152,6 +169,17 @@ export const App = () =>
   h(DataSource, { primaryKey: 'id', data: [{ id: 1, name: 'A' }] }, () =>
     h(InfiniteTable, { columns }),
   );`,
+  },
+  {
+    id: 'infinite-angular',
+    label: 'Infinite Table (Angular)',
+    framework: 'angular',
+    vendor: ['@infinite-table/'],
+    packages: ['@infinite-table/infinite-angular'],
+    // the components an app imports; their templates are linked at build time
+    entry: `
+import '@infinite-table/infinite-angular/index.css';
+export { InfiniteTable, DataSource } from '@infinite-table/infinite-angular';`,
   },
   {
     id: 'ag-grid-community',
@@ -445,6 +473,69 @@ function setupTools(root) {
   return path.join(toolsDir, 'node_modules', 'esbuild', 'lib', 'main.js');
 }
 
+/**
+ * An esbuild plugin that runs Angular's linker (from @angular/compiler-cli,
+ * the version of the installed @angular/core) on the partially compiled
+ * files, as the Angular CLI does.
+ */
+async function angularLinkerPlugin(root, dir) {
+  const coreVersion = JSON.parse(
+    fs.readFileSync(
+      path.join(dir, 'node_modules', '@angular', 'core', 'package.json'),
+      'utf8',
+    ),
+  ).version;
+  const linkerDir = path.join(root, 'tools', `angular-linker-${coreVersion}`);
+  fs.mkdirSync(linkerDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(linkerDir, 'package.json'),
+    JSON.stringify({ name: 'angular-linker', private: true }),
+  );
+  if (
+    !fs.existsSync(
+      path.join(linkerDir, 'node_modules', '@angular', 'compiler-cli'),
+    )
+  ) {
+    // @babel/core: the one @angular/compiler-cli depends on
+    npmInstall(linkerDir, [
+      `@angular/compiler-cli@${coreVersion}`,
+      `@angular/compiler@${coreVersion}`,
+      `@angular/core@${coreVersion}`,
+    ]);
+  }
+  // imported through a module in linkerDir, so that node resolves the
+  // packages (and their export maps) from there
+  const loader = path.join(linkerDir, 'linker.mjs');
+  fs.writeFileSync(
+    loader,
+    `export { transformAsync } from '@babel/core';\n` +
+      `export { default as linkerPlugin } from '@angular/compiler-cli/linker/babel';\n`,
+  );
+  const { transformAsync, linkerPlugin } = await import(
+    pathToFileURL(loader).href
+  );
+  return {
+    name: 'angular-linker',
+    setup(build) {
+      build.onLoad({ filter: /\.m?js$/ }, async (args) => {
+        const code = await fs.promises.readFile(args.path, 'utf8');
+        if (!code.includes('\u0275\u0275ngDeclare')) {
+          return undefined;
+        }
+        const result = await transformAsync(code, {
+          filename: args.path,
+          babelrc: false,
+          configFile: false,
+          compact: false,
+          sourceMaps: false,
+          plugins: [linkerPlugin],
+        });
+        return { contents: result.code, loader: 'js' };
+      });
+    },
+  };
+}
+
 const gzipSize = (buf) => zlib.gzipSync(buf, { level: 9 }).length;
 
 function sizes(file) {
@@ -518,9 +609,12 @@ async function measure(target, root, esbuildPath) {
   const { build } = await import(esbuildPath);
   const runtime = FRAMEWORK_RUNTIMES[target.framework];
   if (!runtime) {
-    throw new Error(`${target.id}: no FRAMEWORK_RUNTIMES entry for "${target.framework}"`);
+    throw new Error(
+      `${target.id}: no FRAMEWORK_RUNTIMES entry for "${target.framework}"`,
+    );
   }
   const external = runtime.external;
+  const plugins = runtime.link ? [await angularLinkerPlugin(root, dir)] : [];
   const outdir = path.join(dir, 'out');
   await build({
     absWorkingDir: dir,
@@ -534,7 +628,8 @@ async function measure(target, root, esbuildPath) {
     external,
     outdir,
     logLevel: 'error',
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: { 'process.env.NODE_ENV': '"production"', ...runtime.define },
+    plugins,
     loader: {
       '.woff': 'empty',
       '.woff2': 'empty',
@@ -558,9 +653,7 @@ async function measure(target, root, esbuildPath) {
     directDependencies: [
       ...new Set(packages.flatMap((p) => p.dependencies)),
     ].sort(),
-    peerDependencies: [
-      ...new Set(packages.flatMap((p) => p.peerDependencies)),
-    ]
+    peerDependencies: [...new Set(packages.flatMap((p) => p.peerDependencies))]
       .filter((name) => !own.has(name))
       .sort(),
     extraInstall,
@@ -620,7 +713,11 @@ async function main() {
       results[target.id] = await measure(target, root, esbuildPath);
       const r = results[target.id];
       console.log(
-        `${r.transitiveDependencyCount} deps (${r.thirdPartyDependencyCount} third-party), js ${(r.bundle.jsGzip / 1024).toFixed(1)} kB gz, css ${(r.bundle.cssGzip / 1024).toFixed(1)} kB gz`,
+        `${r.transitiveDependencyCount} deps (${
+          r.thirdPartyDependencyCount
+        } third-party), js ${(r.bundle.jsGzip / 1024).toFixed(1)} kB gz, css ${(
+          r.bundle.cssGzip / 1024
+        ).toFixed(1)} kB gz`,
       );
     } catch (err) {
       const message = String(err.stderr || err.message || err).slice(0, 2000);
