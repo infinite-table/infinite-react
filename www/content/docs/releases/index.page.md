@@ -7,6 +7,10 @@ angular:
   description: All releases | Infinite Table DataGrid for Angular
 ---
 
+## 11.0.2
+
+- The [DevTools extension](/docs/devtools) works with Vue and Angular grids too - give the grid a <PropLink name="debugId" />.
+
 ## 11.0.0
 
 - First release of `@infinite-table/infinite-angular`, Infinite Table for Angular - see [Infinite Table 11.0.0 — now for Angular](/blog/2026/11/26/infinite-table-for-angular). React, Vue and Angular are released together and share the version number from now on.

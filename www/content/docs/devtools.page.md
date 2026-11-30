@@ -1,6 +1,8 @@
 ---
 title: Infinite Table DevTools
 description: Guide on using the Chrome DevTools Extension for the Infinite Table React DataGrid
+vue: true
+angular: true
 ---
 
 We're happy to announce that [Infinite Table DevTools extension](https://chromewebstore.google.com/detail/infinite-table-devtools-e/jpipjljbfffijmgiecljadbogfegejfa) is now live - [install it here!](https://chromewebstore.google.com/detail/infinite-table-devtools-e/jpipjljbfffijmgiecljadbogfegejfa)
@@ -22,7 +24,23 @@ To see an Infinite Table instance in the devtools, specify the <PropLink name="d
 
 </Note>
 
+<FrameworkContent framework="react">
+
 Infinite Table is the first DataGrid with a Chrome DevTools extension. Starting with version `7.0.0` of Infinite, you can specify the `debugId` property on the `<InfiniteTable />` instance and it will be picked up by the devtools.
+
+</FrameworkContent>
+
+<FrameworkContent framework="vue">
+
+Infinite Table is the first DataGrid with a Chrome DevTools extension. Specify the `debugId` property on the `<InfiniteTable />` instance and it will be picked up by the devtools.
+
+</FrameworkContent>
+
+<FrameworkContent framework="angular">
+
+Infinite Table is the first DataGrid with a Chrome DevTools extension. Specify the `debugId` input on the `<infinite-table>` instance and it will be picked up by the devtools.
+
+</FrameworkContent>
 
 
 ```tsx file="devtools.snippet.tsx" region="debug-id-app"

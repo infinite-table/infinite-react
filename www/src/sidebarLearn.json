@@ -367,11 +367,11 @@
       {
         "title": "vs Handsontable",
         "path": "/compare/handsontable"
-      },
-      {
-        "title": "Benchmark",
-        "path": "/benchmark"
       }
     ]
+  },
+  {
+    "title": "Benchmark",
+    "path": "/benchmark"
   }
 ]

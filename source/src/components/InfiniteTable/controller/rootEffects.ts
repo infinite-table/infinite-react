@@ -3,9 +3,9 @@
  * columns when grouping, the DataSource flags the table owns, auto sizing,
  * the columns hidden when grouping, the scrollbars, scrolling the active
  * row/cell into view, the editing callbacks, the horizontal layout, the
- * ready flag and the render range / scroll stop notifications - plus the
- * subscriptions that route the cells' events into the shared event handlers
- * and the CSS variable values into the state.
+ * ready flag, the render range / scroll stop notifications and the DevTools
+ * extension connection - plus the subscriptions that route the cells' events
+ * into the shared event handlers and the CSS variable values into the state.
  *
  * The React root has them as hooks (useColumnsWhenGrouping, useAutoSizeColumns,
  * useCellRendering, ...); the Vue and Angular roots run these lists (see
@@ -47,6 +47,11 @@ import {
   getEditingCellContext,
   warnEditedRowGone,
 } from '../utils/getEditingCellContext';
+import {
+  connectToDevTools,
+  type DevToolsConnection,
+  warnIfDevToolsCssNotLoaded,
+} from '../utils/devToolsConnection';
 
 export type RootEffectsContext<T> = {
   /** reads the state in a reactive context: changes re-run the effects that read it */
@@ -124,7 +129,8 @@ export function createRootEffects<T>(ctx: RootEffectsContext<T>): {
   /**
    * toggling the horizontal layout, the horizontal layout's page size, the
    * scroll stop delay, ready, the render range, the scroll stop callbacks,
-   * scrollTopKey - run them after the brain wiring (updateBrain)
+   * scrollTopKey, the DevTools connection - run them after the brain wiring
+   * (updateBrain)
    */
   layoutEffects: ControllerEffect<any>[];
   destroy: () => void;
@@ -1183,6 +1189,51 @@ export function createRootEffects<T>(ctx: RootEffectsContext<T>): {
       },
     }),
   );
+
+  // ---- the Infinite Table DevTools extension (React: useDebugMode): a grid
+  // with a debugId shows up in the extension, and the extension sees every
+  // change - each new state, as React's update after every render
+  let devTools: DevToolsConnection | null = null;
+  layoutEffects.push(
+    defineEffect({
+      name: 'devTools',
+      runOnMount: true,
+      deps: () => ({
+        debugId: state().debugId,
+        state: state(),
+        dataSourceState: dataSourceState(),
+      }),
+      run: ({ changes, current: { debugId } }) => {
+        if (!('debugId' in changes)) {
+          devTools?.update();
+          return;
+        }
+        devTools?.disconnect();
+        devTools = null;
+
+        if (getDataSourceState().debugId !== debugId) {
+          dataSourceActions.debugId = debugId;
+        }
+        if (!debugId) {
+          return;
+        }
+        warnIfDevToolsCssNotLoaded(debugId, getState().domRef.current);
+        devTools = connectToDevTools(debugId, {
+          getState,
+          getDataSourceState,
+          getComputed,
+          dataSourceActions,
+          actions,
+          api,
+          dataSourceApi,
+        });
+      },
+    }),
+  );
+  cleanups.push(() => {
+    devTools?.disconnect();
+    devTools = null;
+  });
 
   return {
     columnEffects,
