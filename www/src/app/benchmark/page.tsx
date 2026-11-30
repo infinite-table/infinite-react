@@ -17,6 +17,7 @@ import {
 } from '@www/benchmark/stats';
 import styles from '@www/compare/components/compare.module.css';
 import { JsonLd, Section, breadcrumbJsonLd } from '@www/compare/components/sections';
+import { BenchmarkFrameworkNotice } from '@www/components/benchmark/BenchmarkFrameworkNotice';
 import { CodeBlock } from '@www/components/CodeBlock';
 import {
   BenchmarkChart,
@@ -258,6 +259,7 @@ export default function BenchmarkPage() {
       <JsonLd data={breadcrumbJsonLd([{ name: 'Benchmark', path: '/benchmark' }])} />
 
       <header className={styles.hero}>
+        <BenchmarkFrameworkNotice framework="react" />
         <h1 className={styles.heroTitle}>
           <span>Infinite Table</span> vs MUI X Data Grid, AG Grid and TanStack
           Table, benchmarked

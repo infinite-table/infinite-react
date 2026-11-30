@@ -4,6 +4,7 @@
  * with the numbers of the Angular benchmark. Links into the docs go to the
  * Angular page where there is one, else to the React page.
  */
+import Link from 'next/link';
 import * as React from 'react';
 
 import { resolveFrameworkLink } from '@thedatagrid/docs-kit/frameworks';
@@ -127,9 +128,9 @@ export function AngularHomePage({ posts = [] }: { posts?: BlogPost[] }) {
                   {bench.footnote} Scrolling, live updates and the other
                   scenarios are in the benchmark's repository.
                 </span>
-                <a href={bench.href} target="_blank" rel="noreferrer">
+                <Link href={bench.href}>
                   Read the method and all the results →
-                </a>
+                </Link>
               </div>
             </div>
           </section>

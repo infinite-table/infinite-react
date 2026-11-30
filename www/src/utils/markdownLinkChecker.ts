@@ -19,6 +19,8 @@ const EXCEPTIONS = [
   '/pricing',
   '/compare',
   '/benchmark',
+  '/vue/benchmark',
+  '/angular/benchmark',
   ...competitors.map((product) => `/compare/${product.id}`),
   // the home pages of the other frameworks (src/app/vue, src/app/angular).
   // Their docs pages can't be linked from markdown: remarkFrameworkLinks

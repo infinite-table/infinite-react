@@ -3,6 +3,7 @@
  * sections of the React home page with the Vue ports of its demos), with the
  * numbers of the Vue benchmark.
  */
+import Link from 'next/link';
 import * as React from 'react';
 
 import { getStats } from '@www/compare/matrixUtils';
@@ -95,9 +96,9 @@ export function VueHomePage({ posts = [] }: { posts?: BlogPost[] }) {
                   {bench.footnote} Scrolling and the other scenarios are in the
                   benchmark's repository.
                 </span>
-                <a href={bench.href} target="_blank" rel="noreferrer">
+                <Link href={bench.href}>
                   Read the method and all the results →
-                </a>
+                </Link>
               </div>
             </div>
           </section>

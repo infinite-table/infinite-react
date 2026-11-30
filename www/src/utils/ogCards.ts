@@ -92,6 +92,22 @@ const STATIC_CARDS: OgCard[] = [
       'Mount, scroll, sort and filter, measured in CI with open sources.',
   },
   {
+    slug: 'vue/benchmark',
+    kicker: 'Vue benchmark',
+    title:
+      'Infinite Table, TanStack Table, AG Grid, PrimeVue and Element Plus, at a million rows.',
+    description:
+      'Mount, sort, scroll and live updates, measured in CI with open sources.',
+  },
+  {
+    slug: 'angular/benchmark',
+    kicker: 'Angular benchmark',
+    title:
+      'Infinite Table, PrimeNG, AG Grid, TanStack Table and NG-ZORRO, at a million rows.',
+    description:
+      'Mount, sort, scroll and live updates, measured in CI with open sources.',
+  },
+  {
     slug: 'blog',
     kicker: 'Blog',
     title: 'News, releases and how-tos from the Infinite Table team.',

@@ -3,6 +3,12 @@
  * On the site tokens (styles/tokens.css). The series colors were checked for
  * colorblind separation (in the order MUI X, AG Grid, TanStack, Infinite
  * Table), and each mode has its own set for contrast on its surface.
+ *
+ * `prime` (PrimeVue, PrimeNG) and `violet` (Element Plus, NG-ZORRO) are for
+ * the Vue and Angular benchmarks, checked with AG Grid, TanStack and Infinite
+ * Table, every pair (the dataviz palette validator): in light mode the only
+ * pair under the CVD target is AG Grid / TanStack (ΔE 7.0), legal because
+ * every bar is labelled with its grid; dark mode passes outright.
  */
 .root {
   --bc-surface: var(--surface);
@@ -14,6 +20,8 @@
   --bc-mui: #c2410c;
   --bc-ag: #0f7a55;
   --bc-tanstack: #a16207;
+  --bc-prime: #c026a3;
+  --bc-violet: #7e22ce;
   --bc-infinite: var(--accent);
   --bc-value-space: 6.5rem;
   --bc-name-space: 8.25rem;
@@ -33,6 +41,8 @@
   --bc-mui: #d95926;
   --bc-ag: #199e70;
   --bc-tanstack: #c98500;
+  --bc-prime: #e05fb0;
+  --bc-violet: #8b5cf6;
 }
 
 .header {
@@ -81,6 +91,14 @@
 
 .tanstack {
   background: var(--bc-tanstack);
+}
+
+.prime {
+  background: var(--bc-prime);
+}
+
+.violet {
+  background: var(--bc-violet);
 }
 
 .infinite {

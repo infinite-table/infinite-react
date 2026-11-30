@@ -30,6 +30,7 @@ import {
 import { contentForFramework } from '@www/utils/docsFrameworkPages';
 import {
   docsFrameworks,
+  mapBenchmarkRoutes,
   type DocsFrameworkId,
 } from '@www/utils/docsFrameworks';
 import {
@@ -127,12 +128,16 @@ export async function DocsRoutePage(props: {
   const routeTree =
     framework === docsFrameworks.default && !getDocsFrameworkPages()[framework]
       ? sidebar
-      : mapRouteTree(docsFrameworks, sidebar, framework, docsHasPage, {
-          onFallback: (route, fallback) => ({
-            ...route,
-            frameworkFallback: docsFrameworks.label(fallback),
+      : // the Benchmark entry goes to this framework's benchmark page
+        mapBenchmarkRoutes(
+          mapRouteTree(docsFrameworks, sidebar, framework, docsHasPage, {
+            onFallback: (route, fallback) => ({
+              ...route,
+              frameworkFallback: docsFrameworks.label(fallback),
+            }),
           }),
-        });
+          framework,
+        );
 
   const pageMeta = getDocsPageMeta(page, framework);
 

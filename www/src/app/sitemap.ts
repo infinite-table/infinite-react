@@ -10,6 +10,7 @@ import {
 } from '@www/utils/docsFrameworkContent';
 import {
   docsFrameworks,
+  DOCS_FRAMEWORK_BENCHMARK,
   DOCS_FRAMEWORK_HOME,
 } from '@www/utils/docsFrameworks';
 
@@ -45,7 +46,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   competitors.forEach((product) => {
     add(`/compare/${product.id}`, { lastModified: new Date(product.lastVerified) });
   });
-  add('/benchmark');
+  // the benchmark of every framework: /benchmark, /vue/benchmark, ...
+  docsFrameworks.ids.forEach((framework) =>
+    add(DOCS_FRAMEWORK_BENCHMARK[framework]),
+  );
 
   // all markdown-driven pages: the React docs, community, eula, privacy.
   // blog posts are added below (with dates and draft filtering), so skip them here.

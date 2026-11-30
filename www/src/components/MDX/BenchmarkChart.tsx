@@ -2,16 +2,35 @@ import * as React from 'react';
 
 import styles from './BenchmarkChart.module.css';
 
+/**
+ * The color of a series: one per grid, the same in every chart (see
+ * BenchmarkChart.module.css). `prime` is PrimeVue / PrimeNG; `violet` is
+ * Element Plus (Vue) and NG-ZORRO (Angular), which are never in the same
+ * chart.
+ */
+export type BenchmarkChartColor =
+  | 'mui'
+  | 'ag'
+  | 'tanstack'
+  | 'prime'
+  | 'violet'
+  | 'infinite';
+
+/** A grid in a chart: `key` is its property in the rows. */
+export type BenchmarkChartSeries = {
+  key: string;
+  name: string;
+  color: BenchmarkChartColor;
+};
+
 export type BenchmarkChartRow = {
   /** what is measured, e.g. "First rows painted, 300k rows" */
   label: string;
-  /** a grid that was not measured for this row has no value */
-  mui?: number;
-  ag?: number;
-  tanstack?: number;
-  infinite?: number;
   /** short remark shown next to the label, e.g. "no significant difference" */
   note?: string;
+} & {
+  /** a grid that was not measured for this row has no value */
+  [series: string]: number | string | undefined;
 };
 
 export type BenchmarkChartProps = {
@@ -22,15 +41,22 @@ export type BenchmarkChartProps = {
   unit: string;
   better?: 'lower' | 'higher';
   rows: BenchmarkChartRow[];
+  /** the grids, in the order they are shown; the React benchmark's by default */
+  series?: BenchmarkChartSeries[];
 };
 
-// in this order everywhere: the colors were checked next to each other
-const SERIES = [
-  { key: 'mui', name: 'MUI X Data Grid' },
-  { key: 'ag', name: 'AG Grid' },
-  { key: 'tanstack', name: 'TanStack Table' },
-  { key: 'infinite', name: 'Infinite Table' },
-] as const;
+// the React benchmark's grids, in this order everywhere (the blog posts' charts)
+const REACT_SERIES: BenchmarkChartSeries[] = [
+  { key: 'mui', name: 'MUI X Data Grid', color: 'mui' },
+  { key: 'ag', name: 'AG Grid', color: 'ag' },
+  { key: 'tanstack', name: 'TanStack Table', color: 'tanstack' },
+  { key: 'infinite', name: 'Infinite Table', color: 'infinite' },
+];
+
+const valueOf = (row: BenchmarkChartRow, key: string) => {
+  const value = row[key];
+  return typeof value === 'number' ? value : undefined;
+};
 
 function formatValue(value: number, unit: string) {
   const abs = Math.abs(value);
@@ -61,9 +87,11 @@ function compare(value: number, other: number, otherName: string) {
  */
 export function BenchmarkChart(props: BenchmarkChartProps) {
   const { title, subtitle, unit, better = 'lower', rows } = props;
-  const series = SERIES.filter((s) => rows.some((row) => row[s.key] != null));
+  const series = (props.series ?? REACT_SERIES).filter((s) =>
+    rows.some((row) => valueOf(row, s.key) != null),
+  );
   const max = Math.max(
-    ...rows.flatMap((row) => series.map((s) => row[s.key] ?? 0)),
+    ...rows.flatMap((row) => series.map((s) => valueOf(row, s.key) ?? 0)),
     0,
   );
   const caption = [subtitle, `${better} is better`].filter(Boolean).join(' · ');
@@ -80,7 +108,7 @@ export function BenchmarkChart(props: BenchmarkChartProps) {
       <div className={styles.legend} aria-hidden="true">
         {series.map((s) => (
           <span key={s.key} className={styles.legendItem}>
-            <span className={`${styles.swatch} ${styles[s.key]}`} />
+            <span className={`${styles.swatch} ${styles[s.color]}`} />
             {s.name}
           </span>
         ))}
@@ -97,7 +125,7 @@ export function BenchmarkChart(props: BenchmarkChartProps) {
             </div>
             <div className={styles.bars}>
               {series.map((current) => {
-                const value = row[current.key];
+                const value = valueOf(row, current.key);
                 if (value == null) {
                   return null;
                 }
@@ -113,7 +141,7 @@ export function BenchmarkChart(props: BenchmarkChartProps) {
                       <span className={styles.name}>{current.name}</span>
                     ) : null}
                     <span
-                      className={`${styles.fill} ${styles[current.key]}`}
+                      className={`${styles.fill} ${styles[current.color]}`}
                       style={
                         {
                           '--bc-fraction': max ? value / max : 0,
@@ -125,13 +153,15 @@ export function BenchmarkChart(props: BenchmarkChartProps) {
                       <strong>{formatted}</strong>
                       <span className={styles.tooltipSeries}>
                         <span
-                          className={`${styles.lineKey} ${styles[current.key]}`}
+                          className={`${styles.lineKey} ${
+                            styles[current.color]
+                          }`}
                         />
                         {current.name}
                       </span>
                       <span className={styles.tooltipDetail}>{row.label}</span>
                       {series.map((other) => {
-                        const otherValue = row[other.key];
+                        const otherValue = valueOf(row, other.key);
                         return other.key === current.key ||
                           otherValue == null ? null : (
                           <span
@@ -172,7 +202,7 @@ export function BenchmarkChart(props: BenchmarkChartProps) {
                   {row.note ? ` (${row.note})` : ''}
                 </th>
                 {series.map((s) => {
-                  const value = row[s.key];
+                  const value = valueOf(row, s.key);
                   return (
                     <td key={s.key}>
                       {value == null ? '–' : formatValue(value, unit)}

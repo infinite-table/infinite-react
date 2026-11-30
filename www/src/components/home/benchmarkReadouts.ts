@@ -15,15 +15,11 @@ import {
   type MetricSummary,
 } from '@www/benchmark/stats';
 import {
-  ANGULAR_BENCHMARK_REPO,
   ANGULAR_BENCHMARK_RUN_PATH,
   angularBenchmark,
 } from '@www/benchmark/angularStats';
-import {
-  VUE_BENCHMARK_REPO,
-  VUE_BENCHMARK_RUN_PATH,
-  vueBenchmark,
-} from '@www/benchmark/vueStats';
+import { VUE_BENCHMARK_RUN_PATH, vueBenchmark } from '@www/benchmark/vueStats';
+import { DOCS_FRAMEWORK_BENCHMARK } from '@www/utils/docsFrameworks';
 
 /** What the readouts need from a run (createBenchmarkStats returns it). */
 type Run = {
@@ -167,14 +163,13 @@ function readoutsOf(run: Run, sortExclude: string[] = []) {
 export function getBenchmarkReadouts() {
   return {
     ...readoutsOf(reactBenchmark as unknown as Run),
-    href: '/benchmark',
+    href: DOCS_FRAMEWORK_BENCHMARK.react,
     runPath: BENCHMARK_RUN_PATH,
   };
 }
 
 /**
- * The Vue run: the numbers of the Vue home page. Its report is the
- * benchmark's repository.
+ * The Vue run: the numbers of the Vue home page. Its report is /vue/benchmark.
  *
  * Element Plus Table V2 is not in the sort readout: it has no sorting. Its
  * benchmark page sorts the array itself (Array.prototype.sort) and the table
@@ -186,14 +181,14 @@ export function getBenchmarkReadouts() {
 export function getVueBenchmarkReadouts() {
   return {
     ...readoutsOf(vueBenchmark as unknown as Run, ['element-plus']),
-    href: VUE_BENCHMARK_REPO,
+    href: DOCS_FRAMEWORK_BENCHMARK.vue,
     runPath: VUE_BENCHMARK_RUN_PATH,
   };
 }
 
 /**
- * The Angular run: the numbers of the Angular home page. Its report is the
- * benchmark's repository.
+ * The Angular run: the numbers of the Angular home page. Its report is
+ * /angular/benchmark.
  *
  * Every grid is in every readout. NG-ZORRO Table sorts with the compare
  * functions its page gives the columns (as in its documentation), but the
@@ -202,7 +197,7 @@ export function getVueBenchmarkReadouts() {
 export function getAngularBenchmarkReadouts() {
   return {
     ...readoutsOf(angularBenchmark as unknown as Run),
-    href: ANGULAR_BENCHMARK_REPO,
+    href: DOCS_FRAMEWORK_BENCHMARK.angular,
     runPath: ANGULAR_BENCHMARK_RUN_PATH,
   };
 }

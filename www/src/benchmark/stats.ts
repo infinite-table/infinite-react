@@ -8,6 +8,8 @@
  * ratio of medians (or of the difference, when the other grid has zeros), so
  * the numbers here match report.md exactly.
  */
+import type { BenchmarkChartColor } from '@www/components/MDX/BenchmarkChart';
+
 import results from '../../public/benchmarks/2026-11-12-infinite-table-mui-x-ag-grid-tanstack-table/results.json';
 
 export const BENCHMARK_RUN_PATH =
@@ -175,10 +177,22 @@ export type GridInfo<G extends string = string> = {
   short: string;
 };
 
+/** A grid of a run that is shown on a benchmark page: its name and color in the charts. */
+export type ChartGridInfo<G extends string = string> = GridInfo<G> & {
+  chartName: string;
+  color: BenchmarkChartColor;
+};
+
+/** The statistics of one run (createBenchmarkStats). */
+export type BenchmarkStats<
+  G extends string = string,
+  I extends GridInfo<G> = GridInfo<G>,
+> = ReturnType<typeof createBenchmarkStats<G, I>>;
+
 /**
  * The statistics of one run. `grids` has an `infinite` entry: every other
- * grid is compared against it. The React run below and the Vue one
- * (vueStats.ts) are both read with this.
+ * grid is compared against it. The React run below, the Vue one
+ * (vueStats.ts) and the Angular one (angularStats.ts) are read with this.
  */
 export function createBenchmarkStats<
   G extends string,

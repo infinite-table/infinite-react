@@ -16,7 +16,9 @@ import {
 import { competitors, infinite, products } from '@www/compare/matrix';
 import { formatKB, getStats, tierLabel } from '@www/compare/matrixUtils';
 import type { FeatureKey, Product } from '@www/compare/types';
+import { BenchmarkLink } from '@www/components/benchmark/BenchmarkLink';
 import { asMeta } from '@www/utils/asMeta';
+import { DOCS_FRAMEWORK_BENCHMARK } from '@www/utils/docsFrameworks';
 
 export const metadata = asMeta({
   title:
@@ -163,6 +165,14 @@ export default function CompareIndex() {
           Every claim about another product links to its official docs or
           pricing page, with the date we last checked it.
         </p>
+        <div className={styles.actions} style={{ justifyContent: 'flex-start' }}>
+          <a className={`${styles.button} ${styles.buttonPrimary}`} href="#comparisons">
+            Pick a comparison
+          </a>
+          <BenchmarkLink className={styles.button}>
+            See the benchmark
+          </BenchmarkLink>
+        </div>
       </header>
 
       <Section id="comparisons" title="Pick a comparison">
@@ -226,17 +236,30 @@ export default function CompareIndex() {
       <Section id="performance" title="Performance">
         <div className={styles.card}>
           <p style={{ marginTop: 0 }}>
-            We benchmarked Infinite Table against MUI X Data Grid, AG Grid
-            Community and TanStack Table with 300,000 and 1,000,000 rows: mount
-            time, memory, sorting and scrolling, in a reproducible setup you
-            can run on your own machine. Infinite Table sorts the fastest of
-            the four and keeps the least memory; it is not the fastest at
-            everything, and the page says where.
+            We benchmark Infinite Table against the popular grids of each
+            framework, with up to 1,000,000 rows: mount time, memory, sorting
+            and scrolling, in a reproducible setup you can run on your own
+            machine. Infinite Table is not the fastest at everything, and each
+            page says where.
           </p>
+          <ul className={styles.list}>
+            <li>
+              <Link href={DOCS_FRAMEWORK_BENCHMARK.react}>React</Link>: MUI X
+              Data Grid, AG Grid and TanStack Table
+            </li>
+            <li>
+              <Link href={DOCS_FRAMEWORK_BENCHMARK.vue}>Vue</Link>: TanStack
+              Table, AG Grid, PrimeVue and Element Plus
+            </li>
+            <li>
+              <Link href={DOCS_FRAMEWORK_BENCHMARK.angular}>Angular</Link>:
+              PrimeNG, AG Grid, TanStack Table and NG-ZORRO
+            </li>
+          </ul>
           <div className={styles.actions} style={{ justifyContent: 'flex-start' }}>
-            <Link className={`${styles.button} ${styles.buttonPrimary}`} href="/benchmark">
+            <BenchmarkLink className={`${styles.button} ${styles.buttonPrimary}`}>
               See the benchmark
-            </Link>
+            </BenchmarkLink>
           </div>
         </div>
       </Section>

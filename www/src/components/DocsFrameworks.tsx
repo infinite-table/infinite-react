@@ -14,9 +14,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import * as React from 'react';
 
 import {
+  benchmarkHrefFor,
   docsFrameworks,
+  DOCS_FRAMEWORK_BENCHMARK,
   DOCS_FRAMEWORK_HOME,
   DOCS_FRAMEWORKS_CONFIG,
+  mapBenchmarkRoutes,
   type DocsFrameworkId,
   type DocsFrameworkPages,
 } from '@www/utils/docsFrameworks';
@@ -24,10 +27,28 @@ import { docsFramework } from '@www/utils/docsFrameworksRegistry';
 
 const PagesContext = React.createContext<DocsFrameworkPages>({});
 
-/** The framework whose home page this is (`/` is the React one, `/vue` the Vue one), or `null`. */
+/**
+ * The pages that exist once per framework outside the docs, each with its
+ * own URL: the home pages (`/` is the React one, `/vue` the Vue one) and the
+ * benchmark pages (`/benchmark`, `/vue/benchmark`). The switcher goes from
+ * one to the same page of another framework.
+ */
+const FRAMEWORK_PAGES = [DOCS_FRAMEWORK_HOME, DOCS_FRAMEWORK_BENCHMARK];
+
+/** The framework page this is (see FRAMEWORK_PAGES), or `null`. */
+function frameworkPageOf(pathname: string) {
+  for (const page of FRAMEWORK_PAGES) {
+    const framework = docsFrameworks.ids.find((id) => page[id] === pathname);
+    if (framework) {
+      return { framework, page };
+    }
+  }
+  return null;
+}
+
+/** The framework of the home or benchmark page this is, or `null`. */
 const homeFrameworkOf = (pathname: string): DocsFrameworkId | null =>
-  docsFrameworks.ids.find((id) => DOCS_FRAMEWORK_HOME[id] === pathname) ??
-  null;
+  frameworkPageOf(pathname)?.framework ?? null;
 
 /**
  * The framework the visitor is in: the page's (a docs page or a home page),
@@ -48,6 +69,15 @@ export function useCurrentDocsFramework(): DocsFrameworkId {
 /** The home page of the framework the visitor is in. */
 export function useDocsFrameworkHome(): string {
   return DOCS_FRAMEWORK_HOME[useCurrentDocsFramework()];
+}
+
+/**
+ * The benchmark page of the framework the visitor is in: on a page of no
+ * framework (/compare), the one they chose, else React's. Before hydration
+ * (and in the static HTML) it is React's.
+ */
+export function useDocsFrameworkBenchmark(): string {
+  return DOCS_FRAMEWORK_BENCHMARK[useCurrentDocsFramework()];
 }
 
 /** Hands the list of pages each framework has (from the content index) to the components below. */
@@ -82,10 +112,17 @@ export function useDocsFramework() {
       framework,
       /** The page's path in the React form: `/vue/docs/x` → `/docs/x`. */
       neutralPath: docsFrameworks.neutralPath(pathname),
-      /** A docs link for this page's framework (the React page when there's no other). */
+      /**
+       * A docs link for this page's framework (the React page when there's
+       * no other); `/benchmark` goes to that framework's benchmark.
+       */
       hrefFor(href: string) {
         if (!linkFramework) {
           return href;
+        }
+        const benchmark = benchmarkHrefFor(href, linkFramework);
+        if (benchmark) {
+          return benchmark;
         }
         const link = resolveFrameworkLink(
           docsFrameworks,
@@ -100,15 +137,22 @@ export function useDocsFramework() {
        * is, unless React lacks a page: then there's a list of its pages).
        */
       routesFor<R extends { path?: string; routes?: R[] }>(routes: R[]): R[] {
-        return framework &&
-          (framework !== docsFrameworks.default || pages[framework])
-          ? mapRouteTree(docsFrameworks, routes, framework, hasPage, {
-              onFallback: (route, fallback) => ({
-                ...route,
-                frameworkFallback: docsFrameworks.label(fallback),
-              }),
-            })
-          : routes;
+        if (
+          !framework ||
+          (framework === docsFrameworks.default && !pages[framework])
+        ) {
+          return routes;
+        }
+        // the Benchmark entry goes to this framework's benchmark page
+        return mapBenchmarkRoutes(
+          mapRouteTree(docsFrameworks, routes, framework, hasPage, {
+            onFallback: (route, fallback) => ({
+              ...route,
+              frameworkFallback: docsFrameworks.label(fallback),
+            }),
+          }),
+          framework,
+        );
       },
     };
   }, [pages, pathname, preference]);
@@ -137,7 +181,9 @@ function hashFor(hash: string, target: DocsFrameworkId): string {
   for (const id of docsFrameworks.ids) {
     const ext = docsFramework(id).demoSuffix;
     if (file.endsWith(ext)) {
-      return `#${slug}/${file.slice(0, -ext.length)}${docsFramework(target).demoSuffix}`;
+      return `#${slug}/${file.slice(0, -ext.length)}${
+        docsFramework(target).demoSuffix
+      }`;
     }
   }
   return `#${slug}`;
@@ -150,8 +196,9 @@ function hashFor(hash: string, target: DocsFrameworkId): string {
  *
  * - On a docs page, each option links to the same page in that framework (or
  *   the nearest parent that exists there).
- * - On a home page (`/` is the React one, `/vue` the Vue one), to the other
- *   framework's home page.
+ * - On a home page (`/` is the React one, `/vue` the Vue one) or a benchmark
+ *   page (`/benchmark`, `/vue/benchmark`), to that page of the other
+ *   framework.
  * - Anywhere else (blog, pricing) it only remembers the choice.
  *
  * The choice is stored: the banner on a docs page of another framework offers
@@ -170,7 +217,7 @@ export function DocsFrameworkSwitcher(props: { className?: string }) {
   );
 
   const pageFramework = docsFrameworks.frameworkOf(pathname);
-  const homeFramework = homeFrameworkOf(pathname);
+  const frameworkPage = frameworkPageOf(pathname);
 
   const options = docsFrameworks.ids.map((id) => {
     let href: string | undefined;
@@ -178,16 +225,11 @@ export function DocsFrameworkSwitcher(props: { className?: string }) {
     // current hash (heading, demo) is kept on switching
     let samePage = false;
     if (pageFramework) {
-      const target = resolveSwitchTarget(
-        docsFrameworks,
-        pathname,
-        id,
-        hasPage,
-      );
+      const target = resolveSwitchTarget(docsFrameworks, pathname, id, hasPage);
       samePage = !!target?.exact;
       href = target?.href ?? docsFrameworks.pathFor('/docs', id);
-    } else if (homeFramework) {
-      href = DOCS_FRAMEWORK_HOME[id];
+    } else if (frameworkPage) {
+      href = frameworkPage.page[id];
     }
     return { id, href, samePage, active: id === current };
   });

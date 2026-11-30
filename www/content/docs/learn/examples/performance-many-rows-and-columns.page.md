@@ -6,7 +6,7 @@ angular: true
 
 This example showcases a DataGrid with **10.000 rows** and **12 columns**.
 
-For a reproducible benchmark with 300,000 and 1,000,000 rows, see [Infinite Table vs AG Grid, benchmarked](/benchmark).
+For a reproducible benchmark with 1,000,000 rows, against the popular DataGrids of your framework, see [the benchmark](/benchmark).
 
 <HeroCards>
 <YouWillLearnCard title="Working with Data" path="/docs/learn/working-with-data">

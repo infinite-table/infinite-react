@@ -20,6 +20,7 @@ import {
 } from '@www/utils/docsKit';
 import { docsHasPage } from '@www/utils/docsFrameworkContent';
 import {
+  benchmarkHrefFor,
   docsFrameworks,
   DOCS_FRAMEWORK_PACKAGE,
   type DocsFrameworkId,
@@ -32,6 +33,22 @@ import markdownLinkChecker from '@www/utils/markdownLinkChecker';
 import markdownPropLinkChecker from '@www/utils/markdownPropLinkChecker';
 import remarkMilestonePlugin from '@www/components/remarkMilestone';
 import type { JSX } from 'react';
+import { visit } from 'unist-util-visit';
+
+/**
+ * `/benchmark` links (`[benchmark](/benchmark#results)`) go to the page's
+ * framework's benchmark: `/vue/benchmark` on a Vue page.
+ */
+function remarkBenchmarkLinks(options: { framework: DocsFrameworkId }) {
+  return () => (tree: any) => {
+    if (options.framework === docsFrameworks.default) {
+      return;
+    }
+    visit(tree, 'link', (node: { url: string }) => {
+      node.url = benchmarkHrefFor(node.url, options.framework) ?? node.url;
+    });
+  };
+}
 
 export async function renderMarkdownPage(options: {
   slug: string[];
@@ -111,6 +128,7 @@ export async function renderMarkdownPage(options: {
           // trailing slash, as the browser resolves them)
           pagePath: fileInfo.routePath.replace(/\/$/, ''),
         }),
+        remarkBenchmarkLinks({ framework }),
         remarkMilestonePlugin,
         markdownPropLinkChecker({
           fileInfo,
