@@ -27,7 +27,7 @@ You can immediately download and use [Infinite Table for Angular from the NPM re
 
 <Note>
 
-When using Infinite Table for free, you have access to **all the features** of Infinite Table, but you will see a [Powered by Infinite Table](https://infinite-table.com) link in the table footer. The console shows a warning that there is no license key.
+When using Infinite Table for free, you have access to **all the features** of Infinite Table, but you will see a [Powered by Infinite Table](https://infinite-table.com) link in the table footer. The console shows a note (`console.info`) about the free version.
 
 </Note>
 

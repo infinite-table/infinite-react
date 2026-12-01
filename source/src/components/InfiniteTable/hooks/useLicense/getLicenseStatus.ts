@@ -13,8 +13,8 @@ export type LicenseStatus = 'valid' | 'missing' | 'invalid' | 'expired';
 
 /**
  * Framework-agnostic license check, shared by the React and Vue grids.
- * Logs the details to the console when the license is not valid
- * (a warning when there is no key, an error otherwise).
+ * Logs to the console when the license is not valid
+ * (the free usage note, as info, when there is no key; an error otherwise).
  */
 export function getLicenseStatus(
   licenseKey: string = '',

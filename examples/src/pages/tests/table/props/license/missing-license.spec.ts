@@ -22,23 +22,23 @@ export default test.describe.parallel('Missing license', () => {
     await expect(link).toBeVisible();
   });
 
-  test('warns that there is no valid license, without a console error', async ({
+  test('logs the free usage note as info, without a console warning or error', async ({
     page,
   }) => {
-    const warnings: string[] = [];
+    const messages: { type: string; text: string }[] = [];
     page.on('console', (msg) => {
-      if (msg.type() === 'warning') {
-        warnings.push(msg.text());
-      }
+      messages.push({ type: msg.type(), text: msg.text() });
     });
 
     await page.waitForInfinite();
 
-    expect(warnings.join('\n')).toContain(
-      "You don't have a valid Infinite Table license",
+    const about = (text: string) =>
+      messages.filter((msg) => msg.text.includes(text));
+
+    expect(about('Infinite Table free version').map((m) => m.type)).toEqual(
+      ['info'],
     );
-    expect(page.getConsoleErrors().join('\n')).not.toContain(
-      'Infinite Table license',
-    );
+    expect(about('valid Infinite Table license')).toEqual([]);
+    expect(page.getConsoleErrors().join('\n')).not.toContain('Infinite Table');
   });
 });

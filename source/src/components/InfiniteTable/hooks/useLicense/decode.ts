@@ -24,6 +24,12 @@ export const fieldsToLicenseDetails = (
   return details;
 };
 
+export const FREE_USAGE_MESSAGE = `Thank you for using the Infinite Table free version! Make sure the "Powered by Infinite Table" footer link is visible in your app.
+
+If you want to remove the footer link, please visit infinite-table.com to purchase a license.`;
+
+let freeUsageNoteLogged = false;
+
 export const logLicenseError = (
   lines: string[],
   fn: (...line: string[]) => void = console.error.bind(console),
@@ -53,8 +59,9 @@ export const logLicenseError = (
  * - `invalid` - the license key cannot be decoded (missing, wrong or tampered with)
  * - `expired` - the license key is genuine, but it expired before this version was published
  *
- * Logs the details to the console when the license is not valid: with
- * `console.warn` when there is no key, `console.error` otherwise.
+ * Logs to the console when the license is not valid: the free usage note
+ * with `console.info` when there is no key, the details with `console.error`
+ * otherwise.
  */
 export const checkLicense = (
   licenseKey: string = '',
@@ -66,15 +73,25 @@ export const checkLicense = (
   try {
     details = decode(licenseKey);
   } catch (ex) {
+    if (!licenseKey) {
+      // no key at all is the free usage (the "Powered by" footer shows):
+      // not an error, just a note in the console - once per page, however
+      // many grids there are (and however many times they render)
+      if (fn) {
+        fn(FREE_USAGE_MESSAGE);
+      } else if (!freeUsageNoteLogged) {
+        freeUsageNoteLogged = true;
+        console.info(FREE_USAGE_MESSAGE);
+      }
+      return 'invalid';
+    }
     logLicenseError(
       [
         `You don't have a valid Infinite Table license`,
         'Please visit infinite-table.com to purchase a license.',
         'Thank you for playing fair!',
       ],
-      // no key at all is the free usage (the "Powered by" footer shows), so
-      // it's a warning - a key that is wrong or tampered with is an error
-      fn ?? (licenseKey ? undefined : console.warn.bind(console)),
+      fn,
     );
     return 'invalid';
   }

@@ -1,4 +1,4 @@
-import { checkLicense, decode } from './decode';
+import { checkLicense, decode, FREE_USAGE_MESSAGE } from './decode';
 
 // a genuine license key, which expired on 2026-11-04 - its Ref field is
 // base64, so it contains `=` (padding)
@@ -50,30 +50,35 @@ describe('license decode', () => {
   });
 
   describe('console output', () => {
+    let info: jest.SpyInstance;
     let warn: jest.SpyInstance;
     let error: jest.SpyInstance;
 
     beforeEach(() => {
+      info = jest.spyOn(console, 'info').mockImplementation(noop);
       warn = jest.spyOn(console, 'warn').mockImplementation(noop);
       error = jest.spyOn(console, 'error').mockImplementation(noop);
     });
     afterEach(() => {
+      info.mockRestore();
       warn.mockRestore();
       error.mockRestore();
     });
 
-    it('warns, and does not log an error, when there is no license key', () => {
+    it('logs the free usage note as info, once, with no warning or error, when there is no license key', () => {
+      // a second grid (or a second render) does not repeat the note
+      checkLicense('', { publishedAt: 0, version: 'test' });
       checkLicense('', { publishedAt: 0, version: 'test' });
 
       expect(error).not.toHaveBeenCalled();
-      expect(warn.mock.calls.flat().join('\n')).toContain(
-        "You don't have a valid Infinite Table license",
-      );
+      expect(warn).not.toHaveBeenCalled();
+      expect(info.mock.calls).toEqual([[FREE_USAGE_MESSAGE]]);
     });
 
-    it('logs an error, and no warning, for a key that is not valid', () => {
+    it('logs an error, and no free usage note, for a key that is not valid', () => {
       checkLicense('<INVALID>', { publishedAt: 0, version: 'test' });
 
+      expect(info).not.toHaveBeenCalled();
       expect(warn).not.toHaveBeenCalled();
       expect(error.mock.calls.flat().join('\n')).toContain(
         "You don't have a valid Infinite Table license",

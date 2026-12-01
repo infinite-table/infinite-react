@@ -9,7 +9,7 @@ angular:
 
 ## 11.0.3
 
-- With no `licenseKey`, the "no valid license" notice in the console is a warning (`console.warn`), not an error. An invalid or expired key still logs an error.
+- With no `licenseKey`, the console no longer shows a "no valid license" error - only a `console.info` note about the free version and its "Powered by Infinite Table" footer. An invalid or expired key still logs an error.
 
 ## 11.0.2
 
