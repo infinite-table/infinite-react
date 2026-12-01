@@ -53,7 +53,8 @@ export const logLicenseError = (
  * - `invalid` - the license key cannot be decoded (missing, wrong or tampered with)
  * - `expired` - the license key is genuine, but it expired before this version was published
  *
- * Logs the details to the console when the license is not valid.
+ * Logs the details to the console when the license is not valid: with
+ * `console.warn` when there is no key, `console.error` otherwise.
  */
 export const checkLicense = (
   licenseKey: string = '',
@@ -71,7 +72,9 @@ export const checkLicense = (
         'Please visit infinite-table.com to purchase a license.',
         'Thank you for playing fair!',
       ],
-      fn,
+      // no key at all is the free usage (the "Powered by" footer shows), so
+      // it's a warning - a key that is wrong or tampered with is an error
+      fn ?? (licenseKey ? undefined : console.warn.bind(console)),
     );
     return 'invalid';
   }

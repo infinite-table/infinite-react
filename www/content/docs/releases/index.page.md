@@ -7,6 +7,10 @@ angular:
   description: All releases | Infinite Table DataGrid for Angular
 ---
 
+## 11.0.3
+
+- With no `licenseKey`, the "no valid license" notice in the console is a warning (`console.warn`), not an error. An invalid or expired key still logs an error.
+
 ## 11.0.2
 
 - The [DevTools extension](/docs/devtools) works with Vue and Angular grids too - give the grid a <PropLink name="debugId" />.

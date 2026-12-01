@@ -48,4 +48,36 @@ describe('license decode', () => {
       checkLicense('<INVALID>', { publishedAt: 0, version: 'test' }, noop),
     ).toBe('invalid');
   });
+
+  describe('console output', () => {
+    let warn: jest.SpyInstance;
+    let error: jest.SpyInstance;
+
+    beforeEach(() => {
+      warn = jest.spyOn(console, 'warn').mockImplementation(noop);
+      error = jest.spyOn(console, 'error').mockImplementation(noop);
+    });
+    afterEach(() => {
+      warn.mockRestore();
+      error.mockRestore();
+    });
+
+    it('warns, and does not log an error, when there is no license key', () => {
+      checkLicense('', { publishedAt: 0, version: 'test' });
+
+      expect(error).not.toHaveBeenCalled();
+      expect(warn.mock.calls.flat().join('\n')).toContain(
+        "You don't have a valid Infinite Table license",
+      );
+    });
+
+    it('logs an error, and no warning, for a key that is not valid', () => {
+      checkLicense('<INVALID>', { publishedAt: 0, version: 'test' });
+
+      expect(warn).not.toHaveBeenCalled();
+      expect(error.mock.calls.flat().join('\n')).toContain(
+        "You don't have a valid Infinite Table license",
+      );
+    });
+  });
 });
