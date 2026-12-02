@@ -7,6 +7,11 @@ angular:
   description: All releases | Infinite Table DataGrid for Angular
 ---
 
+## 11.1.0
+
+- The column header can be used from the keyboard - see [keyboard navigation for the column header](/docs/learn/keyboard-navigation/navigating-the-header). Tab reaches it from before the grid, the arrow keys, Home and End move between column headers and column group headers, Enter toggles the sort and Alt+ArrowDown opens the column menu. With column filters, Tab goes header, filter, header, filter... in the order the columns are shown, ArrowDown goes from the header to its filter and on to the body, and ArrowUp from the first row of the body goes back to the filter (or to the header, without filters).
+- A header focused from the keyboard gets the background of the active cell, and the `InfiniteHeaderCell--focused` (or `InfiniteHeaderGroup--focused`) className. It keeps focus when it is dragged to a new position.
+
 ## 11.0.3
 
 - With no `licenseKey`, the console no longer shows a "no valid license" error - only a `console.info` note about the free version and its "Powered by Infinite Table" footer. An invalid or expired key still logs an error.
