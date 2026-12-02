@@ -137,6 +137,8 @@ def main():
     binary = soffice()
     problems = []
     checked_formulas = 0
+    checked_files = 0
+    expected_formulas = 0
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -154,14 +156,26 @@ def main():
             )
         print("canary ok: formulas are recalculated on load")
 
-        for xlsx in sorted(fixtures.glob("*.xlsx")):
-            expected_file = xlsx.with_suffix(".expected.json")
+        files = sorted(fixtures.rglob("*.xlsx"))
+        if not files:
+            sys.exit(f"no .xlsx fixture found under {fixtures}")
+        for xlsx in files:
+            # <name>/<name>.xlsx with expected.json beside it, or
+            # <name>.xlsx with <name>.expected.json
+            expected_file = xlsx.parent / "expected.json"
             if not expected_file.exists():
                 expected_file = xlsx.parent / (xlsx.stem + ".expected.json")
             if not expected_file.exists():
                 continue
+            checked_files += 1
             expected = json.loads(expected_file.read_text(encoding="utf-8"))
             sheets = expected.get("sheets", [])
+            expected_formulas += sum(
+                1
+                for sheet in sheets
+                for cell in sheet.get("cells", {}).values()
+                if cell.get("formula") and cell.get("type") == "number"
+            )
             has_numbers = any(
                 cell.get("type") == "number" or cell.get("formula")
                 for sheet in sheets
@@ -196,10 +210,15 @@ def main():
                     elif cell.get("formula"):
                         checked_formulas += 1
 
+    if expected_formulas and not checked_formulas and not problems:
+        problems.append("the fixtures have formulas, but none was checked")
     if problems:
         print("\n".join(problems))
         sys.exit(f"{len(problems)} problem(s)")
-    print(f"ok: {checked_formulas} formulas recalculated to their cached values")
+    print(
+        f"ok: {checked_files} files, {checked_formulas} of {expected_formulas} "
+        "formulas recalculated to their cached values"
+    )
 
 
 if __name__ == "__main__":
