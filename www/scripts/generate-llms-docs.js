@@ -85,6 +85,7 @@ const LINK_COMPONENTS = {
   KeyNavApiLink: '/docs/reference/keyboard-navigation-api',
   HookLink: '/docs/reference/hooks',
   TypeLink: '/docs/reference/type-definitions',
+  ExportLink: '/docs/reference/export-functions',
 };
 
 // the link components whose name a page of another framework may spell

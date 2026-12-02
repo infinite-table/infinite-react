@@ -21,3 +21,7 @@ A column group can have a parent column group, specified by the <PropLink name="
 
 ```tsx file="column-groups-example.demo.tsx"
 ```
+
+## Column groups in the exported file
+
+When you [export to Excel](/docs/learn/exporting/excel-export#column-groups), each column group becomes a merged header cell over its columns, with a header row for each group level.

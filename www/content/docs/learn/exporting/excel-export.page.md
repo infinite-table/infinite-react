@@ -1,0 +1,394 @@
+---
+title: Excel Export
+description: Export your React Infinite Table DataGrid to an Excel file - with typed numbers and dates, number formats, column groups, the filter and the sort of the grid, and the selection
+vue:
+  description: Export your Vue Infinite Table DataGrid to an Excel file - with typed numbers and dates, number formats, column groups, the filter and the sort of the grid, and the selection
+angular:
+  description: Export your Angular Infinite Table DataGrid to an Excel file - with typed numbers and dates, number formats, column groups, the filter and the sort of the grid, and the selection
+---
+
+Infinite Table exports the grid to Excel (`.xlsx`) and CSV with three functions you import from the package:
+
+- <ExportLink name="exportToExcel" /> - builds an `.xlsx` file and downloads it.
+- <ExportLink name="exportToCsv" /> - the same, as CSV. See [CSV Export](./csv-export).
+- <ExportLink name="getExportData" /> - the header rows and the typed cells, with no file format, for your own destination.
+
+They take the grid's api, the one <PropLink name="onReady" /> gives you. There's nothing to configure on the grid, and an app that doesn't import them ships none of the export code.
+
+```tsx file="excel-export.snippet.tsx" region="getting-the-api"
+```
+
+```tsx file="excel-export.snippet.tsx" region="basic-calls" neutral
+```
+
+Both file functions return a promise of the file as a `Blob`, and download it unless you pass `download: false` (see [Running an export without a click](#running-an-export-without-a-click)).
+
+<DemoDescription>
+
+Filter, sort or select some rows, then export. The file has the rows that pass the filter, in the grid's sort order; "Export selected rows" writes the checked rows only. The salaries are numbers in the file, and the two date columns are Excel dates.
+
+</DemoDescription>
+
+```tsx file="excel-export-example.demo.tsx" title="Exporting to Excel and CSV"
+```
+
+## What is exported
+
+With no options, the file holds what the grid holds, as data:
+
+- **Rows:** every row that passes the filter, in the grid's sort order. This isn't limited to the rows on screen: the rows inside collapsed groups are exported too.
+- **Columns:** the visible columns, in their display order. A column that only renders something (no `field`, `valueGetter` or `valueFormatter`, like a column of action buttons) is left out.
+- **Values:** typed cells. Numbers are numbers, booleans are `TRUE` / `FALSE` and `Date` objects are dates, so Excel can sum, sort and filter them. A string is always text, also when it looks like a number: `'00123'` keeps its leading zeros.
+- **Formatters:** a <PropLink name="columns.valueFormatter">valueFormatter</PropLink> that returns text for a value that isn't a number or a date is exported - a status label, for example. On a number or date column, the formatter only changes what the grid shows: the file gets the number, so Excel can still compute with it. To format numbers in the file, use [number formats](#number-formats).
+- **Date columns:** in a column with <PropLink name="columns.type">type: 'date'</PropLink> or <PropLink name="columns.dataType">dataType: 'date'</PropLink>, `Date` objects, timestamps in milliseconds, `'YYYY-MM-DD'` strings and ISO date-time strings are all written as Excel dates, in local time. A `'YYYY-MM-DD'` string is that calendar day, with no time zone shift. The column gets Excel's regional date format, or date and time when its values have a time part.
+- **Headers:** each column's <PropLink name="columns.header">header</PropLink> when it's a string or a number, else its `name`, else its id. A header function isn't called, so its column gets the `name` or the id, with a `header-fallback` [warning](#warnings) for the id. Set the text with the [`header` callback](#changing-cells-and-headers).
+- **Layout:** the column widths from the grid, frozen header rows, the columns pinned at the start frozen too, and Excel's filter buttons on the header row (on a sheet with no group rows). [Column groups](#column-groups) become merged header cells.
+
+<Note title="Grouped and tree grids">
+
+In this version, a grouped grid exports its group rows as plain rows: the group's label and the grid's aggregated values, with no outline. Leave them out with `rows: (rowInfo) => !rowInfo.isGroupRow`.
+
+A tree grid exports its nodes as rows, with the tree column indented. The nodes under a collapsed node aren't exported yet: expand them first, or pass `rows: 'all'`.
+
+Coming next: Excel outline levels for groups and trees, `SUBTOTAL` formulas, a Grand Total row, and pivot layouts.
+
+</Note>
+
+### Value defaults per output
+
+The three functions read the same values, but each output writes them its own way:
+
+| The value in the grid | Excel | CSV | `getExportData` |
+| --- | --- | --- | --- |
+| a number | a number cell | the number as text, with the [locale's decimal mark](./csv-export#separators-and-the-decimal-mark) | the number |
+| a `Date` | a date cell | `YYYY-MM-DD`, or `YYYY-MM-DDTHH:mm:ss` with a time part, in local time | the `Date` |
+| a date string or a timestamp, in a date column | a date cell | as it is in the data | a `Date` |
+| a string or boolean whose column has a formatter that returns text | the formatter's text | the raw value | the formatter's text |
+| a boolean | `TRUE` / `FALSE` | `true` / `false` | the boolean |
+| an array of strings or numbers | the items, joined with `, ` | the items, joined with `, ` | the joined text |
+| another object | the formatter's text, else an empty cell (`value-dropped`) | its JSON | the formatter's text, else `null` |
+| `NaN`, `Infinity`, an invalid date | an empty cell (`value-dropped`) | an empty field (`value-dropped`) | `null` |
+| `null`, `undefined`, `''` | an empty cell | an empty field | `null`, or `''` |
+
+Dates before 1900 or after 9999 are written as their text, since Excel can't hold them as dates. A number with more than 15 significant digits is still written as a number, with a `digits-cut` warning: Excel keeps 15 digits.
+
+## Which rows
+
+The <ExportLink name="rows" /> option takes a shorthand, a function or your own rows:
+
+```tsx file="excel-export.snippet.tsx" region="rows-option" neutral
+```
+
+- **`'visible'` (the default):** every row that passes the filter, in the grid's sort order, the rows in collapsed groups included.
+- **`'all'`:** every row the data source holds, the filtered-out ones too, in the grid's sort order. It writes the data rows only: in a grouped grid, no group rows and no group columns. With [server-side filtering](../filtering/filtering-server-side) the browser only holds the filtered rows, so `'all'` writes the same rows as `'visible'`, and an `all-equals-visible` warning says so.
+- **`'selected'`:** the selected rows that pass the filter - the rows whose `rowInfo.rowSelected` is `true`. A partly selected group exports its selected rows without the group row.
+- **A function** is called for every row `'visible'` gives, group rows included, and keeps the rows it returns `true` for. Rejecting a group row doesn't drop its children.
+- **An array** of your own items is written with the grid's columns, value getters and formatters, in the order given: the grid doesn't sort or filter it.
+
+The `rows`, `cells` and `cell` functions must be pure: they can run more than once for the same row or cell.
+
+`'selected'` never reaches a row the filter hides, also when the grid's select-all selected it (see <DPropLink name="multiRowSelectionTarget" />). To export every selected row, pass them as an array:
+
+```tsx file="excel-export.snippet.tsx" region="every-selected-row" neutral
+```
+
+And to export only the rows on screen, leaving out the ones inside collapsed groups:
+
+```tsx file="excel-export.snippet.tsx" region="only-what-the-grid-shows" neutral
+```
+
+A file with no body row (a `rows` function that rejects every row, for example) still has its header rows.
+
+## Which columns
+
+The <ExportLink name="columns" /> option works the same way:
+
+```tsx file="excel-export.snippet.tsx" region="columns-option" neutral
+```
+
+- **`'visible'` (the default)** and **`'all'`** export the columns in their display order; `'all'` adds the hidden ones, where the column order puts them. Both leave out the columns that only render something.
+- **A list of ids** exports those columns, in that order. Ids that match no column are skipped, with a `columns-unknown` warning.
+- **A function** is called for every column, hidden and render-only ones included. Its second argument says what the default would do.
+
+The export never falls back to other columns: with no column to export, the file is empty and a `no-columns` warning is reported.
+
+## Which cells
+
+With <ExportLink name="cells" />, you export a part of the grid, such as the selected cells (with <DPropLink name="selectionMode" code={false}>cell selection</DPropLink>):
+
+```tsx file="excel-export.snippet.tsx" region="cells-option" neutral
+```
+
+- **`'selected'`** keeps the rows and the columns that hold at least one selected cell, in grid order. The other cells in that area are written empty, and the rows and columns between two selected ranges are left out. With nothing selected, the file has the header rows only, and a `no-selected-cells` warning is reported.
+- **A function** blanks the cells it returns `false` for. A row with no cell left is skipped; the columns aren't trimmed, so pass `columns` for that.
+
+`rows` and `columns` still apply, and narrow the export further.
+
+## Changing cells and headers
+
+The <ExportLink name="cell" /> callback is called for every exported cell. It receives the default cell (`cell`), the raw value, the column and the row, and returns:
+
+- `undefined` to keep the default cell,
+- `null` for an empty cell,
+- or a cell: spread the default one and change what you need.
+
+```tsx file="excel-export.snippet.tsx" region="cell-callback" neutral
+```
+
+A cell has a `value` - a string, number, boolean, `Date` or `null` - and a `numberFormat` ([Number formats](#number-formats)). The type in the file comes from the JavaScript type of `value`. See <ExportLink name="ExportCellParams" /> for everything the callback receives.
+
+The <ExportLink name="header" /> callback does the same for each header cell - the column headers and the [column group](#column-groups) cells:
+
+```tsx file="excel-export.snippet.tsx" region="header-callback" neutral
+```
+
+<ExportLink name="headers" /> chooses the header rows: `true` (the default) writes the column-group rows and the column headers, `'leaf'` only the column headers, and `false` none.
+
+```tsx file="excel-export.snippet.tsx" region="headers-option" neutral
+```
+
+### Export what the grid shows
+
+By default the file holds data: numbers stay numbers, whatever the grid's formatter shows. For a file with the grid's text in every cell, use the formatted value. `formattedValue` is computed when you read it, so this costs nothing for the cells you don't change:
+
+```tsx file="excel-export.snippet.tsx" region="what-the-grid-shows" neutral
+```
+
+A formatted number is text in Excel: it can't be summed or sorted as a number. To keep numbers and still show them formatted, use [number formats](#number-formats).
+
+The other way around, the raw value instead of a formatter's label:
+
+```tsx file="excel-export.snippet.tsx" region="raw-values" neutral
+```
+
+### Forcing a column's type
+
+Since the type comes from the value, the `cell` callback can change it. For dates, give the column `type: 'date'` (or `dataType: 'date'`) and the export reads its strings and timestamps as dates.
+
+```tsx file="excel-export.snippet.tsx" region="forcing-a-type" neutral
+```
+
+## Number formats
+
+<ExportLink name="numberFormat" /> gives a column's number and date cells a format. It's called with each exported column, and returns an Excel format code or the `Intl` options you already pass to `Intl.NumberFormat` or `Intl.DateTimeFormat` - the export turns those into an Excel format code.
+
+```tsx file="excel-export.snippet.tsx" region="number-format" neutral
+```
+
+<DemoDescription>
+
+The unit price and the total use the same `Intl` currency options in the grid and in the file; the discount uses an Excel format code. In Excel, the cells are numbers you can sum, shown as in the grid.
+
+</DemoDescription>
+
+```tsx file="excel-export-number-format-example.demo.tsx" title="Number formats in the file"
+```
+
+- **The cell keeps its number.** The format changes how Excel shows it, not what it holds.
+- **Separators follow the reader's Excel:** a format code's `.` and `,` are Excel's decimal and thousands placeholders, shown with the separators of the Excel that opens the file. With `Intl` options, only the symbols and the literal text (`€`, `%`, the currency's side) come from the locale - the browser's, unless you pass `locale`.
+- **Month and day names** are shown in the language of the Excel that opens the file.
+- **What Excel can't show** - compact notation, significant digits, rounding modes, time zones, other calendars - is left out with a `format-dropped` warning, and the cell keeps its default format.
+- **Text cells are not formatted**, and CSV and `getExportData` ignore number formats.
+
+To format some cells of a column only, return `numberFormat` from the `cell` callback, which wins over the column's:
+
+```tsx file="excel-export.snippet.tsx" region="number-format-per-cell" neutral
+```
+
+## Column groups
+
+[Column groups](../columns/column-grouping) become header rows in the file: one row for each group level, then the row of column headers.
+
+- A group is one merged cell over its columns, as in the grid.
+- A column outside the deepest group gets blank cells above its header, so every column header sits on the last header row, where Excel puts its filter buttons.
+- A group whose columns aren't next to each other - split by another column, by the edge of the pinned columns, or by the `columns` option - is written once per part, each with the group's text.
+- A hidden group (see <PropLink name="columnGroupVisibility" />) isn't written: its columns and child groups move up one row. A group level no exported column uses gets no row.
+- The columns pinned at the start are frozen in Excel, together with the header rows.
+
+`headers: 'leaf'` writes the column headers only, with no group rows.
+
+<DemoDescription>
+
+Export, or show the header the file gets. Drag a column out of its group and show it again: the group is written once for each part. The pinned Id column stays frozen when you scroll the sheet in Excel.
+
+</DemoDescription>
+
+```tsx file="excel-export-column-groups-example.demo.tsx" title="Column groups in the file"
+```
+
+## File and sheet
+
+```tsx file="excel-export.snippet.tsx" region="sheet-name" neutral
+```
+
+- <ExportLink name="fileName" /> is the name the file downloads as: `export.xlsx` by default. `.xlsx` is added when the name doesn't end with it.
+- <ExportLink name="sheetName" /> names the sheet: `Sheet1` by default. Characters Excel doesn't allow are removed, and the name is cut to 31 characters. Excel's Accessibility Checker asks for sheets to have meaningful names: give it one, and that warning goes away.
+- <ExportLink name="columnWidth" /> sets the column widths in pixels, as a number for every column or a function per column. By default each column gets its width on screen; a hidden flexible column gets <PropLink name="columnDefaultWidth" />.
+
+A file name with a timestamp, in local time:
+
+```tsx file="excel-export.snippet.tsx" region="file-name-timestamp" neutral
+```
+
+## A menu for exporting
+
+There's no export menu in the grid unless you add one. The context menu is a good place: add the items in <PropLink name="getCellContextMenuItems" />, which receives the grid api. `hideMenuOnAction` closes the menu when the item is clicked; catch a failed export, since nothing else will.
+
+```tsx file="excel-export.snippet.tsx" region="context-menu" neutral
+```
+
+An app that only needs CSV adds only the CSV item. It imports `exportToCsv` only, so it ships none of the Excel code:
+
+```tsx file="excel-export.snippet.tsx" region="csv-only-menu" neutral
+```
+
+## Copy the selection to the clipboard
+
+`exportToCsv` with a tab separator gives the text a spreadsheet pastes into cells. Write it from a click handler, with the promise inside the `ClipboardItem`: Safari only lets a page write to the clipboard during the user's click, and a promise that is awaited first would resolve too late.
+
+```tsx file="excel-export.snippet.tsx" region="clipboard" neutral
+```
+
+The clipboard text turns `escapeFormulas` off: the quote that CSV files get in front of `=`, `+`, `-` and `@` (see [CSV Export](./csv-export#formula-escaping)) would be pasted into the cells too.
+
+<DemoDescription>
+
+Select some cells, right-click and pick "Copy selected cells", then paste into the text box or a spreadsheet. The other items export the selection or the whole grid. The items that need a selection are disabled when there's none.
+
+</DemoDescription>
+
+```tsx file="excel-export-context-menu-example.demo.tsx" title="Export and copy from the context menu"
+```
+
+## Exporting all the rows of a server-side source
+
+With [lazy loading](../working-with-data/lazy-loading), the browser holds the rows it has loaded, and an export writes those: rows that were never loaded are skipped, with a `rows-not-loaded` warning. For a complete file, ask your server for every row of the grid's current query and pass them as `rows`:
+
+```tsx file="excel-export.snippet.tsx" region="fetch-all" neutral
+```
+
+Keep the latest query from <DPropLink name="onDataParamsChange" />: it has the grid's sort and filter. Ask for the rows without paging or grouping - the server sends plain items, and the grid's columns, value getters and formatters shape them in the browser. The file is a flat sheet.
+
+## Running an export without a click
+
+A download that doesn't follow a click is an automatic download, which browsers may ask about or block, from the second one on. A clipboard write needs a focused page. So an export that runs on a timer, or after a long task, takes the `Blob` with `download: false` and delivers it itself - an upload, an attachment - or keeps it for a later click:
+
+```tsx file="excel-export.snippet.tsx" region="timed-export" neutral
+```
+
+An export waits for the data updates the grid hasn't applied yet. In a background tab it doesn't wait for the tab to come back: it starts within the browser's timer delay for background tabs.
+
+To save a `Blob` yourself, do what the export does when it downloads:
+
+```tsx file="excel-export.snippet.tsx" region="save-blob" neutral
+```
+
+For CSV, let `exportToCsv` build the `Blob`: it starts it with the byte order mark Excel needs to read accents.
+
+## Sheets without a grid
+
+`exportToExcel` also takes sheets you build yourself, as `{ sheets }`. The data of a grid, from <ExportLink name="getExportData" />, is a valid sheet, so several grids can go in one workbook:
+
+```tsx file="excel-export.snippet.tsx" region="sheets-input" neutral
+```
+
+A sheet has `columns`, `rows` (arrays of values, or arrays of cells) and, optionally, `headerRows` with merged cells, `freeze` and `autoFilter`. See <ExportLink name="ExcelSheet" />.
+
+## getExportData
+
+<ExportLink name="getExportData" /> returns what the file would hold: the columns, the header rows (with their spans), the frozen panes and the rows, with typed values. It uses the Excel value rules, and adds each cell's `rawValue`.
+
+It is synchronous, so it reads the data the grid has already applied. After `updateData` or another update, wait for the grid first - with `flush()` on the DataSource api, which <PropLink name="onReady" /> gives you next to the grid api:
+
+```tsx file="excel-export.snippet.tsx" region="flush" neutral
+```
+
+Its rows are read as you iterate over them, and can be iterated again; `Array.from(data.rows)` gives you an array.
+
+## What each function does
+
+| Function | Returns | Waits for pending data updates | Yields to the page, honours `signal` | Fails by |
+| --- | --- | --- | --- | --- |
+| `exportToExcel(api, options)` | `Promise<Blob>`, and downloads unless `download: false` | yes | yes | rejecting |
+| `exportToExcel({ sheets }, options)` | `Promise<Blob>`, and downloads unless `download: false` | no grid | yes | rejecting |
+| `exportToCsv(api, options)` | `Promise<Blob>`, and downloads unless `download: false` | yes | yes | rejecting |
+| `exportToCsv({ sheet }, options)` | `Promise<Blob>`, and downloads unless `download: false` | no grid | yes | rejecting |
+| `getExportData(api, options)` | `ExportData`, its rows read lazily | no: `await dataSourceApi.flush()` first | no | throwing |
+
+The async functions work in small steps and let the page respond in between, so a large export doesn't freeze it. Only `getExportData` is synchronous: code that must not wait uses it, or puts the promise where the browser accepts one, as the [clipboard recipe](#copy-the-selection-to-the-clipboard) does.
+
+Cancel a long export with an `AbortSignal`: the promise rejects with the signal's reason, and nothing is downloaded.
+
+```tsx file="excel-export.snippet.tsx" region="abort" neutral
+```
+
+## Warnings
+
+Whatever an export had to change to write the file - a value Excel can't hold, a column id that doesn't exist, rows that weren't loaded - is reported once, at the end. Without <ExportLink name="onWarnings" />, the warnings are logged with one `console.warn`; with it, you get the list, and nothing is logged:
+
+```tsx file="excel-export.snippet.tsx" region="warnings" neutral
+```
+
+Each <ExportLink name="ExportWarning" /> has a `code`, a `message` and, where it applies, a `count` and the `columnIds`:
+
+| Code | Reported when |
+| --- | --- |
+| `rows-not-loaded` | a lazy source had rows that were never loaded: they were skipped |
+| `all-equals-visible` | `rows: 'all'` with server-side filtering: the browser only holds the filtered rows |
+| `no-selected-cells` | `cells: 'selected'` with no selected cell: the file has the header rows only |
+| `no-columns` | no column was exported: the file is empty |
+| `columns-unknown` | ids in the `columns` list match no column |
+| `columns-hidden` | a file with no group rows, from a grouped grid, left out columns that the grouping hides: pass them in `columns` to export them |
+| `value-dropped` | values that a cell can't hold (`NaN`, `Infinity`, an invalid date, an object with no formatted text) were left empty |
+| `digits-cut` | numbers have more than the 15 significant digits Excel keeps |
+| `format-dropped` | a number format has parts Excel can't show: they were left out |
+| `text-cut` | text longer than the 32,767 characters an Excel cell holds was cut |
+| `header-fallback` | a header is a function: the column id was written. Use the `header` callback for the text |
+
+## Errors
+
+The async functions reject, and `getExportData` throws, with an `Error` whose `name` is `'InfiniteTableExportError'` and whose `code` says what went wrong. Each code has an entry, with the fix, on the [Error Codes](/docs/reference/error-codes) page.
+
+```tsx file="excel-export.snippet.tsx" region="errors" neutral
+```
+
+| Code | When |
+| --- | --- |
+| [`EXPORT001`](/docs/reference/error-codes#EXPORT001) | more rows than an Excel sheet holds (1,048,576) |
+| [`EXPORT002`](/docs/reference/error-codes#EXPORT002) | more columns than an Excel sheet holds (16,384) |
+| [`EXPORT003`](/docs/reference/error-codes#EXPORT003) | the data source is still loading |
+| [`EXPORT004`](/docs/reference/error-codes#EXPORT004) | the file would be larger than 4 GB |
+| [`EXPORT006`](/docs/reference/error-codes#EXPORT006) | a download where there's no page to download from |
+| [`EXPORT007`](/docs/reference/error-codes#EXPORT007) | the first argument isn't the api of a live grid |
+| [`EXPORT008`](/docs/reference/error-codes#EXPORT008) | sheet input with header rows or merges that can't be written |
+| [`EXPORT009`](/docs/reference/error-codes#EXPORT009) | CSV options that can't be written |
+
+An error thrown by your own callback - `rows`, `cells`, `cell`, `header` or a formatter - comes through unchanged. A failed export writes and downloads nothing.
+
+## Where to call the export functions
+
+The export functions run in the browser, where the grid runs.
+
+<FrameworkContent framework="react">
+
+In a Next.js App Router project, call them from a Client Component - a module that starts with `'use client'`, like the one that renders the grid. They can't be imported from a Server Component.
+
+```tsx file="excel-export-next.snippet.tsx" region="use-client" neutral
+```
+
+</FrameworkContent>
+
+<FrameworkContent framework="vue">
+
+Keep large data in a `shallowRef` (or a plain array), not in a deep `ref()`: a deep ref turns every row into a reactive proxy, and reading values through proxies makes the grid and the export much slower. An array of your own rows passed to `rows` is unwrapped once, so a deep ref there costs nothing per row.
+
+```ts file="excel-export.snippet.vue" region="shallow-ref"
+```
+
+An api kept in a `ref()` or a `shallowRef` works with the export functions.
+
+</FrameworkContent>
+
+To build a file without a page (in a worker, or a test), pass `download: false`: a download needs a page, and fails with [`EXPORT006`](/docs/reference/error-codes#EXPORT006) without one.
+
+See the [Export Functions](/docs/reference/export-functions) reference for every option.

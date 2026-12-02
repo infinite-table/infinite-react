@@ -256,6 +256,27 @@
     ]
   },
   {
+    "title": "Exporting",
+    "path": "/docs/learn/exporting/excel-export",
+    "transient": true,
+    "badge": "new",
+    "draft": true,
+    "routes": [
+      {
+        "path": "/docs/learn/exporting/excel-export",
+        "title": "Excel Export",
+        "badge": "new",
+        "draft": true
+      },
+      {
+        "path": "/docs/learn/exporting/csv-export",
+        "title": "CSV Export",
+        "badge": "new",
+        "draft": true
+      }
+    ]
+  },
+  {
     "title": "Master-Detail",
     "path": "/docs/learn/master-detail/overview",
     "transient": true,
