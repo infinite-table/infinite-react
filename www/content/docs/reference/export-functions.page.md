@@ -24,8 +24,8 @@ The export functions are named exports of the package, the same in React, Vue an
 ```tsx file="/docs/learn/exporting/excel-export.snippet.tsx" region="basic-calls" neutral
 ```
 
-- With the grid api, it waits for the data updates the grid hasn't applied yet, then exports a snapshot of the grid: later changes don't reach the file. The options are <TypeLink name="ExcelExportOptions" />: <ExportLink name="rows" />, <ExportLink name="columns" />, <ExportLink name="cells" />, <ExportLink name="headers" />, <ExportLink name="cell" />, <ExportLink name="header" />, <ExportLink name="numberFormat" />, <ExportLink name="columnWidth" />, <ExportLink name="sheetName" />, <ExportLink name="fileName" />, <ExportLink name="download" />, <ExportLink name="signal" /> and <ExportLink name="onWarnings" />.
-- With `{ sheets }` (see <ExportLink name="ExcelSheet" />), it writes those sheets, one per tab, and takes <ExportLink name="fileName" />, <ExportLink name="download" />, <ExportLink name="signal" /> and <ExportLink name="onWarnings" /> only.
+- With the grid api, it waits for the data updates the grid hasn't applied yet, then exports a snapshot of the grid: later changes don't reach the file. The options are <TypeLink name="ExcelExportOptions" />: <ExportLink name="rows" />, <ExportLink name="columns" />, <ExportLink name="cells" />, <ExportLink name="headers" />, <ExportLink name="cell" />, <ExportLink name="header" />, <ExportLink name="numberFormat" />, <ExportLink name="columnWidth" />, <ExportLink name="sheetName" />, <ExportLink name="outline" />, <ExportLink name="aggregations" />, <ExportLink name="grandTotal" />, <ExportLink name="labels" />, <ExportLink name="styles" />, <ExportLink name="theme" />, <ExportLink name="fileName" />, <ExportLink name="download" />, <ExportLink name="signal" />, <ExportLink name="onProgress" /> and <ExportLink name="onWarnings" />.
+- With `{ sheets }` (see <ExportLink name="ExcelSheet" />), it writes those sheets, one per tab, and takes <ExportLink name="fileName" />, <ExportLink name="download" />, <ExportLink name="signal" />, <ExportLink name="onProgress" /> and <ExportLink name="onWarnings" /> only.
 - It works in small steps and lets the page respond in between. The `Blob` has the type `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`.
 - It never throws: every failure rejects the promise, with an <ExportLink name="ExportError" /> or with the error your own callback threw. Nothing is downloaded then.
 
@@ -41,7 +41,7 @@ The export functions are named exports of the package, the same in React, Vue an
 ```tsx file="/docs/learn/exporting/csv-export.snippet.tsx" region="as-text" neutral
 ```
 
-- With the grid api, it takes the options of <TypeLink name="CsvExportOptions" />: the ones `exportToExcel` has, without the Excel-only <ExportLink name="numberFormat" />, <ExportLink name="columnWidth" /> and <ExportLink name="sheetName" />, plus <ExportLink name="separator" />, <ExportLink name="decimalSeparator" /> and <ExportLink name="escapeFormulas" />.
+- With the grid api, it takes the options of <TypeLink name="CsvExportOptions" />: the ones `exportToExcel` has, without the Excel-only <ExportLink name="numberFormat" />, <ExportLink name="columnWidth" />, <ExportLink name="sheetName" />, <ExportLink name="outline" />, <ExportLink name="aggregations" />, <ExportLink name="grandTotal" />, <ExportLink name="labels" />, <ExportLink name="styles" /> and <ExportLink name="theme" />, plus <ExportLink name="separator" />, <ExportLink name="decimalSeparator" /> and <ExportLink name="escapeFormulas" />.
 - With `{ sheet }`, it writes the last header row (or the column headers) and the rows of that sheet, and ignores its Excel-only parts.
 - Values are raw: see [Raw values](/docs/learn/exporting/csv-export#raw-values). The `Blob` has the type `text/csv;charset=utf-8`; `blob.text()` returns the text without the byte order mark.
 - It waits, yields and fails like `exportToExcel`.
@@ -58,7 +58,7 @@ The export functions are named exports of the package, the same in React, Vue an
 ```tsx file="/docs/learn/exporting/excel-export.snippet.tsx" region="flush" neutral
 ```
 
-- It takes the options of <TypeLink name="ExportOptions" />: <ExportLink name="rows" />, <ExportLink name="columns" />, <ExportLink name="cells" />, <ExportLink name="headers" />, <ExportLink name="cell" />, <ExportLink name="header" /> and <ExportLink name="onWarnings" />. It ignores `signal`.
+- It takes the options of <TypeLink name="ExportOptions" />: <ExportLink name="rows" />, <ExportLink name="columns" />, <ExportLink name="cells" />, <ExportLink name="headers" />, <ExportLink name="cell" />, <ExportLink name="header" /> and <ExportLink name="onWarnings" />. It ignores `signal` and `onProgress`.
 - It is synchronous: it reads the data the grid has already applied, so after an update, `await dataSourceApi.flush()` first. It throws an <ExportLink name="ExportError" /> where the other functions reject.
 - The values follow the Excel rules, and each cell also has its `rawValue`. An `ExportData` is a valid <ExportLink name="ExcelSheet" />: pass it to `exportToExcel({ sheets })` or `exportToCsv({ sheet })`.
 
@@ -216,6 +216,104 @@ Called once, before the promise resolves (or `getExportData` returns), and only 
 
 </Prop>
 
+<Prop name="outline" type="boolean | (row) => 'expanded' | 'collapsed'" defaultValue="true">
+
+> How the group rows of a grouped, tree or pivoted grid are written. For `exportToExcel`.
+
+```tsx file="/docs/learn/exporting/exporting-groups-and-pivots.snippet.tsx" region="outline-function" neutral
+```
+
+- `true`: as an Excel outline. Each group row is above its rows, which are one outline level below it; the groups collapsed in the grid are collapsed in the file, with their rows in the file, hidden. Group rows are bold, and get `SUBTOTAL` formulas (see <ExportLink name="aggregations" />).
+- A function: the same, with the collapsed state it returns for each group row (an `InfiniteTable_HasGrouping_RowInfoGroup`) or tree parent node (an `InfiniteTable_Tree_RowInfoParentNode`).
+- `false`: plain rows - no outline levels, no formulas, no Grand Total row. A group row holds the grid's value for the whole group.
+- No outline is written with the <ExportLink name="cells" /> option. Excel has 7 outline levels: deeper rows are written at level 7, reported as `outline-clamped`.
+
+See [Exporting Groups and Pivots](/docs/learn/exporting/exporting-groups-and-pivots#the-outline).
+
+</Prop>
+
+<Prop name="aggregations" type="Record<string, ExcelAggregation | false>">
+
+> The Excel function of each aggregation reducer, by reducer key. For `exportToExcel`.
+
+```tsx file="/docs/learn/exporting/exporting-groups-and-pivots.snippet.tsx" region="aggregations-option" neutral
+```
+
+- In an outline, the group rows of a column with a reducer hold `SUBTOTAL` formulas over the rows of their group. Without an entry, the export finds the function (<ExportLink name="ExcelAggregation" />) that gives the grid's values for every group and for the grand total, with the reducer's `name`, then its key, breaking ties. When none does, the reducer is written as fixed values, reported as `reducer-fixed`.
+- An `ExcelAggregation` skips the search but not the check: a function that doesn't give the grid's values is written as fixed values too, with `reducer-fixed`.
+- `false`: the grid's values as fixed numbers, with no warning.
+- In a grid with no `groupBy`, an entry gives the file a <ExportLink name="grandTotal" nocode>Grand Total row</ExportLink> with that function.
+- Not used for tree grids, pivoted grids, lazy sources, `outline: false` and <ExportLink name="cells" /> exports, which write fixed values.
+
+See [Aggregations as SUBTOTAL formulas](/docs/learn/exporting/exporting-groups-and-pivots#aggregations-as-subtotal-formulas).
+
+</Prop>
+
+<Prop name="grandTotal" type="boolean" defaultValue="true">
+
+> Whether a Grand Total row ends the sheet. For `exportToExcel`.
+
+```tsx file="/docs/learn/exporting/exporting-groups-and-pivots.snippet.tsx" region="grand-total" neutral
+```
+
+- In a grouped grid's outline: a bold row below the last one, labelled `labels.grandTotal`, with a `SUBTOTAL` over all the rows for each column with a reducer (or the grid's grand total, for a reducer written as fixed values).
+- In a pivoted grid computed in the browser: the grid's reducers over all the rows, as fixed values.
+- In a grid with no `groupBy`: only for the reducers named in <ExportLink name="aggregations" />.
+- Never with `outline: false`, the <ExportLink name="cells" /> option, a lazy source or a tree grid. The <ExportLink name="cell" /> callback receives its cells with `isGrandTotal: true` and `rowInfo: null`.
+
+</Prop>
+
+<Prop name="labels" type="{ grandTotal?, rowLabels? }">
+
+> Texts the export writes. For `exportToExcel`.
+
+```tsx file="/docs/learn/exporting/exporting-groups-and-pivots.snippet.tsx" region="pivot-labels" neutral
+```
+
+- `grandTotal`: the label of the Grand Total row. Default `'Grand Total'`.
+- `rowLabels`: in a pivoted grid with one group column (`groupRenderStrategy: 'single-column'`), the header of that column. Default: the column's own header.
+
+</Prop>
+
+<Prop name="styles" type="boolean" defaultValue="false">
+
+> Writes the grid's style objects and functions to the file. For `exportToExcel`.
+
+```tsx file="/docs/learn/exporting/export-styles.snippet.tsx" region="styles-option" neutral
+```
+
+- Body cells: <PropLink name="rowStyle" />, `cellStyle`, the column `style`, `align` and `verticalAlign`. Header cells: `headerStyle` objects, `headerAlign` and the column groups' `style`. `headerStyle` functions aren't called (`styles-dropped`).
+- Style and align functions receive `inExport: true`. `rowStyle` is called once per row, with `value`, `rawValue` and `field` undefined.
+- Only what Excel can show is written (see <ExportLink name="ExportCellStyle" />); class names aren't read.
+
+See [Export Styles](/docs/learn/exporting/export-styles#the-grids-styles).
+
+</Prop>
+
+<Prop name="theme" type="boolean | { element?: HTMLElement }" defaultValue="false">
+
+> Writes the look of the grid's theme instead of the default look. For `exportToExcel`.
+
+```tsx file="/docs/learn/exporting/export-styles.snippet.tsx" region="theme-option" neutral
+```
+
+- The header's fill, text colour and borders, the rows' fill and text colour, the odd rows' fill and the cell borders, read from the theme's CSS variables as they apply to the grid. With `styles: true` too, the grid's styles go on top.
+- `element`: read the variables under that element of the page instead of the grid's.
+- With no page to read from, the default look is written, reported as `styles-dropped`.
+
+</Prop>
+
+<Prop name="onProgress" type="(progress: ExportProgress) => void">
+
+> Receives how many rows have been written. For `exportToExcel` and `exportToCsv`.
+
+```tsx file="/docs/learn/exporting/excel-export.snippet.tsx" region="progress" neutral
+```
+
+Called with an <ExportLink name="ExportProgress" /> once at the start, at most every 100 ms while the rows are written, and once at the end. The same object is passed each time: copy the numbers you keep. `getExportData` ignores it. See [Progress and cancelling](/docs/learn/exporting/excel-export#progress-and-cancelling).
+
+</Prop>
+
 <Prop name="separator" type="string" defaultValue="',' or ';'">
 
 > The field separator of the CSV. For `exportToCsv`.
@@ -246,12 +344,87 @@ It applies to text that starts with `=`, `+`, `-`, `@`, a tab, a carriage return
 
 <PropTable sort searchPlaceholder="Type to filter the types">
 
-<Prop name="ExportCell" type="{ value?, numberFormat? }">
+<Prop name="ExportCell" type="{ value?, numberFormat?, style?, formula?, link? }">
 
 > A cell of the file: what <ExportLink name="cell" /> and <ExportLink name="header" /> return, and what a row of an <ExportLink name="ExcelSheet" /> holds.
 
 - `value`: a `string`, `number`, `boolean`, `Date` or `null`. The type in the file comes from the JavaScript type: a string is always text. `null`, `undefined` and `''` are empty cells; `0` and `false` are values.
 - `numberFormat`: an Excel format code or <ExportLink name="ExcelIntlFormat" /> options. Excel only.
+- <ExportLink name="ExportCell.style">style</ExportLink>, <ExportLink name="ExportCell.formula">formula</ExportLink> and <ExportLink name="ExportCell.link">link</ExportLink>: Excel only, see below. The cells returned from <ExportLink name="header" /> take `value`, `numberFormat` and `style`.
+
+</Prop>
+
+<Prop name="ExportCell.style" type="ExportCellStyle | null">
+
+> The style of the cell. Excel only.
+
+```tsx file="/docs/learn/exporting/export-styles.snippet.tsx" region="cell-style" neutral
+```
+
+- It replaces the default style of the cell. In the <ExportLink name="cell" /> callback, `cell.style` is that default (the bold of a group row, the grid's styles with <ExportLink name="styles" />, the theme's with <ExportLink name="theme" />): spread it to add to it.
+- `null` writes the cell with no style; leaving `style` out keeps the default.
+- A header cell gets the default header look only when it has no style, so a style returned from <ExportLink name="header" /> replaces the whole look.
+- Written with or without `styles: true`. See <ExportLink name="ExportCellStyle" /> for the properties.
+
+</Prop>
+
+<Prop name="ExportCell.formula" type="string">
+
+> An Excel formula, with or without the leading `=`. Excel only.
+
+```tsx file="/docs/learn/exporting/excel-export.snippet.tsx" region="formulas-and-links" neutral
+```
+
+- In Excel's English function names, with `,` between arguments. The cell's `value` is stored as its result. Use `ref` and `getRef(columnId)` from <ExportLink name="ExportCellParams" /> for the addresses of the row's cells.
+- On a `SUBTOTAL` cell of a group row or the Grand Total row, it replaces the `SUBTOTAL`.
+- The export doesn't check it. CSV writes the `value` only.
+
+</Prop>
+
+<Prop name="ExportCell.link" type="string">
+
+> A hyperlink on the cell. Excel only.
+
+- A URL, a `mailto:` address, or `#` and a place in the workbook, like `#'Orders'!A1`.
+- The cell shows its `value`, or the link when it has no value.
+- A sheet holds at most 65,530 links of at most 2,079 characters: the others are written as text, reported as `links-dropped`.
+
+</Prop>
+
+<Prop name="ExportCellStyle" type="{ color?, backgroundColor?, fontWeight?, … }">
+
+> The style of an exported cell: the CSS properties Excel can show, with CSS values.
+
+- `color`, `backgroundColor` (a solid fill), `fontWeight` (bold from `600`), `fontStyle` (`italic`), `textDecoration` (`underline`, `line-through`), `fontSize` (px or pt; a number is px), `textAlign` (`left`, `center`, `right`, `justify`, `start`, `end`), `verticalAlign` (`top`, `middle`, `bottom`), `whiteSpace` (`normal`, `pre-wrap` and `pre-line` wrap the text).
+- `border`, `borderTop`, `borderRight`, `borderBottom`, `borderLeft` and their `Width`, `Style` and `Color` longhands: up to `1px` is thin, up to `2px` medium, thicker is thick; `dashed`, `dotted` and `double` too.
+- Colours in any CSS form, resolved in the grid: names, `hsl()`, `var(--my-colour)`. Excel has no transparency: a translucent fill is blended over white.
+- Other properties and values that can't be read are left out, reported as `styles-dropped`. See [What Excel can show](/docs/learn/exporting/export-styles#what-excel-can-show).
+
+</Prop>
+
+<Prop name="ExcelAggregation" type="'sum' | 'average' | 'count' | 'countA' | 'min' | 'max'">
+
+> An Excel function for the `SUBTOTAL` formulas of group rows and the Grand Total row: the values of <ExportLink name="aggregations" />.
+
+| Value | Excel function | `SUBTOTAL` code |
+| --- | --- | --- |
+| `'sum'` | `SUM` | 9 |
+| `'average'` | `AVERAGE` | 1 |
+| `'count'` | `COUNT`: the cells that hold a number | 2 |
+| `'countA'` | `COUNTA`: the cells that aren't empty | 3 |
+| `'min'` | `MIN` | 5 |
+| `'max'` | `MAX` | 4 |
+
+</Prop>
+
+<Prop name="ExportProgress" type="{ done, total }">
+
+> What <ExportLink name="onProgress" /> receives.
+
+- `done`: the rows written so far.
+- `total`: the rows to write, the Grand Total row included. `undefined` for sheet input whose rows aren't arrays.
+
+The same object is passed to every call: copy the numbers you keep.
 
 </Prop>
 
@@ -264,7 +437,7 @@ It applies to text that starts with `=`, `+`, `-`, `@`, a tab, a carriage return
 - `formattedValue`: the column's `valueFormatter` result, computed when you read it.
 - `column`: the column (`InfiniteTableComputedColumn`).
 - `rowInfo` and `isGroupRow`: the row. For your own rows (`rows` as an array) and for `rows: 'all'`, `rowInfo` is built for the export, with the item as `data`.
-- `isGrandTotal`: `false` in this version. When it's `true`, `rowInfo` is `null`, so check it before reading `rowInfo`.
+- `isGrandTotal`: `true` for the cells of the [Grand Total row](/docs/learn/exporting/exporting-groups-and-pivots#the-grand-total-row), whose `rowInfo` is `null`: check it before reading `rowInfo`.
 - `ref`: the cell's address, like `'C12'`, and `getRef(columnId)`: the address of another column's cell in the same row (`''` for a column that isn't exported). Both are `''` in CSV and `getExportData`.
 
 </Prop>
@@ -325,20 +498,20 @@ An `ExportData` is a valid <ExportLink name="ExcelSheet" />.
 - `name`: the sheet's name (`Sheet1`, `Sheet2`… by default).
 - `columns`: `{ id, header, width?, numberFormat? }` for each column. `width` is in pixels; `numberFormat` is the default format of the column's number and date cells.
 - `headerRows`: the header rows, as <ExportLink name="ExportHeaderCell" /> arrays, with spans written as merged cells. By default one row, from the column headers; `[]` writes none.
-- `rows`: an iterable of rows. A row is an array of values, an array of <ExportLink name="ExportCell" />, or `{ kind, level, cells }`. In this version a row's `level` isn't written as an outline.
+- `rows`: an iterable of rows. A row is an array of values, an array of <ExportLink name="ExportCell" />, or `{ kind, level, collapsed, cells }`. `level` is the row's outline level (`0` to `7`); a `'group'` row with `collapsed: true` hides the deeper rows that follow it, and `'group'` rows are bold.
 - `merges`: more merged ranges, like `'A1:C1'`. They can't overlap each other or a header span.
 - `freeze`: `{ rows, columns }`. By default the header rows are frozen, and no column.
-- `autoFilter`: Excel's filter buttons on the last header row. By default on when the sheet has header rows and no group rows.
+- `autoFilter`: Excel's filter buttons on the last header row. By default on when the sheet has header rows, no `'group'` row, no row above level `0` and no `rowSpan` that reaches the last header row.
 
 Header rows or merges the export can't write reject with [`EXPORT008`](/docs/reference/error-codes#EXPORT008).
 
 </Prop>
 
-<Prop name="ExportWarning" type="{ code, message, count?, columnIds?, columnGroupIds? }">
+<Prop name="ExportWarning" type="{ code, message, count?, columnIds?, columnGroupIds?, reducerKeys? }">
 
 > Something the export had to change to write the file, passed to <ExportLink name="onWarnings" />.
 
-There's one warning per `code`: `count` adds up the rows or cells concerned, and `columnIds` / `columnGroupIds` name the columns and column groups. `message` says it in words. See the [list of codes](/docs/learn/exporting/excel-export#warnings).
+There's one warning per `code`: `count` adds up the rows, cells or links concerned, `columnIds` / `columnGroupIds` name the columns and column groups, and `reducerKeys` the aggregation reducers. `message` says it in words. See the [list of codes](/docs/learn/exporting/excel-export#warnings).
 
 </Prop>
 

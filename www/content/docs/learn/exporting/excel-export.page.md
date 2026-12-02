@@ -43,14 +43,11 @@ With no options, the file holds what the grid holds, as data:
 - **Date columns:** in a column with <PropLink name="columns.type">type: 'date'</PropLink> or <PropLink name="columns.dataType">dataType: 'date'</PropLink>, `Date` objects, timestamps in milliseconds, `'YYYY-MM-DD'` strings and ISO date-time strings are all written as Excel dates, in local time. A `'YYYY-MM-DD'` string is that calendar day, with no time zone shift. The column gets Excel's regional date format, or date and time when its values have a time part.
 - **Headers:** each column's <PropLink name="columns.header">header</PropLink> when it's a string or a number, else its `name`, else its id. A header function isn't called, so its column gets the `name` or the id, with a `header-fallback` [warning](#warnings) for the id. Set the text with the [`header` callback](#changing-cells-and-headers).
 - **Layout:** the column widths from the grid, frozen header rows, the columns pinned at the start frozen too, and Excel's filter buttons on the header row (on a sheet with no group rows). [Column groups](#column-groups) become merged header cells.
+- **Look:** bold header cells on a light fill, and plain body cells - not the grid's styles, unless you ask for them. See [Export Styles](./export-styles).
 
-<Note title="Grouped and tree grids">
+<Note title="Grouped, tree and pivoted grids">
 
-In this version, a grouped grid exports its group rows as plain rows: the group's label and the grid's aggregated values, with no outline. Leave them out with `rows: (rowInfo) => !rowInfo.isGroupRow`.
-
-A tree grid exports its nodes as rows, with the tree column indented. The nodes under a collapsed node aren't exported yet: expand them first, or pass `rows: 'all'`.
-
-Coming next: Excel outline levels for groups and trees, `SUBTOTAL` formulas, a Grand Total row, and pivot layouts.
+A grouped grid is exported as an Excel outline: its group rows hold `SUBTOTAL` formulas, collapsed groups open collapsed, and a Grand Total row closes the sheet. Tree grids and pivoted grids get an outline too. See [Exporting Groups and Pivots](./exporting-groups-and-pivots).
 
 </Note>
 
@@ -135,7 +132,7 @@ The <ExportLink name="cell" /> callback is called for every exported cell. It re
 ```tsx file="excel-export.snippet.tsx" region="cell-callback" neutral
 ```
 
-A cell has a `value` - a string, number, boolean, `Date` or `null` - and a `numberFormat` ([Number formats](#number-formats)). The type in the file comes from the JavaScript type of `value`. See <ExportLink name="ExportCellParams" /> for everything the callback receives.
+A cell has a `value` - a string, number, boolean, `Date` or `null` - and, optionally, a `numberFormat` ([Number formats](#number-formats)), a `style` ([Export Styles](./export-styles)), a `formula` and a `link` ([Formulas and links](#formulas-and-links)). The type in the file comes from the JavaScript type of `value`. See <ExportLink name="ExportCellParams" /> for everything the callback receives.
 
 The <ExportLink name="header" /> callback does the same for each header cell - the column headers and the [column group](#column-groups) cells:
 
@@ -166,6 +163,25 @@ The other way around, the raw value instead of a formatter's label:
 Since the type comes from the value, the `cell` callback can change it. For dates, give the column `type: 'date'` (or `dataType: 'date'`) and the export reads its strings and timestamps as dates.
 
 ```tsx file="excel-export.snippet.tsx" region="forcing-a-type" neutral
+```
+
+### Formulas and links
+
+A cell returned from `cell` can hold a `formula` - Excel's formula text, with or without the leading `=` - or a `link`. `ref` is the address of the cell being written (`'C12'`), and `getRef(columnId)` the address of another exported column's cell in the same row, so a formula can point at the cells next to it:
+
+```tsx file="excel-export.snippet.tsx" region="formulas-and-links" neutral
+```
+
+- **`formula`:** written as you give it, in Excel's English function names and with `,` between arguments. The cell's `value` is stored with it as its result, for programs that read the file without computing it: spread `cell` to keep the default value, or set the value you expect. The export doesn't check the formula: try it in Excel.
+- **`getRef`** returns `''` for a column that isn't exported, so check it before you build a formula with it.
+- **`link`:** a URL, a `mailto:` address, or `#` and a place in the workbook (`#'Orders'!A1`). The cell shows its `value`, or the link itself when it has no value. A sheet holds at most 65,530 links of at most 2,079 characters: the others are written as text, reported as `links-dropped`.
+- CSV writes the `value` only. <ExportLink name="getExportData" /> passes the cell you return through, and in both, `ref` and `getRef` are `''`.
+
+In a [grouped grid](./exporting-groups-and-pivots#aggregations-as-subtotal-formulas), the group rows already hold `SUBTOTAL` formulas; a `formula` you return for such a cell replaces them.
+
+A link to another sheet of a workbook you build from [sheets](#sheets-without-a-grid):
+
+```tsx file="excel-export.snippet.tsx" region="internal-link" neutral
 ```
 
 ## Number formats
@@ -322,6 +338,27 @@ Cancel a long export with an `AbortSignal`: the promise rejects with the signal'
 ```tsx file="excel-export.snippet.tsx" region="abort" neutral
 ```
 
+## Progress and cancelling
+
+A large export takes a few seconds. <ExportLink name="onProgress" /> tells you how far it is, so you can show a progress bar, and <ExportLink name="signal" /> lets the user cancel it:
+
+```tsx file="excel-export.snippet.tsx" region="progress" neutral
+```
+
+- `onProgress` receives an <ExportLink name="ExportProgress" />: `done`, the rows written so far, and `total`, the rows to write (the Grand Total row included).
+- It's called once at the start, at most every 100 ms while the rows are written, and once at the end, with `done` equal to `total`. The same object is passed each time: copy the numbers you keep.
+- With [sheets](#sheets-without-a-grid) whose rows aren't arrays, `total` is `undefined`: show the rows written instead of a bar.
+- `exportToCsv` takes it too; `getExportData` doesn't, since it doesn't run in steps.
+
+<DemoDescription>
+
+The grid has 200,000 rows and 28 columns, generated in the browser: a few seconds of work. Export them, and the progress bar follows the rows written. Cancel stops the export, and nothing is downloaded.
+
+</DemoDescription>
+
+```tsx file="excel-export-progress-example.demo.tsx" title="A progress bar and a Cancel button"
+```
+
 ## Warnings
 
 Whatever an export had to change to write the file - a value Excel can't hold, a column id that doesn't exist, rows that weren't loaded - is reported once, at the end. Without <ExportLink name="onWarnings" />, the warnings are logged with one `console.warn`; with it, you get the list, and nothing is logged:
@@ -329,7 +366,7 @@ Whatever an export had to change to write the file - a value Excel can't hold, a
 ```tsx file="excel-export.snippet.tsx" region="warnings" neutral
 ```
 
-Each <ExportLink name="ExportWarning" /> has a `code`, a `message` and, where it applies, a `count` and the `columnIds`:
+Each <ExportLink name="ExportWarning" /> has a `code`, a `message` and, where it applies, a `count`, the `columnIds` and the `reducerKeys`:
 
 | Code | Reported when |
 | --- | --- |
@@ -341,6 +378,11 @@ Each <ExportLink name="ExportWarning" /> has a `code`, a `message` and, where it
 | `columns-hidden` | a file with no group rows, from a grouped grid, left out columns that the grouping hides: pass them in `columns` to export them |
 | `value-dropped` | values that a cell can't hold (`NaN`, `Infinity`, an invalid date, an object with no formatted text) were left empty |
 | `digits-cut` | numbers have more than the 15 significant digits Excel keeps |
+| `styles-dropped` | style values Excel can't show, or that couldn't be read, were left out; or a `headerStyle` function, which the export doesn't call (see [Export Styles](./export-styles)) |
+| `links-dropped` | links over the 65,530 a sheet holds, or longer than 2,079 characters, were written as text |
+| `reducer-fixed` | no Excel function gives a reducer's values: they were written as fixed values, not as `SUBTOTAL` formulas (see [Exporting Groups and Pivots](./exporting-groups-and-pivots#which-function)) |
+| `total-empty` | a total cell was left empty: the exported rows of its group differ from the grid's, and its value can't be computed from them |
+| `outline-clamped` | rows nested deeper than Excel's 7 outline levels were written at level 7 |
 | `format-dropped` | a number format has parts Excel can't show: they were left out |
 | `text-cut` | text longer than the 32,767 characters an Excel cell holds was cut |
 | `header-fallback` | a header is a function: the column id was written. Use the `header` callback for the text |

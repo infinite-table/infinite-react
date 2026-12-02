@@ -273,6 +273,18 @@
         "title": "CSV Export",
         "badge": "new",
         "draft": true
+      },
+      {
+        "path": "/docs/learn/exporting/exporting-groups-and-pivots",
+        "title": "Exporting Groups and Pivots",
+        "badge": "new",
+        "draft": true
+      },
+      {
+        "path": "/docs/learn/exporting/export-styles",
+        "title": "Export Styles",
+        "badge": "new",
+        "draft": true
       }
     ]
   },

@@ -494,6 +494,7 @@ In addition to the properties already available via `InfiniteTable_Tree_RowInfoB
 - `isTreeNode` - `true`
 - `totalLeafNodesCount` - `number`
 - `collapsedLeafNodesCount` - `number`
+- `deepRowInfoArray` - an array of `rowInfo` objects: every node under this node, at any level of nesting - parent nodes and leaf nodes, also the ones inside collapsed nodes - in display order.
 
 ### InfiniteTable_Tree_RowInfoLeafNode
 
@@ -527,7 +528,7 @@ A group the grid generates for pivoting also has `pivotBy`, `pivotGroupKeys` and
 
 > The options of <ExportLink name="exportToExcel" /> when it exports the grid.
 
-<TypeLink name="ExportOptions" /> and <TypeLink name="ExportFileOptions" />, plus <ExportLink name="sheetName" />, <ExportLink name="columnWidth" /> and <ExportLink name="numberFormat" />.
+<TypeLink name="ExportOptions" /> and <TypeLink name="ExportFileOptions" />, plus <ExportLink name="sheetName" />, <ExportLink name="columnWidth" />, <ExportLink name="numberFormat" />, <ExportLink name="outline" /> (<TypeLink name="ExcelOutlineOption" />), <ExportLink name="aggregations" />, <ExportLink name="grandTotal" />, <ExportLink name="labels" /> (<TypeLink name="ExcelLabels" />), <ExportLink name="styles" /> and <ExportLink name="theme" />.
 
 </Prop>
 
@@ -543,7 +544,7 @@ A group the grid generates for pivoting also has `pivotBy`, `pivotGroupKeys` and
 
 > The options shared by the export functions, and the options of <ExportLink name="getExportData" />.
 
-<ExportLink name="rows" /> (<TypeLink name="ExportRowsOption" />), <ExportLink name="columns" /> (<TypeLink name="ExportColumnsOption" />), <ExportLink name="cells" /> (<TypeLink name="ExportCellsOption" />), <ExportLink name="headers" />, <ExportLink name="cell" />, <ExportLink name="header" />, <ExportLink name="signal" /> and <ExportLink name="onWarnings" />.
+<ExportLink name="rows" /> (<TypeLink name="ExportRowsOption" />), <ExportLink name="columns" /> (<TypeLink name="ExportColumnsOption" />), <ExportLink name="cells" /> (<TypeLink name="ExportCellsOption" />), <ExportLink name="headers" />, <ExportLink name="cell" />, <ExportLink name="header" />, <ExportLink name="signal" />, <ExportLink name="onWarnings" /> and <ExportLink name="onProgress" />.
 
 </Prop>
 
@@ -551,7 +552,7 @@ A group the grid generates for pivoting also has `pivotBy`, `pivotGroupKeys` and
 
 > The options of the export functions that write a file, with the grid or with sheet input.
 
-<ExportLink name="download" />, <ExportLink name="fileName" />, <ExportLink name="signal" /> and <ExportLink name="onWarnings" />.
+<ExportLink name="download" />, <ExportLink name="fileName" />, <ExportLink name="signal" />, <ExportLink name="onWarnings" /> and <ExportLink name="onProgress" />.
 
 </Prop>
 
@@ -583,7 +584,37 @@ A group the grid generates for pivoting also has `pivotBy`, `pivotGroupKeys` and
 
 <Prop name="ExportCell">
 
-> A cell of an exported file, with a `value` and a `numberFormat`. See <ExportLink name="ExportCell" />.
+> A cell of an exported file: a `value`, and optionally a `numberFormat`, a `style` (<TypeLink name="ExportCellStyle" />), a `formula` and a `link`. See <ExportLink name="ExportCell" />.
+
+</Prop>
+
+<Prop name="ExportCellStyle">
+
+> The style of an exported cell: the CSS properties Excel can show (colours, fill, font weight, style, decoration and size, alignment, wrapping, borders), with CSS values. See <ExportLink name="ExportCellStyle" />.
+
+</Prop>
+
+<Prop name="ExcelOutlineOption" generic>
+
+> The type of the <ExportLink name="outline" /> option: `boolean`, or a function called with each group row (<TypeLink name="InfiniteTableRowInfo" nocode>InfiniteTable_HasGrouping_RowInfoGroup</TypeLink>) or tree parent node that returns `'expanded'` or `'collapsed'`.
+
+</Prop>
+
+<Prop name="ExcelAggregation">
+
+> An Excel function for the `SUBTOTAL` formulas of an export: `'sum' | 'average' | 'count' | 'countA' | 'min' | 'max'`. The values of the <ExportLink name="aggregations" /> option. See <ExportLink name="ExcelAggregation" />.
+
+</Prop>
+
+<Prop name="ExcelLabels">
+
+> The type of the <ExportLink name="labels" /> option: `grandTotal`, the label of the Grand Total row, and `rowLabels`, the header of a pivoted grid's group column.
+
+</Prop>
+
+<Prop name="ExportProgress">
+
+> What <ExportLink name="onProgress" /> receives: `done`, the rows written so far, and `total`, the rows to write. See <ExportLink name="ExportProgress" />.
 
 </Prop>
 

@@ -70,6 +70,7 @@ declare function fetchAllRows(query: {
 }): Promise<Developer[]>;
 declare function uploadReport(blob: Blob): Promise<void>;
 declare function showMessage(text: string): void;
+declare function showProgress(done: number, total: number | undefined): void;
 
 export { App };
 
@@ -233,6 +234,65 @@ export function forcingAType() {
       }
       return undefined;
     },
+  });
+  //#endregion
+}
+
+export function formulasAndLinks() {
+  //#region formulas-and-links
+  exportToExcel(api, {
+    cell: ({ cell, column, getRef }) => {
+      if (column.id === 'monthlySalary') {
+        // =D2/12 on row 2: getRef gives the address of another column's
+        // cell in this row. cell.value stays as the stored result
+        return { ...cell, formula: `${getRef('salary')}/12` };
+      }
+      if (column.id === 'email' && typeof cell.value === 'string') {
+        // a hyperlink: the cell keeps its text
+        return { ...cell, link: `mailto:${cell.value}` };
+      }
+      return undefined;
+    },
+  });
+  //#endregion
+}
+
+export function internalLink() {
+  //#region internal-link
+  exportToExcel(
+    {
+      sheets: [
+        {
+          name: 'Summary',
+          rows: [
+            // '#' and a cell address: a link to a place in the workbook
+            [{ value: 'See the orders', link: "#'Orders'!A1" }],
+          ],
+        },
+        { ...getExportData(ordersApi), name: 'Orders' },
+      ],
+    },
+    { fileName: 'report' },
+  );
+  //#endregion
+}
+
+export function progressAndCancel() {
+  //#region progress
+  const controller = new AbortController();
+  // a Cancel button calls controller.abort()
+
+  exportToExcel(api, {
+    signal: controller.signal,
+    // at the start, at most every 100 ms while the rows are written, and at
+    // the end. The object is reused: copy what you keep
+    onProgress: ({ done, total }) => {
+      showProgress(done, total);
+    },
+  }).catch((error) => {
+    if (error.name !== 'AbortError') {
+      console.error(error);
+    }
   });
   //#endregion
 }
