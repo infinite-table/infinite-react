@@ -138,6 +138,7 @@ def main():
     problems = []
     checked_formulas = 0
     checked_files = 0
+    converted_files = 0
     expected_formulas = 0
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -176,18 +177,25 @@ def main():
                 for cell in sheet.get("cells", {}).values()
                 if cell.get("formula") and cell.get("type") == "number"
             )
-            has_numbers = any(
-                cell.get("type") == "number" or cell.get("formula")
+            # only files with formulas: the values of the others are read by
+            # the openpyxl and calamine checks, and the limit fixtures (tens
+            # of thousands of styles or links) are slow to convert
+            has_formulas = any(
+                cell.get("formula")
                 for sheet in sheets
                 for cell in sheet.get("cells", {}).values()
             )
-            if not has_numbers:
+            if not has_formulas:
                 continue
+            converted_files += 1
             out_dir = tmp / "out" / xlsx.stem
             try:
                 convert(binary, profile, xlsx, out_dir)
             except subprocess.CalledProcessError as error:
                 problems.append(f"{xlsx.name}: conversion failed: {error.output!r}")
+                continue
+            except subprocess.TimeoutExpired:
+                problems.append(f"{xlsx.name}: the conversion timed out")
                 continue
             for sheet in sheets:
                 rows = sheet_csv(out_dir, xlsx.stem, sheet["name"], len(sheets))
@@ -216,8 +224,9 @@ def main():
         print("\n".join(problems))
         sys.exit(f"{len(problems)} problem(s)")
     print(
-        f"ok: {checked_files} files, {checked_formulas} of {expected_formulas} "
-        "formulas recalculated to their cached values"
+        f"ok: {converted_files} of {checked_files} files have formulas; "
+        f"{checked_formulas} of {expected_formulas} formulas recalculated to "
+        "their cached values"
     )
 
 
