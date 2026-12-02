@@ -619,7 +619,10 @@ export function withoutEdges(
 export const MAX_CELL_FORMATS = 60000;
 export const MAX_FONTS = 512;
 const FIRST_CUSTOM_FORMAT = 164;
-const MAX_CUSTOM_FORMATS = 60000;
+// Excel documents 200 to 250 number formats per workbook, depending on the
+// language version: past 200 custom codes, a new code is dropped
+// (format-dropped) and the cell keeps its default format
+const MAX_CUSTOM_FORMATS = 200;
 const MAX_INDENT = 250;
 
 const FONT_0 =

@@ -85,3 +85,26 @@ describe('number format codes', () => {
     expect(isValidFormatCode('0'.repeat(256))).toBe(false);
   });
 });
+
+describe('the custom number format cap', () => {
+  it('drops formats past 200 per workbook and reports them', async () => {
+    const { writeXlsx } = await import('./index');
+    const { readXlsxBlob } = await import('./testing/readXlsx');
+    const added: any[] = [];
+    const rows = Array.from({ length: 210 }, (_, i) => ({
+      cells: [
+        { value: i, numberFormat: `0.${'0'.repeat((i % 20) + 1)}"u${i}"` },
+      ],
+    }));
+    const blob = await writeXlsx(
+      [{ name: 'S', columns: [{}], headerRows: [], rows }],
+      { warnings: { add: (code: any, info: any) => added.push([code, info]) } },
+    );
+    const sheet = (await readXlsxBlob(blob)).sheets[0];
+    expect(sheet.cells.A200.style.numFmt).toBe(
+      '0.' + '0'.repeat((199 % 20) + 1) + '"u199"',
+    );
+    expect(sheet.cells.A201.style.numFmt).toBe('General');
+    expect(added.some(([code]) => code === 'format-dropped')).toBe(true);
+  });
+});
