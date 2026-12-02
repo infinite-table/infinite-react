@@ -66,7 +66,7 @@ const isColumnVisible = (
   // return columnVisibility.get(colId) === true;
 };
 
-const getComputedPinned = (
+export const getComputedPinned = (
   colId: string,
   columnPinning: InfiniteTablePropColumnPinning,
 ): InfiniteTableColumnPinnedValues => {
@@ -204,7 +204,10 @@ export function getColumnComputedSortable<T>(
   }
 
   return (
-    sortable ?? sortableColumnOrType ?? columnDefaultSortable ?? DEFAULT_SORTABLE
+    sortable ??
+    sortableColumnOrType ??
+    columnDefaultSortable ??
+    DEFAULT_SORTABLE
   );
 }
 

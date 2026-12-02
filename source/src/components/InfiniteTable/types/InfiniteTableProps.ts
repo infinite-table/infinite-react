@@ -12,6 +12,7 @@ import {
   AggregationReducer,
   InfiniteTableRowInfoDataDiscriminator,
   InfiniteTablePropRepeatWrappedGroupRows,
+  PivotBy,
 } from '../../../utils/groupAndPivot';
 import {
   DataSourceApi,
@@ -520,6 +521,13 @@ export type InfiniteTableComputedColumnGroup = InfiniteTableColumnGroup & {
   uniqueGroupId: string[];
   columns: string[];
   depth: number;
+  // set on a generated pivot group
+  pivotBy?: DataSourcePivotBy<any>[];
+  pivotTotalColumnGroup?: true;
+  pivotGroupKeys?: any[];
+  pivotByAtIndex?: PivotBy<any, any>;
+  pivotGroupKey?: any;
+  pivotIndex?: number;
 };
 
 export type InfiniteTableGroupColumnGetterOptions<T> = {

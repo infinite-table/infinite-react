@@ -8,6 +8,7 @@ import {
   provide,
   ref,
   shallowRef,
+  toRaw,
   watchEffect,
 } from 'vue';
 import type { ShallowRef } from 'vue';
@@ -472,6 +473,7 @@ const InfiniteTableComponent = defineComponent({
       actions,
       dataSourceActions: dataSourceContext.dataSourceActions,
       dataSourceApi,
+      toRaw,
     });
 
     // the rendering context every cell receives (stable identity)

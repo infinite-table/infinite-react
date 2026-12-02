@@ -1251,6 +1251,13 @@ class InfiniteTableApiImpl<T> implements InfiniteTableApi<T> {
   };
   getDataSourceState = () => this.context.getDataSourceState();
 
+  /**
+   * Internal: the export functions read the grid through this. It is an own
+   * property (not on the prototype), so it survives a spread copy of the api
+   * and a Vue ref() around it. Not part of the public api.
+   */
+  __getContext = () => this.context;
+
   get scrollContainer() {
     return this.getState().scrollerDOMRef.current!;
   }
