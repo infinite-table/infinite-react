@@ -1,0 +1,112 @@
+# Independent checks of the exported .xlsx files
+
+The jest specs of the export read every file back with our own test reader
+(`src/utils/xlsx/testing/readXlsx.ts`), so a mistake shared by the writer and
+that reader would pass them. The checks here read the same files with code we
+didn't write.
+
+## Fixtures
+
+The writer and export specs save each file they produce, with an
+`expected.json` beside it, when `EXPORT_FIXTURES_DIR` is set
+(`src/utils/xlsx/testing/saveFixture.ts`):
+
+```
+<EXPORT_FIXTURES_DIR>/<fixture name>/<fixture name>.xlsx
+<EXPORT_FIXTURES_DIR>/<fixture name>/expected.json
+```
+
+`expected.json` holds, per sheet: its name; each non-empty cell's type
+(`number`, `date`, `boolean`, `text`, or `empty` for a formula cell with no
+cached value), value (a date as its serial, plus `date`, the local date and
+time it shows), `formula` (without `=`), `numFmtId` and `numberFormat`; the
+merges, the frozen pane, the AutoFilter range and its `_xlnm._FilterDatabase`
+name, `outlineLevelRow`, `summaryBelow`, the rows with an outline level or
+the hidden / collapsed flag, the column widths and the hyperlinks. A cell may
+also have a `style` (`font`, `fill`, `border`, `alignment`, in the shape of
+the test reader's `ReadStyle`); openpyxl compares the keys it lists.
+
+Write them with:
+
+```sh
+cd source
+EXPORT_FIXTURES_DIR=/tmp/export-fixtures npx jest src/utils/xlsx src/components/InfiniteTable/export --selectProjects react
+```
+
+(the paths go before `--selectProjects`).
+
+## The checks
+
+| Check | Where | What it does |
+| --- | --- | --- |
+| Open XML SDK validator | `validator/` | Microsoft's `OpenXmlValidator` (Office 2016 file format) on every file. It checks rules an XSD can't: dependent attributes, relationship types, part references. Prints the part, XPath and description of each error. |
+| openpyxl | `readers/test_openpyxl.py` | Compares each file with its `expected.json`: values and types, formula text, number formats, merges, frozen pane, AutoFilter and its defined name, outline levels, hidden and collapsed rows, `summaryBelow`, column widths, hyperlinks, sheet names, and styles where listed. Also fails on a value `expected.json` doesn't list, and on any warning openpyxl gives. |
+| calamine | `readers/test_calamine.py` | Reads the values again with a second, stricter parser (Rust). |
+| fast-check properties | `src/components/InfiniteTable/export/exportProperties.jestspec.ts` | Random grid configurations through the Excel export and `getExportData`: the file must pass the structural invariants and read back as the `getExportData` cells, header rows, merges, frozen pane, outline and AutoFilter. A seeded sample (200 by default, `EXPORT_PROPERTY_SAMPLES`) is saved as `property-NNN` fixtures. A failure prints its seed (`EXPORT_PROPERTY_SEED` reruns it; `EXPORT_PROPERTY_RUNS` sets the number of random cases, default 100) and the shrunk configuration. |
+| Google Sheets (nightly) | `google-sheets/check.py` | Uploads each file through the Drive API, converted to a Google sheet, reads values, formula text, number format types, merges and frozen rows / columns through the Sheets API, compares them with `expected.json` and deletes the copies. |
+
+What the readers do differently from Excel, and how the tests deal with it:
+
+- openpyxl and calamine read the cached value of a formula cell and never
+  recalculate; the formula text is compared as written. Google Sheets
+  recalculates.
+- openpyxl deletes every `x005F_` in shared strings, which turns
+  `_x005F_x0041_` (the text `_x0041_`) into `_x0041_`, and leaves inline
+  strings as written. The test reads shared strings as written and decodes the
+  `_xHHHH_` escapes itself, so both forms are checked the same way.
+- calamine decodes the escapes itself. For a character XML 1.0 forbids (a lone
+  surrogate, U+FFFE, U+FFFF) it returns the escape or U+FFFD, depending on the
+  version; the test accepts those forms for those characters only.
+- Google Sheets' day 1 is 1899-12-31, so a date before 1900-03-01 may come back
+  as a serial one higher; the script accepts that. A custom number format
+  Google rewrites is printed as a note, not a failure.
+
+## Running them locally
+
+```sh
+# the fixtures
+cd source
+EXPORT_FIXTURES_DIR=/tmp/export-fixtures npx jest src/utils/xlsx src/components/InfiniteTable/export --selectProjects react
+
+# the validator (.NET 9 SDK)
+dotnet run -c Release --project test/xlsx-check/validator -- /tmp/export-fixtures
+
+# openpyxl and calamine (Python 3.13)
+python3 -m venv /tmp/xlsx-check-venv
+/tmp/xlsx-check-venv/bin/pip install -r test/xlsx-check/readers/requirements.txt
+/tmp/xlsx-check-venv/bin/python -m pytest test/xlsx-check/readers --fixtures-dir=/tmp/export-fixtures
+```
+
+Give the test folder as a path, as above: pytest finds `conftest.py`, which
+adds `--fixtures-dir`, from the paths. Run from inside `readers/` with no
+path, write `--fixtures-dir=<folder>` (with `=`). `EXPORT_FIXTURES_DIR` works
+instead of the option. `-k <fixture name>` runs one fixture.
+
+The Google Sheets check needs a service account with the Drive and Sheets APIs
+enabled:
+
+```sh
+python3 -m venv /tmp/xlsx-check-gs-venv
+/tmp/xlsx-check-gs-venv/bin/pip install -r test/xlsx-check/google-sheets/requirements.txt
+GOOGLE_SHEETS_SERVICE_ACCOUNT="$(cat key.json)" \
+  /tmp/xlsx-check-gs-venv/bin/python test/xlsx-check/google-sheets/check.py /tmp/export-fixtures --only pane
+```
+
+`GOOGLE_SHEETS_FOLDER_ID` names a folder for the uploads; use one in a shared
+drive the service account can edit, since service accounts made since 2025
+have no Drive storage of their own. Without `GOOGLE_SHEETS_SERVICE_ACCOUNT`
+the script prints a notice and exits 0.
+
+## In CI
+
+- `ci.yml`, job `export-file-checks` (after `run-tests`): writes the fixtures,
+  uploads them as the `export-fixtures` artifact, then runs the validator and
+  the readers. It is not part of `ci:test:build` / `ci:test:run`, which the
+  release workflow runs.
+- `export-google-sheets.yml`: nightly and by hand, never on pull requests. It
+  uses the `GOOGLE_SHEETS_SERVICE_ACCOUNT` repository secret (the key JSON)
+  and the optional `GOOGLE_SHEETS_FOLDER_ID` repository variable, and skips
+  when the secret isn't set. A failure opens no issue; the run is the record.
+
+Tool versions are pinned: the `DocumentFormat.OpenXml` package version in the
+`.csproj`, and exact versions in each `requirements.txt`.

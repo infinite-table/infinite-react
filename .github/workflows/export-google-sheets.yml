@@ -1,0 +1,81 @@
+name: 'Nightly: export files in Google Sheets'
+
+# Opens the .xlsx files the export writes in Google Sheets and compares what
+# Google reads with each file's expected.json (see
+# source/test/xlsx-check/README.md). Nightly and by hand only, never on pull
+# requests: it needs a repository secret and calls Google's APIs. A failure
+# opens no issue; the run is the record.
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  google-sheets:
+    name: Google Sheets
+    runs-on: ubuntu-24.04
+    steps:
+      # secrets can't be used in `if:`: expose whether it is set as an output
+      - name: Check for the service account secret
+        id: secret
+        env:
+          GOOGLE_SHEETS_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SHEETS_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$GOOGLE_SHEETS_SERVICE_ACCOUNT" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The GOOGLE_SHEETS_SERVICE_ACCOUNT secret is not set: skipping the Google Sheets check."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.secret.outputs.present == 'true'
+      # pnpm, in the version of the root package.json's "packageManager"
+      - uses: pnpm/action-setup@v6
+        if: steps.secret.outputs.present == 'true'
+        with:
+          cache: true
+          cache_dependency_path: |
+            pnpm-lock.yaml
+            source/pnpm-lock.yaml
+            examples/pnpm-lock.yaml
+            www/pnpm-lock.yaml
+      - uses: actions/setup-node@v5
+        if: steps.secret.outputs.present == 'true'
+        with:
+          node-version: 24.x
+
+      - name: Install dependencies
+        if: steps.secret.outputs.present == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Write the export fixtures
+        if: steps.secret.outputs.present == 'true'
+        run: pnpm -C source exec jest src/utils/xlsx src/components/InfiniteTable/export --selectProjects react
+        env:
+          EXPORT_FIXTURES_DIR: ${{ runner.temp }}/export-fixtures
+
+      - uses: actions/setup-python@v7
+        if: steps.secret.outputs.present == 'true'
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: source/test/xlsx-check/google-sheets/requirements.txt
+
+      - name: Read the fixtures in Google Sheets
+        if: steps.secret.outputs.present == 'true'
+        run: |
+          python -m pip install -r source/test/xlsx-check/google-sheets/requirements.txt
+          python source/test/xlsx-check/google-sheets/check.py "$RUNNER_TEMP/export-fixtures"
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          GOOGLE_SHEETS_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SHEETS_SERVICE_ACCOUNT }}
+          # optional: a folder in a shared drive for the uploads
+          GOOGLE_SHEETS_FOLDER_ID: ${{ vars.GOOGLE_SHEETS_FOLDER_ID }}

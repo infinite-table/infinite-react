@@ -16,6 +16,7 @@ on:
       - 'examples/src/**/*.ts'
       - 'examples/angular.json'
       - 'examples/tsconfig.angular.json'
+      - 'source/test/xlsx-check/**'
 
 # one run per branch: a push cancels the previous run of the same branch only
 concurrency:
@@ -229,3 +230,74 @@ jobs:
           else
             echo "No changes to performance baselines"
           fi
+
+  # Checks the .xlsx files the export writes with tools we didn't write: the
+  # writer and export specs save every file they produce, with an
+  # expected.json beside it, then Microsoft's Open XML SDK validator, openpyxl
+  # and calamine read them (see source/test/xlsx-check/README.md).
+  # Not part of ci:test:build / ci:test:run, which the release workflow runs.
+  export-file-checks:
+    name: Export file checks
+    needs: run-tests
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        node-version: [24.x]
+
+    steps:
+      - uses: actions/checkout@v5
+      # pnpm, in the version of the root package.json's "packageManager"
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+          cache_dependency_path: |
+            pnpm-lock.yaml
+            source/pnpm-lock.yaml
+            examples/pnpm-lock.yaml
+            www/pnpm-lock.yaml
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Write the export fixtures
+        id: fixtures
+        run: pnpm -C source exec jest src/utils/xlsx src/components/InfiniteTable/export --selectProjects react
+        env:
+          EXPORT_FIXTURES_DIR: ${{ runner.temp }}/export-fixtures
+
+      - name: Upload the export fixtures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: export-fixtures
+          path: ${{ runner.temp }}/export-fixtures
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/setup-dotnet@v6
+        if: ${{ !cancelled() && steps.fixtures.outcome == 'success' }}
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Validate with the Open XML SDK
+        if: ${{ !cancelled() && steps.fixtures.outcome == 'success' }}
+        run: dotnet run -c Release --project source/test/xlsx-check/validator -- "$RUNNER_TEMP/export-fixtures"
+
+      - uses: actions/setup-python@v7
+        if: ${{ !cancelled() && steps.fixtures.outcome == 'success' }}
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: source/test/xlsx-check/readers/requirements.txt
+
+      - name: Read with openpyxl and calamine
+        if: ${{ !cancelled() && steps.fixtures.outcome == 'success' }}
+        run: |
+          python -m pip install -r source/test/xlsx-check/readers/requirements.txt
+          python -m pytest source/test/xlsx-check/readers --fixtures-dir="$RUNNER_TEMP/export-fixtures"
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
