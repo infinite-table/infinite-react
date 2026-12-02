@@ -20,6 +20,15 @@ import {
 } from './aggregations';
 import { buildExportHeader } from './buildExportHeader';
 import {
+  createCellStylingParams,
+  createRowStyleParams,
+  getGridCellStyle,
+  getGridGroupStyle,
+  getGridHeaderStyle,
+  readThemeLook,
+  type ThemeLook,
+} from './gridStyles';
+import {
   getColumnReducerKey,
   getStartingValue,
   joinPrimitiveArray,
@@ -35,6 +44,7 @@ import type {
   ExcelOutlineOption,
   ExportCell,
   ExportCellParams,
+  ExportCellStyle,
   ExportCellValue,
   ExportHeaderCell,
   ExportOptions,
@@ -57,6 +67,8 @@ export type ExportModelOptions<T> = ExportOptions<T> & {
   outline?: ExcelOutlineOption<T>;
   aggregations?: Record<string, ExcelAggregation | false>;
   grandTotal?: boolean;
+  styles?: boolean;
+  theme?: boolean | { element?: HTMLElement };
 };
 
 export type ModelColumn<T> = {
@@ -690,6 +702,54 @@ export function buildExportModel<T>(
     const headerRows = modelColumns.length ? headerResult.headerRows : [];
     const headerRowCount = headerRows.length;
 
+    // ---- the grid's styles (styles: true) and the theme's look (theme)
+    const stylesOn = format === 'excel' && options.styles === true;
+    let themeLook: ThemeLook | undefined;
+    if (format === 'excel' && options.theme) {
+      const element =
+        typeof options.theme === 'object' && options.theme.element
+          ? options.theme.element
+          : snapshot.gridElement;
+      themeLook = readThemeLook(element);
+      if (!themeLook) {
+        warnings.add('styles-dropped', { count: 1 });
+      }
+    }
+    if ((stylesOn || themeLook) && headerRowCount) {
+      const look: ExportCellStyle = themeLook
+        ? { ...themeLook.header }
+        : { fontWeight: 'bold', backgroundColor: '#F2F2F2' };
+      if (headerRowCount > 1 && !look.border) {
+        look.border = '1px solid #BFBFBF';
+      }
+      const last = headerRowCount - 1;
+      modelColumns.forEach((mc, c) => {
+        const own = stylesOn
+          ? getGridHeaderStyle(mc.column, warnings)
+          : undefined;
+        if (!own && !themeLook) {
+          return;
+        }
+        const style = { ...look, ...own };
+        for (let r = 0; r <= last; r++) {
+          const cell = headerRows[r][c];
+          if (cell && (cell.filler || r === last) && cell.style === undefined) {
+            cell.style = style;
+          }
+        }
+      });
+      for (const gc of headerResult.groupCells) {
+        const own = stylesOn ? getGridGroupStyle(gc.columnGroup) : undefined;
+        if (!own && !themeLook) {
+          continue;
+        }
+        const cell = headerRows[gc.depth]?.[gc.column];
+        if (cell && cell.style === undefined) {
+          cell.style = { ...look, ...own };
+        }
+      }
+    }
+
     const rowCount = keptRowIndexes ? keptRowIndexes.length : rowCountBefore;
 
     // ---- outline: levels, collapsed and hidden rows, group extents
@@ -1068,6 +1128,76 @@ export function buildExportModel<T>(
 
     // group rows of an outline and the Grand Total row are bold by default
     let currentRowBold = false;
+    let currentRowStyle: Record<string, any> | undefined;
+    let currentRowIndex = 0;
+    const exportedColumnIds = modelColumns.map((mc) => mc.id);
+
+    /**
+     * The row's base look: the theme's (odd / even fill), bold for group rows
+     * of an outline and the Grand Total row.
+     */
+    const baseStyle = (): ExportCellStyle | undefined => {
+      const theme = themeLook
+        ? currentRowIndex % 2 === 1
+          ? themeLook.oddBody
+          : themeLook.body
+        : undefined;
+      if (!theme && !currentRowBold) {
+        return undefined;
+      }
+      return currentRowBold ? { ...theme, fontWeight: 'bold' } : { ...theme };
+    };
+
+    /**
+     * The default style of a body cell: the base look, then the grid's own
+     * styles when `styles: true`.
+     */
+    const bodyStyle = (
+      mc: ModelColumn<T>,
+      rowInfo: InfiniteTableRowInfo<T>,
+      raw: unknown,
+    ): ExportCellStyle | undefined => {
+      const base = baseStyle();
+      if (!stylesOn) {
+        return base;
+      }
+      const column = mc.column;
+      const reference = getGroupByColumnReference({
+        groupRenderStrategy: snapshot.groupRenderStrategy,
+        rowInfo,
+        column,
+        fieldsToColumn,
+      });
+      const value = column.valueFormatter
+        ? runFormatter(column, rowInfo, raw)
+        : raw;
+      const own = getGridCellStyle(
+        currentRowStyle,
+        snapshot.cellStyle,
+        reference,
+        column,
+        createCellStylingParams(rowInfo, column, value, raw),
+      );
+      if (!own) {
+        return base;
+      }
+      return { ...base, ...own };
+    };
+
+    const startRowStyles = (
+      rowInfo: InfiniteTableRowInfo<T> | null,
+      index: number,
+    ) => {
+      currentRowIndex = index;
+      currentRowStyle = undefined;
+      if (stylesOn && rowInfo && snapshot.rowStyle) {
+        const rowStyle = snapshot.rowStyle as any;
+        currentRowStyle =
+          typeof rowStyle === 'function'
+            ? rowStyle(createRowStyleParams(rowInfo, index, exportedColumnIds))
+            : rowStyle;
+      }
+    };
 
     const runCellCallback = (
       def: ExportCell,
@@ -1140,8 +1270,9 @@ export function buildExportModel<T>(
       const raw = getStartingValue(mc.column, rowInfo, mc.reducerKey);
       target.rawValue = raw;
       const def = defaultCell(mc, rowInfo, raw);
-      if (currentRowBold) {
-        def.style = { fontWeight: 'bold' };
+      const style = bodyStyle(mc, rowInfo, raw);
+      if (style) {
+        def.style = style;
       }
 
       if (!cellCallback) {
@@ -1388,6 +1519,7 @@ export function buildExportModel<T>(
       modelRow.index = exportIndex;
       currentSheetRow = headerRowCount + exportIndex + 1;
       currentRowBold = outline && rowInfo.isGroupRow;
+      startRowStyles(rowInfo, exportIndex);
 
       const stats = groupStats ? groupStats[exportIndex] : undefined;
       for (let c = 0; c < columnCount; c++) {
@@ -1430,7 +1562,7 @@ export function buildExportModel<T>(
         if (numberFormat !== undefined && def.value != null) {
           def.numberFormat = numberFormat;
         }
-        def.style = { fontWeight: 'bold' };
+        def.style = bodyStyle(mc, rowInfo, gridValue) ?? { fontWeight: 'bold' };
         target.cell =
           def.formula !== undefined || def.value != null
             ? subtotalCell(def, gridValue, c, rowInfo)
@@ -1449,6 +1581,8 @@ export function buildExportModel<T>(
       modelRow.index = rowCount;
       currentSheetRow = headerRowCount + rowCount + 1;
       currentRowInfo = undefined;
+      currentRowBold = true;
+      startRowStyles(null, rowCount);
 
       let labelColumn = modelColumns.findIndex((mc) => mc.isGroupColumn);
       if (labelColumn === -1) {
@@ -1472,8 +1606,8 @@ export function buildExportModel<T>(
         if (a === undefined || !rootStats) {
           const def: ExportCell =
             c === labelColumn
-              ? { value: grandTotalLabel, style: { fontWeight: 'bold' } }
-              : { value: null, style: { fontWeight: 'bold' } };
+              ? { value: grandTotalLabel, style: baseStyle() }
+              : { value: null, style: baseStyle() };
           target.cell = fixedCell(def, undefined, c);
           continue;
         }
@@ -1510,7 +1644,7 @@ export function buildExportModel<T>(
         if (numberFormat !== undefined && def.value != null) {
           def.numberFormat = numberFormat;
         }
-        def.style = { fontWeight: 'bold' };
+        def.style = baseStyle();
         target.cell =
           def.formula !== undefined
             ? subtotalCell(def, gridValue, c, null)
@@ -1562,7 +1696,7 @@ export function buildExportModel<T>(
           target.rawValue = undefined;
           def = { value: c === labelColumn ? grandTotalLabel : null };
         }
-        def.style = { fontWeight: 'bold' };
+        def.style = baseStyle();
         target.cell = fixedCell(def, target.rawValue, c);
       }
       return modelRow;

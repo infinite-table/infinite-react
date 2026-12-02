@@ -122,6 +122,36 @@ export function applyColumnStyle<T>(
     : { ...existingStyle, ...columnStyle };
 }
 
+/**
+ * The order in which a cell's styles apply, each over the previous one: the
+ * row style, the grid's cellStyle, the style of the column the group row is
+ * grouped by, then the column's own style. The grid and the export both use
+ * it, so the order can't drift apart.
+ */
+export function getCellStyleCascade<T>(
+  baseStyle: CSSProperties | undefined,
+  rowStyleResult: CSSProperties | undefined,
+  cellStyle: InfiniteTableColumnStyle<T> | undefined,
+  groupByColumnReference: InfiniteTableComputedColumn<T> | undefined,
+  column: InfiniteTableComputedColumn<T>,
+  stylingParam: InfiniteTableColumnStylingFnParams<T>,
+): CSSProperties | undefined {
+  let style = baseStyle;
+  if (rowStyleResult) {
+    style = { ...style, ...rowStyleResult };
+  }
+  if (cellStyle) {
+    style = applyColumnStyle(style, cellStyle, stylingParam);
+  }
+  if (groupByColumnReference?.style) {
+    style = applyColumnStyle(style, groupByColumnReference.style, stylingParam);
+  }
+  if (column.style) {
+    style = applyColumnStyle(style, column.style, stylingParam);
+  }
+  return style;
+}
+
 export type CellSelectionBorders = {
   top: boolean;
   left: boolean;
@@ -219,6 +249,7 @@ export function getColumnCellStyling<T>(
     visibleColumnIds,
     allColumnIds,
     rowIndex,
+    inExport: false,
     get rowHasSelectedCells() {
       if (rowHasSelectedCellsComputed === undefined) {
         rowHasSelectedCellsComputed =
@@ -282,23 +313,18 @@ export function getColumnCellStyling<T>(
     });
   }
 
-  if (rowStyle) {
-    style =
-      typeof rowStyle === 'function'
-        ? { ...style, ...rowStyle(rowPropsAndStyleArgs) }
-        : { ...style, ...rowStyle };
-  }
-
-  if (cellStyle) {
-    style = applyColumnStyle(style, cellStyle, stylingParam);
-  }
-
-  if (groupByColumnReference?.style) {
-    style = applyColumnStyle(style, groupByColumnReference.style, stylingParam);
-  }
-  if (column.style) {
-    style = applyColumnStyle(style, column.style, stylingParam);
-  }
+  style = getCellStyleCascade(
+    style,
+    rowStyle
+      ? typeof rowStyle === 'function'
+        ? rowStyle(rowPropsAndStyleArgs)
+        : rowStyle
+      : undefined,
+    cellStyle,
+    groupByColumnReference,
+    column,
+    stylingParam,
+  );
   style = style || {};
 
   style.height = rowHeight;

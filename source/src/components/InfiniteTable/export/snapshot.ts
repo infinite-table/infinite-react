@@ -66,6 +66,9 @@ export type ExportSnapshot<T> = {
    */
   gridElement: HTMLElement | null;
 
+  rowStyle: InfiniteTableState<T>['rowStyle'];
+  cellStyle: InfiniteTableState<T>['cellStyle'];
+
   toRaw: <V>(value: V) => V;
 
   /**
@@ -204,6 +207,9 @@ export function takeSnapshot<T>(context: ExportContext<T>): ExportSnapshot<T> {
     rowSelection: dataSourceState.rowSelection,
 
     gridElement: state.domRef?.current ?? null,
+
+    rowStyle: state.rowStyle,
+    cellStyle: state.cellStyle,
 
     toRaw: context.toRaw ?? ((v) => v),
 

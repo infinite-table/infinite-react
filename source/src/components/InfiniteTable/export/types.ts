@@ -442,6 +442,18 @@ export type ExcelExportOptions<T> = ExportOptions<T> &
      */
     grandTotal?: boolean;
     labels?: ExcelLabels;
+    /**
+     * Carry the grid's style objects and functions over (rowStyle,
+     * cellStyle, column.style, headerStyle objects, column-group styles,
+     * alignment). Default false.
+     */
+    styles?: boolean;
+    /**
+     * Write the grid theme's look (header and body fills, colours, the
+     * odd-row fill, borders) instead of the default look, read from the
+     * theme variables under `element` (default: the grid). Default false.
+     */
+    theme?: boolean | { element?: HTMLElement };
   };
 
 export type CsvExportOptions<T> = ExportOptions<T> &

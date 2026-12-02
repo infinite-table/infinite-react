@@ -88,6 +88,16 @@ export type ExportHeaderResult = {
    * The CSV header line, one field per column. [] when headers is false.
    */
   csvHeader: string[];
+  /**
+   * Every group cell written: its header row, first column and the group
+   * object the `header` callback receives.
+   */
+  groupCells: {
+    depth: number;
+    column: number;
+    colSpan: number;
+    columnGroup: InfiniteTableComputedColumnGroup;
+  }[];
 };
 
 type DefaultText = {
@@ -352,6 +362,7 @@ export function buildExportHeader<T>(
   // pathParts[i]: the texts of column i's group cells, top first
   const pathParts: string[][] = columns.map(() => []);
   const headerRows: ExportHeaderCell[][] = [];
+  const groupCells: ExportHeaderResult['groupCells'] = [];
 
   const writeGroups = headers === true;
   const groupRowCount = writeGroups
@@ -402,18 +413,20 @@ export function buildExportHeader<T>(
         let cell: ExportCell = { value: defaultText.value };
         let replaced = false;
 
+        const parentStart = depth === 0 ? -1 : cellStarts[i];
+        const columnGroup: InfiniteTableComputedColumnGroup = {
+          ...groups[id],
+          id,
+          uniqueGroupId: [id, ...ids],
+          depth,
+          columns: ids,
+          computedWidth: lefts[j] - lefts[i],
+          groupOffset:
+            parentStart >= 0 ? lefts[i] - lefts[parentStart] : lefts[i],
+        };
+        groupCells.push({ depth, column: i, colSpan, columnGroup });
+
         if (headerFn) {
-          const parentStart = depth === 0 ? -1 : cellStarts[i];
-          const columnGroup: InfiniteTableComputedColumnGroup = {
-            ...groups[id],
-            id,
-            uniqueGroupId: [id, ...ids],
-            depth,
-            columns: ids,
-            computedWidth: lefts[j] - lefts[i],
-            groupOffset:
-              parentStart >= 0 ? lefts[i] - lefts[parentStart] : lefts[i],
-          };
           const applied = applyHeaderResult(
             cell,
             headerFn({ cell: { ...cell }, columnGroup, depth, colSpan }),
@@ -535,5 +548,6 @@ export function buildExportHeader<T>(
     names,
     paths,
     csvHeader,
+    groupCells: headers === true ? groupCells : [],
   };
 }

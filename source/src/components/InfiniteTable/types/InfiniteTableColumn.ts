@@ -385,6 +385,12 @@ export type InfiniteTableColumnStylingFnParams<T> = {
   inEdit: boolean;
   rowHasSelectedCells: boolean;
   editError: InfiniteTableColumnRenderParamBase<T>['editError'];
+  /**
+   * true when the function is called by an Excel export (with `styles: true`),
+   * false on screen. Use it to leave screen-only styles (highlights, flashing)
+   * out of the file.
+   */
+  inExport?: boolean;
 } & InfiniteTableRowInfoDataDiscriminator<T>;
 
 export type InfiniteTableColumnStyleFn<T> = (
@@ -420,7 +426,11 @@ export type InfiniteTableColumnAlignFn<T> = (
 ) => InfiniteTableColumnAlignValues;
 
 export type InfiniteTableColumnAlignFnParams<T> = XOR<
-  { isHeader: true; column: InfiniteTableComputedColumn<T> },
+  {
+    isHeader: true;
+    column: InfiniteTableComputedColumn<T>;
+    inExport?: boolean;
+  },
   InfiniteTableColumnStylingFnParams<T> & { isHeader: false }
 >;
 

@@ -248,6 +248,7 @@ export function getColumnRenderingParams<T>(options: {
       horizontalLayoutPageIndex: options.horizontalLayoutPageIndex,
       column: options.column,
       inEdit,
+      inExport: false,
       rowHasSelectedCells: false,
     },
     formattedValueContext,

@@ -100,6 +100,11 @@ export type InfiniteTableRowStylingFnParams<T> = {
   rowHasSelectedCells: boolean;
   visibleColumnIds: string[];
   allColumnIds: string[];
+  /**
+   * true when the function is called by an Excel export (with `styles: true`),
+   * false on screen.
+   */
+  inExport?: boolean;
 } & InfiniteTableRowInfoDataDiscriminator<T>;
 export type InfiniteTableRowStyleFn<T> = (
   params: InfiniteTableRowStylingFnParams<T>,

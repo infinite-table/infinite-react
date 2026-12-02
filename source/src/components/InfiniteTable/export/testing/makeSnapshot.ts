@@ -62,6 +62,8 @@ export type MakeSnapshotParams<T> = {
    */
   pivotBy?: { field: keyof T }[];
   pivotGrandTotalColumnPosition?: 'start' | 'end' | false;
+  rowStyle?: any;
+  cellStyle?: any;
 };
 
 export function makeSnapshot<T>(
@@ -205,6 +207,8 @@ export function makeSnapshot<T>(
     cellSelection: params.cellSelection ?? null,
     rowSelection: null,
     gridElement: null,
+    rowStyle: params.rowStyle,
+    cellStyle: params.cellStyle,
     toRaw: (v) => v,
     getUserColumns: () => ({
       map: computedColumnsMap,
