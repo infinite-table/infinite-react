@@ -26,6 +26,10 @@ export type CsvSource = {
   columnCount: number;
   columnIds: (string | undefined)[];
   /**
+   * The number of rows, when known.
+   */
+  rowCount?: number;
+  /**
    * The rows' values, one array per row (an entry per column). The arrays
    * may be reused between rows.
    */

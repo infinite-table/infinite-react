@@ -334,3 +334,37 @@ describe('the pivot fixed layout, end to end', () => {
     expect(csv.header).toEqual(['Group', '30', '40', '50', 'salary total']);
   });
 });
+
+describe('formulas and links from the cell callback', () => {
+  it('writes a formula with its cached value and a hyperlink', async () => {
+    const blob = await snapshotToXlsx(
+      snapshot(),
+      {
+        headers: 'leaf',
+        cell: ({ cell, column, getRef }) => {
+          if (column.id === 'age') {
+            return { value: 60, formula: `${getRef('age')}*2` };
+          }
+          if (column.id === 'name') {
+            return {
+              ...cell,
+              link: `https://example.com/people/${cell.value}`,
+            };
+          }
+          return undefined;
+        },
+      },
+      new WarningCollector(),
+    );
+    const book = await readXlsxBlob(blob);
+    expect(checkInvariants(book)).toEqual([]);
+    const sheet = book.sheets[0];
+    expect(sheet.cells.B2).toMatchObject({ f: 'B2*2', value: 60 });
+    expect(sheet.hyperlinks).toContainEqual(
+      expect.objectContaining({
+        ref: 'A2',
+        target: 'https://example.com/people/Ana',
+      }),
+    );
+  });
+});

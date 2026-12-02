@@ -333,3 +333,22 @@ describe('exportToCsv with sheet input', () => {
     });
   });
 });
+
+describe('onProgress', () => {
+  it('reports the start, the end and the rows in between', async () => {
+    const calls: [number, number | undefined][] = [];
+    const rows = Array.from({ length: 30000 }, (_, i) => [i, `row ${i}`]);
+    await exportToCsv(
+      { sheet: { rows } },
+      {
+        download: false,
+        onProgress: ({ done, total }) => calls.push([done, total]),
+      },
+    );
+    expect(calls[0]).toEqual([0, 30000]);
+    expect(calls[calls.length - 1]).toEqual([30000, 30000]);
+    for (let i = 1; i < calls.length; i++) {
+      expect(calls[i][0]).toBeGreaterThanOrEqual(calls[i - 1][0]);
+    }
+  });
+});

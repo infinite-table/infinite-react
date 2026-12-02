@@ -6,6 +6,7 @@ import {
   type CsvValue,
 } from './csv';
 import { assertCanDownload, downloadBlob, resolveFileName } from './download';
+import { createProgress, withProgress } from './progress';
 import { isSheetInput, snapshotForExport, throwIfAborted } from './run';
 import { headerText, prepareSheet } from './sheetInput';
 import type { ExportSnapshot } from './snapshot';
@@ -20,6 +21,7 @@ import { reportWarnings, WarningCollector } from './warnings';
 
 function sheetToCsvSource(sheet: ExcelSheet): CsvSource {
   const prepared = prepareSheet(sheet);
+  const rowCount = Array.isArray(sheet.rows) ? sheet.rows.length : undefined;
   const lastHeaderRow = prepared.headerRows.length
     ? prepared.headerRows[prepared.headerRows.length - 1]
     : undefined;
@@ -33,6 +35,7 @@ function sheetToCsvSource(sheet: ExcelSheet): CsvSource {
         )
       : undefined,
     columnCount,
+    rowCount,
     columnIds: prepared.columns
       ? prepared.columns.map((c) => c.id)
       : new Array(columnCount).fill(undefined),
@@ -98,7 +101,17 @@ async function exportToCsvImpl<T>(
     source = snapshotToCsvSource(snapshot, options, warnings);
   }
 
+  const { onProgress } = options;
+  const progress = createProgress(source.rowCount);
+  source.rows = withProgress(source.rows, onProgress, progress);
+  onProgress?.(progress);
   const blob = await writeCsv(source, settings, warnings, signal);
+  if (onProgress) {
+    if (progress.total !== undefined) {
+      progress.done = progress.total;
+    }
+    onProgress(progress);
+  }
   reportWarnings(warnings, options.onWarnings);
   if (download) {
     downloadBlob(
@@ -128,6 +141,7 @@ export function snapshotToCsvSource<T>(
   return {
     header: headers === false || !columnCount ? undefined : model.csvHeader,
     columnCount,
+    rowCount: model.rowCount,
     columnIds: model.columns.map((c) => c.id),
     rows: {
       [Symbol.iterator]() {

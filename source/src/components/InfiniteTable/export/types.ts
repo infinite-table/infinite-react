@@ -327,6 +327,17 @@ export type ExportHeaderParams<T> = {
   colSpan: number;
 };
 
+export type ExportProgress = {
+  /**
+   * Rows written so far.
+   */
+  done: number;
+  /**
+   * The rows to write; undefined when sheet input rows aren't arrays.
+   */
+  total: number | undefined;
+};
+
 /**
  * Options shared by `exportToExcel`, `exportToCsv` and `getExportData`.
  */
@@ -351,6 +362,11 @@ export type ExportOptions<T> = {
   header?: (params: ExportHeaderParams<T>) => ExportCell | null | undefined;
   signal?: AbortSignal;
   onWarnings?: (warnings: ExportWarning[]) => void;
+  /**
+   * Async functions only: called with the rows written so far, at most once
+   * per 100 ms, and once at the start and at the end.
+   */
+  onProgress?: (progress: ExportProgress) => void;
 };
 
 /**
@@ -367,6 +383,7 @@ export type ExportFileOptions = {
   fileName?: string;
   signal?: AbortSignal;
   onWarnings?: (warnings: ExportWarning[]) => void;
+  onProgress?: (progress: ExportProgress) => void;
 };
 
 export type CsvFormatOptions = {

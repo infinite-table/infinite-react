@@ -11,6 +11,7 @@ import {
   createNumberFormatResolver,
   type NumberFormatResolver,
 } from './numberFormats';
+import { createProgress, withProgress } from './progress';
 import { isSheetsInput, snapshotForExport, throwIfAborted } from './run';
 import { createStyleResolver, type StyleResolver } from './styleResolver';
 import { prepareSheet } from './sheetInput';
@@ -231,9 +232,21 @@ export function snapshotToXlsx<T>(
   const resolveStyle = createStyleResolver(snapshot.gridElement, warnings);
   const model = buildExportModel(snapshot, options, 'excel', warnings);
   const sheet = modelToSheet(model, options, resolveFormat, resolveStyle);
-  return writeXlsx([sheet], { signal: options.signal, warnings }).finally(() =>
-    resolveStyle.dispose(),
+  const { onProgress } = options;
+  const progress = createProgress(
+    model.rowCount + (model.hasGrandTotal ? 1 : 0),
   );
+  sheet.rows = withProgress(sheet.rows, onProgress, progress);
+  onProgress?.(progress);
+  return writeXlsx([sheet], { signal: options.signal, warnings })
+    .then((blob) => {
+      if (onProgress) {
+        progress.done = progress.total!;
+        onProgress(progress);
+      }
+      return blob;
+    })
+    .finally(() => resolveStyle.dispose());
 }
 
 /**
@@ -270,10 +283,30 @@ async function exportToExcelImpl<T>(
 
   let blob: Blob;
   if (isSheetsInput(input)) {
-    const sheets = (input as ExcelSheetsInput).sheets.map((sheet, i) =>
+    const inputSheets = (input as ExcelSheetsInput).sheets;
+    const sheets = inputSheets.map((sheet, i) =>
       sheetInputToSheet(sheet, i, resolveFormat),
     );
+    const { onProgress } = options;
+    const progress = createProgress(
+      inputSheets.every((sheet) => Array.isArray(sheet.rows))
+        ? inputSheets.reduce(
+            (sum, sheet) => sum + (sheet.rows as unknown[]).length,
+            0,
+          )
+        : undefined,
+    );
+    sheets.forEach((sheet) => {
+      sheet.rows = withProgress(sheet.rows, onProgress, progress);
+    });
+    onProgress?.(progress);
     blob = await writeXlsx(sheets, { signal, warnings });
+    if (onProgress) {
+      if (progress.total !== undefined) {
+        progress.done = progress.total;
+      }
+      onProgress(progress);
+    }
   } else {
     const snapshot = await snapshotForExport<T>(input, signal);
     blob = await snapshotToXlsx(snapshot, options, warnings);

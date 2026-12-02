@@ -33,6 +33,7 @@ export type {
   ExportHeaderCell,
   ExportHeaderParams,
   ExportOptions,
+  ExportProgress,
   ExportRow,
   ExportRowsOption,
   ExportWarning,
