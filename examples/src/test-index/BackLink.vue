@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
+import { testIndexRoutes } from 'virtual:test-index-routes';
 
-import { withBasePath } from './frameworkLinkShared';
+import { nearestIndexFolder, withBasePath } from './frameworkLinkShared';
 
 const props = withDefaults(
   defineProps<{
@@ -13,24 +14,13 @@ const props = withDefaults(
 
 const route = useRoute();
 
-const computeParentHref = (pathname: string): string | null => {
-  if (!pathname || pathname === '/') {
-    return null;
-  }
-  const parts = pathname.split('/').filter(Boolean);
-  if (parts.length === 0) {
-    return null;
-  }
-  parts.pop();
-  return parts.length === 0 ? '/' : `/${parts.join('/')}`;
-};
-
 const parentHref = computed(() => {
   if (typeof navigator !== 'undefined' && (navigator as any).webdriver) {
     return null;
   }
-  // the parent folder in the app (route.path), with the /vue base path of dev
-  const parent = computeParentHref(route.path);
+  // the closest folder above the page that has an index (route.path is the
+  // path in the app), with the /vue base path of dev
+  const parent = nearestIndexFolder(route.path, testIndexRoutes);
   return parent === null ? null : withBasePath(parent);
 });
 </script>

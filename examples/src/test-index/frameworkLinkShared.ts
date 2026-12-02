@@ -107,3 +107,37 @@ export const buildFrameworkSiblingHref = (
 
 export const isAutomationEnvironment = (): boolean =>
   typeof navigator !== 'undefined' && !!(navigator as any).webdriver;
+
+/**
+ * The folders above an app path, closest first, ending with the root:
+ * `/tests/a/b` -> `['/tests/a', '/tests', '/']`
+ */
+export const parentFolders = (pathname: string): string[] => {
+  const parts = pathname.split('/').filter(Boolean);
+  const folders: string[] = [];
+  while (parts.length) {
+    parts.pop();
+    folders.push(parts.length ? `/${parts.join('/')}` : '/');
+  }
+  return folders;
+};
+
+/**
+ * Where the "back" link of a page goes: the closest folder above it that has
+ * an index page - not every folder has one (a folder only gets an
+ * index.page.tsx when `npm run generate-index-pages` runs). `null` on the root.
+ */
+export const nearestIndexFolder = (
+  pathname: string,
+  indexRoutes: Iterable<string>,
+): string | null => {
+  const routes = new Set(indexRoutes);
+  const folders = parentFolders(pathname);
+  if (!folders.length) {
+    return null;
+  }
+  return folders.find((folder) => routes.has(folder)) ?? '/';
+};
+
+/** the test pages index of the app - the "home" link of the page bar */
+export const HOME_TITLE = 'All test pages';

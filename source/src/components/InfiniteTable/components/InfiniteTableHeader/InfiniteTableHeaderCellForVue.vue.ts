@@ -264,6 +264,13 @@ export const InfiniteTableHeaderCell = defineComponent({
     const columnMenuVisibleForColumnIdRef = computed(
       () => tableContext.state.value.columnMenuVisibleForColumnId,
     );
+    // keyboard focus - see headerKeyboardNavigation
+    const headerFocusedRef = computed(() => {
+      const focusedItem = tableContext.state.value.focusedHeaderItem;
+      return (
+        focusedItem?.type === 'column' && focusedItem.key === props.column.id
+      );
+    });
     const columnReorderDragColumnIdRef = computed(
       () => tableContext.state.value.columnReorderDragColumnId,
     );
@@ -652,6 +659,8 @@ export const InfiniteTableHeaderCell = defineComponent({
             groupCell: false,
             groupRow: false,
             rowExpanded: false,
+            // keyboard focus - see headerKeyboardNavigation
+            focused: headerFocusedRef.value,
           },
         ),
         CellCls,
@@ -717,6 +726,8 @@ export const InfiniteTableHeaderCell = defineComponent({
       const domProps: Record<string, any> = {
         ref: domRefCallback,
         ...dataAttrs,
+        // arrows move focus between header cells - see headerKeyboardNavigation
+        tabindex: -1,
         // this is used by the headless renderer - look for #updatezindex
         'data-z-index': zIndex,
         style,

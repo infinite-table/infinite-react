@@ -18,9 +18,12 @@ import {
   FRAMEWORK_LABELS,
   hasFrameworkSibling,
   appPathname,
+  HOME_TITLE,
   isAutomationEnvironment,
+  nearestIndexFolder,
   withBasePath,
 } from '../test-index/frameworkLinkShared';
+import { testIndexRoutes } from './test-index.generated';
 import {
   type ExamplesTheme,
   onThemeChange,
@@ -36,17 +39,12 @@ import { RunTestButton } from './test-runner';
 const TEST_RUNNER_PORT =
   Number(process.env.NEXT_PUBLIC_TEST_RUNNER_PORT) || 5599;
 
-function parentHrefOf(pathname: string): string | null {
-  const parts = pathname.split('/').filter(Boolean);
-  if (parts.length === 0) return null;
-  parts.pop();
-  return parts.length === 0 ? '/' : `/${parts.join('/')}`;
-}
 
 /**
  * The bottom right bar of every page of the Angular examples app, as in the
  * React and Vue apps (src/test-index/PageDevChrome.*): a link back to the
- * page's folder and links to the same page in the React and Vue apps (when
+ * closest folder above the page that has an index, a link to the index of the
+ * app, links to the same page in the React and Vue apps (when
  * they have it), and the "Run test" button (test-runner.ts). Not shown
  * under Playwright.
  */
@@ -67,6 +65,16 @@ function parentHrefOf(pathname: string): string | null {
             [attr.aria-label]="'Back to ' + href"
             class="ex-chrome-item ex-chrome-icon"
             >←</a
+          >
+        }
+        @if (homeHref(); as href) {
+          <a
+            [href]="href"
+            data-testid="infinite-page-home-link"
+            [title]="homeTitle"
+            [attr.aria-label]="homeTitle"
+            class="ex-chrome-item ex-chrome-icon"
+            >⌂</a
           >
         }
         <run-test-button [pathname]="pathname()" />
@@ -114,10 +122,17 @@ export class PageDevChrome {
     { initialValue: appPathname() },
   );
 
+  // the closest folder above the page that has an index
   protected readonly parentHref = computed(() => {
-    const parent = parentHrefOf(this.pathname());
+    const parent = nearestIndexFolder(this.pathname(), testIndexRoutes);
     return parent === null ? null : withBasePath(parent);
   });
+
+  // the test pages index of the app - not shown on the index itself
+  protected readonly homeHref = computed(() =>
+    this.pathname() === '/' ? null : withBasePath('/'),
+  );
+  protected readonly homeTitle = HOME_TITLE;
 
   protected readonly links = signal<
     { target: ExamplesFramework; href: string }[]

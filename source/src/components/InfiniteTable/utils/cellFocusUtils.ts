@@ -267,7 +267,12 @@ export async function focusLastFocusableCell<T>(
     const first = getFirstFocusableChildForNode(cellNode);
 
     first?.focus();
+    return;
   }
+
+  // no cell with focusable content: Shift+Tab into the grid goes to the body
+  // (focus would otherwise stay on the invisible FocusDetect element)
+  context.getState().scrollerDOMRef.current?.focus({ preventScroll: true });
 }
 
 export async function tryScrollToCell<T>(

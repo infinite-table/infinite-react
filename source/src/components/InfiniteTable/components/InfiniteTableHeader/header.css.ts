@@ -196,6 +196,24 @@ export const HeaderCellProxy = style([
   cssEllipsisClassName,
 ]);
 
+/**
+ * Keyboard focus on a column header or column group header (see
+ * headerKeyboardNavigation) gets the background of the active cell of the
+ * body (ActiveCellIndicator) - the accent colour, tinted, by default - on top
+ * of the header's own background. No border.
+ *
+ * Only for keyboard focus (:focus-visible) - a click on a header focuses it
+ * too, but shows nothing new.
+ */
+const HeaderFocusStyles = {
+  ':focus': {
+    outline: 'none',
+  },
+  ':focus-visible': {
+    backgroundImage: `linear-gradient(${ThemeVars.components.Cell.activeBackgroundDefault}, ${ThemeVars.components.Cell.activeBackgroundDefault})`,
+  },
+} as const;
+
 export const HeaderCellRecipe = recipe({
   base: [
     {
@@ -207,6 +225,9 @@ export const HeaderCellRecipe = recipe({
       ':hover': {
         background: ThemeVars.components.HeaderCell.hoverBackground,
       },
+      // keyboard focus (see headerKeyboardNavigation): looks like the active
+      // cell of the body - see HeaderFocusStyles
+      ...HeaderFocusStyles,
       display: 'block',
     },
   ],
@@ -470,6 +491,8 @@ export const HeaderGroupCls = style([
     borderBottom: ThemeVars.components.Cell.border,
     borderRight: ThemeVars.components.Cell.border,
     background: ThemeVars.components.HeaderCell.background,
+    // keyboard focus - see HeaderFocusStyles
+    ...HeaderFocusStyles,
   },
 ]);
 export const HeaderFilterRecipe = recipe({

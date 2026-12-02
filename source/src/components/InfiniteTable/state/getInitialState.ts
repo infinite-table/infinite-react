@@ -166,6 +166,7 @@ export function initSetupState<T>({
     cellContextMenuVisibleFor: null,
     contextMenuVisibleFor: null,
     columnMenuVisibleForColumnId: null,
+    focusedHeaderItem: null,
     columnMenuVisibleKey: 0,
     filterOperatorMenuVisibleForColumnId: null,
 

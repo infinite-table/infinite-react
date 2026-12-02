@@ -39,6 +39,10 @@ import {
   HeaderScrollbarPlaceholderCls,
   HeaderWrapperCls,
 } from './header.css';
+import {
+  handleHeaderWrapperBlur,
+  handleHeaderWrapperFocus,
+} from '../../eventHandlers/headerKeyboardNavigation';
 import { InfiniteTableHeaderWrapperClassName } from './headerClassName';
 import {
   InfiniteHeaderCellHost,
@@ -83,6 +87,11 @@ const WRAPPER_CLASS_NAME = `${InfiniteTableHeaderWrapperClassName} ${HeaderWrapp
   host: {
     '[class]': 'wrapperClassName',
     '[style.height.px]': 'height()',
+    // the header's Tab stop - see headerKeyboardNavigation. focusin, not
+    // focus: it also handles focus moving to a filter editor
+    tabindex: '0',
+    '(focusin)': 'onWrapperFocusIn($event)',
+    '(focusout)': 'onWrapperFocusOut($event)',
   },
   template: `<div
       #header
@@ -113,6 +122,14 @@ export class TableHeaderWrapper implements OnInit {
   readonly wrapRowsHorizontally = input<boolean>(false);
 
   protected readonly table = injectInfiniteTable();
+
+  protected onWrapperFocusIn(event: FocusEvent) {
+    handleHeaderWrapperFocus(this.table, event);
+  }
+
+  protected onWrapperFocusOut(event: FocusEvent) {
+    handleHeaderWrapperBlur(this.table, event);
+  }
   private readonly injector = inject(Injector);
 
   protected readonly wrapperClassName = WRAPPER_CLASS_NAME;
@@ -197,6 +214,7 @@ export class TableHeaderWrapper implements OnInit {
           s.columnGroupsMaxDepth,
           s.showColumnFilters,
           s.columnMenuVisibleForColumnId,
+          s.focusedHeaderItem,
           s.columnReorderDragColumnId,
           s.columnReorderInPageIndex,
           s.columnGroupVisibility,
@@ -225,6 +243,7 @@ export class TableHeaderWrapper implements OnInit {
           headerOptions,
           columnGroupVisibility,
           columnMenuVisibleForColumnId,
+          focusedHeaderItem,
           columnReorderDragColumnId,
           columnReorderInPageIndex,
           showColumnFilters,
@@ -280,6 +299,10 @@ export class TableHeaderWrapper implements OnInit {
               width: widthWithColspan,
               height,
               columnGroup: computedColumnGroup,
+              focused:
+                focusedHeaderItem?.type === 'group' &&
+                focusedHeaderItem.key ===
+                  computedColumnGroup.uniqueGroupId.join(','),
             };
 
             return visible
@@ -301,6 +324,9 @@ export class TableHeaderWrapper implements OnInit {
             someRowsSelected,
             selectionMode,
             columnMenuVisibleForColumnId,
+            headerFocused:
+              focusedHeaderItem?.type === 'column' &&
+              focusedHeaderItem.key === column.id,
             columnReorderDragColumnId,
             columnReorderInPageIndex,
             showColumnFilters: !!showColumnFilters,

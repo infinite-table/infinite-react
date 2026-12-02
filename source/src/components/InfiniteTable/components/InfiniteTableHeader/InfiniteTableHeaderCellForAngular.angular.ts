@@ -179,6 +179,10 @@ export type InfiniteTableHeaderCellProps<T = any> = {
   someRowsSelected: boolean;
   selectionMode: DataSourcePropSelectionMode;
   columnMenuVisibleForColumnId: string | null | undefined;
+  /**
+   * the header cell has keyboard focus - see headerKeyboardNavigation
+   */
+  headerFocused?: boolean;
   columnReorderDragColumnId: string | false | null | undefined;
   columnReorderInPageIndex: number | null | undefined;
   showColumnFilters: boolean;
@@ -338,6 +342,8 @@ const headerImplicit = (param: InfiniteTableColumnHeaderParam<any>) =>
     '[style]': 'view.style',
     '[attr.data-field]': 'view.dataField',
     '[attr.data-column-id]': 'view.columnId',
+    // arrows move focus between header cells - see headerKeyboardNavigation
+    tabindex: '-1',
     '[attr.data-header-align]': 'view.headerAlign',
     '[attr.data-name]': 'view.dataName',
     '[attr.data-sort]': 'view.sort',
@@ -809,6 +815,8 @@ export class InfiniteHeaderCellHost implements DoCheck {
           groupCell: false,
           groupRow: false,
           rowExpanded: false,
+          // keyboard focus - see headerKeyboardNavigation
+          focused: !!props.headerFocused,
         },
       ),
       CellCls,

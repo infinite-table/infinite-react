@@ -1,4 +1,4 @@
-import { defineComponent, h } from 'vue';
+import { computed, defineComponent, h } from 'vue';
 import type { PropType } from 'vue';
 
 import { join } from '../../../../utils/join';
@@ -52,7 +52,16 @@ export const InfiniteTableHeaderGroup = defineComponent({
     },
   },
   setup(props) {
-    const { getState, getComputed, actions } = useInfiniteTableContext();
+    const { getState, getComputed, actions, state } = useInfiniteTableContext();
+
+    // keyboard focus - see headerKeyboardNavigation
+    const focusedRef = computed(() => {
+      const focusedItem = state.value.focusedHeaderItem;
+      return (
+        focusedItem?.type === 'group' &&
+        focusedItem.key === props.columnGroup.uniqueGroupId.join(',')
+      );
+    });
 
     const domRefCallback = (el: any) => {
       props.domRef((el as HTMLElement) ?? null);
@@ -181,7 +190,13 @@ export const InfiniteTableHeaderGroup = defineComponent({
         {
           ref: domRefCallback,
           'data-group-id': columnGroup.uniqueGroupId,
-          class: join(HeaderGroupCls, TableHeaderGroupClassName),
+          // arrows move focus between header cells - see headerKeyboardNavigation
+          tabindex: -1,
+          class: join(
+            HeaderGroupCls,
+            TableHeaderGroupClassName,
+            focusedRef.value ? `${TableHeaderGroupClassName}--focused` : '',
+          ),
           style: style as Record<string, any>,
           'data-z-index': zIndex,
         },

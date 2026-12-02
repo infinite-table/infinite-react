@@ -197,6 +197,7 @@ function InfiniteTableHeaderCellFn<T>(props: InfiniteTableHeaderCellProps<T>) {
     columnReorderDragColumnId,
     columnMenuVisibleForColumnId,
     columnReorderInPageIndex,
+    headerFocused,
   } = useInfiniteTableSelector((ctx) => {
     return {
       api: ctx.api,
@@ -211,6 +212,10 @@ function InfiniteTableHeaderCellFn<T>(props: InfiniteTableHeaderCellProps<T>) {
       columnReorderDragColumnId: ctx.state.columnReorderDragColumnId,
       columnMenuVisibleForColumnId: ctx.state.columnMenuVisibleForColumnId,
       columnReorderInPageIndex: ctx.state.columnReorderInPageIndex,
+      // keyboard focus - see headerKeyboardNavigation
+      headerFocused:
+        ctx.state.focusedHeaderItem?.type === 'column' &&
+        ctx.state.focusedHeaderItem.key === props.column.id,
     };
   });
 
@@ -692,6 +697,8 @@ function InfiniteTableHeaderCellFn<T>(props: InfiniteTableHeaderCellProps<T>) {
         domRef={ref}
         horizontalLayoutPageIndex={props.horizontalLayoutPageIndex}
         cellType="header"
+        // arrows move focus between header cells - see headerKeyboardNavigation
+        tabIndex={-1}
         column={column}
         {...dataAttrs}
         // this is used by ReactHeadlessRenderer - look for #updatezindex
@@ -730,6 +737,8 @@ function InfiniteTableHeaderCellFn<T>(props: InfiniteTableHeaderCellProps<T>) {
               groupCell: false,
               groupRow: false,
               rowExpanded: false,
+              // keyboard focus - see headerKeyboardNavigation
+              focused: headerFocused,
             },
           ),
           CellCls,

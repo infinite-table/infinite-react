@@ -33,6 +33,22 @@ function testPagesIndexPlugin(options = {}) {
     },
 
     configureServer(server) {
+      // the index routes are read once, when the virtual module loads: an
+      // index page added or removed (npm run generate-index-pages) reloads
+      // them - for the router and the "back" link of the pages
+      const onIndexPageChange = (file) => {
+        if (!file.endsWith('index.page.tsx')) {
+          return;
+        }
+        const mod = server.moduleGraph.getModuleById(RESOLVED_ROUTES_ID);
+        if (mod) {
+          server.moduleGraph.invalidateModule(mod);
+          server.ws.send({ type: 'full-reload' });
+        }
+      };
+      server.watcher.on('add', onIndexPageChange);
+      server.watcher.on('unlink', onIndexPageChange);
+
       server.middlewares.use((req, res, next) => {
         // under the base path in dev (/vue/__test-index-props)
         if (

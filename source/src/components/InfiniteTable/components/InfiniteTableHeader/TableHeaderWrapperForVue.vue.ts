@@ -34,6 +34,10 @@ import { InfiniteTableHeaderCell } from './InfiniteTableHeaderCellForVue.vue';
 import { InfiniteTableHeaderGroup } from './InfiniteTableHeaderGroupForVue.vue';
 
 import { useInfiniteTableContext } from '../../InfiniteTableContextForVue.vue';
+import {
+  handleHeaderWrapperBlur,
+  handleHeaderWrapperFocus,
+} from '../../eventHandlers/headerKeyboardNavigation';
 
 const { rootClassName } = internalProps;
 
@@ -64,6 +68,13 @@ export const TableHeaderWrapper = defineComponent({
   setup(props) {
     const tableContext = useInfiniteTableContext();
     const { state, getState, getComputed, dataSourceContext } = tableContext;
+
+    const onWrapperFocusIn = (event: FocusEvent) => {
+      handleHeaderWrapperFocus(tableContext, event);
+    };
+    const onWrapperFocusOut = (event: FocusEvent) => {
+      handleHeaderWrapperBlur(tableContext, event);
+    };
 
     const rowsRef = computed(() => {
       const s = state.value;
@@ -389,6 +400,11 @@ export const TableHeaderWrapper = defineComponent({
           style: {
             height: `${height}px`,
           },
+          // the header's Tab stop - see headerKeyboardNavigation. focusin, not
+          // focus: it also handles focus moving to a filter editor
+          tabindex: 0,
+          onFocusin: onWrapperFocusIn,
+          onFocusout: onWrapperFocusOut,
         },
         [header, verticalScrollbarPlaceholder],
       );

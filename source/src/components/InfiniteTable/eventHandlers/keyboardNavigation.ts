@@ -7,6 +7,7 @@ import {
 import { clamp } from '../../utils/clamp';
 import { InfiniteTableKeyboardEventHandlerContext } from './eventHandlerTypes';
 import { InfiniteTableActions } from '../types/InfiniteTableState';
+import { focusHeaderFromBody } from './headerKeyboardNavigation';
 
 export function getNextEnabledRowIndex<T>(
   getDataSourceState: InfiniteTableKeyboardEventHandlerContext<T>['getDataSourceState'],
@@ -391,6 +392,27 @@ export function handleKeyboardNavigation<T>(
   if (!validKeys[key]) {
     return false;
   }
+
+  if (key === 'ArrowUp' && !event.shiftKey) {
+    // ArrowUp on the first row goes to the column header
+    const onFirstRow =
+      keyboardNavigation === 'row'
+        ? activeRowIndex === 0
+        : keyboardNavigation === 'cell'
+        ? activeCellIndex?.[0] === 0
+        : false;
+
+    if (
+      onFirstRow &&
+      focusHeaderFromBody(
+        options,
+        keyboardNavigation === 'cell' ? activeCellIndex![1] : null,
+      )
+    ) {
+      return true;
+    }
+  }
+
   if (activeRowIndex != null && keyboardNavigation === 'row') {
     return handleRowNavigation(options, event);
   }

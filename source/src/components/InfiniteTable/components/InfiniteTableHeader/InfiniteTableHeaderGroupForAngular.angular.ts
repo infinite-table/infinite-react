@@ -72,10 +72,15 @@ export type InfiniteTableHeaderGroupProps = {
   width: number;
   columnGroupsMaxDepth: number;
   horizontalLayoutPageIndex: number | null;
+  /**
+   * the group header has keyboard focus - see headerKeyboardNavigation
+   */
+  focused?: boolean;
 };
 
 type HeaderGroupView = {
   hidden: boolean;
+  className: string;
   groupId: string | null;
   style: Record<string, any>;
   zIndex: string | null;
@@ -89,6 +94,7 @@ type HeaderGroupView = {
 
 const HIDDEN_VIEW: HeaderGroupView = {
   hidden: true,
+  className: HOST_CLASS_NAME,
   groupId: null,
   style: { display: 'none' },
   zIndex: null,
@@ -119,7 +125,9 @@ const groupImplicit = (param: InfiniteTableHeaderGroupParam) =>
   imports: [InfiniteRender, GroupResizeHandle],
   host: {
     '[attr.data-group-id]': 'view.groupId',
-    '[class]': 'hostClassName',
+    // arrows move focus between header cells - see headerKeyboardNavigation
+    tabindex: '-1',
+    '[class]': 'view.className',
     '[style]': 'view.style',
     '[attr.data-z-index]': 'view.zIndex',
   },
@@ -146,7 +154,6 @@ export class InfiniteTableHeaderGroup implements DoCheck {
   private readonly stage: RenderStage<InfiniteTableHeaderGroupParam> =
     createRenderStage(INFINITE_HEADER_GROUP, inject(Injector));
 
-  protected readonly hostClassName = HOST_CLASS_NAME;
   protected readonly contentClassName = CONTENT_CLASS_NAME;
 
   protected view: HeaderGroupView = HIDDEN_VIEW;
@@ -281,6 +288,10 @@ export class InfiniteTableHeaderGroup implements DoCheck {
 
     return {
       hidden: false,
+      className: join(
+        HOST_CLASS_NAME,
+        props.focused ? `${TableHeaderGroupClassName}--focused` : '',
+      ),
       groupId: String(columnGroup.uniqueGroupId),
       style: style as Record<string, any>,
       zIndex,

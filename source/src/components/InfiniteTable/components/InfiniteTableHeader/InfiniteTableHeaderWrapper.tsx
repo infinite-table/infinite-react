@@ -9,7 +9,14 @@ import { buildColumnAndGroupTree } from './buildColumnAndGroupTree';
 import { HeaderScrollbarPlaceholderCls, HeaderWrapperCls } from './header.css';
 import { InfiniteTableHeaderWrapperClassName } from './headerClassName';
 import { InfiniteTableInternalHeader } from './InfiniteTableHeader';
-import { useInfiniteTableSelector } from '../../hooks/useInfiniteTableSelector';
+import {
+  useInfiniteTableSelector,
+  useInfiniteTableStableContext,
+} from '../../hooks/useInfiniteTableSelector';
+import {
+  handleHeaderWrapperBlur,
+  handleHeaderWrapperFocus,
+} from '../../eventHandlers/headerKeyboardNavigation';
 
 export type TableHeaderWrapperProps = {
   headerBrain: MatrixBrain;
@@ -184,12 +191,30 @@ export function TableHeaderWrapper<_T>(props: TableHeaderWrapperProps) {
       />
     ) : null;
 
+  const stableContext = useInfiniteTableStableContext<_T>();
+  const onFocus = React.useCallback(
+    (event: React.FocusEvent<HTMLDivElement>) => {
+      handleHeaderWrapperFocus(stableContext, event);
+    },
+    [],
+  );
+  const onBlur = React.useCallback(
+    (event: React.FocusEvent<HTMLDivElement>) => {
+      handleHeaderWrapperBlur(stableContext, event);
+    },
+    [],
+  );
+
   return (
     <div
       className={`${InfiniteTableHeaderWrapperClassName} ${HeaderWrapperCls}`}
       style={{
         height,
       }}
+      // the header's Tab stop - see headerKeyboardNavigation
+      tabIndex={0}
+      onFocus={onFocus}
+      onBlur={onBlur}
     >
       {header}
       {verticalScrollbarPlaceholder}

@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useInfiniteTableSingleValue } from '../../hooks/useInfiniteTableSelector';
 
 import { join } from '../../../../utils/join';
 import { stripVar } from '../../../../utils/stripVar';
@@ -31,6 +32,14 @@ export function InfiniteTableHeaderGroup<T>(
       horizontalLayoutPageIndex: props.horizontalLayoutPageIndex,
     });
   }
+
+  // keyboard focus - see headerKeyboardNavigation
+  const groupKey = columnGroup.uniqueGroupId.join(',');
+  const focused = useInfiniteTableSingleValue(
+    (ctx) =>
+      ctx.state.focusedHeaderItem?.type === 'group' &&
+      ctx.state.focusedHeaderItem.key === groupKey,
+  );
 
   const handle = useColumnGroupResizeHandle(columns, {
     bodyBrain,
@@ -74,7 +83,13 @@ export function InfiniteTableHeaderGroup<T>(
     <div
       ref={props.domRef}
       data-group-id={columnGroup.uniqueGroupId}
-      className={join(HeaderGroupCls, TableHeaderGroupClassName)}
+      // arrows move focus between header cells - see headerKeyboardNavigation
+      tabIndex={-1}
+      className={join(
+        HeaderGroupCls,
+        TableHeaderGroupClassName,
+        focused ? `${TableHeaderGroupClassName}--focused` : '',
+      )}
       style={style}
       data-z-index={zIndex}
     >

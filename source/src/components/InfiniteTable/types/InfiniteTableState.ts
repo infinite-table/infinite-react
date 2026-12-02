@@ -119,6 +119,11 @@ export interface InfiniteTableSetupState<T> {
     | null;
 
   columnMenuVisibleForColumnId: string | null;
+  /**
+   * The header cell (column header or column group header) that has keyboard
+   * focus - see headerKeyboardNavigation. It gets the `--focused` className.
+   */
+  focusedHeaderItem: InfiniteTableFocusedHeaderItem | null;
   columnMenuTargetRef: MutableRefObject<HTMLElement | null>;
   columnMenuVisibleKey: string | number;
   filterOperatorMenuVisibleForColumnId: string | null;
@@ -367,3 +372,11 @@ export interface InfiniteTableState<T>
   extends InfiniteTableMappedState<T>,
     InfiniteTableDerivedState<T>,
     InfiniteTableSetupState<T> {}
+
+export type InfiniteTableFocusedHeaderItem = {
+  type: 'column' | 'group';
+  /**
+   * the column id, or the group's unique id (its uniqueGroupId joined by commas)
+   */
+  key: string;
+};

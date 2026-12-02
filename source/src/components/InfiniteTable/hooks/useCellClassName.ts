@@ -26,6 +26,11 @@ export function useCellClassName<T>(
     dragging: boolean;
     cellSelected: boolean;
     zebra: 'odd' | 'even' | false;
+    /**
+     * the cell has keyboard focus - only header cells use it for now (see
+     * headerKeyboardNavigation)
+     */
+    focused?: boolean;
   },
 ) {
   const result = [...baseClasses];
@@ -89,6 +94,10 @@ export function useCellClassName<T>(
     result.push(
       ...baseClasses.map((c) => `${c}--first-row-in-horizontal-layout-page`),
     );
+  }
+
+  if (extraFlags.focused) {
+    result.push(...baseClasses.map((c) => `${c}--focused`));
   }
 
   if (extraFlags.rowDisabled) {

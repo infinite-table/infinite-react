@@ -7,6 +7,10 @@ import { handleBrowserFocusChangeOnKeyboardNavigation } from './handleBrowserFoc
 import { eventMatchesKeyboardShortcut } from '../../utils/hotkey';
 import { cloneTreeSelection } from '../../DataSource/TreeApi';
 import { InfiniteTablePropOnKeyDownResult } from '../types/InfiniteTableProps';
+import {
+  handleHeaderKeyDown,
+  isHeaderEventTarget,
+} from './headerKeyboardNavigation';
 
 export async function onKeyDown<T>(
   context: InfiniteTableKeyboardEventHandlerContext<T>,
@@ -37,6 +41,18 @@ export async function onKeyDown<T>(
     if (result && typeof result === 'object') {
       keyDownResult = { ...keyDownResult, ...result };
     }
+  }
+
+  if (isHeaderEventTarget(context, event.target)) {
+    // keys pressed in the column header (header cells, filter editors) are not
+    // for the body: no selection, no body navigation, no editing
+    if (
+      !keyDownResult.preventNavigation &&
+      handleHeaderKeyDown(context, event)
+    ) {
+      event.preventDefault();
+    }
+    return;
   }
 
   if (

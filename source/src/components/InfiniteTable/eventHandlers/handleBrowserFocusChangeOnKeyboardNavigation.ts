@@ -13,6 +13,7 @@ import {
 } from '../utils/cellFocusUtils';
 
 import { InfiniteTableKeyboardEventHandlerContext } from './eventHandlerTypes';
+import { focusLastHeaderTabStop } from './headerKeyboardNavigation';
 
 const CELL_SELECTOR = `.${InfiniteTableColumnCellClassName}`;
 
@@ -37,9 +38,10 @@ export function handleBrowserFocusChangeOnKeyboardNavigation<T>(
   }
 
   if (scrollerFocused && direction === -1) {
-    // scroller focused and shift tabbing, so nothing to do
-    // as the browser will handle that
-    return false;
+    // scroller focused and shift tabbing: to the last Tab stop of the header
+    // (see headerKeyboardNavigation) - the browser would pick whatever filter
+    // editor comes last in the DOM. Without a header, the browser handles it
+    return focusLastHeaderTabStop(context);
   }
 
   const cell = scrollerFocused ? null : selectParent(target, CELL_SELECTOR);
