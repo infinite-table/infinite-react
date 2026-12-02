@@ -1181,10 +1181,8 @@ describe('buildExportHeader', () => {
       ]);
       expect(headerFn).not.toHaveBeenCalled();
       expect(r.names).toEqual(['padded', '5', 'Name', 'd', '7', '', 'g']);
-      expect(fallbackWarnings(r)).toEqual([
-        { columnId: 'd' },
-        { columnId: 'g' },
-      ]);
+      // 'g' has no header at all: it gets its id, with no warning
+      expect(fallbackWarnings(r)).toEqual([{ columnId: 'd' }]);
     });
 
     it('labels.rowLabels heads the one generated group column of a pivoted grid', () => {
@@ -1475,7 +1473,7 @@ describe('buildExportHeader', () => {
     });
 
     it("'leaf' reports a column fallback but never a group one", () => {
-      const r = run([{ id: 'x', columnGroup: 'g' }], {
+      const r = run([{ id: 'x', columnGroup: 'g', header: () => 'X' }], {
         groups: { g: { header: () => 'G' } },
         headers: 'leaf',
       });

@@ -264,7 +264,12 @@ function columnDefaultText<T>(
   if (isTextual(name)) {
     return trimmed(String(name));
   }
-  return trimmed(String(column.id), true);
+  // the id is reported only when it replaces a header the export can't
+  // write (a function or JSX); a column with no header at all just gets it
+  const replacesSomething =
+    (header !== undefined && header !== null) ||
+    (name !== undefined && name !== null);
+  return trimmed(String(column.id), replacesSomething);
 }
 
 /**
