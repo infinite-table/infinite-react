@@ -1,0 +1,6 @@
+{
+  "//": "gzip bytes that importing exportToExcel / exportToCsv adds to a grid app (esbuild, minified); check-export-treeshake.mjs fails above them. Measured 2026-12-02: React 33,280 / 16,180, Vue 33,280 / 16,280, Angular 33,590 / 16,490.",
+  "react": { "exportToExcel": 35000, "exportToCsv": 17000 },
+  "vue": { "exportToExcel": 35000, "exportToCsv": 17100 },
+  "angular": { "exportToExcel": 35300, "exportToCsv": 17300 }
+}
