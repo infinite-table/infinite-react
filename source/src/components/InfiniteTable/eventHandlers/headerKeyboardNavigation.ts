@@ -610,6 +610,58 @@ function setFocusedHeaderItem<T>(
 }
 
 /**
+ * Column reorder (drag & drop) keeps the focus on the column that had it.
+ * Header cells are rendered by position, so after a reorder the focused DOM
+ * cell shows another column (React, Angular) or is re-created and focus falls
+ * back to the document (Vue).
+ *
+ * Call it on drop, before the new column order is set: it remembers the
+ * focused column header; call the returned function after the new order is
+ * set, and it focuses that column header again once rendered.
+ */
+export function keepHeaderFocusOnColumnReorder<T>(
+  context: HeaderNavigationContext<T>,
+): VoidFunction {
+  const item = context.getState().focusedHeaderItem;
+  if (item?.type !== 'column') {
+    return () => {};
+  }
+  const columnId = item.key;
+
+  return () => {
+    void (async () => {
+      // the new column order renders in this frame - Vue and Angular render
+      // after the state change, not synchronously
+      await nextFrame();
+
+      const active = document.activeElement;
+      const wrapper = getOwnHeaderWrapper(context);
+      if (
+        active &&
+        active !== document.body &&
+        !(wrapper && wrapper.contains(active))
+      ) {
+        // focus is somewhere else already
+        return;
+      }
+      const column = context
+        .getComputed()
+        .computedVisibleColumnsMap.get(columnId);
+      if (!column) {
+        // dropped outside the grid, and hidden
+        return;
+      }
+      const grid = getHeaderGrid(context);
+      await focusHeaderPosition(
+        context,
+        { row: grid.rowCount - 1, col: column.computedVisibleIndex },
+        grid,
+      );
+    })();
+  };
+}
+
+/**
  * Focusing something inside a header cell that is partly or fully out of
  * view (Tab-ing to the filter editor of a column scrolled out of view) makes
  * the browser scroll the header wrapper itself - and the header no longer

@@ -291,6 +291,48 @@ export default test.describe.parallel('Header keyboard navigation', () => {
     await expect.poll(focusedCells).toEqual([]);
   });
 
+  test('a focused header cell keeps focus when dragged to a new position', async ({
+    page,
+    columnModel,
+  }) => {
+    const focusedCells = () =>
+      page
+        .locator('.InfiniteHeaderCell--focused')
+        .evaluateAll((els) => els.map((el) => el.getAttribute('data-column-id')));
+
+    await tabIntoHeader(page);
+    await press(page, 'ArrowRight');
+    expect(await focused(page)).toBe('header:firstName');
+
+    // drag by the label - the middle of the cell is the filter editor
+    const box = (await page
+      .locator('.InfiniteHeaderCell[data-column-id="firstName"]')
+      .boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + 10);
+    await page.mouse.down();
+    // past the middle of lastName (140px wide)
+    await page.mouse.move(box.x + box.width / 2 + 150, box.y + 10, {
+      steps: 5,
+    });
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+    expect((await columnModel.getVisibleColumnIds()).slice(0, 3)).toEqual([
+      'id',
+      'lastName',
+      'firstName',
+    ]);
+
+    await expect.poll(() => focused(page)).toBe('header:firstName');
+    expect(await focusedCells()).toEqual(['firstName']);
+
+    // and keyboard navigation goes on from the new position
+    await press(page, 'ArrowLeft');
+    expect(await focused(page)).toBe('header:lastName');
+    await press(page, 'ArrowRight');
+    await press(page, 'ArrowRight');
+    expect(await focused(page)).toBe('header:department');
+  });
+
   test('Shift+Tab from after the grid lands in the body', async ({ page }) => {
     await page.waitForInfinite();
     await page.getByRole('button', { name: 'After the grid' }).focus();

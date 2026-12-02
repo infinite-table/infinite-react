@@ -18,6 +18,7 @@ import {
   reorderColumnsOnDrag,
   ReorderDragResult,
 } from './reorderColumnsOnDrag';
+import { keepHeaderFocusOnColumnReorder } from '../eventHandlers/headerKeyboardNavigation';
 import { shallowEqualObjects } from '../../../utils/shallowEqualObjects';
 import { InfiniteTablePropColumnPinning } from '../types';
 import adjustColumnOrderForAllColumns from './adjustColumnOrderForAllColumns';
@@ -318,6 +319,16 @@ export const useColumnPointerEvents = ({
             });
           }
 
+          // the focused column header keeps focus in its new position
+          const restoreHeaderFocus = reorderDragResult
+            ? keepHeaderFocusOnColumnReorder({
+                getState,
+                getComputed,
+                api,
+                actions,
+              })
+            : null;
+
           // Make sure state commit happens before we clear drag-only CSS vars.
           flushSync(() => {
             if (reorderDragResult) {
@@ -334,6 +345,7 @@ export const useColumnPointerEvents = ({
               actions.columnReorderInPageIndex = null;
             }
           });
+          restoreHeaderFocus?.();
 
           computedVisibleColumns.forEach((col) => {
             clearInfiniteColumnReorderDuration(

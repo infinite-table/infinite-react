@@ -35,6 +35,7 @@ import {
   reorderColumnsOnDrag,
   ReorderDragResult,
 } from './reorderColumnsOnDrag';
+import { keepHeaderFocusOnColumnReorder } from '../eventHandlers/headerKeyboardNavigation';
 
 import type { InfiniteTablePropColumnPinning } from '../types';
 import type { InfiniteTableStableContextValue } from '../types/InfiniteTableContextValue';
@@ -323,6 +324,11 @@ export function createColumnPointerDownHandler<T>(options: {
           });
         }
 
+        // the focused column header keeps focus in its new position
+        const restoreHeaderFocus = reorderDragResult
+          ? keepHeaderFocusOnColumnReorder(context)
+          : null;
+
         if (reorderDragResult) {
           persistColumnOrder(reorderDragResult);
         } else if (didDragAtLeastOnce) {
@@ -335,6 +341,7 @@ export function createColumnPointerDownHandler<T>(options: {
         if (horizontalLayoutPageIndex != null) {
           actions.columnReorderInPageIndex = null;
         }
+        restoreHeaderFocus?.();
 
         // React uses flushSync so the state commit happens before the
         // drag-only CSS vars are cleared - in Vue we wait for the render
