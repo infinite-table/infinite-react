@@ -415,17 +415,10 @@ export type ExcelLabels = {
    */
   grandTotal?: string;
   /**
-   * The group column's string header, else 'Row Labels'.
+   * The header of the label column of a pivoted grid. Default: the group
+   * column's own header.
    */
   rowLabels?: string;
-  /**
-   * Default 'Column Labels'.
-   */
-  columnLabels?: string;
-  /**
-   * Default 'Data'.
-   */
-  dataSheet?: string;
 };
 
 export type ExcelExportOptions<T> = ExportOptions<T> &

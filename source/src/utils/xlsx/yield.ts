@@ -17,10 +17,10 @@ function now(): number {
  * MessageChannel message, else `setImmediate`. Never `setTimeout`, which
  * hidden tabs throttle to once a second or less.
  */
-export function yieldToEventLoop(): Promise<void> {
+export function yieldToEventLoop(taskHop = false): Promise<void> {
   const scheduler = (globalThis as { scheduler?: SchedulerWithYield })
     .scheduler;
-  if (scheduler && typeof scheduler.yield === 'function') {
+  if (!taskHop && scheduler && typeof scheduler.yield === 'function') {
     return scheduler.yield();
   }
   if (typeof MessageChannel !== 'undefined') {
@@ -58,9 +58,15 @@ export type Yielder = {
   check(): void;
 };
 
+// scheduler.yield() continuations run before other queued tasks, which can
+// hold back a framework's scheduled render (a progress bar) for the whole
+// export: at least this often, the yield is an ordinary task hop instead
+const TASK_HOP_EVERY_MS = 100;
+
 export function createYielder(signal?: AbortSignal): Yielder {
   let calls = 0;
   let start = now();
+  let lastTaskHop = start;
 
   const check = () => {
     if (signal && signal.aborted) {
@@ -78,10 +84,15 @@ export function createYielder(signal?: AbortSignal): Yielder {
         return undefined;
       }
       calls = 0;
-      if (now() - start < BUDGET_MS) {
+      const t = now();
+      if (t - start < BUDGET_MS) {
         return undefined;
       }
-      return yieldToEventLoop().then(afterYield);
+      const taskHop = t - lastTaskHop >= TASK_HOP_EVERY_MS;
+      if (taskHop) {
+        lastTaskHop = t;
+      }
+      return yieldToEventLoop(taskHop).then(afterYield);
     },
     check,
   };
