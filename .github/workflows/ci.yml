@@ -301,3 +301,26 @@ jobs:
           python -m pytest source/test/xlsx-check/readers --fixtures-dir="$RUNNER_TEMP/export-fixtures"
         env:
           PYTHONDONTWRITEBYTECODE: '1'
+
+  export-libreoffice:
+    # recalculates the export fixtures in LibreOffice: every SUBTOTAL and
+    # formula must compute the value the file caches for it
+    name: Export formulas in LibreOffice
+    needs: export-file-checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download the export fixtures
+        uses: actions/download-artifact@v5
+        with:
+          name: export-fixtures
+          path: ${{ runner.temp }}/export-fixtures
+      - name: Install LibreOffice Calc
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-calc
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Recalculate the fixtures
+        run: python source/test/xlsx-check/libreoffice/check.py "$RUNNER_TEMP/export-fixtures"

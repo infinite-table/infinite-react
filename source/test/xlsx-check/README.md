@@ -110,3 +110,15 @@ the script prints a notice and exits 0.
 
 Tool versions are pinned: the `DocumentFormat.OpenXml` package version in the
 `.csproj`, and exact versions in each `requirements.txt`.
+
+## LibreOffice: formulas recalculated
+
+`libreoffice/check.py <fixtures folder>` converts every fixture to CSV in a
+headless LibreOffice whose profile always recalculates on load, and checks that
+every formula cell (the SUBTOTALs of group rows and the Grand Total row,
+formulas returned from `cell`) computes the value the file caches, and that
+plain numbers are unchanged. A canary file with a wrong cached value runs
+first; if it comes back unchanged, the recalculation setting didn't take
+effect and the check stops. CI runs it as the `export-libreoffice` job, on the
+fixtures artifact of `export-file-checks`. Locally it needs `soffice` on the
+PATH (or LibreOffice.app on macOS).
