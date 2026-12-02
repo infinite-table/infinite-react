@@ -31,13 +31,42 @@ export function getExportContext<T>(api: unknown): ExportContext<T> {
   return context;
 }
 
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (!done) {
+        done = true;
+        resolve();
+      }
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(finish);
+    }
+    // a page can get no animation frames (a hidden tab, an off-screen frame)
+    setTimeout(finish, 50);
+  });
+}
+
 /**
- * Waits for the data updates the DataSource batches (updateData, insertData...)
- * to be committed, so the export sees them.
+ * Waits for the data updates the DataSource batches (updateData,
+ * insertData...) to be committed, so the export sees them. The DataSource's
+ * promise resolves on the next frame, which can come before the framework
+ * has re-derived the rows (React): then the export also waits for the row
+ * array to change, for at most 500 ms.
  */
 export async function waitForPendingUpdates<T>(context: ExportContext<T>) {
   const pending = context.dataSourceApi.getPendingOperationPromise();
-  if (pending) {
-    await pending;
+  if (!pending) {
+    return;
+  }
+  const before = context.getDataSourceState().dataArray;
+  await pending;
+  const start = Date.now();
+  while (
+    context.getDataSourceState().dataArray === before &&
+    Date.now() - start < 500
+  ) {
+    await nextFrame();
   }
 }

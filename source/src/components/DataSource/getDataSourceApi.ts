@@ -141,15 +141,9 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     return this.pendingPromise;
   }
 
-  /**
-   * Applies the operations to a new cache and hands it to the reducer.
-   * Returns that cache (undefined when there was nothing to commit).
-   */
-  private commitOperations(
-    operations: DataSourceOperation<T>[],
-  ): DataSourceCache<T> | undefined {
+  private commitOperations(operations: DataSourceOperation<T>[]) {
     if (!operations.length) {
-      return undefined;
+      return;
     }
 
     const currentCache = this.getState().cache;
@@ -262,7 +256,6 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
 
     // this.actions.originalLazyGroupDataChangeDetect = getChangeDetect();
     this.actions.cache = cache;
-    return cache;
   }
 
   flush() {
@@ -318,66 +311,48 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   }
 
   commit() {
-    const committedCache = this.commitOperations(this.pendingOperations);
+    this.commitOperations(this.pendingOperations);
     this.pendingOperations.length = 0;
 
     const pendingPromise = this.pendingPromise;
     if (pendingPromise && this.resolvePendingPromise) {
       const resolve = this.resolvePendingPromise;
-      // The promise resolves once the DataSource reducer has applied the
-      // committed operations (it clears the cache and stamps reducedAt), so
-      // the updated row infos are available when it resolves. The next
-      // animation frame can come before the framework has re-rendered, so
-      // this is checked on every frame until it holds.
+      // let's resolve the promise in the next frame
+      // so we give the DataSource reducer the chance to pick up the commited operations
+      // and recompute the dataSource array (the row infos)
+      // so the updated data is available when the promise is resolved
       //
-      // A page can get no animation frames (a hidden tab, an off-screen
-      // frame), so a timer checks too, whichever comes first: soon in a
-      // hidden tab, later in a visible one. It is a timer, not a microtask,
-      // so it runs after the framework's own scheduled render. After two
-      // seconds the promise resolves anyway.
-      const commitTime = Date.now();
-      const isApplied = () => {
-        const state = this.getState();
-        return (
-          (committedCache === undefined || state.cache !== committedCache) &&
-          state.reducedAt >= commitTime
-        );
-      };
+      // a hidden tab gets no animation frames, so there a timer resolves the
+      // promise too (whichever fires first). It is a timer, not a microtask or
+      // scheduler.yield(), so it still runs after the framework has
+      // recomputed the row infos.
       let done = false;
-      let rafId: number | undefined;
       let timeoutId: ReturnType<typeof setTimeout> | undefined;
-      const cancel = () => {
-        if (rafId !== undefined && typeof cancelAnimationFrame === 'function') {
-          cancelAnimationFrame(rafId);
-        }
-        if (timeoutId !== undefined) {
-          clearTimeout(timeoutId);
-        }
-        rafId = undefined;
-        timeoutId = undefined;
-      };
-      const check = () => {
+      const rafId = requestAnimationFrame(() => {
         if (done) {
           return;
         }
-        cancel();
-        if (isApplied() || Date.now() - commitTime > 2000) {
+        done = true;
+        if (timeoutId !== undefined) {
+          clearTimeout(timeoutId);
+        }
+        resolve(true);
+      });
+      if (
+        typeof document !== 'undefined' &&
+        document.visibilityState === 'hidden'
+      ) {
+        timeoutId = setTimeout(() => {
+          if (done) {
+            return;
+          }
           done = true;
+          if (typeof cancelAnimationFrame === 'function') {
+            cancelAnimationFrame(rafId);
+          }
           resolve(true);
-          return;
-        }
-        schedule();
-      };
-      const schedule = () => {
-        if (typeof requestAnimationFrame === 'function') {
-          rafId = requestAnimationFrame(check);
-        }
-        const hidden =
-          typeof document !== 'undefined' &&
-          document.visibilityState === 'hidden';
-        timeoutId = setTimeout(check, hidden ? 16 : 100);
-      };
-      schedule();
+        }, 16);
+      }
       this.pendingPromise = null;
       this.resolvePendingPromise = null;
     }
