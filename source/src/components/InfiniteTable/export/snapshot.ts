@@ -41,6 +41,12 @@ export type ExportSnapshot<T> = {
   reducers: DataSourceState<T>['aggregationReducers'];
   reducerResults: DataSourceState<T>['reducerResults'];
   showSeparatePivotColumnForSingleAggregation: boolean;
+  /**
+   * The grid's groups, with their aggregations per pivot key.
+   */
+  groupDeepMap: DataSourceState<T>['groupDeepMap'];
+  pivotTotalColumnPosition: 'start' | 'end' | false;
+  pivotGrandTotalColumnPosition: 'start' | 'end' | false;
   groupRowsState: DataSourceState<T>['groupRowsState'];
   sortInfo: DataSourceSingleSortInfo<T>[] | null;
   sortMode: 'local' | 'remote';
@@ -190,6 +196,10 @@ export function takeSnapshot<T>(context: ExportContext<T>): ExportSnapshot<T> {
     reducerResults: dataSourceState.reducerResults,
     showSeparatePivotColumnForSingleAggregation:
       dataSourceState.showSeparatePivotColumnForSingleAggregation,
+    groupDeepMap: dataSourceState.groupDeepMap,
+    pivotTotalColumnPosition: dataSourceState.pivotTotalColumnPosition ?? 'end',
+    pivotGrandTotalColumnPosition:
+      dataSourceState.pivotGrandTotalColumnPosition ?? false,
     groupRowsState: dataSourceState.groupRowsState,
     sortInfo: dataSourceState.sortInfo,
     sortMode: dataSourceState.sortMode,

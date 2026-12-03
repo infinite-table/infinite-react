@@ -4,7 +4,7 @@
 import { writeXlsx } from '../index';
 import type { WarningInfo, XlsxSheet, XlsxWriteOptions } from '../types';
 import type { ExportWarningCode } from '../../../components/InfiniteTable/export/types';
-import { checkInvariants, readXlsx } from './readXlsx';
+import { checkInvariants, readXlsx, type ReadWorkbook } from './readXlsx';
 import { saveFixture } from './saveFixture';
 
 export type CollectedTestWarning = { code: ExportWarningCode } & WarningInfo;
@@ -13,6 +13,7 @@ export async function writeAndRead(
   fixtureName: string,
   sheets: XlsxSheet[],
   options: Partial<XlsxWriteOptions> = {},
+  extraExpected?: (book: ReadWorkbook) => Record<string, unknown>,
 ) {
   const warnings: CollectedTestWarning[] = [];
   const blob = await writeXlsx(sheets, {
@@ -21,7 +22,7 @@ export async function writeAndRead(
   });
   const bytes = new Uint8Array(await blob.arrayBuffer());
   const book = readXlsx(bytes);
-  saveFixture(fixtureName, bytes, book);
+  saveFixture(fixtureName, bytes, book, extraExpected?.(book));
   const problems = checkInvariants(book);
   if (problems.length) {
     throw new Error(fixtureName + ': ' + problems.join('; '));

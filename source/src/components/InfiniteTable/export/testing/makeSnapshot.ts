@@ -62,6 +62,13 @@ export type MakeSnapshotParams<T> = {
    */
   pivotBy?: { field: keyof T }[];
   pivotGrandTotalColumnPosition?: 'start' | 'end' | false;
+  pivotTotalColumnPosition?: 'start' | 'end' | false;
+  groupRenderStrategy?: 'single-column' | 'multi-column';
+  /**
+   * Changes to the generated pivot columns and column groups, by id.
+   */
+  pivotColumns?: Record<string, Partial<InfiniteTableComputedColumn<T>>>;
+  pivotColumnGroups?: Record<string, Partial<InfiniteTableColumnGroup>>;
   rowStyle?: any;
   cellStyle?: any;
 };
@@ -88,7 +95,8 @@ export function makeSnapshot<T>(
     | ReturnType<typeof getPivotColumnsAndColumnGroups<T, any>>
     | undefined;
 
-  if (groupBy.length) {
+  let groupDeepMap: ExportSnapshot<T>['groupDeepMap'];
+  if (groupBy.length || params.pivotBy) {
     const groupResult = group<T>(
       {
         groupBy: groupBy as any,
@@ -101,7 +109,7 @@ export function makeSnapshot<T>(
       ? getPivotColumnsAndColumnGroups<T, any>({
           deepMap: groupResult.topLevelPivotColumns!,
           pivotBy: params.pivotBy as any,
-          pivotTotalColumnPosition: 'end',
+          pivotTotalColumnPosition: params.pivotTotalColumnPosition ?? 'end',
           pivotGrandTotalColumnPosition:
             params.pivotGrandTotalColumnPosition ?? false,
           reducers: reducers as any,
@@ -125,6 +133,7 @@ export function makeSnapshot<T>(
     });
     rowInfoArray = flat.data;
     reducerResults = groupResult.reducerResults;
+    groupDeepMap = groupResult.deepMap as any;
   } else {
     rowInfoArray = data.map((d, index) => {
       const id = toPrimaryKey(d);
@@ -150,9 +159,21 @@ export function makeSnapshot<T>(
   const userColumns: TestColumn<T>[] = pivotResult
     ? Object.keys(pivotResult.columns).map((id) => ({
         ...(pivotResult!.columns[id] as any),
+        ...params.pivotColumns?.[id],
         id,
       }))
     : params.columns;
+  const pivotColumnGroups = pivotResult
+    ? Object.fromEntries(
+        Object.keys(pivotResult.columnGroups).map((id) => [
+          id,
+          {
+            ...(pivotResult!.columnGroups[id] as any),
+            ...params.pivotColumnGroups?.[id],
+          },
+        ]),
+      )
+    : undefined;
   const columns: TestColumn<T>[] =
     params.groupColumn || pivotResult
       ? [
@@ -182,17 +203,21 @@ export function makeSnapshot<T>(
     computedColumnOrder: columns.map((c) => c.id),
     fieldsToColumn,
     computedColumnGroups:
-      (pivotResult?.columnGroups as any) ?? params.columnGroups ?? {},
+      (pivotColumnGroups as any) ?? params.columnGroups ?? {},
     columnGroups: params.columnGroups ?? {},
     columnGroupVisibility: params.columnGroupVisibility ?? {},
     columnPinning: params.columnPinning ?? {},
     columnDefaultWidth: 200,
     groupBy: groupBy as any,
     pivotBy: params.pivotBy as any,
-    groupRenderStrategy: 'single-column',
+    groupRenderStrategy: params.groupRenderStrategy ?? 'single-column',
     reducers: reducers as any,
     reducerResults,
     showSeparatePivotColumnForSingleAggregation: false,
+    groupDeepMap,
+    pivotTotalColumnPosition: params.pivotTotalColumnPosition ?? 'end',
+    pivotGrandTotalColumnPosition:
+      params.pivotGrandTotalColumnPosition ?? false,
     groupRowsState: groupRowsState as any,
     sortInfo: null,
     sortMode: 'local',
@@ -210,9 +235,15 @@ export function makeSnapshot<T>(
     rowStyle: params.rowStyle,
     cellStyle: params.cellStyle,
     toRaw: (v) => v,
-    getUserColumns: () => ({
-      map: computedColumnsMap,
-      order: columns.map((c) => c.id),
-    }),
+    // in a pivoted grid the computed columns are the generated ones: the
+    // user's own are rebuilt, as the grid's snapshot does
+    getUserColumns: () => {
+      if (!pivotResult) {
+        return { map: computedColumnsMap, order: columns.map((c) => c.id) };
+      }
+      const map = new Map<string, InfiniteTableComputedColumn<T>>();
+      params.columns.forEach((c, i) => map.set(c.id, makeColumn(c, i)));
+      return { map, order: params.columns.map((c) => c.id) };
+    },
   };
 }

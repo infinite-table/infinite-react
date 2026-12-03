@@ -128,6 +128,10 @@ export type WorksheetResult = {
    * External hyperlink relationships of the sheet.
    */
   links: { id: string; target: string }[];
+  /**
+   * The rows written, header rows included.
+   */
+  rowCount: number;
 };
 
 function encodeLinkTarget(target: string): string {
@@ -825,7 +829,7 @@ export async function writeWorksheet(
   }
 
   await entry.close(head);
-  return { filterDatabase, links };
+  return { filterDatabase, links, rowCount };
 }
 
 const EMPTY_HEADER_CELL: XlsxCell = { value: null };

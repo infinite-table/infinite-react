@@ -1,9 +1,11 @@
 import { test, expect } from '@testing';
+import { describePivot } from '@src/utils/xlsx/testing/expectedPivot';
 
 import {
   columnLetter,
   exportExcelWithGroupCells,
   getExportDataInPage,
+  lastRow,
   readBook,
   readDownload,
   readHeaderGroupsFromDom,
@@ -78,6 +80,107 @@ test.describe('Export: client-side pivot', () => {
     expect(sheet.cells.A5.style.font.bold).toBe(true);
     expect(sheet.cells.B5.style.font.bold).toBe(true);
     expect(sheet.rows[6]).toBeUndefined();
+  });
+
+  test('pivotTable: true writes a native PivotTable over a Data sheet of the leaf rows', async ({
+    page,
+  }) => {
+    await page.waitForInfinite();
+
+    const { bytes, warnings } = await page.evaluate(async () => {
+      const x = (window as any).__EXPORT__;
+      const warnings: { code: string }[] = [];
+      const blob = await x.exportToExcel((window as any).INFINITE_GRID_API, {
+        pivotTable: true,
+        download: false,
+        labels: { dataSheet: 'Orders' },
+        onWarnings: (list: { code: string }[]) => warnings.push(...list),
+      });
+      return { bytes: await x.bytes(blob), warnings };
+    });
+    expect(warnings).toEqual([]);
+    const book = readBook(new Uint8Array(bytes));
+
+    // the table's sheet has no cells; the app that opens the file builds it
+    expect(book.sheets.map((sheet) => sheet.name)).toEqual([
+      'Sheet1',
+      'Orders',
+    ]);
+    expect(Object.keys(book.sheets[0].cells)).toEqual([]);
+
+    // the Data sheet: the group and pivot keys, then the grid's own columns
+    const data = book.sheets[1];
+    expect(rowValues(data, 1, 7)).toEqual([
+      'region',
+      'year',
+      'Id',
+      'Region (2)',
+      'Year (2)',
+      'Amount',
+      'Units',
+    ]);
+    orders.forEach((order, index) => {
+      expect(rowValues(data, index + 2, 7), `order ${order.id}`).toEqual([
+        order.region,
+        order.year,
+        order.id,
+        order.region,
+        order.year,
+        order.amount,
+        order.units,
+      ]);
+    });
+    expect(lastRow(data)).toBe(orders.length + 1);
+
+    // groupBy → rows, pivotBy → columns, the two sums → data fields
+    expect(describePivot(book)).toEqual({
+      sheet: 'Sheet1',
+      source: 'Orders',
+      rowFields: ['region'],
+      columnFields: ['year'],
+      dataFields: [
+        { name: 'Sum of Amount', field: 'Amount', function: 'sum' },
+        { name: 'Sum of Units', field: 'Units', function: 'sum' },
+      ],
+      // the grid's default group strategy is multi-column: a column per
+      // row field, which is Excel's outline form
+      layout: 'outline',
+      grandTotalRow: true,
+      grandTotalColumn: false,
+      columnSubtotals: true,
+    });
+    const cache = book.parts['xl/pivotCache/pivotCacheDefinition1.xml'];
+    expect(cache).toContain('refreshOnLoad="1"');
+    expect(cache).toContain('<worksheetSource ref="A1:G7" sheet="Orders"/>');
+  });
+
+  test('pivotTable: true with a rows function writes the fixed layout and says so', async ({
+    page,
+  }) => {
+    await page.waitForInfinite();
+    const { bytes, codes } = await page.evaluate(async () => {
+      const x = (window as any).__EXPORT__;
+      const codes: string[] = [];
+      const blob = await x.exportToExcel((window as any).INFINITE_GRID_API, {
+        pivotTable: true,
+        download: false,
+        rows: () => true,
+        onWarnings: (list: { code: string }[]) =>
+          codes.push(...list.map((warning) => warning.code)),
+      });
+      return { bytes: await x.bytes(blob), codes };
+    });
+    expect(codes).toEqual(['pivot-fallback']);
+    const book = readBook(new Uint8Array(bytes));
+    expect(describePivot(book)).toBeUndefined();
+    expect(book.sheets.length).toBe(1);
+    expect(rowValues(book.sheets[0], 3, 5)).toEqual([
+      'North',
+      100,
+      1,
+      100.5,
+      5,
+    ]);
   });
 
   test('the Export button downloads the pivot', async ({ page }) => {

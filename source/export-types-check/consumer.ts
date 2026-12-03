@@ -162,6 +162,22 @@ export const recipes: ExcelExportOptions<Person>[] = [
   },
 ];
 
+// groups, totals and pivots
+export const pivotRecipe: ExcelExportOptions<Person> = {
+  outline: (row) => (row.isGroupRow ? 'collapsed' : 'expanded'),
+  aggregations: { salary: 'sum', other: false },
+  grandTotal: true,
+  pivotTable: true,
+  labels: {
+    grandTotal: 'Total',
+    rowLabels: 'Teams',
+    columnLabels: 'Countries',
+    dataSheet: 'Rows',
+  },
+  styles: true,
+  theme: true,
+};
+
 export const csvRecipe: CsvExportOptions<Person> = {
   cells: 'selected',
   separator: '\t',

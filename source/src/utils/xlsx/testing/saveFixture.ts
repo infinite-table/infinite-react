@@ -112,12 +112,14 @@ function safeName(name: string) {
 
 /**
  * Writes `<dir>/<name>/<name>.xlsx` and `<dir>/<name>/expected.json` when
- * EXPORT_FIXTURES_DIR is set.
+ * EXPORT_FIXTURES_DIR is set. `extra` adds keys to expected.json (`pivots`:
+ * see expectedPivot.ts).
  */
 export function saveFixture(
   name: string,
   bytes: Uint8Array,
   book?: ReadWorkbook,
+  extra?: Record<string, unknown>,
 ): void {
   const dir = process.env.EXPORT_FIXTURES_DIR;
   if (!dir) {
@@ -130,6 +132,7 @@ export function saveFixture(
   const expected = {
     file: base + '.xlsx',
     ...expectedFromWorkbook(book || readXlsx(bytes)),
+    ...extra,
   };
   writeFileSync(
     join(folder, 'expected.json'),

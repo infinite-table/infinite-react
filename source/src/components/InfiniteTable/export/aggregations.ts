@@ -134,6 +134,10 @@ export function aggregationValuesMatch(
   if (computed === 0 && grid === 0) {
     return true;
   }
+  if (!Number.isFinite(computed) || !Number.isFinite(grid)) {
+    // Infinity is within any relative tolerance of everything
+    return computed === grid;
+  }
   return (
     Math.abs(computed - grid) <=
     1e-9 * Math.max(Math.abs(computed), Math.abs(grid))
@@ -174,22 +178,57 @@ export type AggregationCheckCase = {
 };
 
 /**
+ * A case as a worksheet function sees it (SUBTOTAL over a range).
+ */
+export function matchesAsFormula(
+  fn: ExcelAggregation,
+  c: AggregationCheckCase,
+) {
+  return aggregationValuesMatch(
+    fn,
+    evaluateAggregation(fn, c.stats),
+    c.gridValue,
+  );
+}
+
+/**
+ * A case as a PivotTable shows it. Where every source cell is blank the
+ * table has an empty cell, whatever the function: that matches a grid value
+ * that is empty, 0 or not a finite number (the start value of a reducer that
+ * met no value). Elsewhere the functions compute what the formulas do.
+ */
+export function matchesAsPivot(fn: ExcelAggregation, c: AggregationCheckCase) {
+  if (c.stats.nonEmpty === 0) {
+    const grid = c.gridValue;
+    return (
+      grid === null ||
+      grid === undefined ||
+      grid === 0 ||
+      (typeof grid === 'number' && !Number.isFinite(grid))
+    );
+  }
+  return matchesAsFormula(fn, c);
+}
+
+/**
  * Picks the Excel function that reproduces the grid's values in every case.
  * - an explicit function is only checked;
  * - otherwise all six are tried, and the reducer's name, then its key,
  *   break ties; count with countA resolves to countA.
  * Returns undefined when nothing (or more than one function) passes.
+ * `matches` says how a case is compared (default: as a worksheet formula).
  */
 export function chooseAggregation(
   cases: AggregationCheckCase[],
   explicit: ExcelAggregation | undefined,
   reducerName: string | undefined,
   reducerKey: string,
+  matches: (
+    fn: ExcelAggregation,
+    c: AggregationCheckCase,
+  ) => boolean = matchesAsFormula,
 ): ExcelAggregation | undefined {
-  const passes = (fn: ExcelAggregation) =>
-    cases.every((c) =>
-      aggregationValuesMatch(fn, evaluateAggregation(fn, c.stats), c.gridValue),
-    );
+  const passes = (fn: ExcelAggregation) => cases.every((c) => matches(fn, c));
 
   if (explicit) {
     return passes(explicit) ? explicit : undefined;

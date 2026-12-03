@@ -49,6 +49,7 @@ export function partOrder(sheetCount: number): string[] {
 export function contentTypesXml(
   sheetCount: number,
   sharedStrings: boolean,
+  pivotCount = 0,
 ): string {
   let xml =
     XML_HEAD +
@@ -75,6 +76,19 @@ export function contentTypesXml(
       '<Override PartName="/xl/sharedStrings.xml" ContentType="' +
       CT_PREFIX +
       'spreadsheetml.sharedStrings+xml"/>';
+  }
+  for (let i = 0; i < pivotCount; i++) {
+    xml +=
+      '<Override PartName="/xl/pivotCache/pivotCacheDefinition' +
+      (i + 1) +
+      '.xml" ContentType="' +
+      CT_PREFIX +
+      'spreadsheetml.pivotCacheDefinition+xml"/>' +
+      '<Override PartName="/xl/pivotTables/pivotTable' +
+      (i + 1) +
+      '.xml" ContentType="' +
+      CT_PREFIX +
+      'spreadsheetml.pivotTable+xml"/>';
   }
   xml +=
     '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
@@ -111,9 +125,14 @@ export type DefinedName = {
   value: string;
 };
 
+/**
+ * `pivotCaches`: the cache id and the workbook relationship id of each
+ * PivotTable's cache.
+ */
 export function workbookXml(
   sheetNames: string[],
   definedNames: DefinedName[],
+  pivotCaches: { cacheId: number; relId: string }[] = [],
 ): string {
   let xml =
     XML_HEAD +
@@ -150,12 +169,36 @@ export function workbookXml(
     }
     xml += '</definedNames>';
   }
+  if (pivotCaches.length) {
+    xml += '<pivotCaches>';
+    for (const cache of pivotCaches) {
+      xml +=
+        '<pivotCache cacheId="' +
+        cache.cacheId +
+        '" r:id="' +
+        cache.relId +
+        '"/>';
+    }
+    xml += '</pivotCaches>';
+  }
   return xml + '</workbook>';
+}
+
+/**
+ * The relationship id of the nth PivotTable cache in workbook.xml.rels.
+ */
+export function pivotCacheRelId(
+  sheetCount: number,
+  sharedStrings: boolean,
+  index: number,
+): string {
+  return 'rId' + (sheetCount + (sharedStrings ? 3 : 2) + index);
 }
 
 export function workbookRelsXml(
   sheetCount: number,
   sharedStrings: boolean,
+  pivotCount = 0,
 ): string {
   let xml = XML_HEAD + '<Relationships xmlns="' + NS_PACKAGE_REL + '">';
   for (let i = 0; i < sheetCount; i++) {
@@ -182,10 +225,26 @@ export function workbookRelsXml(
       NS_REL +
       '/sharedStrings" Target="sharedStrings.xml"/>';
   }
+  for (let i = 0; i < pivotCount; i++) {
+    xml +=
+      '<Relationship Id="' +
+      pivotCacheRelId(sheetCount, sharedStrings, i) +
+      '" Type="' +
+      NS_REL +
+      '/pivotCacheDefinition" Target="pivotCache/pivotCacheDefinition' +
+      (i + 1) +
+      '.xml"/>';
+  }
   return xml + '</Relationships>';
 }
 
-export function sheetRelsXml(links: { id: string; target: string }[]): string {
+/**
+ * `pivotIndex`: the sheet holds the nth PivotTable of the workbook.
+ */
+export function sheetRelsXml(
+  links: { id: string; target: string }[],
+  pivotIndex = -1,
+): string {
   let xml = XML_HEAD + '<Relationships xmlns="' + NS_PACKAGE_REL + '">';
   for (const link of links) {
     xml +=
@@ -196,6 +255,16 @@ export function sheetRelsXml(links: { id: string; target: string }[]): string {
       '/hyperlink" Target="' +
       escapeXmlAttribute(link.target) +
       '" TargetMode="External"/>';
+  }
+  if (pivotIndex >= 0) {
+    xml +=
+      '<Relationship Id="rId' +
+      (links.length + 1) +
+      '" Type="' +
+      NS_REL +
+      '/pivotTable" Target="../pivotTables/pivotTable' +
+      (pivotIndex + 1) +
+      '.xml"/>';
   }
   return xml + '</Relationships>';
 }

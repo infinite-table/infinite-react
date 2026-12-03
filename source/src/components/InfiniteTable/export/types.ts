@@ -416,9 +416,20 @@ export type ExcelLabels = {
   grandTotal?: string;
   /**
    * The header of the label column of a pivoted grid. Default: the group
-   * column's own header.
+   * column's own header. In a native PivotTable: the caption above the row
+   * labels (default: the app's own, 'Row Labels' in an English Excel).
    */
   rowLabels?: string;
+  /**
+   * A native PivotTable's caption above the column labels. Default: the
+   * app's own ('Column Labels' in an English Excel).
+   */
+  columnLabels?: string;
+  /**
+   * The name of the sheet a native PivotTable reads its rows from. Default
+   * 'Data'.
+   */
+  dataSheet?: string;
 };
 
 export type ExcelExportOptions<T> = ExportOptions<T> &
@@ -451,6 +462,14 @@ export type ExcelExportOptions<T> = ExportOptions<T> &
      * Default true.
      */
     grandTotal?: boolean;
+    /**
+     * Write a client-side pivot as a native Excel PivotTable: a sheet with
+     * the leaf rows (`labels.dataSheet`) and a PivotTable over it, which the
+     * app builds when it opens the file. Default false: the pivot is written
+     * as fixed cells. When a native table can't be written, the fixed cells
+     * are, and `pivot-fallback` is reported.
+     */
+    pivotTable?: boolean;
     labels?: ExcelLabels;
     /**
      * Carry the grid's style objects and functions over (rowStyle,

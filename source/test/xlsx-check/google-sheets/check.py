@@ -13,6 +13,13 @@ exits 0. GOOGLE_SHEETS_FOLDER_ID optionally names a folder (in a shared drive)
 for the uploads: service accounts made since 2025 have no Drive storage of
 their own.
 
+A fixture with a native PivotTable (`pivots` in expected.json) must come
+back with a pivot table on the same sheet, over the same source sheet, with
+the same row, column and value fields and functions, and every expected
+innermost value among the numbers Google shows. The file holds no pivot
+values, so those numbers are Google's own. (Which cell shows which value
+isn't checked: that would need Google's layout rules.)
+
 Google Sheets recalculates formulas, so a formula cell's value is Google's
 own result. Its day 1 is 1899-12-31 (Excel counts a 1900-02-29 that never
 was), so a date before 1900-03-01 may come back one day later as a serial.
@@ -38,11 +45,20 @@ SCOPES = [
 ]
 NAME_PREFIX = "infinite-export-check "
 FIELDS = (
-    "sheets(properties(title,gridProperties(frozenRowCount,frozenColumnCount)),merges,"
+    "sheets(properties(sheetId,title,gridProperties(frozenRowCount,frozenColumnCount)),merges,"
     "data(startRow,startColumn,rowData(values(effectiveValue,userEnteredValue,"
-    "effectiveFormat(numberFormat)))))"
+    "effectiveFormat(numberFormat),pivotTable))))"
 )
 DATE_TYPES = {"DATE", "TIME", "DATE_TIME"}
+# a PivotTable's Count counts the non-blank cells, Count Numbers the numbers
+SUMMARIZE = {
+    "sum": "SUM",
+    "count": "COUNTA",
+    "countNums": "COUNT",
+    "average": "AVERAGE",
+    "max": "MAX",
+    "min": "MIN",
+}
 # the Sheets API allows 60 reads a minute per user
 READ_INTERVAL = 1.1
 LONE_SURROGATE = re.compile("[\ud800-\udfff]")
@@ -89,6 +105,81 @@ def sheet_cells(sheet):
     return cells
 
 
+def compare_pivot(pivot, cells, sheets, expected_sheets):
+    """The differences between an expected PivotTable and the pivot table
+    Google Sheets made of it."""
+    where = pivot["sheet"]
+    tables = [cell["pivotTable"] for cell in cells.values() if cell.get("pivotTable")]
+    if len(tables) != 1:
+        return [
+            f"{where}: {len(tables)} pivot tables, expected 1 "
+            "(the PivotTable was not imported as a pivot table)"
+        ]
+    table = tables[0]
+    problems = []
+
+    source = table.get("source", {})
+    source_title = next(
+        (
+            sheet["properties"]["title"]
+            for sheet in sheets
+            if sheet["properties"].get("sheetId", 0) == source.get("sheetId", 0)
+        ),
+        None,
+    )
+    if source_title != pivot["source"]:
+        problems.append(f"{where}: the pivot reads {source_title!r}, expected {pivot['source']!r}")
+    want_source = next(
+        (sheet for sheet in expected_sheets if sheet["name"] == pivot["source"]), None
+    )
+    first_column = source.get("startColumnIndex", 0)
+    header_row = source.get("startRowIndex", 0) + 1
+
+    def field_name(group):
+        column = first_column + group.get("sourceColumnOffset", 0) + 1
+        cell = (want_source or {}).get("cells", {}).get(f"{column_letters(column)}{header_row}")
+        return cell["value"] if cell else None
+
+    rows = [field_name(group) for group in table.get("rows", [])]
+    if rows != pivot["rowFields"]:
+        problems.append(f"{where}: row fields {rows}, expected {pivot['rowFields']}")
+    columns = [field_name(group) for group in table.get("columns", [])]
+    if columns != pivot["columnFields"]:
+        problems.append(f"{where}: column fields {columns}, expected {pivot['columnFields']}")
+    values = [(field_name(value), value.get("summarizeFunction")) for value in table.get("values", [])]
+    want_values = [(field["field"], SUMMARIZE[field["function"]]) for field in pivot["dataFields"]]
+    if values != want_values:
+        problems.append(f"{where}: value fields {values}, expected {want_values}")
+
+    # every innermost value must be among the numbers shown (each shown
+    # number is used once). 0 and empty are left out: a pivot table has no
+    # value where every source cell is blank.
+    shown = [
+        cell["effectiveValue"]["numberValue"]
+        for cell in cells.values()
+        if "numberValue" in cell.get("effectiveValue", {})
+    ]
+    for entry in pivot["values"]:
+        innermost = len(entry["rows"]) == len(pivot["rowFields"]) and len(entry["columns"]) == len(
+            pivot["columnFields"]
+        )
+        want = entry["value"]
+        if not innermost or want in (0, None):
+            continue
+        match = next(
+            (i for i, got in enumerate(shown) if math.isclose(got, want, rel_tol=1e-9, abs_tol=0)),
+            None,
+        )
+        if match is None:
+            problems.append(
+                f"{where}: no cell shows {want!r} (rows {entry['rows']}, columns "
+                f"{entry['columns']}, {pivot['dataFields'][entry['data']]['name']!r})"
+            )
+        else:
+            del shown[match]
+    return problems
+
+
 def compare(expected, spreadsheet):
     """The differences between expected.json and the converted sheet, and
     notes (number format patterns Google rewrote) that are not failures."""
@@ -100,9 +191,13 @@ def compare(expected, spreadsheet):
     if titles != names:
         return [f"sheet names {titles}, expected {names}"], notes
 
+    pivots = {pivot["sheet"]: pivot for pivot in expected.get("pivots", [])}
     for want_sheet, sheet in zip(expected["sheets"], sheets):
         name = want_sheet["name"]
         cells = sheet_cells(sheet)
+        pivot = pivots.get(name)
+        if pivot:
+            problems.extend(compare_pivot(pivot, cells, sheets, expected["sheets"]))
         for ref, want in want_sheet["cells"].items():
             where = f"{name}!{ref}"
             cell = cells.get(ref, {})
@@ -144,6 +239,9 @@ def compare(expected, spreadsheet):
                     notes.append(f"{where}: format pattern {pattern!r}, the file has {want['numberFormat']!r}")
 
         for ref, cell in cells.items():
+            if pivot:
+                # the cells of the pivot table are Google's own
+                break
             value = cell.get("effectiveValue")
             if value and value.get("stringValue", None) != "" and ref not in want_sheet["cells"]:
                 problems.append(f"{name}!{ref}: unexpected value {value}")

@@ -226,7 +226,10 @@ function groupDefaultText(
   return trimmed(id, true);
 }
 
-function pivotColumnText<T>(
+/**
+ * The header text the grid generates for a pivot column.
+ */
+export function pivotColumnText<T>(
   column: InfiniteTableComputedColumn<T>,
   singleReducerPivot: boolean,
 ): string | undefined {

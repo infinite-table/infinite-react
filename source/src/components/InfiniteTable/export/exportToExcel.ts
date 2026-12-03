@@ -11,6 +11,7 @@ import {
   createNumberFormatResolver,
   type NumberFormatResolver,
 } from './numberFormats';
+import { buildNativePivot } from './pivotTable';
 import { createProgress, withProgress } from './progress';
 import { isSheetsInput, snapshotForExport, throwIfAborted } from './run';
 import { createStyleResolver, type StyleResolver } from './styleResolver';
@@ -229,23 +230,40 @@ export function snapshotToXlsx<T>(
   warnings: WarningCollector,
 ): Promise<Blob> {
   const resolveFormat = createNumberFormatResolver(warnings);
+  const { onProgress } = options;
+  const done =
+    (progress: { done: number; total: number | undefined }) => (blob: Blob) => {
+      if (onProgress) {
+        progress.done = progress.total!;
+        onProgress(progress);
+      }
+      return blob;
+    };
+
+  // a client-side pivot as a native PivotTable, when asked for and possible
+  const native = options.pivotTable
+    ? buildNativePivot(snapshot, options, warnings, resolveFormat)
+    : undefined;
+  if (native) {
+    const progress = createProgress(native.rowCount);
+    const dataSheet = native.sheets[1];
+    dataSheet.rows = withProgress(dataSheet.rows, onProgress, progress);
+    onProgress?.(progress);
+    return writeXlsx(native.sheets, { signal: options.signal, warnings }).then(
+      done(progress),
+    );
+  }
+
   const resolveStyle = createStyleResolver(snapshot.gridElement, warnings);
   const model = buildExportModel(snapshot, options, 'excel', warnings);
   const sheet = modelToSheet(model, options, resolveFormat, resolveStyle);
-  const { onProgress } = options;
   const progress = createProgress(
     model.rowCount + (model.hasGrandTotal ? 1 : 0),
   );
   sheet.rows = withProgress(sheet.rows, onProgress, progress);
   onProgress?.(progress);
   return writeXlsx([sheet], { signal: options.signal, warnings })
-    .then((blob) => {
-      if (onProgress) {
-        progress.done = progress.total!;
-        onProgress(progress);
-      }
-      return blob;
-    })
+    .then(done(progress))
     .finally(() => resolveStyle.dispose());
 }
 

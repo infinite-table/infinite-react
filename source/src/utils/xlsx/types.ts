@@ -80,6 +80,72 @@ export type XlsxColumn = {
   numberFormat?: string;
 };
 
+export type XlsxPivotFunction =
+  | 'sum'
+  | 'count'
+  | 'countNums'
+  | 'average'
+  | 'max'
+  | 'min';
+
+export type XlsxPivotDataField = {
+  /**
+   * Unique ignoring case, among the data fields and the source's field names.
+   */
+  name: string;
+  /**
+   * The index of the source column.
+   */
+  field: number;
+  /**
+   * 'count' counts the non-blank cells, 'countNums' the number cells.
+   */
+  function: XlsxPivotFunction;
+  /**
+   * An Excel format code.
+   */
+  numberFormat?: string;
+};
+
+/**
+ * A native PivotTable on a sheet. The source is another sheet of the
+ * workbook: exactly one header row, with texts that are non-blank and unique
+ * ignoring case (they are the field names), and at least one row below it.
+ */
+export type XlsxPivotTable = {
+  /**
+   * The index of the source sheet.
+   */
+  sourceSheet: number;
+  /**
+   * Indexes of source columns. A column is used on one axis only.
+   */
+  rowFields: number[];
+  columnFields: number[];
+  dataFields: XlsxPivotDataField[];
+  /**
+   * 'compact': the row fields share one column. 'outline': one column each.
+   */
+  layout: 'compact' | 'outline';
+  /**
+   * The Grand Total row at the bottom. Default true.
+   */
+  grandTotalRow?: boolean;
+  /**
+   * The Grand Total column at the right. Default true.
+   */
+  grandTotalColumn?: boolean;
+  /**
+   * Subtotal columns for the outer column fields. Default true.
+   */
+  columnSubtotals?: boolean;
+  captions?: {
+    grandTotal?: string;
+    rowLabels?: string;
+    columnLabels?: string;
+  };
+};
+
 export type XlsxSheet = {
   /**
    * Cleaned and made unique by the writer.
@@ -110,6 +176,10 @@ export type XlsxSheet = {
    * Sheet input: check headerRows and merges, and reject with EXPORT008.
    */
   validate?: boolean;
+  /**
+   * A native PivotTable, placed at A3. The sheet should have no cells there.
+   */
+  pivotTable?: XlsxPivotTable;
 };
 
 export type WarningInfo = {

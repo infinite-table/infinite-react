@@ -303,9 +303,10 @@ jobs:
           PYTHONDONTWRITEBYTECODE: '1'
 
   export-libreoffice:
-    # recalculates the export fixtures in LibreOffice: every SUBTOTAL and
-    # formula must compute the value the file caches for it
-    name: Export formulas in LibreOffice
+    # opens the export fixtures in LibreOffice: every SUBTOTAL and formula
+    # must compute the value the file caches for it, and every native
+    # PivotTable must be built on load with the values the grid showed
+    name: Export formulas and PivotTables in LibreOffice
     needs: export-file-checks
     runs-on: ubuntu-24.04
     steps:
@@ -318,9 +319,12 @@ jobs:
       - name: Install LibreOffice Calc
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libreoffice-calc
+          # the script provider runs the PivotTable check inside LibreOffice
+          sudo apt-get install -y --no-install-recommends libreoffice-calc libreoffice-script-provider-python
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
       - name: Recalculate the fixtures
         run: python source/test/xlsx-check/libreoffice/check.py "$RUNNER_TEMP/export-fixtures"
+      - name: Build the PivotTables
+        run: python source/test/xlsx-check/libreoffice/pivots.py "$RUNNER_TEMP/export-fixtures"

@@ -26,6 +26,14 @@ the hidden / collapsed flag, the column widths and the hyperlinks. A cell may
 also have a `style` (`font`, `fill`, `border`, `alignment`, in the shape of
 the test reader's `ReadStyle`); openpyxl compares the keys it lists.
 
+A fixture with a native PivotTable also has `pivots`
+(`src/utils/xlsx/testing/expectedPivot.ts`): the sheet the table is on, its
+source sheet, the row, column and data fields by name, the layout form, which
+totals are on, and `values`: the number for every combination of row keys and
+column keys, subtotals and grand totals included. For the export specs those
+numbers come from the grid's own grouping, not from the file: the file holds
+no pivot values, an app computes them when it opens it.
+
 Write them with:
 
 ```sh
@@ -43,7 +51,8 @@ EXPORT_FIXTURES_DIR=/tmp/export-fixtures npx jest src/utils/xlsx src/components/
 | openpyxl | `readers/test_openpyxl.py` | Compares each file with its `expected.json`: values and types, formula text, number formats, merges, frozen pane, AutoFilter and its defined name, outline levels, hidden and collapsed rows, `summaryBelow`, column widths, hyperlinks, sheet names, and styles where listed. Also fails on a value `expected.json` doesn't list, and on any warning openpyxl gives. |
 | calamine | `readers/test_calamine.py` | Reads the values again with a second, stricter parser (Rust). |
 | fast-check properties | `src/components/InfiniteTable/export/exportProperties.jestspec.ts` | Random grid configurations through the Excel export and `getExportData`: the file must pass the structural invariants and read back as the `getExportData` cells, header rows, merges, frozen pane, outline and AutoFilter. A seeded sample (200 by default, `EXPORT_PROPERTY_SAMPLES`) is saved as `property-NNN` fixtures. A failure prints its seed (`EXPORT_PROPERTY_SEED` reruns it; `EXPORT_PROPERTY_RUNS` sets the number of random cases, default 100) and the shrunk configuration. |
-| Google Sheets (nightly) | `google-sheets/check.py` | Uploads each file through the Drive API, converted to a Google sheet, reads values, formula text, number format types, merges and frozen rows / columns through the Sheets API, compares them with `expected.json` and deletes the copies. |
+| LibreOffice | `libreoffice/check.py`, `libreoffice/pivots.py` | Recalculates every formula and builds every native PivotTable in a headless LibreOffice (see the two sections below). |
+| Google Sheets (nightly) | `google-sheets/check.py` | Uploads each file through the Drive API, converted to a Google sheet, reads values, formula text, number format types, merges and frozen rows / columns through the Sheets API, compares them with `expected.json` and deletes the copies. A native PivotTable must come back as a pivot table with the same source, fields and functions, and with the expected values among its numbers. |
 
 What the readers do differently from Excel, and how the tests deal with it:
 
@@ -122,3 +131,30 @@ first; if it comes back unchanged, the recalculation setting didn't take
 effect and the check stops. CI runs it as the `export-libreoffice` job, on the
 fixtures artifact of `export-file-checks`. Locally it needs `soffice` on the
 PATH (or LibreOffice.app on macOS).
+
+## LibreOffice: PivotTables built
+
+`libreoffice/pivots.py <fixtures folder>` opens every fixture that has
+`pivots` in its `expected.json` and compares the table LibreOffice builds on
+load with those values. The comparison runs inside LibreOffice as a Python
+macro (the script copies itself into a fresh profile and starts a headless
+LibreOffice on it), since the table is read through LibreOffice's own API:
+for each result cell it says which row and column items the cell stands for,
+so the keys don't depend on the layout. It fails when a value differs from
+the grid's, when an expected innermost value has no cell (0 and empty values
+aside: a pivot table has no cell where every source cell is blank), when a
+grand total is shown or missing against what the file asks for, and when no
+PivotTable was checked at all.
+
+CI runs it in the `export-libreoffice` job, which installs
+`libreoffice-script-provider-python` for the macro. Locally:
+
+```sh
+python3 test/xlsx-check/libreoffice/pivots.py /tmp/export-fixtures
+# soffice elsewhere, and each table printed as LibreOffice lays it out:
+SOFFICE=/path/to/soffice PIVOT_PRINT=1 python3 test/xlsx-check/libreoffice/pivots.py /tmp/export-fixtures
+```
+
+No Excel runs in CI. A file Excel would repair can pass every check here, so
+a change to the PivotTable parts (`src/utils/xlsx/pivot.ts`) also needs the
+files opened in Excel by hand.

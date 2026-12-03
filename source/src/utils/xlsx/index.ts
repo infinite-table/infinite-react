@@ -4,6 +4,16 @@
 
 import { createExportError } from './errors';
 import { MAX_COLUMNS, validateSheetInput } from './header';
+import { isValidFormatCode } from './numfmt';
+import {
+  pivotCacheDefinitionXml,
+  pivotCacheId,
+  pivotCachePath,
+  pivotTableDefinitionXml,
+  pivotTablePath,
+  pivotTableRelsPath,
+  pivotTableRelsXml,
+} from './pivot';
 import { makeUniqueSheetNames } from './sheetNames';
 import { StyleRegistry } from './styles';
 import type { XlsxSheet, XlsxWriteOptions } from './types';
@@ -13,6 +23,7 @@ import {
   coreXml,
   DefinedName,
   partOrder,
+  pivotCacheRelId,
   rootRelsXml,
   sheetPath,
   sheetRelsPath,
@@ -46,6 +57,7 @@ export {
 } from './values';
 export type { EncodedCellValue, CellValueKind } from './values';
 export { isValidFormatCode } from './numfmt';
+export { PIVOT_ANCHOR } from './pivot';
 export {
   cleanSheetName,
   makeUniqueSheetNames,
@@ -119,6 +131,9 @@ export async function writeXlsx(
 
   try {
     const definedNames: DefinedName[] = [];
+    const rowCounts: number[] = [];
+    // the sheets that hold a PivotTable, in sheet order
+    const pivotSheets: number[] = [];
     for (let i = 0; i < sheets.length; i++) {
       const result = await writeWorksheet(
         ctx,
@@ -127,8 +142,15 @@ export async function writeXlsx(
         i,
         names[i],
       );
-      if (result.links.length) {
-        await zip.addEntry(sheetRelsPath(i), sheetRelsXml(result.links));
+      rowCounts.push(result.rowCount);
+      const pivot = sheets[i].pivotTable;
+      const pivotIndex =
+        pivot && sheets[pivot.sourceSheet] ? pivotSheets.push(i) - 1 : -1;
+      if (result.links.length || pivotIndex >= 0) {
+        await zip.addEntry(
+          sheetRelsPath(i),
+          sheetRelsXml(result.links, pivotIndex),
+        );
       }
       if (result.filterDatabase) {
         definedNames.push({
@@ -140,6 +162,54 @@ export async function writeXlsx(
       }
       yielder.check();
     }
+    // the PivotTable parts come after the sheets: a table needs the row
+    // count of its source sheet
+    for (let p = 0; p < pivotSheets.length; p++) {
+      const pivot = sheets[pivotSheets[p]].pivotTable!;
+      const source = sheets[pivot.sourceSheet];
+      const header = source.headerRows[source.headerRows.length - 1] || [];
+      const fieldNames = source.columns.map((_c, c) => {
+        const cell = header[c];
+        return cell && cell.value != null ? String(cell.value) : '';
+      });
+      await zip.addEntry(
+        pivotCachePath(p),
+        pivotCacheDefinitionXml({
+          sheetName: names[pivot.sourceSheet],
+          fieldNames,
+          recordCount: Math.max(
+            rowCounts[pivot.sourceSheet] - source.headerRows.length,
+            0,
+          ),
+        }),
+      );
+      const numFmtIds = pivot.dataFields.map((field) => {
+        const code = field.numberFormat;
+        if (!code || code === 'General') {
+          return 0;
+        }
+        let id = ctx.formats.get(code);
+        if (id === undefined) {
+          id = isValidFormatCode(code) ? ctx.styles.numFmtFor(code) : -1;
+          ctx.formats.set(code, id);
+        }
+        if (id < 0) {
+          ctx.warnings.push({ code: 'format-dropped', count: 1 });
+        }
+        return id;
+      });
+      await zip.addEntry(
+        pivotTablePath(p),
+        pivotTableDefinitionXml(
+          pivot,
+          fieldNames.length,
+          pivotCacheId(p),
+          'PivotTable' + (p + 1),
+          numFmtIds,
+        ),
+      );
+      await zip.addEntry(pivotTableRelsPath(p), pivotTableRelsXml(p));
+    }
     const sharedStrings = ctx.strings.list.length > 0;
     if (sharedStrings) {
       await writeSharedStrings(
@@ -148,18 +218,29 @@ export async function writeXlsx(
         yielder,
       );
     }
+    const pivotCount = pivotSheets.length;
     await zip.addEntry('xl/styles.xml', ctx.styles.toXml());
-    await zip.addEntry('xl/workbook.xml', workbookXml(names, definedNames));
+    await zip.addEntry(
+      'xl/workbook.xml',
+      workbookXml(
+        names,
+        definedNames,
+        pivotSheets.map((_sheet, p) => ({
+          cacheId: pivotCacheId(p),
+          relId: pivotCacheRelId(sheets.length, sharedStrings, p),
+        })),
+      ),
+    );
     await zip.addEntry(
       'xl/_rels/workbook.xml.rels',
-      workbookRelsXml(sheets.length, sharedStrings),
+      workbookRelsXml(sheets.length, sharedStrings, pivotCount),
     );
     await zip.addEntry('_rels/.rels', rootRelsXml());
     await zip.addEntry('docProps/core.xml', coreXml(new Date()));
     await zip.addEntry('docProps/app.xml', appXml());
     await zip.addEntry(
       '[Content_Types].xml',
-      contentTypesXml(sheets.length, sharedStrings),
+      contentTypesXml(sheets.length, sharedStrings, pivotCount),
     );
     yielder.check();
     const blob = zip.finish(XLSX_MIME_TYPE, partOrder(sheets.length));

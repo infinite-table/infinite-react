@@ -69,6 +69,17 @@ export function escapeXmlAttribute(text: string): string {
     : text;
 }
 
+const LITERAL_ESCAPE = /_x[0-9A-Fa-f]{4}_/g;
+
+/**
+ * Escapes an attribute of the ST_Xstring type (the names and captions of a
+ * PivotTable): Excel decodes `_xHHHH_` in those too, so a literal one gets
+ * `_x005F` in front.
+ */
+export function escapeXstringAttribute(text: string): string {
+  return escapeXmlAttribute(text.replace(LITERAL_ESCAPE, '_x005F$&'));
+}
+
 /**
  * Escapes cell text (shared strings, inline strings, formula results and
  * formulas) for element content, with Excel's `_xHHHH_` rules.
