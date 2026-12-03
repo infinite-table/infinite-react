@@ -266,6 +266,22 @@ def compare(expected, spreadsheet):
     return problems, notes
 
 
+def remove_file(drive, file_id):
+    """Deletes an uploaded copy. In a shared drive only a Manager may delete
+    for good (Drive answers 404 or 403 to a Content manager), so the copy is
+    then moved to the drive's trash, which Drive empties after 30 days."""
+    from googleapiclient.errors import HttpError
+
+    try:
+        with_retries(drive.files().delete(fileId=file_id, supportsAllDrives=True))
+    except HttpError as error:
+        if error.resp.status not in (403, 404):
+            raise
+        with_retries(
+            drive.files().update(fileId=file_id, body={"trashed": True}, supportsAllDrives=True)
+        )
+
+
 def delete_leftovers(drive):
     """Deletes copies an earlier run left behind (a run that was cancelled)."""
     query = f"name contains '{NAME_PREFIX.strip()}' and trashed = false"
@@ -279,7 +295,7 @@ def delete_leftovers(drive):
         )
     )
     for item in response.get("files", []):
-        with_retries(drive.files().delete(fileId=item["id"], supportsAllDrives=True))
+        remove_file(drive, item["id"])
         print(f"deleted the leftover {item['name']}")
 
 
@@ -360,7 +376,7 @@ def main():
             problems, notes = [f"{type(error).__name__}: {error}"], []
         finally:
             if file_id:
-                with_retries(drive.files().delete(fileId=file_id, supportsAllDrives=True))
+                remove_file(drive, file_id)
 
         if problems:
             failed.append(name)
