@@ -326,6 +326,8 @@ def main():
     delete_leftovers(drive)
 
     failed = []
+    pivot_fixtures = 0
+    pivot_passed = 0
     last_read = 0.0
     for name in names:
         path, expected = load_expected(args.fixtures, name)
@@ -351,6 +353,9 @@ def main():
                 sheets.spreadsheets().get(spreadsheetId=file_id, includeGridData=True, fields=FIELDS)
             )
             problems, notes = compare(expected, spreadsheet)
+            if expected.get("pivots"):
+                pivot_fixtures += 1
+                pivot_passed += 0 if problems else 1
         except Exception as error:  # an upload Google refuses is a finding too
             problems, notes = [f"{type(error).__name__}: {error}"], []
         finally:
@@ -370,6 +375,7 @@ def main():
             print(f"  note: {note}")
 
     print(f"{len(names) - len(failed)} of {len(names)} fixtures read back as expected")
+    print(f"{pivot_passed} of {pivot_fixtures} fixtures with a PivotTable came back as a pivot table with the grid's values")
     return 1 if failed else 0
 
 
