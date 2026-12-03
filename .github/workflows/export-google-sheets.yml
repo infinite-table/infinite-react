@@ -17,13 +17,6 @@ on:
   schedule:
     - cron: '23 3 * * *'
   workflow_dispatch:
-  # TEMPORARY, until the first run has passed: scheduled and manual runs only
-  # start from the default branch
-  push:
-    branches: [feat/export]
-    paths:
-      - .github/workflows/export-google-sheets.yml
-      - source/test/xlsx-check/google-sheets/**
 
 concurrency:
   group: ${{ github.workflow }}
