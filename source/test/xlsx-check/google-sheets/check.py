@@ -7,11 +7,16 @@ Each .xlsx is uploaded through the Drive API, converted to a Google sheet,
 read back through the Sheets API (values, formula text, number format types,
 merges, frozen rows and columns) and deleted again.
 
-Credentials: the JSON key of a service account, in the environment variable
-GOOGLE_SHEETS_SERVICE_ACCOUNT. Without it the script prints a notice and
-exits 0. GOOGLE_SHEETS_FOLDER_ID optionally names a folder (in a shared drive)
-for the uploads: service accounts made since 2025 have no Drive storage of
-their own.
+Credentials, either of:
+- keyless (what CI uses): GOOGLE_APPLICATION_CREDENTIALS names a credentials
+  file, as the google-github-actions/auth action writes for a workload
+  identity provider and a service account;
+- the JSON key of a service account, in GOOGLE_SHEETS_SERVICE_ACCOUNT.
+Without either the script prints a notice and exits 0.
+
+GOOGLE_SHEETS_FOLDER_ID names the folder for the uploads: a shared drive (or
+a folder in one) that the service account is a Content manager of. Service
+accounts made since 2025 have no Drive storage of their own.
 
 A fixture with a native PivotTable (`pivots` in expected.json) must come
 back with a pivot table on the same sheet, over the same source sheet, with
@@ -39,8 +44,11 @@ from fixture_files import column_letters, fixture_folders, load_expected  # noqa
 
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 SHEET_MIME = "application/vnd.google-apps.spreadsheet"
+# the whole-Drive scope: with drive.file the upload can't name a folder the
+# script didn't create. The service account only reaches what is shared with
+# it, which is the one folder.
 SCOPES = [
-    "https://www.googleapis.com/auth/drive.file",
+    "https://www.googleapis.com/auth/drive",
     "https://www.googleapis.com/auth/spreadsheets.readonly",
 ]
 NAME_PREFIX = "infinite-export-check "
@@ -283,8 +291,12 @@ def main():
     args = parser.parse_args()
 
     credentials_json = os.environ.get("GOOGLE_SHEETS_SERVICE_ACCOUNT", "").strip()
-    if not credentials_json:
-        print("GOOGLE_SHEETS_SERVICE_ACCOUNT is not set: skipping the Google Sheets check.")
+    credentials_file = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS", "").strip()
+    if not credentials_json and not credentials_file:
+        print(
+            "Neither GOOGLE_APPLICATION_CREDENTIALS nor GOOGLE_SHEETS_SERVICE_ACCOUNT "
+            "is set: skipping the Google Sheets check."
+        )
         return 0
 
     names = [name for name in fixture_folders(args.fixtures) if not args.only or args.only in name]
@@ -298,9 +310,14 @@ def main():
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
 
-    credentials = service_account.Credentials.from_service_account_info(
-        json.loads(credentials_json), scopes=SCOPES
-    )
+    if credentials_json:
+        credentials = service_account.Credentials.from_service_account_info(
+            json.loads(credentials_json), scopes=SCOPES
+        )
+    else:
+        import google.auth
+
+        credentials, _project = google.auth.default(scopes=SCOPES)
     drive = build("drive", "v3", credentials=credentials, cache_discovery=False)
     sheets = build("sheets", "v4", credentials=credentials, cache_discovery=False)
     folder = os.environ.get("GOOGLE_SHEETS_FOLDER_ID", "").strip()

@@ -92,19 +92,21 @@ path, write `--fixtures-dir=<folder>` (with `=`). `EXPORT_FIXTURES_DIR` works
 instead of the option. `-k <fixture name>` runs one fixture.
 
 The Google Sheets check needs a service account with the Drive and Sheets APIs
-enabled:
+enabled in its project, and a shared drive (or a folder in one) that the
+service account is a Content manager of: service accounts made since 2025
+have no Drive storage of their own. `GOOGLE_SHEETS_FOLDER_ID` names it.
+
+CI signs in without a key (see `export-google-sheets.yml`). Locally, either
+point `GOOGLE_APPLICATION_CREDENTIALS` at a credentials file, or pass a key:
 
 ```sh
 python3 -m venv /tmp/xlsx-check-gs-venv
 /tmp/xlsx-check-gs-venv/bin/pip install -r test/xlsx-check/google-sheets/requirements.txt
-GOOGLE_SHEETS_SERVICE_ACCOUNT="$(cat key.json)" \
+GOOGLE_SHEETS_SERVICE_ACCOUNT="$(cat key.json)" GOOGLE_SHEETS_FOLDER_ID=<id> \
   /tmp/xlsx-check-gs-venv/bin/python test/xlsx-check/google-sheets/check.py /tmp/export-fixtures --only pane
 ```
 
-`GOOGLE_SHEETS_FOLDER_ID` names a folder for the uploads; use one in a shared
-drive the service account can edit, since service accounts made since 2025
-have no Drive storage of their own. Without `GOOGLE_SHEETS_SERVICE_ACCOUNT`
-the script prints a notice and exits 0.
+Without credentials the script prints a notice and exits 0.
 
 ## In CI
 
@@ -113,9 +115,11 @@ the script prints a notice and exits 0.
   the readers. It is not part of `ci:test:build` / `ci:test:run`, which the
   release workflow runs.
 - `export-google-sheets.yml`: nightly and by hand, never on pull requests. It
-  uses the `GOOGLE_SHEETS_SERVICE_ACCOUNT` repository secret (the key JSON)
-  and the optional `GOOGLE_SHEETS_FOLDER_ID` repository variable, and skips
-  when the secret isn't set. A failure opens no issue; the run is the record.
+  signs in to Google through workload identity federation, with no stored
+  key, configured by three repository variables
+  (`GOOGLE_WORKLOAD_IDENTITY_PROVIDER`, `GOOGLE_SERVICE_ACCOUNT`,
+  `GOOGLE_SHEETS_FOLDER_ID`), and is skipped while the first isn't set. A
+  failure opens no issue; the run is the record.
 
 Tool versions are pinned: the `DocumentFormat.OpenXml` package version in the
 `.csproj`, and exact versions in each `requirements.txt`.
