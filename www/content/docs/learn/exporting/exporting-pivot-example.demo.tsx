@@ -86,6 +86,22 @@ const exportOptions: ExcelExportOptions<Developer> = {
       : undefined,
 };
 
+// the same pivot as a native PivotTable, with its rows on a second sheet
+const pivotTableOptions: ExcelExportOptions<Developer> = {
+  pivotTable: true,
+  fileName: 'salaries-pivot-table',
+  labels: {
+    // the captions of the table
+    rowLabels: 'Stack / Language',
+    grandTotal: 'All developers',
+    // the sheet with the rows
+    dataSheet: 'Developers',
+  },
+  // a value field takes the format of the column it reads
+  numberFormat: (column) =>
+    column.id === 'salary' ? '#,##0' : column.id === 'age' ? '0.0' : undefined,
+};
+
 const toolbarStyle: React.CSSProperties = {
   color: 'var(--infinite-cell-color)',
   padding: 10,
@@ -148,6 +164,15 @@ export default function ExportingPivotExample() {
           }}
         >
           Export to Excel
+        </button>
+        <button
+          style={buttonStyle}
+          disabled={!api}
+          onClick={() => {
+            exportToExcel(api!, pivotTableOptions).catch(console.error);
+          }}
+        >
+          Export as a PivotTable
         </button>
         <button
           style={buttonStyle}

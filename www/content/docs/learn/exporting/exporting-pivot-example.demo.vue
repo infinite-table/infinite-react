@@ -88,6 +88,22 @@ const exportOptions: ExcelExportOptions<Developer> = {
       : undefined,
 };
 
+// the same pivot as a native PivotTable, with its rows on a second sheet
+const pivotTableOptions: ExcelExportOptions<Developer> = {
+  pivotTable: true,
+  fileName: 'salaries-pivot-table',
+  labels: {
+    // the captions of the table
+    rowLabels: 'Stack / Language',
+    grandTotal: 'All developers',
+    // the sheet with the rows
+    dataSheet: 'Developers',
+  },
+  // a value field takes the format of the column it reads
+  numberFormat: (column) =>
+    column.id === 'salary' ? '#,##0' : column.id === 'age' ? '0.0' : undefined,
+};
+
 const buttonStyle = {
   padding: '4px 10px',
   border: '1px solid currentColor',
@@ -129,6 +145,10 @@ const exportFile = () => {
   exportToExcel(api.value!, exportOptions).catch(console.error);
 };
 
+const exportPivotTable = () => {
+  exportToExcel(api.value!, pivotTableOptions).catch(console.error);
+};
+
 const showHeader = () => {
   headerRows.value = getExportData(api.value!).headerRows;
 };
@@ -150,6 +170,9 @@ const text = (cell: ExportHeaderCell) =>
   >
     <button :style="buttonStyle" :disabled="!api" @click="exportFile">
       Export to Excel
+    </button>
+    <button :style="buttonStyle" :disabled="!api" @click="exportPivotTable">
+      Export as a PivotTable
     </button>
     <button :style="buttonStyle" :disabled="!api" @click="showHeader">
       Show the exported header

@@ -121,3 +121,54 @@ export function pivotLabels() {
   });
   //#endregion
 }
+
+export function pivotTable() {
+  //#region pivot-table
+  // the pivot as an Excel PivotTable, with its rows on a second sheet
+  exportToExcel(api, { pivotTable: true });
+  //#endregion
+}
+
+export function pivotTableOptions() {
+  //#region pivot-table-options
+  exportToExcel(api, {
+    pivotTable: true,
+    // the sheet with the PivotTable
+    sheetName: 'Salaries',
+    labels: {
+      // the sheet with the rows
+      dataSheet: 'Developers',
+      // the captions of the table
+      rowLabels: 'Stack / Language',
+      columnLabels: 'Can design',
+      grandTotal: 'All developers',
+    },
+    // by reducer key
+    aggregations: {
+      // the function to check against the grid's values
+      salary: 'sum',
+      // not a value field of the table
+      bonus: false,
+    },
+  });
+  //#endregion
+}
+
+export function pivotTableWarnings() {
+  //#region pivot-table-warnings
+  exportToExcel(api, {
+    pivotTable: true,
+    onWarnings: (warnings) => {
+      for (const warning of warnings) {
+        if (warning.code === 'pivot-fallback') {
+          // no PivotTable in the file: the pivot is there as fixed cells
+        }
+        if (warning.code === 'pivot-reducer-dropped') {
+          // the reducers that aren't value fields of the table
+          console.log(warning.reducerKeys);
+        }
+      }
+    },
+  });
+  //#endregion
+}

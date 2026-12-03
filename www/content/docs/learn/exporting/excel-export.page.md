@@ -47,7 +47,7 @@ With no options, the file holds what the grid holds, as data:
 
 <Note title="Grouped, tree and pivoted grids">
 
-A grouped grid is exported as an Excel outline: its group rows hold `SUBTOTAL` formulas, collapsed groups open collapsed, and a Grand Total row closes the sheet. Tree grids and pivoted grids get an outline too. See [Exporting Groups and Pivots](./exporting-groups-and-pivots).
+A grouped grid is exported as an Excel outline: its group rows hold `SUBTOTAL` formulas, collapsed groups open collapsed, and a Grand Total row closes the sheet. Tree grids and pivoted grids get an outline too, and a pivoted grid can be written as [a native PivotTable](./exporting-groups-and-pivots#a-native-pivottable). See [Exporting Groups and Pivots](./exporting-groups-and-pivots).
 
 </Note>
 
@@ -366,7 +366,7 @@ Whatever an export had to change to write the file - a value Excel can't hold, a
 ```tsx file="excel-export.snippet.tsx" region="warnings" neutral
 ```
 
-Each <ExportLink name="ExportWarning" /> has a `code`, a `message` and, where it applies, a `count`, the `columnIds` and the `reducerKeys`:
+Each <ExportLink name="ExportWarning" /> has a `code`, a `message` and, where it applies, a `count`, the `columnIds`, the `columnGroupIds` and the `reducerKeys`:
 
 | Code | Reported when |
 | --- | --- |
@@ -383,6 +383,10 @@ Each <ExportLink name="ExportWarning" /> has a `code`, a `message` and, where it
 | `reducer-fixed` | no Excel function gives a reducer's values: they were written as fixed values, not as `SUBTOTAL` formulas (see [Exporting Groups and Pivots](./exporting-groups-and-pivots#which-function)) |
 | `total-empty` | a total cell was left empty: the exported rows of its group differ from the grid's, and its value can't be computed from them |
 | `outline-clamped` | rows nested deeper than Excel's 7 outline levels were written at level 7 |
+| `outline-ignored` | `outline: false` or an `outline` function was given with a [native PivotTable](./exporting-groups-and-pivots#a-native-pivottable), which has no outline |
+| `pivot-fallback` | `pivotTable: true` couldn't write a native PivotTable: the pivot was written as fixed cells (see [when](./exporting-groups-and-pivots#when-the-fixed-layout-is-written-instead)) |
+| `pivot-reducer-dropped` | reducers were left out of a native PivotTable: no Excel function gives their values, or their `aggregations` entry is `false` (see [Value fields](./exporting-groups-and-pivots#value-fields)) |
+| `pivot-header-dropped` | a native PivotTable writes its own header: a changed pivot header, a hidden pivot group or your own pivot column groups weren't carried over |
 | `format-dropped` | a number format has parts Excel can't show: they were left out |
 | `text-cut` | text longer than the 32,767 characters an Excel cell holds was cut |
 | `header-fallback` | a header is a function: the column id was written. Use the `header` callback for the text |

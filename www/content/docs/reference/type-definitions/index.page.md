@@ -528,7 +528,7 @@ A group the grid generates for pivoting also has `pivotBy`, `pivotGroupKeys` and
 
 > The options of <ExportLink name="exportToExcel" /> when it exports the grid.
 
-<TypeLink name="ExportOptions" /> and <TypeLink name="ExportFileOptions" />, plus <ExportLink name="sheetName" />, <ExportLink name="columnWidth" />, <ExportLink name="numberFormat" />, <ExportLink name="outline" /> (<TypeLink name="ExcelOutlineOption" />), <ExportLink name="aggregations" />, <ExportLink name="grandTotal" />, <ExportLink name="labels" /> (<TypeLink name="ExcelLabels" />), <ExportLink name="styles" /> and <ExportLink name="theme" />.
+<TypeLink name="ExportOptions" /> and <TypeLink name="ExportFileOptions" />, plus <ExportLink name="sheetName" />, <ExportLink name="columnWidth" />, <ExportLink name="numberFormat" />, <ExportLink name="outline" /> (<TypeLink name="ExcelOutlineOption" />), <ExportLink name="aggregations" />, <ExportLink name="grandTotal" />, <ExportLink name="pivotTable" />, <ExportLink name="labels" /> (<TypeLink name="ExcelLabels" />), <ExportLink name="styles" /> and <ExportLink name="theme" />.
 
 </Prop>
 
@@ -608,7 +608,7 @@ A group the grid generates for pivoting also has `pivotBy`, `pivotGroupKeys` and
 
 <Prop name="ExcelLabels">
 
-> The type of the <ExportLink name="labels" /> option: `grandTotal`, the label of the Grand Total row, and `rowLabels`, the header of a pivoted grid's group column.
+> The type of the <ExportLink name="labels" /> option: `grandTotal`, the label of the Grand Total row, and `rowLabels`, the header of a pivoted grid's group column. For a native PivotTable (<ExportLink name="pivotTable" />), they are captions of the table, with `columnLabels`, the caption above the column labels, and `dataSheet`, the name of the sheet with the rows.
 
 </Prop>
 

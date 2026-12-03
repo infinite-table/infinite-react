@@ -24,7 +24,7 @@ The export functions are named exports of the package, the same in React, Vue an
 ```tsx file="/docs/learn/exporting/excel-export.snippet.tsx" region="basic-calls" neutral
 ```
 
-- With the grid api, it waits for the data updates the grid hasn't applied yet, then exports a snapshot of the grid: later changes don't reach the file. The options are <TypeLink name="ExcelExportOptions" />: <ExportLink name="rows" />, <ExportLink name="columns" />, <ExportLink name="cells" />, <ExportLink name="headers" />, <ExportLink name="cell" />, <ExportLink name="header" />, <ExportLink name="numberFormat" />, <ExportLink name="columnWidth" />, <ExportLink name="sheetName" />, <ExportLink name="outline" />, <ExportLink name="aggregations" />, <ExportLink name="grandTotal" />, <ExportLink name="labels" />, <ExportLink name="styles" />, <ExportLink name="theme" />, <ExportLink name="fileName" />, <ExportLink name="download" />, <ExportLink name="signal" />, <ExportLink name="onProgress" /> and <ExportLink name="onWarnings" />.
+- With the grid api, it waits for the data updates the grid hasn't applied yet, then exports a snapshot of the grid: later changes don't reach the file. The options are <TypeLink name="ExcelExportOptions" />: <ExportLink name="rows" />, <ExportLink name="columns" />, <ExportLink name="cells" />, <ExportLink name="headers" />, <ExportLink name="cell" />, <ExportLink name="header" />, <ExportLink name="numberFormat" />, <ExportLink name="columnWidth" />, <ExportLink name="sheetName" />, <ExportLink name="outline" />, <ExportLink name="aggregations" />, <ExportLink name="grandTotal" />, <ExportLink name="pivotTable" />, <ExportLink name="labels" />, <ExportLink name="styles" />, <ExportLink name="theme" />, <ExportLink name="fileName" />, <ExportLink name="download" />, <ExportLink name="signal" />, <ExportLink name="onProgress" /> and <ExportLink name="onWarnings" />.
 - With `{ sheets }` (see <ExportLink name="ExcelSheet" />), it writes those sheets, one per tab, and takes <ExportLink name="fileName" />, <ExportLink name="download" />, <ExportLink name="signal" />, <ExportLink name="onProgress" /> and <ExportLink name="onWarnings" /> only.
 - It works in small steps and lets the page respond in between. The `Blob` has the type `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`.
 - It never throws: every failure rejects the promise, with an <ExportLink name="ExportError" /> or with the error your own callback threw. Nothing is downloaded then.
@@ -41,7 +41,7 @@ The export functions are named exports of the package, the same in React, Vue an
 ```tsx file="/docs/learn/exporting/csv-export.snippet.tsx" region="as-text" neutral
 ```
 
-- With the grid api, it takes the options of <TypeLink name="CsvExportOptions" />: the ones `exportToExcel` has, without the Excel-only <ExportLink name="numberFormat" />, <ExportLink name="columnWidth" />, <ExportLink name="sheetName" />, <ExportLink name="outline" />, <ExportLink name="aggregations" />, <ExportLink name="grandTotal" />, <ExportLink name="labels" />, <ExportLink name="styles" /> and <ExportLink name="theme" />, plus <ExportLink name="separator" />, <ExportLink name="decimalSeparator" /> and <ExportLink name="escapeFormulas" />.
+- With the grid api, it takes the options of <TypeLink name="CsvExportOptions" />: the ones `exportToExcel` has, without the Excel-only <ExportLink name="numberFormat" />, <ExportLink name="columnWidth" />, <ExportLink name="sheetName" />, <ExportLink name="outline" />, <ExportLink name="aggregations" />, <ExportLink name="grandTotal" />, <ExportLink name="pivotTable" />, <ExportLink name="labels" />, <ExportLink name="styles" /> and <ExportLink name="theme" />, plus <ExportLink name="separator" />, <ExportLink name="decimalSeparator" /> and <ExportLink name="escapeFormulas" />.
 - With `{ sheet }`, it writes the last header row (or the column headers) and the rows of that sheet, and ignores its Excel-only parts.
 - Values are raw: see [Raw values](/docs/learn/exporting/csv-export#raw-values). The `Blob` has the type `text/csv;charset=utf-8`; `blob.text()` returns the text without the byte order mark.
 - It waits, yields and fails like `exportToExcel`.
@@ -96,6 +96,7 @@ The export functions are named exports of the package, the same in React, Vue an
 - A list of ids: those columns, in that order. Unknown ids are skipped and reported as `columns-unknown`.
 - A function: called for every column, hidden and render-only ones included. `exportedByDefault` is what `'visible'` would decide.
 - With no column to export, the file is empty (`no-columns`): the export never falls back to other columns.
+- With a native PivotTable (<ExportLink name="pivotTable" />), it picks the grid's own columns on [the Data sheet](/docs/learn/exporting/exporting-groups-and-pivots#the-data-sheet); the key columns and the fields the table needs are always written.
 
 </Prop>
 
@@ -133,6 +134,7 @@ The export functions are named exports of the package, the same in React, Vue an
 - It receives <ExportLink name="ExportCellParams" />. The params object is reused: don't keep it after the call.
 - It must be pure: it can run more than once per cell.
 - CSV writes `value` only, and `getExportData` passes the cell through.
+- It isn't called for a [native PivotTable](/docs/learn/exporting/exporting-groups-and-pivots#the-other-options).
 
 </Prop>
 
@@ -143,7 +145,7 @@ The export functions are named exports of the package, the same in React, Vue an
 ```tsx file="/docs/learn/exporting/excel-export.snippet.tsx" region="header-callback" neutral
 ```
 
-Return `undefined` to keep the default cell, `null` for an empty one, or an <ExportLink name="ExportCell" />. It receives <ExportLink name="ExportHeaderParams" />. It isn't called for the blank cells above a column outside the deepest group, nor for the cells a merged group cell covers.
+Return `undefined` to keep the default cell, `null` for an empty one, or an <ExportLink name="ExportCell" />. It receives <ExportLink name="ExportHeaderParams" />. It isn't called for the blank cells above a column outside the deepest group, nor for the cells a merged group cell covers. It isn't called for a [native PivotTable](/docs/learn/exporting/exporting-groups-and-pivots#the-other-options) either.
 
 </Prop>
 
@@ -227,6 +229,7 @@ Called once, before the promise resolves (or `getExportData` returns), and only 
 - A function: the same, with the collapsed state it returns for each group row (an `InfiniteTable_HasGrouping_RowInfoGroup`) or tree parent node (an `InfiniteTable_Tree_RowInfoParentNode`).
 - `false`: plain rows - no outline levels, no formulas, no Grand Total row. A group row holds the grid's value for the whole group.
 - No outline is written with the <ExportLink name="cells" /> option. Excel has 7 outline levels: deeper rows are written at level 7, reported as `outline-clamped`.
+- A [native PivotTable](/docs/learn/exporting/exporting-groups-and-pivots#the-other-options) has no outline: `false` or a function is ignored there, reported as `outline-ignored`.
 
 See [Exporting Groups and Pivots](/docs/learn/exporting/exporting-groups-and-pivots#the-outline).
 
@@ -244,6 +247,7 @@ See [Exporting Groups and Pivots](/docs/learn/exporting/exporting-groups-and-piv
 - `false`: the grid's values as fixed numbers, with no warning.
 - In a grid with no `groupBy`, an entry gives the file a <ExportLink name="grandTotal" nocode>Grand Total row</ExportLink> with that function.
 - Not used for tree grids, pivoted grids, lazy sources, `outline: false` and <ExportLink name="cells" /> exports, which write fixed values.
+- With a native PivotTable (<ExportLink name="pivotTable" />), an entry names the function of the reducer's [value field](/docs/learn/exporting/exporting-groups-and-pivots#value-fields), checked against the grid's values, and `false` leaves the reducer out of the table. A reducer left out is reported as `pivot-reducer-dropped`.
 
 See [Aggregations as SUBTOTAL formulas](/docs/learn/exporting/exporting-groups-and-pivots#aggregations-as-subtotal-formulas).
 
@@ -258,12 +262,31 @@ See [Aggregations as SUBTOTAL formulas](/docs/learn/exporting/exporting-groups-a
 
 - In a grouped grid's outline: a bold row below the last one, labelled `labels.grandTotal`, with a `SUBTOTAL` over all the rows for each column with a reducer (or the grid's grand total, for a reducer written as fixed values).
 - In a pivoted grid computed in the browser: the grid's reducers over all the rows, as fixed values.
+- In a [native PivotTable](/docs/learn/exporting/exporting-groups-and-pivots#fields-layout-and-totals): the table's Grand Total row, at the bottom.
 - In a grid with no `groupBy`: only for the reducers named in <ExportLink name="aggregations" />.
 - Never with `outline: false`, the <ExportLink name="cells" /> option, a lazy source or a tree grid. The <ExportLink name="cell" /> callback receives its cells with `isGrandTotal: true` and `rowInfo: null`.
 
 </Prop>
 
-<Prop name="labels" type="{ grandTotal?, rowLabels? }">
+<Prop name="pivotTable" type="boolean" defaultValue="false">
+
+> Writes a pivoted grid as a native Excel PivotTable, with its rows on a second sheet. Experimental. For `exportToExcel`.
+
+```tsx file="/docs/learn/exporting/exporting-groups-and-pivots.snippet.tsx" region="pivot-table" neutral
+```
+
+- `false`: the pivot is written as fixed cells, as you see it in the grid.
+- `true`, for a pivot computed in the browser (a DataSource with <DPropLink name="pivotBy" />): the first sheet (<ExportLink name="sheetName" />) holds a PivotTable only, and a second sheet (`labels.dataSheet`, `'Data'` by default) holds the leaf rows it reads. `groupBy` gives the row fields, `pivotBy` the column fields, and the aggregation reducers the value fields.
+- The file holds no pivot values: the spreadsheet app computes the table when it opens the file. An app or a previewer that doesn't rebuild pivot tables on open shows an empty first sheet.
+- Each value field is checked against the grid's values. A reducer that no Excel function reproduces is left out, reported as `pivot-reducer-dropped`; see <ExportLink name="aggregations" />.
+- When a PivotTable can't be written - a server-side pivot, no reducer that passes the check, `rows` as a function or `'selected'`, keys Excel can't tell apart - the fixed cells are written, reported as `pivot-fallback`.
+- No effect on a grid that isn't pivoted, with `rows: 'all'`, with `rows` as an array, or with <ExportLink name="cells" />.
+
+See [A native PivotTable](/docs/learn/exporting/exporting-groups-and-pivots#a-native-pivottable).
+
+</Prop>
+
+<Prop name="labels" type="{ grandTotal?, rowLabels?, columnLabels?, dataSheet? }">
 
 > Texts the export writes. For `exportToExcel`.
 
@@ -272,6 +295,13 @@ See [Aggregations as SUBTOTAL formulas](/docs/learn/exporting/exporting-groups-a
 
 - `grandTotal`: the label of the Grand Total row. Default `'Grand Total'`.
 - `rowLabels`: in a pivoted grid with one group column (`groupRenderStrategy: 'single-column'`), the header of that column. Default: the column's own header.
+- `columnLabels`: with a native PivotTable (<ExportLink name="pivotTable" />), the caption above the column labels.
+- `dataSheet`: with a native PivotTable, the name of the sheet with the rows. Default `'Data'`.
+
+In a native PivotTable, `grandTotal`, `rowLabels` and `columnLabels` are the captions of the table. Without them, the spreadsheet app writes its own, in its own language:
+
+```tsx file="/docs/learn/exporting/exporting-groups-and-pivots.snippet.tsx" region="pivot-table-options" neutral
+```
 
 </Prop>
 
@@ -285,6 +315,7 @@ See [Aggregations as SUBTOTAL formulas](/docs/learn/exporting/exporting-groups-a
 - Body cells: <PropLink name="rowStyle" />, `cellStyle`, the column `style`, `align` and `verticalAlign`. Header cells: `headerStyle` objects, `headerAlign` and the column groups' `style`. `headerStyle` functions aren't called (`styles-dropped`).
 - Style and align functions receive `inExport: true`. `rowStyle` is called once per row, with `value`, `rawValue` and `field` undefined.
 - Only what Excel can show is written (see <ExportLink name="ExportCellStyle" />); class names aren't read.
+- Ignored for a [native PivotTable](/docs/learn/exporting/exporting-groups-and-pivots#the-other-options), which has one of Excel's built-in pivot styles.
 
 See [Export Styles](/docs/learn/exporting/export-styles#the-grids-styles).
 
@@ -300,6 +331,7 @@ See [Export Styles](/docs/learn/exporting/export-styles#the-grids-styles).
 - The header's fill, text colour and borders, the rows' fill and text colour, the odd rows' fill and the cell borders, read from the theme's CSS variables as they apply to the grid. With `styles: true` too, the grid's styles go on top.
 - `element`: read the variables under that element of the page instead of the grid's.
 - With no page to read from, the default look is written, reported as `styles-dropped`.
+- Ignored for a [native PivotTable](/docs/learn/exporting/exporting-groups-and-pivots#the-other-options), like <ExportLink name="styles" />.
 
 </Prop>
 
@@ -414,6 +446,8 @@ It applies to text that starts with `=`, `+`, `-`, `@`, a tab, a carriage return
 | `'countA'` | `COUNTA`: the cells that aren't empty | 3 |
 | `'min'` | `MIN` | 5 |
 | `'max'` | `MAX` | 4 |
+
+In a native PivotTable (<ExportLink name="pivotTable" />), they are the functions of the value fields: `'count'` is Count Numbers, and `'countA'` is Count.
 
 </Prop>
 

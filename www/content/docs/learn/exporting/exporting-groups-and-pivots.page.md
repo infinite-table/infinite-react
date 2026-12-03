@@ -9,7 +9,7 @@ angular:
 
 A grouped grid exports to Excel as an outline, the way Excel's own Subtotal command lays out a sheet: each group row is in the file above its rows, with a button in the margin that collapses and expands it. The aggregated values of the group rows are `SUBTOTAL` formulas, so they follow the numbers when you change them in Excel, and a Grand Total row closes the sheet. Tree grids and pivoted grids are exported as an outline too.
 
-There's nothing to turn on: <ExportLink name="exportToExcel" /> does it for every grouped grid. This page explains what the file holds, and the options that change it - <ExportLink name="outline" />, <ExportLink name="aggregations" />, <ExportLink name="grandTotal" /> and <ExportLink name="labels" />. For the export functions themselves, start with [Excel Export](./excel-export).
+There's nothing to turn on: <ExportLink name="exportToExcel" /> does it for every grouped grid. This page explains what the file holds, and the options that change it - <ExportLink name="outline" />, <ExportLink name="aggregations" />, <ExportLink name="grandTotal" />, <ExportLink name="labels" /> and, for a pivoted grid, <ExportLink name="pivotTable" />. For the export functions themselves, start with [Excel Export](./excel-export).
 
 <DemoDescription>
 
@@ -115,11 +115,11 @@ A [tree grid](../tree-grid/overview) is exported as an outline too: each node is
 
 ## Pivoted grids
 
-A [pivoted grid](../grouping-and-pivoting/pivoting/overview) is exported as you see it: the group rows on the left, as an outline, and a column for each generated pivot column.
+A [pivoted grid](../grouping-and-pivoting/pivoting/overview) is exported as you see it: the group rows on the left, as an outline, and a column for each generated pivot column. To write it as an Excel PivotTable instead, see [A native PivotTable](#a-native-pivottable).
 
 <DemoDescription>
 
-The grid is grouped by stack and language, and pivoted by whether the developers can design. Show the exported header, then pivot by hobby too or add the average age: the header of the file changes shape with the grid's. The file gets a Grand Total row, labelled "All developers", and "Stack / Language" heads the group column.
+The grid is grouped by stack and language, and pivoted by whether the developers can design. Show the exported header, then pivot by hobby too or add the average age: the header of the file changes shape with the grid's. "Export to Excel" writes the pivot as fixed cells: the file gets a Grand Total row, labelled "All developers", and "Stack / Language" heads the group column. "Export as a PivotTable" writes [a native PivotTable](#a-native-pivottable) with the same labels, and a Developers sheet with the rows it reads.
 
 </DemoDescription>
 
@@ -136,7 +136,7 @@ The grid is grouped by stack and language, and pivoted by whether the developers
   | N ≥ 2 | 2 or more | N + 1: the keys of every field | the reducer names |
 
 - **Totals** are next to their key's columns, never under its merged cell: `yes total` follows the `yes` group. Grand-total columns have no group: their header is on the last header row. The texts are the grid's.
-- **Values** are the grid's, as fixed numbers. There are no leaf rows to total, so there are no `SUBTOTAL` formulas, and <ExportLink name="aggregations" /> doesn't apply.
+- **Values** are the grid's, as fixed numbers. There are no leaf rows to total, so there are no `SUBTOTAL` formulas, and <ExportLink name="aggregations" /> doesn't apply (it does to [a native PivotTable](#value-fields)).
 - **Rows:** the group rows are an outline, collapsed as in the grid or as your <ExportLink name="outline" /> function decides.
 - **Grand Total row:** for a pivot computed in the browser, the export adds one, with the grid's reducers over all the rows. It follows <ExportLink name="grandTotal" /> and `labels.grandTotal`, and isn't written with `outline: false`.
 - **Labels:** `labels.rowLabels` is the header of the group column, when the grid has one group column (<PropLink name="groupRenderStrategy">groupRenderStrategy</PropLink> `"single-column"`):
@@ -145,6 +145,105 @@ The grid is grouped by stack and language, and pivoted by whether the developers
 ```
 
 `rows: 'all'` and an array of your own rows write the data rows with your columns, not the pivot. In CSV, each column header is the path of its pivot groups (see [CSV Export](./csv-export)).
+
+## A native PivotTable
+
+`pivotTable: true` writes a pivot computed in the browser - a DataSource with <DPropLink name="pivotBy" /> - as an Excel PivotTable, not as fixed cells: whoever opens the file can move its fields, filter it and change its functions. The option is off by default, and it's experimental.
+
+```tsx file="exporting-groups-and-pivots.snippet.tsx" region="pivot-table" neutral
+```
+
+The file has two sheets:
+
+- **The PivotTable** is alone on the first sheet (<ExportLink name="sheetName" />, `Sheet1` by default), at cell `A3`.
+- **The rows** are on a second sheet (`labels.dataSheet`, `Data` by default): one header row, then the leaf rows that pass the grid's filters, in the grid's sort order.
+
+The file holds no pivot values. It has the rows and the definition of the table, and the spreadsheet app computes the table when it opens the file:
+
+- An app or a previewer that doesn't rebuild pivot tables when it opens a file shows an empty first sheet. The Data sheet is still there.
+- Excel asks to save the file when you close it, since it built the table.
+
+The Data sheet has row-level values. An app that must not hand them out keeps `pivotTable: false`: that file has the aggregated values only.
+
+### Fields, layout and totals
+
+| In the grid | In the PivotTable |
+| --- | --- |
+| <DPropLink name="groupBy" /> | the row fields |
+| <DPropLink name="pivotBy" /> | the column fields |
+| <DPropLink name="aggregationReducers" /> | the value fields. Several reducers are side by side under each column key, as in the grid |
+| <PropLink name="groupRenderStrategy" /> `"single-column"` | Excel's compact form: the row fields share a column |
+| <PropLink name="groupRenderStrategy" /> `"multi-column"` | Excel's outline form: a column for each row field |
+| <PropLink name="pivotTotalColumnPosition" /> | the subtotal columns of the outer pivot fields. `false` turns them off |
+| <PropLink name="pivotGrandTotalColumnPosition" /> | the Grand Total column at the right, written when the prop is set (the grid shows none by default) |
+
+The Grand Total row at the bottom follows <ExportLink name="grandTotal" />. Excel puts totals at the end: a `'start'` position isn't carried over.
+
+`labels.rowLabels`, `labels.columnLabels` and `labels.grandTotal` set the captions of the table. Without them, the app writes its own, in its own language.
+
+```tsx file="exporting-groups-and-pivots.snippet.tsx" region="pivot-table-options" neutral
+```
+
+### The Data sheet
+
+Its columns, in this order:
+
+1. **The keys:** a column for each `groupBy` entry, then for each `pivotBy` entry. It holds the key the grid groups by - after the entry's `valueGetter` and `toKey` - and is named by the entry's `field` (or `groupField`). Numbers, booleans and dates stay typed.
+2. **The grid's own columns:** the ones <ExportLink name="columns" /> selects (the visible ones, by default), written as in a flat export, so <ExportLink name="numberFormat" /> and <ExportLink name="columnWidth" /> apply to them.
+3. **What a value field still needs:** the values of a reducer's `getter` (named by the reducer key), a reducer `field` that isn't among the exported columns (named by the field) and, for a reducer with no `field` and no `getter` that counts rows, a column of 1s (named by the reducer's `name` or key).
+
+Excel needs header names that are unique ignoring case. The key columns keep their names. One of the grid's columns whose name is taken gets its column-group path (`Group / Name`), then ` (2)`, ` (3)`: a grid grouped by `team`, with a "Team" column, gets the headers `team` and `Team (2)`.
+
+### Value fields
+
+A PivotTable computes its own values, so each value field is checked against the grid. For each reducer, the export computes Sum, Average, Count, Count Numbers, Min and Max from the cells of the Data sheet, and compares the result with the grid's value for every group at every level and every pivot key. The function that gives the grid's values becomes the value field. The reducer's `name`, then its key, break ties, as they do for `SUBTOTAL` formulas: see [Which function](#which-function).
+
+- **Naming the function:** an <ExportLink name="aggregations" /> entry names the function to check instead - `'count'` is Count Numbers, `'countA'` is Count. `false` leaves the reducer out of the table.
+- **Reducers left out:** a reducer that no function reproduces is left out too. Every reducer left out, a `false` one included, is reported as `pivot-reducer-dropped`, with its key in `reducerKeys`.
+- **Names:** a value field is named by the reducer's `name`, or its key. Excel allows no value field with the name of a Data sheet header or of another value field: such a field gets its function in front (`Sum of Salary`), then a number.
+- **Formats:** a value field over one of the grid's columns takes that column's <ExportLink name="numberFormat" />, for a sum, an average, a minimum or a maximum.
+- **Blank cells:** where every source cell of a group is blank, a PivotTable shows an empty cell, and the grid shows 0 or the reducer's start value.
+
+### The other options
+
+| Option | With `pivotTable: true` |
+| --- | --- |
+| `rows: 'visible'` (the default) | the PivotTable |
+| `rows` as a function, `rows: 'selected'` | the fixed layout, reported as `pivot-fallback` |
+| `rows: 'all'`, `rows` as an array | the flat sheet of data rows, as always. Nothing is reported |
+| <ExportLink name="cells" /> | the fixed layout, with no PivotTable. Nothing is reported |
+| <ExportLink name="columns" /> | picks the grid's own columns on the Data sheet. The key columns and the fields the table needs are always written |
+| <ExportLink name="cell" />, <ExportLink name="header" /> | not called |
+| <ExportLink name="headers" /> | ignored: the Data sheet always has its header row |
+| <ExportLink name="styles" />, <ExportLink name="theme" /> | ignored: the table has one of Excel's built-in pivot styles |
+| <ExportLink name="outline" /> | `false` or a function is ignored, reported as `outline-ignored` |
+| <ExportLink name="onProgress" /> | counts the rows of the Data sheet |
+
+The option does nothing in a grid that isn't pivoted. <ExportLink name="exportToCsv" /> and <ExportLink name="getExportData" /> don't have it.
+
+### When the fixed layout is written instead
+
+The export writes the pivot as fixed cells, as it does without the option, and reports `pivot-fallback`, when:
+
+- the pivot is computed on the server, or the source is lazy;
+- there are no reducers, or none passes the check;
+- `rows` is a function or `'selected'`;
+- two keys of one field would be one item in Excel: the same text in another case (`usa` and `USA`), two different blank keys among `null`, `undefined` and `''`, or objects with the same text;
+- there are no rows, or more than 1,048,575 (a sheet's rows, less the header row), or more columns than a sheet holds.
+
+```tsx file="exporting-groups-and-pivots.snippet.tsx" region="pivot-table-warnings" neutral
+```
+
+### What isn't carried over
+
+Reported as `pivot-header-dropped`, with the `columnIds` and the `columnGroupIds`: a pivot column or a pivot column group whose header you changed, a pivot group hidden through <PropLink name="columnGroupVisibility" />, and `pivotColumnGroups` of your own.
+
+Not reported:
+
+- the grid's texts for the total columns (`yes total`): the app writes its own captions;
+- the order of the items, which is the app's own too. The grid orders its groups by first appearance;
+- sorting by a pivot column;
+- collapsed groups: the table opens expanded.
 
 ## Lazy loading and server-side data
 
@@ -158,7 +257,7 @@ For a complete file, fetch the rows from your server and export them as a flat s
 
 ## Warnings
 
-These [warnings](./excel-export#warnings) are about groups:
+These [warnings](./excel-export#warnings) are about groups and pivots:
 
 | Code | Reported when |
 | --- | --- |
@@ -166,5 +265,9 @@ These [warnings](./excel-export#warnings) are about groups:
 | `total-empty` | a total cell was left empty: the exported rows of its group differ from the grid's, and its value can't be computed from them |
 | `outline-clamped` | rows nested deeper than Excel's 7 outline levels were written at level 7 |
 | `rows-not-loaded` | a lazy source had rows that were never loaded: they were skipped |
+| `pivot-fallback` | `pivotTable: true` couldn't write a [native PivotTable](#when-the-fixed-layout-is-written-instead): the pivot was written as fixed cells |
+| `pivot-reducer-dropped` | reducers were left out of a native PivotTable: no Excel function gives their values, or their `aggregations` entry is `false`. `reducerKeys` names them |
+| `pivot-header-dropped` | a native PivotTable writes its own header: a changed pivot header, a hidden pivot group or your own pivot column groups weren't carried over. `columnIds` and `columnGroupIds` name them |
+| `outline-ignored` | `outline: false` or an `outline` function was given with a native PivotTable, which has no outline |
 
 See the [Export Functions](/docs/reference/export-functions) reference for every option.
