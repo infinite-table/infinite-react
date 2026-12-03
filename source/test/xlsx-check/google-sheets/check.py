@@ -70,6 +70,11 @@ SUMMARIZE = {
 # the Sheets API allows 60 reads a minute per user
 READ_INTERVAL = 1.1
 LONE_SURROGATE = re.compile("[\ud800-\udfff]")
+# a range of one cell, which Google writes as the cell: B4:B4 -> B4
+ONE_CELL_RANGE = re.compile(r"(?<![A-Za-z0-9_!.$])(\$?[A-Z]{1,3}\$?\d+):\1(?![A-Za-z0-9_])")
+# functions whose result changes on every recalculation
+VOLATILE = re.compile(r"\b(NOW|TODAY|RAND|RANDBETWEEN)\(")
+A1_RANGE = re.compile(r"^\$?[A-Z]+\$?(\d+):\$?[A-Z]+\$?(\d+)$")
 
 
 def with_retries(request):
@@ -206,15 +211,32 @@ def compare(expected, spreadsheet):
         pivot = pivots.get(name)
         if pivot:
             problems.extend(compare_pivot(pivot, cells, sheets, expected["sheets"]))
+        # a link to a place in the workbook: Google rewrites the cell
+        internal_links = {
+            link["ref"] for link in want_sheet.get("hyperlinks", []) if link.get("location")
+        }
         for ref, want in want_sheet["cells"].items():
             where = f"{name}!{ref}"
             cell = cells.get(ref, {})
             value = cell.get("effectiveValue", {})
             number_format = cell.get("effectiveFormat", {}).get("numberFormat", {})
             kind = want["type"]
-            if kind == "text":
-                text = LONE_SURROGATE.sub("�", want["value"])
-                if value.get("stringValue") not in (want["value"], text):
+            formula_text = want.get("formula")
+            if formula_text and (kind == "empty" or VOLATILE.search(formula_text)):
+                # Google's own result: the file caches none, or it changes
+                # with every recalculation
+                kind = "recalculated"
+            if kind == "text" and ref in internal_links:
+                if value.get("stringValue") != want["value"]:
+                    notes.append(f"{where}: an internal link, shown as {value.get('stringValue')!r}")
+            elif kind == "text":
+                # a lone surrogate comes back as U+FFFD or as "?"
+                texts = (
+                    want["value"],
+                    LONE_SURROGATE.sub("\ufffd", want["value"]),
+                    LONE_SURROGATE.sub("?", want["value"]),
+                )
+                if value.get("stringValue") not in texts:
                     problems.append(f"{where}: {value}, expected the text {want['value']!r}")
             elif kind == "number":
                 got = value.get("numberValue")
@@ -233,30 +255,45 @@ def compare(expected, spreadsheet):
                     problems.append(f"{where}: {value}, expected the date {want['date']} (serial {serial})")
                 if number_format.get("type") not in DATE_TYPES:
                     problems.append(f"{where}: number format {number_format}, expected a date format")
+            elif kind == "recalculated":
+                pass
             elif kind == "empty":
                 if value and value.get("stringValue", None) != "":
                     problems.append(f"{where}: {value}, expected no value")
 
             if "formula" in want:
                 formula = cell.get("userEnteredValue", {}).get("formulaValue")
-                if formula != "=" + want["formula"]:
+                if formula not in ("=" + want["formula"], "=" + ONE_CELL_RANGE.sub(r"\1", want["formula"])):
                     problems.append(f"{where}: formula {formula!r}, expected ={want['formula']}")
             if want["numFmtId"] >= 164 and kind in ("number", "date"):
                 pattern = number_format.get("pattern")
                 if pattern != want["numberFormat"]:
                     notes.append(f"{where}: format pattern {pattern!r}, the file has {want['numberFormat']!r}")
 
+        has_pivot_table = any(cell.get("pivotTable") for cell in cells.values())
         for ref, cell in cells.items():
-            if pivot:
-                # the cells of the pivot table are Google's own
+            if pivot or has_pivot_table:
+                # the cells of a pivot table are Google's own
                 break
             value = cell.get("effectiveValue")
             if value and value.get("stringValue", None) != "" and ref not in want_sheet["cells"]:
                 problems.append(f"{name}!{ref}: unexpected value {value}")
 
         merges = sorted(grid_range_to_a1(grid) for grid in sheet.get("merges", []))
-        if merges != sorted(want_sheet["merges"]):
-            problems.append(f"{name}: merges {merges}, expected {sorted(want_sheet['merges'])}")
+        want_merges = sorted(want_sheet["merges"])
+        # Google drops a merge that reaches down into the header row of a
+        # filter. The export only writes such a filter when it is asked to.
+        filter_range = A1_RANGE.match(want_sheet.get("autoFilter") or "")
+        if filter_range:
+            header_row = int(filter_range.group(1))
+            for merge in list(want_merges):
+                rows = A1_RANGE.match(merge)
+                crosses = rows and int(rows.group(1)) < header_row <= int(rows.group(2))
+                if crosses and merge not in merges:
+                    want_merges.remove(merge)
+                    notes.append(f"{name}: the merge {merge} over the filter's header row was dropped")
+        if merges != want_merges:
+            problems.append(f"{name}: merges {merges}, expected {want_merges}")
 
         grid = sheet["properties"].get("gridProperties", {})
         frozen = {"rows": grid.get("frozenRowCount", 0), "columns": grid.get("frozenColumnCount", 0)}

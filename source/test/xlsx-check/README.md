@@ -66,6 +66,13 @@ What the readers do differently from Excel, and how the tests deal with it:
 - calamine decodes the escapes itself. For a character XML 1.0 forbids (a lone
   surrogate, U+FFFE, U+FFFF) it returns the escape or U+FFFD, depending on the
   version; the test accepts those forms for those characters only.
+- Google Sheets rewrites some things on import, which the script accepts: a
+  range of one cell in a formula becomes the cell (`B4:B4` → `B4`); a lone
+  surrogate becomes `?`; a link to a place in the workbook changes the cell's
+  text (a note); a merge that reaches into the header row of a filter is
+  dropped (a note; the export only writes such a filter when asked). The
+  value of a volatile formula (`NOW()`...) and of a formula with no cached
+  value is Google's own and isn't compared.
 - Google Sheets' day 1 is 1899-12-31, so a date before 1900-03-01 may come back
   as a serial one higher; the script accepts that. A custom number format
   Google rewrites is printed as a note, not a failure.
