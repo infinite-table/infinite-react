@@ -912,3 +912,51 @@ describe('a native PivotTable: the check against the grid', () => {
     expect(hasPivot(book)).toBe(false);
   });
 });
+
+describe('a native PivotTable: deep groups and pivots', () => {
+  test('three group levels, two pivot levels, three reducers and collapsed groups', async () => {
+    const {
+      pivot: described,
+      codes,
+      data,
+    } = await run(
+      'native-pivot-deep',
+      pivot({
+        groupBy: [{ field: 'team' }, { field: 'country' }, { field: 'name' }],
+        pivotBy: [{ field: 'year' }, { field: 'remote' }],
+        reducers: {
+          total: { ...sum('salary'), name: 'Total pay' },
+          mean: avg('age'),
+          people: rowCount,
+        },
+        collapsedGroups: [['Blue'], ['Red', 'Canada']],
+        pivotGrandTotalColumnPosition: 'end',
+      }),
+      {},
+      ['total', 'mean', 'people'],
+    );
+    // collapsed groups don't apply to a PivotTable, and aren't reported
+    expect(codes).toEqual([]);
+    expect(described).toMatchObject({
+      rowFields: ['team', 'country', 'name'],
+      columnFields: ['year', 'remote'],
+      dataFields: [
+        { name: 'Total pay', field: 'Salary', function: 'sum' },
+        { name: 'mean', field: 'Age', function: 'average' },
+        { name: 'Count of people', field: 'people', function: 'count' },
+      ],
+      grandTotalColumn: true,
+      columnSubtotals: true,
+    });
+    expect(rowValues(data!, 1, 5)).toEqual([
+      'team',
+      'country',
+      'name',
+      'year',
+      'remote',
+    ]);
+    // every leaf row, whatever the collapsed groups
+    expect(data!.cells.A9.value).toBe('Green');
+    expect(data!.cells.A10).toBeUndefined();
+  });
+});
