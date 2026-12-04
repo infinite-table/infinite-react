@@ -34,7 +34,10 @@ column keys, subtotals and grand totals included. For the export specs those
 numbers come from the grid's own grouping, not from the file: the file holds
 no pivot values, an app computes them when it opens it.
 
-Write them with:
+A dozen of them are kept in the repo, to open without running anything:
+`samples/` (rewritten with `node test/xlsx-check/samples/update.mjs`).
+
+Write them all with:
 
 ```sh
 cd source

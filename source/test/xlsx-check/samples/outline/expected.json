@@ -1,0 +1,143 @@
+{
+  "file": "outline.xlsx",
+  "sheets": [
+    {
+      "name": "Outline",
+      "cells": {
+        "A1": {
+          "type": "text",
+          "value": "place",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B1": {
+          "type": "text",
+          "value": "amount",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A2": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B2": {
+          "type": "number",
+          "value": 30,
+          "formula": "SUBTOTAL(9,B3:B6)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A3": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B3": {
+          "type": "number",
+          "value": 10,
+          "formula": "SUBTOTAL(9,B4:B4)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A4": {
+          "type": "text",
+          "value": "Paris",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B4": {
+          "type": "number",
+          "value": 10,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A5": {
+          "type": "text",
+          "value": "Spain",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B5": {
+          "type": "number",
+          "value": 20,
+          "formula": "SUBTOTAL(9,B6:B6)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A6": {
+          "type": "text",
+          "value": "Madrid",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B6": {
+          "type": "number",
+          "value": 20,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A7": {
+          "type": "text",
+          "value": "deep",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A8": {
+          "type": "text",
+          "value": "Grand Total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B8": {
+          "type": "number",
+          "value": 30,
+          "formula": "SUBTOTAL(9,B2:B7)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        }
+      },
+      "merges": [],
+      "freeze": {
+        "rows": 1,
+        "columns": 0,
+        "topLeftCell": "A2"
+      },
+      "autoFilter": null,
+      "filterDatabase": null,
+      "outlineLevelRow": 7,
+      "summaryBelow": false,
+      "rows": {
+        "3": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": true
+        },
+        "4": {
+          "outlineLevel": 2,
+          "hidden": true,
+          "collapsed": false
+        },
+        "5": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "6": {
+          "outlineLevel": 2,
+          "hidden": false,
+          "collapsed": false
+        },
+        "7": {
+          "outlineLevel": 7,
+          "hidden": false,
+          "collapsed": false
+        }
+      },
+      "columnWidths": {},
+      "hyperlinks": []
+    }
+  ]
+}

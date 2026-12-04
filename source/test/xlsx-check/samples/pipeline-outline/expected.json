@@ -1,0 +1,141 @@
+{
+  "file": "pipeline-outline.xlsx",
+  "sheets": [
+    {
+      "name": "Sheet1",
+      "cells": {
+        "A1": {
+          "type": "text",
+          "value": "Group",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B1": {
+          "type": "text",
+          "value": "Name",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C1": {
+          "type": "text",
+          "value": "Salary",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A2": {
+          "type": "text",
+          "value": "Italy",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C2": {
+          "type": "number",
+          "value": 300.5,
+          "formula": "SUBTOTAL(9,C3:C4)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B3": {
+          "type": "text",
+          "value": "Ana",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C3": {
+          "type": "number",
+          "value": 100.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B4": {
+          "type": "text",
+          "value": "Bob",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C4": {
+          "type": "number",
+          "value": 200,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A5": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C5": {
+          "type": "number",
+          "value": 300,
+          "formula": "SUBTOTAL(9,C6:C6)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B6": {
+          "type": "text",
+          "value": "Cid",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C6": {
+          "type": "number",
+          "value": 300,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A7": {
+          "type": "text",
+          "value": "Grand Total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C7": {
+          "type": "number",
+          "value": 600.5,
+          "formula": "SUBTOTAL(9,C2:C6)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        }
+      },
+      "merges": [],
+      "freeze": {
+        "rows": 1,
+        "columns": 0,
+        "topLeftCell": "A2"
+      },
+      "autoFilter": null,
+      "filterDatabase": null,
+      "outlineLevelRow": 1,
+      "summaryBelow": false,
+      "rows": {
+        "2": {
+          "outlineLevel": 0,
+          "hidden": false,
+          "collapsed": true
+        },
+        "3": {
+          "outlineLevel": 1,
+          "hidden": true,
+          "collapsed": false
+        },
+        "4": {
+          "outlineLevel": 1,
+          "hidden": true,
+          "collapsed": false
+        },
+        "6": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        }
+      },
+      "columnWidths": {
+        "1": 14.28515625,
+        "2": 14.28515625,
+        "3": 14.28515625
+      },
+      "hyperlinks": []
+    }
+  ]
+}

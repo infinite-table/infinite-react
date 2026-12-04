@@ -1,0 +1,2780 @@
+{
+  "file": "native-pivot-deep.xlsx",
+  "sheets": [
+    {
+      "name": "Sheet1",
+      "cells": {},
+      "merges": [],
+      "freeze": null,
+      "autoFilter": null,
+      "filterDatabase": null,
+      "outlineLevelRow": 0,
+      "summaryBelow": true,
+      "rows": {},
+      "columnWidths": {},
+      "hyperlinks": []
+    },
+    {
+      "name": "Data",
+      "cells": {
+        "A1": {
+          "type": "text",
+          "value": "team",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B1": {
+          "type": "text",
+          "value": "country",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C1": {
+          "type": "text",
+          "value": "name",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D1": {
+          "type": "text",
+          "value": "year",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E1": {
+          "type": "text",
+          "value": "remote",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F1": {
+          "type": "text",
+          "value": "Name (2)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G1": {
+          "type": "text",
+          "value": "Team (2)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H1": {
+          "type": "text",
+          "value": "Country (2)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I1": {
+          "type": "text",
+          "value": "Year (2)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J1": {
+          "type": "text",
+          "value": "Salary",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K1": {
+          "type": "text",
+          "value": "Age",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L1": {
+          "type": "text",
+          "value": "people",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A2": {
+          "type": "text",
+          "value": "Blue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B2": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C2": {
+          "type": "text",
+          "value": "Ana",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D2": {
+          "type": "number",
+          "value": 2021,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E2": {
+          "type": "boolean",
+          "value": true,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F2": {
+          "type": "text",
+          "value": "Ana",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G2": {
+          "type": "text",
+          "value": "Blue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H2": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I2": {
+          "type": "number",
+          "value": 2021,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J2": {
+          "type": "number",
+          "value": 120,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K2": {
+          "type": "number",
+          "value": 31,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L2": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A3": {
+          "type": "text",
+          "value": "Red",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B3": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C3": {
+          "type": "text",
+          "value": "Bob",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D3": {
+          "type": "number",
+          "value": 2020,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E3": {
+          "type": "boolean",
+          "value": false,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F3": {
+          "type": "text",
+          "value": "Bob",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G3": {
+          "type": "text",
+          "value": "Red",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H3": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I3": {
+          "type": "number",
+          "value": 2020,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J3": {
+          "type": "number",
+          "value": 100,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K3": {
+          "type": "number",
+          "value": 45,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L3": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A4": {
+          "type": "text",
+          "value": "Blue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B4": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C4": {
+          "type": "text",
+          "value": "Cid",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D4": {
+          "type": "number",
+          "value": 2021,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E4": {
+          "type": "boolean",
+          "value": true,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F4": {
+          "type": "text",
+          "value": "Cid",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G4": {
+          "type": "text",
+          "value": "Blue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H4": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I4": {
+          "type": "number",
+          "value": 2021,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J4": {
+          "type": "number",
+          "value": 90,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L4": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A5": {
+          "type": "text",
+          "value": "Red",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B5": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C5": {
+          "type": "text",
+          "value": "Dan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D5": {
+          "type": "number",
+          "value": 2020,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E5": {
+          "type": "boolean",
+          "value": false,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F5": {
+          "type": "text",
+          "value": "Dan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G5": {
+          "type": "text",
+          "value": "Red",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H5": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I5": {
+          "type": "number",
+          "value": 2020,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J5": {
+          "type": "number",
+          "value": 80,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K5": {
+          "type": "number",
+          "value": 39,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L5": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A6": {
+          "type": "text",
+          "value": "Green",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B6": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C6": {
+          "type": "text",
+          "value": "Eve",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D6": {
+          "type": "number",
+          "value": 2021,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E6": {
+          "type": "boolean",
+          "value": true,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F6": {
+          "type": "text",
+          "value": "Eve",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G6": {
+          "type": "text",
+          "value": "Green",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H6": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I6": {
+          "type": "number",
+          "value": 2021,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J6": {
+          "type": "number",
+          "value": 70.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K6": {
+          "type": "number",
+          "value": 52,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L6": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A7": {
+          "type": "text",
+          "value": "Blue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B7": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C7": {
+          "type": "text",
+          "value": "Fay",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D7": {
+          "type": "number",
+          "value": 2020,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E7": {
+          "type": "boolean",
+          "value": false,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F7": {
+          "type": "text",
+          "value": "Fay",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G7": {
+          "type": "text",
+          "value": "Blue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H7": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I7": {
+          "type": "number",
+          "value": 2020,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J7": {
+          "type": "number",
+          "value": 60,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K7": {
+          "type": "number",
+          "value": 24,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L7": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A8": {
+          "type": "text",
+          "value": "Red",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B8": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C8": {
+          "type": "text",
+          "value": "Gus",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D8": {
+          "type": "number",
+          "value": 2021,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E8": {
+          "type": "boolean",
+          "value": true,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F8": {
+          "type": "text",
+          "value": "Gus",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G8": {
+          "type": "text",
+          "value": "Red",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H8": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I8": {
+          "type": "number",
+          "value": 2021,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J8": {
+          "type": "number",
+          "value": 50,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K8": {
+          "type": "number",
+          "value": 36,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L8": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A9": {
+          "type": "text",
+          "value": "Green",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B9": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C9": {
+          "type": "text",
+          "value": "Hal",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D9": {
+          "type": "number",
+          "value": 2020,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E9": {
+          "type": "boolean",
+          "value": false,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F9": {
+          "type": "text",
+          "value": "Hal",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G9": {
+          "type": "text",
+          "value": "Green",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H9": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I9": {
+          "type": "number",
+          "value": 2020,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J9": {
+          "type": "number",
+          "value": 40,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K9": {
+          "type": "number",
+          "value": 41,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L9": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        }
+      },
+      "merges": [],
+      "freeze": {
+        "rows": 1,
+        "columns": 0,
+        "topLeftCell": "A2"
+      },
+      "autoFilter": null,
+      "filterDatabase": null,
+      "outlineLevelRow": 0,
+      "summaryBelow": true,
+      "rows": {},
+      "columnWidths": {
+        "6": 14.28515625,
+        "7": 14.28515625,
+        "8": 14.28515625,
+        "9": 14.28515625,
+        "10": 14.28515625,
+        "11": 14.28515625
+      },
+      "hyperlinks": []
+    }
+  ],
+  "pivots": [
+    {
+      "sheet": "Sheet1",
+      "source": "Data",
+      "rowFields": [
+        "team",
+        "country",
+        "name"
+      ],
+      "columnFields": [
+        "year",
+        "remote"
+      ],
+      "dataFields": [
+        {
+          "name": "Total pay",
+          "field": "Salary",
+          "function": "sum"
+        },
+        {
+          "name": "mean",
+          "field": "Age",
+          "function": "average"
+        },
+        {
+          "name": "Count of people",
+          "field": "people",
+          "function": "count"
+        }
+      ],
+      "layout": "compact",
+      "grandTotalRow": true,
+      "grandTotalColumn": true,
+      "columnSubtotals": true,
+      "values": [
+        {
+          "rows": [],
+          "columns": [],
+          "data": 0,
+          "value": 610.5
+        },
+        {
+          "rows": [],
+          "columns": [],
+          "data": 1,
+          "value": 38.285714285714285
+        },
+        {
+          "rows": [],
+          "columns": [],
+          "data": 2,
+          "value": 8
+        },
+        {
+          "rows": [],
+          "columns": [
+            2021
+          ],
+          "data": 0,
+          "value": 330.5
+        },
+        {
+          "rows": [],
+          "columns": [
+            2021
+          ],
+          "data": 1,
+          "value": 39.666666666666664
+        },
+        {
+          "rows": [],
+          "columns": [
+            2021
+          ],
+          "data": 2,
+          "value": 4
+        },
+        {
+          "rows": [],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 0,
+          "value": 330.5
+        },
+        {
+          "rows": [],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 1,
+          "value": 39.666666666666664
+        },
+        {
+          "rows": [],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 2,
+          "value": 4
+        },
+        {
+          "rows": [],
+          "columns": [
+            2020
+          ],
+          "data": 0,
+          "value": 280
+        },
+        {
+          "rows": [],
+          "columns": [
+            2020
+          ],
+          "data": 1,
+          "value": 37.25
+        },
+        {
+          "rows": [],
+          "columns": [
+            2020
+          ],
+          "data": 2,
+          "value": 4
+        },
+        {
+          "rows": [],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 0,
+          "value": 280
+        },
+        {
+          "rows": [],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 1,
+          "value": 37.25
+        },
+        {
+          "rows": [],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 2,
+          "value": 4
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 270
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 27.5
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 3
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 0,
+          "value": 210
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 1,
+          "value": 31
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 2,
+          "value": 2
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 0,
+          "value": 210
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 1,
+          "value": 31
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 2,
+          "value": 2
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 0,
+          "value": 60
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 1,
+          "value": 24
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 0,
+          "value": 60
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 1,
+          "value": 24
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 180
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 27.5
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 2
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 0,
+          "value": 120
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 1,
+          "value": 31
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 0,
+          "value": 120
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 1,
+          "value": 31
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 0,
+          "value": 60
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 1,
+          "value": 24
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 0,
+          "value": 60
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 1,
+          "value": 24
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Ana"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 120
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Ana"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 31
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Ana"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Ana"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 0,
+          "value": 120
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Ana"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 1,
+          "value": 31
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Ana"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Ana"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 0,
+          "value": 120
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Ana"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 1,
+          "value": 31
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Ana"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Fay"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 60
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Fay"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 24
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Fay"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Fay"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 0,
+          "value": 60
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Fay"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 1,
+          "value": 24
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Fay"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Fay"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 0,
+          "value": 60
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Fay"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 1,
+          "value": 24
+        },
+        {
+          "rows": [
+            "Blue",
+            "USA",
+            "Fay"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "Canada"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 90
+        },
+        {
+          "rows": [
+            "Blue",
+            "Canada"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "Canada"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 0,
+          "value": 90
+        },
+        {
+          "rows": [
+            "Blue",
+            "Canada"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "Canada"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 0,
+          "value": 90
+        },
+        {
+          "rows": [
+            "Blue",
+            "Canada"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "Canada",
+            "Cid"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 90
+        },
+        {
+          "rows": [
+            "Blue",
+            "Canada",
+            "Cid"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "Canada",
+            "Cid"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 0,
+          "value": 90
+        },
+        {
+          "rows": [
+            "Blue",
+            "Canada",
+            "Cid"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Blue",
+            "Canada",
+            "Cid"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 0,
+          "value": 90
+        },
+        {
+          "rows": [
+            "Blue",
+            "Canada",
+            "Cid"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 230
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 40
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 3
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 0,
+          "value": 180
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 1,
+          "value": 42
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 2,
+          "value": 2
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 0,
+          "value": 180
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 1,
+          "value": 42
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 2,
+          "value": 2
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 0,
+          "value": 50
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 1,
+          "value": 36
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 0,
+          "value": 50
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 1,
+          "value": 36
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 150
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 40.5
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 2
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 0,
+          "value": 100
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 1,
+          "value": 45
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 0,
+          "value": 100
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 1,
+          "value": 45
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 0,
+          "value": 50
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 1,
+          "value": 36
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 0,
+          "value": 50
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 1,
+          "value": 36
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Bob"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 100
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Bob"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 45
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Bob"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Bob"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 0,
+          "value": 100
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Bob"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 1,
+          "value": 45
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Bob"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Bob"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 0,
+          "value": 100
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Bob"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 1,
+          "value": 45
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Bob"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Gus"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 50
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Gus"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 36
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Gus"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Gus"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 0,
+          "value": 50
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Gus"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 1,
+          "value": 36
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Gus"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Gus"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 0,
+          "value": 50
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Gus"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 1,
+          "value": 36
+        },
+        {
+          "rows": [
+            "Red",
+            "Canada",
+            "Gus"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "USA"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 80
+        },
+        {
+          "rows": [
+            "Red",
+            "USA"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 39
+        },
+        {
+          "rows": [
+            "Red",
+            "USA"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "USA"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 0,
+          "value": 80
+        },
+        {
+          "rows": [
+            "Red",
+            "USA"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 1,
+          "value": 39
+        },
+        {
+          "rows": [
+            "Red",
+            "USA"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "USA"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 0,
+          "value": 80
+        },
+        {
+          "rows": [
+            "Red",
+            "USA"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 1,
+          "value": 39
+        },
+        {
+          "rows": [
+            "Red",
+            "USA"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "USA",
+            "Dan"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 80
+        },
+        {
+          "rows": [
+            "Red",
+            "USA",
+            "Dan"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 39
+        },
+        {
+          "rows": [
+            "Red",
+            "USA",
+            "Dan"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "USA",
+            "Dan"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 0,
+          "value": 80
+        },
+        {
+          "rows": [
+            "Red",
+            "USA",
+            "Dan"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 1,
+          "value": 39
+        },
+        {
+          "rows": [
+            "Red",
+            "USA",
+            "Dan"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Red",
+            "USA",
+            "Dan"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 0,
+          "value": 80
+        },
+        {
+          "rows": [
+            "Red",
+            "USA",
+            "Dan"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 1,
+          "value": 39
+        },
+        {
+          "rows": [
+            "Red",
+            "USA",
+            "Dan"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 110.5
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 46.5
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 2
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 0,
+          "value": 70.5
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 1,
+          "value": 52
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 0,
+          "value": 70.5
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 1,
+          "value": 52
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 0,
+          "value": 40
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 1,
+          "value": 41
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 0,
+          "value": 40
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 1,
+          "value": 41
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green",
+            "USA"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 70.5
+        },
+        {
+          "rows": [
+            "Green",
+            "USA"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 52
+        },
+        {
+          "rows": [
+            "Green",
+            "USA"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green",
+            "USA"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 0,
+          "value": 70.5
+        },
+        {
+          "rows": [
+            "Green",
+            "USA"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 1,
+          "value": 52
+        },
+        {
+          "rows": [
+            "Green",
+            "USA"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green",
+            "USA"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 0,
+          "value": 70.5
+        },
+        {
+          "rows": [
+            "Green",
+            "USA"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 1,
+          "value": 52
+        },
+        {
+          "rows": [
+            "Green",
+            "USA"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green",
+            "USA",
+            "Eve"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 70.5
+        },
+        {
+          "rows": [
+            "Green",
+            "USA",
+            "Eve"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 52
+        },
+        {
+          "rows": [
+            "Green",
+            "USA",
+            "Eve"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green",
+            "USA",
+            "Eve"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 0,
+          "value": 70.5
+        },
+        {
+          "rows": [
+            "Green",
+            "USA",
+            "Eve"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 1,
+          "value": 52
+        },
+        {
+          "rows": [
+            "Green",
+            "USA",
+            "Eve"
+          ],
+          "columns": [
+            2021
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green",
+            "USA",
+            "Eve"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 0,
+          "value": 70.5
+        },
+        {
+          "rows": [
+            "Green",
+            "USA",
+            "Eve"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 1,
+          "value": 52
+        },
+        {
+          "rows": [
+            "Green",
+            "USA",
+            "Eve"
+          ],
+          "columns": [
+            2021,
+            true
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 40
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 41
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 0,
+          "value": 40
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 1,
+          "value": 41
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 0,
+          "value": 40
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 1,
+          "value": 41
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada",
+            "Hal"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 40
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada",
+            "Hal"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 41
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada",
+            "Hal"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada",
+            "Hal"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 0,
+          "value": 40
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada",
+            "Hal"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 1,
+          "value": 41
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada",
+            "Hal"
+          ],
+          "columns": [
+            2020
+          ],
+          "data": 2,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada",
+            "Hal"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 0,
+          "value": 40
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada",
+            "Hal"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 1,
+          "value": 41
+        },
+        {
+          "rows": [
+            "Green",
+            "Canada",
+            "Hal"
+          ],
+          "columns": [
+            2020,
+            false
+          ],
+          "data": 2,
+          "value": 1
+        }
+      ]
+    }
+  ]
+}
