@@ -1,5 +1,6 @@
 import type { InfiniteTableRowInfo } from '../../../utils/groupAndPivot';
 import type { DataSourcePropAggregationReducers } from '../../DataSource/types';
+import { dateToText } from '../../../utils/xlsx/dates';
 import { getRawValueForCell } from '../components/InfiniteTableRow/columnRendering';
 import type { InfiniteTableComputedColumn } from '../types/InfiniteTableColumn';
 
@@ -165,7 +166,9 @@ export function isPrimitive(value: unknown) {
 
 /**
  * Value rule 7, the array part: an array of primitives is joined with ', '.
- * Returns undefined when the array holds a non-primitive.
+ * A date is written with its local wall-clock parts, as a date cell is
+ * (`2026-01-05`, or `2026-01-05T13:30:00` when it has a time); an invalid
+ * one is left empty. Returns undefined when the array holds a non-primitive.
  */
 export function joinPrimitiveArray(value: unknown[]): string | undefined {
   for (let i = 0; i < value.length; i++) {
@@ -175,7 +178,13 @@ export function joinPrimitiveArray(value: unknown[]): string | undefined {
   }
   return value
     .map((v) =>
-      v == null ? '' : v instanceof Date ? v.toISOString() : String(v),
+      v == null
+        ? ''
+        : v instanceof Date
+        ? isNaN(v.getTime())
+          ? ''
+          : dateToText(v)
+        : String(v),
     )
     .join(', ');
 }

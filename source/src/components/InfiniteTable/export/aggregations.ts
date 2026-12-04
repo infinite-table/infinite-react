@@ -144,17 +144,28 @@ export function aggregationValuesMatch(
   );
 }
 
-const NAME_HINTS: [RegExp, ExcelAggregation][] = [
-  [/avg|average|mean/i, 'average'],
-  [/counta/i, 'countA'],
-  [/count|cnt/i, 'count'],
-  [/min/i, 'min'],
-  [/max/i, 'max'],
-  [/sum|total/i, 'sum'],
-];
+const NAME_HINTS: Record<string, ExcelAggregation> = {
+  avg: 'average',
+  average: 'average',
+  mean: 'average',
+  counta: 'countA',
+  count: 'count',
+  cnt: 'count',
+  min: 'min',
+  minimum: 'min',
+  max: 'max',
+  maximum: 'max',
+  sum: 'sum',
+  total: 'sum',
+};
+
+// the words of a name: camelCase, snake_case, kebab-case, spaces
+const NAME_WORDS = /[A-Z]+(?![a-z])|[A-Z]?[a-z]+/g;
 
 /**
- * The function a reducer's name (then its key) points to, if any.
+ * The function a reducer's name (then its key) points to, if any. Whole
+ * words only: `totalSalary`, `salary_sum` and `Avg age` name a function,
+ * `discount`, `admin` and `summary` don't. The first such word wins.
  */
 export function aggregationFromName(
   ...names: (string | undefined)[]
@@ -163,9 +174,15 @@ export function aggregationFromName(
     if (!name) {
       continue;
     }
-    for (const [regex, fn] of NAME_HINTS) {
-      if (regex.test(name)) {
-        return fn;
+    const words = String(name).match(NAME_WORDS) || [];
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i].toLowerCase();
+      // countA splits into "count" and "A"
+      if (word === 'count' && words[i + 1] === 'A') {
+        return 'countA';
+      }
+      if (Object.prototype.hasOwnProperty.call(NAME_HINTS, word)) {
+        return NAME_HINTS[word];
       }
     }
   }

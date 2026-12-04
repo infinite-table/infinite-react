@@ -13,6 +13,7 @@
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   rmSync,
@@ -62,7 +63,10 @@ const files = readdirSync(samples)
   .map((name) => join(samples, name, `${name}.xlsx`))
   .filter((file) => existsSync(file));
 const work = mkdtempSync(join(tmpdir(), 'export-samples-lo-'));
+const htmlDir = join(work, 'html');
+mkdirSync(htmlDir);
 const browser = await chromium.launch();
+let written = 0;
 try {
   execFileSync(
     soffice,
@@ -73,10 +77,11 @@ try {
       '--convert-to',
       'html',
       '--outdir',
-      join(work, 'html'),
+      htmlDir,
       ...files,
     ],
-    { stdio: 'ignore', timeout: 10 * 60 * 1000 },
+    // LibreOffice's own lines only matter when it fails: the error has them
+    { stdio: 'pipe', encoding: 'utf8', timeout: 10 * 60 * 1000 },
   );
   const page = await browser.newPage({
     viewport: { width: 1400, height: 600 },
@@ -84,7 +89,7 @@ try {
   });
   for (const file of files) {
     const name = basename(file, '.xlsx');
-    const html = join(work, 'html', `${name}.html`);
+    const html = join(htmlDir, `${name}.html`);
     if (!existsSync(html)) {
       console.log(`[samples] ${name}: LibreOffice wrote no HTML`);
       continue;
@@ -95,8 +100,18 @@ try {
       path: join(samples, name, 'libreoffice.png'),
       fullPage: true,
     });
+    written++;
   }
-  console.log(`[samples] libreoffice.png for ${files.length} files`);
+  console.log(
+    `[samples] libreoffice.png for ${written} of ${files.length} files`,
+  );
+} catch (error) {
+  console.error(
+    `[samples] LibreOffice failed: ${error.message}\n${error.stdout ?? ''}${
+      error.stderr ?? ''
+    }`,
+  );
+  process.exitCode = 1;
 } finally {
   await browser.close();
   rmSync(work, { recursive: true, force: true });

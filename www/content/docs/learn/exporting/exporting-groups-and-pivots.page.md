@@ -54,7 +54,7 @@ A column's reducer is the one whose key is the column's id, or else the one on t
 A reducer is code, so the export finds the function from the values:
 
 - It computes the six functions over the cells about to be written, for every group, and keeps the one that gives the grid's value for each group and for the grid's grand total.
-- When several of them give the same values - groups of one row, for example - the reducer's `name`, then its key, decides: `'Average age'`, `avgAge` and `salarySum` all work.
+- When several of them give the same values - groups of one row, for example - the reducer's `name`, then its key, decides: `'Average age'`, `avgAge` and `salarySum` all work. Only whole words count (`sum`, `total`, `avg`, `average`, `mean`, `count`, `countA`, `min`, `max`), so `discount` and `admin` name no function.
 - When no function gives the grid's values, or several still do, the reducer is written as fixed values (the grid's own) and reported as `reducer-fixed`. A count of distinct values, a weighted average or a list of names are written this way.
 - The check uses the values the file gets: a <ExportLink name="cell" /> callback that changes them changes what the formula must give.
 
