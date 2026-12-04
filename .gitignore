@@ -149,3 +149,6 @@ out-vue
 # grid benchmark (examples/src/benchmark)
 /examples/.next-benchmark
 /examples/benchmark-results
+
+# www/scripts/check-studio.mjs: the generated code it type-checks
+/www/.studio-check
