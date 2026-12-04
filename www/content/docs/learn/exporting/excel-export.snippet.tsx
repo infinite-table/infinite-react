@@ -42,6 +42,7 @@ import {
   type ExcelSheet,
   type ExportError,
   type InfiniteTablePropColumns,
+  type InfiniteTablePropColumnTypes,
   type InfiniteTablePropGetCellContextMenuItems,
 } from '@infinite-table/infinite-react';
 
@@ -71,6 +72,7 @@ declare function fetchAllRows(query: {
 declare function uploadReport(blob: Blob): Promise<void>;
 declare function showMessage(text: string): void;
 declare function showProgress(done: number, total: number | undefined): void;
+declare const stackLabels: Record<string, string>;
 
 export { App };
 
@@ -312,6 +314,59 @@ export function numberFormatOption() {
 
   exportToExcel(api, { numberFormat: (column) => formats[column.id] });
   //#endregion
+}
+
+export function columnExportProps() {
+  //#region column-export-props
+  const columns: InfiniteTablePropColumns<Developer> = {
+    salary: {
+      field: 'salary',
+      type: 'number',
+      // what the grid shows
+      valueFormatter: ({ value }) => `$${value}`,
+      // in the file: still a number, shown as currency
+      exportNumberFormat: '"$"#,##0.00',
+      // negative amounts in red
+      exportStyle: ({ cell }) =>
+        typeof cell.value === 'number' && cell.value < 0
+          ? { color: '#C00000' }
+          : undefined,
+    },
+    stack: {
+      field: 'stack',
+      valueFormatter: ({ value }) => stackLabels[value] ?? value,
+      // the code in the file, not the label
+      exportValueFormat: false,
+    },
+    email: {
+      field: 'email',
+      // a link in Excel, the plain address in CSV
+      exportValueFormat: ({ cell, rawValue, format }) =>
+        format === 'excel' && typeof rawValue === 'string'
+          ? { ...cell, link: `mailto:${rawValue}` }
+          : undefined,
+    },
+  };
+  //#endregion
+  return columns;
+}
+
+export function columnTypesExportProps() {
+  //#region column-types-export-props
+  const columnTypes: InfiniteTablePropColumnTypes<Developer> = {
+    // every column of this type is exported as currency, right-aligned
+    currency: {
+      dataType: 'number',
+      exportNumberFormat: { number: { style: 'currency', currency: 'USD' } },
+      exportStyle: { textAlign: 'right' },
+    },
+  };
+
+  const columns: InfiniteTablePropColumns<Developer> = {
+    salary: { field: 'salary', type: 'currency' },
+  };
+  //#endregion
+  return { columnTypes, columns };
 }
 
 export function numberFormatPerCell() {

@@ -39,7 +39,7 @@ With no options, the file holds what the grid holds, as data:
 - **Rows:** every row that passes the filter, in the grid's sort order. This isn't limited to the rows on screen: the rows inside collapsed groups are exported too.
 - **Columns:** the visible columns, in their display order. A column that only renders something (no `field`, `valueGetter` or `valueFormatter`, like a column of action buttons) is left out.
 - **Values:** typed cells. Numbers are numbers, booleans are `TRUE` / `FALSE` and `Date` objects are dates, so Excel can sum, sort and filter them. A string is always text, also when it looks like a number: `'00123'` keeps its leading zeros.
-- **Formatters:** a <PropLink name="columns.valueFormatter">valueFormatter</PropLink> that returns text for a value that isn't a number or a date is exported - a status label, for example. On a number or date column, the formatter only changes what the grid shows: the file gets the number, so Excel can still compute with it. To format numbers in the file, use [number formats](#number-formats).
+- **Formatters:** a <PropLink name="columns.valueFormatter">valueFormatter</PropLink> that returns text for a value that isn't a number or a date is exported - a status label, for example. On a number or date column, the formatter only changes what the grid shows: the file gets the number, so Excel can still compute with it. To format numbers in the file, give the column an <PropLink name="columns.exportNumberFormat">exportNumberFormat</PropLink> (see [Export settings on the column](#export-settings-on-the-column)) or use [number formats](#number-formats).
 - **Date columns:** in a column with <PropLink name="columns.type">type: 'date'</PropLink> or <PropLink name="columns.dataType">dataType: 'date'</PropLink>, `Date` objects, timestamps in milliseconds, `'YYYY-MM-DD'` strings and ISO date-time strings are all written as Excel dates, in local time. A `'YYYY-MM-DD'` string is that calendar day, with no time zone shift. The column gets Excel's regional date format, or date and time when its values have a time part.
 - **Headers:** each column's <PropLink name="columns.header">header</PropLink> when it's a string or a number, else its `name`, else its id. A header function isn't called, so its column gets the `name` or the id, with a `header-fallback` [warning](#warnings) for the id. Set the text with the [`header` callback](#changing-cells-and-headers).
 - **Layout:** the column widths from the grid, frozen header rows, the columns pinned at the start frozen too, and Excel's filter buttons on the header row (on a sheet with no group rows). [Column groups](#column-groups) become merged header cells.
@@ -121,6 +121,39 @@ With <ExportLink name="cells" />, you export a part of the grid, such as the sel
 
 `rows` and `columns` still apply, and narrow the export further.
 
+## Export settings on the column
+
+A column can say how it's exported in its own definition. Every export of the grid then agrees - a toolbar button, a context menu, a report that runs on its own - with no options to share between the calls:
+
+```tsx file="excel-export.snippet.tsx" region="column-export-props" neutral
+```
+
+- **<PropLink name="columns.exportNumberFormat" />** gives the column's number and date cells a format in Excel: an Excel format code, or `Intl` options (see [Number formats](#number-formats)). The cells stay numbers.
+- **<PropLink name="columns.exportValueFormat" />** returns what a cell holds in the file: a string, a number, a boolean, a `Date`, or a whole cell with a `link`, a `formula` or a `numberFormat` of its own. It's called for Excel, CSV and `getExportData`, and `format` says which one. `false` exports the raw value and never the formatter's label.
+- **<PropLink name="columns.exportStyle" />** styles the column's cells in Excel, as an object or as a function. It doesn't need the <ExportLink name="styles" /> option.
+
+The two functions receive what the <ExportLink name="cell" /> callback receives (<ExportLink name="ExportCellParams" />), and they must be pure too: they can run more than once per cell.
+
+For each cell, in this order:
+
+1. **The default cell** ([What is exported](#what-is-exported)), with the column's number format: what <ExportLink name="numberFormat" /> returns for the column, else the column's `exportNumberFormat`.
+2. **The column's `exportValueFormat`.** With it, the column's `valueFormatter` isn't used for the file, and runs only if the function reads `formattedValue`.
+3. **The column's `exportStyle`**, which sees the cell's final value.
+4. **The `cell` callback** of the call, which receives the result and has the last word.
+
+The three props can also come from a [column type](/docs/learn/columns/column-types), for every column of that type. A column that sets one of them replaces what its type gave:
+
+```tsx file="excel-export.snippet.tsx" region="column-types-export-props" neutral
+```
+
+On group rows, totals and pivots:
+
+- **Group rows:** the functions run on a group row's cells too. Check `isGroupRow` before you read `rowInfo.data`.
+- **`SUBTOTAL` cells:** `exportValueFormat` can change the cell's `numberFormat` and `style`, empty it with `null`, or return its own `formula`. A plain value is ignored there: the cell's value is the result of its formula.
+- **A function that changes the numbers** of a column (thousands, another unit) makes the `SUBTOTAL` formulas give other totals than the grid's. The export notices, writes the totals as values (a `reducer-fixed` [warning](#warnings)) and passes them through the same function.
+- **The Grand Total row:** `exportValueFormat` runs on its totals, with `isGrandTotal: true` and `rowInfo: null`, and not on its label or its empty cells. `exportStyle` reaches all its cells.
+- **Pivot columns** inherit the three props from the column bound to the aggregated field, like their other properties. For a [native PivotTable](./exporting-groups-and-pivots#a-native-pivottable), only `exportNumberFormat` is used: Excel computes the values.
+
 ## Changing cells and headers
 
 The <ExportLink name="cell" /> callback is called for every exported cell. It receives the default cell (`cell`), the raw value, the column and the row, and returns:
@@ -158,6 +191,8 @@ The other way around, the raw value instead of a formatter's label:
 ```tsx file="excel-export.snippet.tsx" region="raw-values" neutral
 ```
 
+For one column, <PropLink name="columns.exportValueFormat">exportValueFormat: false</PropLink> on the column does the same in every export.
+
 ### Forcing a column's type
 
 Since the type comes from the value, the `cell` callback can change it. For dates, give the column `type: 'date'` (or `dataType: 'date'`) and the export reads its strings and timestamps as dates.
@@ -186,7 +221,7 @@ A link to another sheet of a workbook you build from [sheets](#sheets-without-a-
 
 ## Number formats
 
-<ExportLink name="numberFormat" /> gives a column's number and date cells a format. It's called with each exported column, and returns an Excel format code or the `Intl` options you already pass to `Intl.NumberFormat` or `Intl.DateTimeFormat` - the export turns those into an Excel format code.
+<ExportLink name="numberFormat" /> gives a column's number and date cells a format, for one export. It wins over the <PropLink name="columns.exportNumberFormat">exportNumberFormat</PropLink> a column has for all its exports, where it returns a format. It's called with each exported column, and returns an Excel format code or the `Intl` options you already pass to `Intl.NumberFormat` or `Intl.DateTimeFormat` - the export turns those into an Excel format code.
 
 ```tsx file="excel-export.snippet.tsx" region="number-format" neutral
 ```

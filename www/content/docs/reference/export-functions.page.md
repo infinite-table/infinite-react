@@ -134,6 +134,7 @@ The export functions are named exports of the package, the same in React, Vue an
 - It receives <ExportLink name="ExportCellParams" />. The params object is reused: don't keep it after the call.
 - It must be pure: it can run more than once per cell.
 - CSV writes `value` only, and `getExportData` passes the cell through.
+- It runs after the column's own <PropLink name="columns.exportValueFormat">exportValueFormat</PropLink> and <PropLink name="columns.exportStyle">exportStyle</PropLink>: `params.cell` holds their result.
 - It isn't called for a [native PivotTable](/docs/learn/exporting/exporting-groups-and-pivots#the-other-options).
 
 </Prop>
@@ -158,6 +159,7 @@ Return `undefined` to keep the default cell, `null` for an empty one, or an <Exp
 
 - Return an Excel format code (`'#,##0.00'`, `'0.0%'`, `'yyyy-mm-dd'`), or <ExportLink name="ExcelIntlFormat" /> options, translated into a format code. `undefined` keeps the default: General for numbers, Excel's regional date format for dates.
 - Text cells aren't formatted. A `numberFormat` returned from <ExportLink name="cell" /> wins over the column's.
+- Where it returns a format, it wins over the column's <PropLink name="columns.exportNumberFormat">exportNumberFormat</PropLink>, which is the format of the column in every export.
 - Options with no Excel equivalent are left out, reported as `format-dropped`.
 
 </Prop>
@@ -316,6 +318,7 @@ In a native PivotTable, `grandTotal`, `rowLabels` and `columnLabels` are the cap
 - Body cells: <PropLink name="rowStyle" />, `cellStyle`, the column `style`, `align` and `verticalAlign`. Header cells: `headerStyle` objects, `headerAlign` and the column groups' `style`. `headerStyle` functions aren't called (`styles-dropped`).
 - Style and align functions receive `inExport: true`. `rowStyle` is called once per row, with `value`, `rawValue` and `field` undefined.
 - Only what Excel can show is written (see <ExportLink name="ExportCellStyle" />); class names aren't read.
+- A column's <PropLink name="columns.exportStyle">exportStyle</PropLink> doesn't need this option, and wins over the grid's styles for its column.
 - Ignored for a [native PivotTable](/docs/learn/exporting/exporting-groups-and-pivots#the-other-options), which has one of Excel's built-in pivot styles.
 
 See [Export Styles](/docs/learn/exporting/export-styles#the-grids-styles).
@@ -465,8 +468,9 @@ The same object is passed to every call: copy the numbers you keep.
 
 <Prop name="ExportCellParams" generic>
 
-> What the <ExportLink name="cell" /> callback receives.
+> What the <ExportLink name="cell" /> callback receives, and a column's <PropLink name="columns.exportValueFormat">exportValueFormat</PropLink> and <PropLink name="columns.exportStyle">exportStyle</PropLink> functions.
 
+- `format`: which export is asking - `'excel'`, `'csv'` or `'data'` (`getExportData`).
 - `cell`: the cell that would be written - spread it and change what you need.
 - `rawValue`: the cell's starting value - the field or `valueGetter` value, or a group row's aggregation result.
 - `formattedValue`: the column's `valueFormatter` result, computed when you read it.

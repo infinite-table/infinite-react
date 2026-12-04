@@ -1056,6 +1056,54 @@ See related <PropLink name="columns.defaultFlex" />
 
 </Prop>
 
+<Prop name="columns.exportNumberFormat" type="string | ExcelIntlFormat">
+
+> The number format of this column's number and date cells in an exported Excel file.
+
+- A string is an Excel format code (`'"$"#,##0.00'`, `'0.0%'`, `'dd/mm/yyyy'`), written to the file as it is. An object is `Intl` options (<ExportLink name="ExcelIntlFormat" />), translated into such a code.
+- The cells stay numbers and dates: the format only changes how Excel shows them. Text cells aren't formatted.
+- It reaches the column's cells on group rows and on the Grand Total row, and a group row's label when the grid is grouped by this column.
+- The <ExportLink name="numberFormat" /> option of an export wins over it, where it returns a format.
+- Only `exportToExcel` reads it: CSV ignores it, and `getExportData` returns it on the cell as it is.
+
+Also available on <PropLink name="columnTypes" />. See [Export settings on the column](/docs/learn/exporting/excel-export#export-settings-on-the-column).
+
+</Prop>
+
+<Prop name="columns.exportStyle" type="ExportCellStyle | (params: ExportCellParams) => ExportCellStyle | undefined">
+
+> The style of this column's cells in an exported Excel file.
+
+- An <ExportLink name="ExportCellStyle" /> object, or a function that receives <ExportLink name="ExportCellParams" /> and sees the cell's final value in `params.cell.value`.
+- It's merged over the default style of the cell, property by property, and applies with or without the <ExportLink name="styles" /> option.
+- A `style` returned from the column's <PropLink name="columns.exportValueFormat" /> or from the <ExportLink name="cell" /> callback wins over it.
+- It reaches the column's cells on group rows and on the Grand Total row. CSV ignores it.
+
+Also available on <PropLink name="columnTypes" />. See [A style on the column](/docs/learn/exporting/export-styles#a-style-on-the-column).
+
+</Prop>
+
+<Prop name="columns.exportValueFormat" type="false | (params: ExportCellParams) => ExportCellValue | ExportCell | undefined">
+
+> The value of this column's cells in an exported file. For `exportToExcel`, `exportToCsv` and `getExportData`.
+
+The function receives <ExportLink name="ExportCellParams" /> - `params.format` says which export is asking - and returns:
+
+- a string, a number, a boolean or a `Date`: the cell's value. The cell keeps its style, and a number or a date takes the column's number format.
+- `null` for an empty cell, `undefined` to keep the default cell.
+- an <ExportLink name="ExportCell" />, which replaces the default cell: spread `params.cell` and change what you need (`link`, `formula`, `numberFormat`, `style`).
+
+`false` exports the raw values, and never the text of the <PropLink name="columns.valueFormatter" />.
+
+- With a function, the column's `valueFormatter` isn't used for the file. It runs only if the function reads `params.formattedValue`.
+- It runs on group rows too (`params.isGroupRow`) and on the totals of the Grand Total row (`params.isGrandTotal`, with `rowInfo: null`). On a `SUBTOTAL` cell it can change the format and the style, empty the cell or return its own formula; a plain value is ignored there.
+- The <ExportLink name="cell" /> callback of an export runs after it, and has the last word.
+- It must be pure: it can run more than once per cell. It isn't called for a [native PivotTable](/docs/learn/exporting/exporting-groups-and-pivots#the-other-options).
+
+Also available on <PropLink name="columnTypes" />. See [Export settings on the column](/docs/learn/exporting/excel-export#export-settings-on-the-column).
+
+</Prop>
+
 <Prop name="columns.field" type="keyof DATA_TYPE">
 
 > Binds the column to the specified data field. It should be a keyof `DATA_TYPE`.

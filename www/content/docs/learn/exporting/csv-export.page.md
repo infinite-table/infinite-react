@@ -63,6 +63,8 @@ And a file for Excel in the locales that use a decimal comma, whatever the brows
 
 CSV holds the raw values, not what the grid shows: a column whose formatter turns `'yes'` into `'Yes'` exports `yes`, and a formatted salary exports the number. A group row's aggregated cells hold the aggregation results.
 
+A column that wants something else in its CSV cells says so with <PropLink name="columns.exportValueFormat" />: the function is called for CSV with `format: 'csv'`, and what it returns is written.
+
 | The value in the grid | In the CSV |
 | --- | --- |
 | a number | `String(number)`, with the decimal mark replaced: `1234.5`, or `1234,5` |

@@ -38,6 +38,17 @@ The <ExportLink name="cell" /> callback can return a `style` - an <ExportLink na
 
 On the `SUBTOTAL` cells of group rows and the Grand Total row, a returned `style` applies too, and the formula stays (see [Formats and the cell callback](./exporting-groups-and-pivots#formats-and-the-cell-callback)).
 
+### A style on the column
+
+<PropLink name="columns.exportStyle" /> is a column's own style for its exported cells: an <ExportLink name="ExportCellStyle" /> object, or a function that receives the same params as the `cell` callback and sees the cell's final value.
+
+- It's merged over the default style of the cell, property by property: a group row stays bold unless the style sets `fontWeight`.
+- It doesn't need `styles: true`, and it wins over the grid's styles for its column.
+- A `style` returned from `cell` still has the last word.
+- It reaches the column's cells on group rows and on the Grand Total row. A column type can carry it for all its columns.
+
+See [Export settings on the column](./excel-export#export-settings-on-the-column).
+
 ### Header cells
 
 The <ExportLink name="header" /> callback returns a `style` the same way. A header cell gets the default look only when it has no style of its own, so its `cell.style` is empty and a returned `style` replaces the whole look - set `fontWeight` and a fill again to keep them:

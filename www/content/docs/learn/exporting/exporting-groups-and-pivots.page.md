@@ -221,6 +221,8 @@ A PivotTable computes its own values, so each value field is checked against the
 | <ExportLink name="cells" /> | the fixed layout, with no PivotTable. Nothing is reported |
 | <ExportLink name="columns" /> | picks the grid's own columns on the Data sheet. The key columns and the fields the table needs are always written |
 | <ExportLink name="cell" />, <ExportLink name="header" /> | not called |
+| the columns' <PropLink name="columns.exportNumberFormat">exportNumberFormat</PropLink> | used: the format of the value field, and of the column on the Data sheet |
+| the columns' <PropLink name="columns.exportValueFormat">exportValueFormat</PropLink> and <PropLink name="columns.exportStyle">exportStyle</PropLink> | not used: Excel computes the table's values from the Data sheet |
 | <ExportLink name="headers" /> | ignored: the Data sheet always has its header row |
 | <ExportLink name="styles" />, <ExportLink name="theme" /> | ignored: the table has one of Excel's built-in pivot styles |
 | <ExportLink name="outline" /> | `false` or a function is ignored, reported as `outline-ignored` |
