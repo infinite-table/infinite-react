@@ -17,6 +17,7 @@
 // Run: `npm run dev:front` (part of `npm run dev`).
 
 const http = require('http');
+const net = require('net');
 const httpProxy = require('http-proxy');
 
 const { getPort } = require('../../scripts/dev-ports.cjs');
@@ -127,6 +128,59 @@ server.on('upgrade', (req, socket, head) => {
   proxy.ws(req, socket, head, { target: target(name) });
 });
 
+function isListening(port) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ port, host: 'localhost' });
+    const done = (up) => {
+      socket.destroy();
+      resolve(up);
+    };
+    socket.setTimeout(500);
+    socket.once('connect', () => done(true));
+    socket.once('timeout', () => done(false));
+    socket.once('error', () => done(false));
+  });
+}
+
+/**
+ * The front's address, in a box that stands out from the dev servers' logs.
+ * `missing`: the apps that weren't up when it stopped waiting.
+ */
+function printAddress(missing) {
+  const url = `http://localhost:${PORT}/`;
+  const title = missing.length
+    ? `Examples: ${url}  (still starting: ${missing.join(', ')})`
+    : `Examples ready: ${url}`;
+  const line = '─'.repeat(title.length + 4);
+  const color = missing.length ? '\x1b[33m' : '\x1b[32m';
+  console.log(
+    `\n${color}┌${line}┐\n│  \x1b[1m${title}\x1b[22m  │\n└${line}┘\x1b[0m\n`,
+  );
+}
+
+/**
+ * Prints the address again once the three dev servers listen (Angular is
+ * last, after its build), so it isn't lost above their logs. Gives up
+ * waiting after 5 minutes and prints which ones aren't up.
+ */
+async function announceWhenReady() {
+  const started = Date.now();
+  for (;;) {
+    const up = await Promise.all(
+      Object.values(APPS).map(({ service }) => isListening(getPort(service))),
+    );
+    const missing = Object.values(APPS)
+      .filter((_app, i) => !up[i])
+      .map((app) => app.label);
+    if (!missing.length || Date.now() - started > 5 * 60 * 1000) {
+      printAddress(missing);
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}
+
 server.listen(PORT, () => {
   console.log(`[examples] http://localhost:${PORT}/  (/react, /vue, /angular)`);
+  announceWhenReady();
 });
