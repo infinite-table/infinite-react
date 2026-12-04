@@ -598,11 +598,9 @@ export function buildNativePivot<T>(
           fn = 'count';
         }
       } else {
-        const reducer = reducers![plan.key];
         const chosen = chooseAggregation(
           plan.cases,
           plan.explicit,
-          reducer.name,
           plan.key,
           matchesAsPivot,
         );

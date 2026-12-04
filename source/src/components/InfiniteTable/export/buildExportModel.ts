@@ -1362,7 +1362,6 @@ export function buildExportModel<T>(
         const c = aggregatedColumns[a];
         const mc = modelColumns[c];
         const key = mc.reducerKey!;
-        const reducer = reducers?.[key];
         const option = aggregationsOption[key];
         if (option === false) {
           columnAggregations.push({ column: c, key, fn: undefined });
@@ -1422,7 +1421,7 @@ export function buildExportModel<T>(
             cases.push({ stats, gridValue: rowInfo.reducerResults?.[key] });
           }
         }
-        const fn = chooseAggregation(cases, explicit, reducer?.name, key);
+        const fn = chooseAggregation(cases, explicit, key);
         if (!fn) {
           warnings.add('reducer-fixed', { reducerKey: key });
         }

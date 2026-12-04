@@ -54,7 +54,7 @@ A column's reducer is the one whose key is the column's id, or else the one on t
 A reducer is code, so the export finds the function from the values:
 
 - It computes the six functions over the cells about to be written, for every group, and keeps the one that gives the grid's value for each group and for the grid's grand total.
-- When several of them give the same values - groups of one row, for example - the reducer's `name`, then its key, decides: `'Average age'`, `avgAge` and `salarySum` all work. Only whole words count (`sum`, `total`, `avg`, `average`, `mean`, `count`, `countA`, `min`, `max`), so `discount` and `admin` name no function.
+- When several of them give the same values - groups of one row, for example - the reducer's key decides, when the key is the name of a function: `sum`, `total`, `avg`, `average`, `count`, `countA`, `min` or `max`, in any case. Nothing is read out of a longer key (`salarySum`) or of the reducer's `name`, which is a label for your UI.
 - When no function gives the grid's values, or several still do, the reducer is written as fixed values (the grid's own) and reported as `reducer-fixed`. A count of distinct values, a weighted average or a list of names are written this way.
 - The check uses the values the file gets: a <ExportLink name="cell" /> callback that changes them changes what the formula must give.
 
@@ -196,7 +196,7 @@ Excel needs header names that are unique ignoring case. The key columns keep the
 
 ### Value fields
 
-A PivotTable computes its own values, so each value field is checked against the grid. For each reducer, the export computes Sum, Average, Count, Count Numbers, Min and Max from the cells of the Data sheet, and compares the result with the grid's value for every group at every level and every pivot key. The function that gives the grid's values becomes the value field. The reducer's `name`, then its key, break ties, as they do for `SUBTOTAL` formulas: see [Which function](#which-function).
+A PivotTable computes its own values, so each value field is checked against the grid. For each reducer, the export computes Sum, Average, Count, Count Numbers, Min and Max from the cells of the Data sheet, and compares the result with the grid's value for every group at every level and every pivot key. The function that gives the grid's values becomes the value field. A reducer key that is the name of a function breaks ties, as it does for `SUBTOTAL` formulas: see [Which function](#which-function).
 
 - **Naming the function:** an <ExportLink name="aggregations" /> entry names the function to check instead - `'count'` is Count Numbers, `'countA'` is Count. `false` leaves the reducer out of the table.
 - **Reducers left out:** a reducer that no function reproduces is left out too. Every reducer left out, a `false` one included, is reported as `pivot-reducer-dropped`, with its key in `reducerKeys`.

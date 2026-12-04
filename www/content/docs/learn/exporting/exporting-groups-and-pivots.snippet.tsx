@@ -52,8 +52,9 @@ export function reducerNames() {
       reducer: (sum: number, value: number) => sum + value,
     },
     // where an average and a sum give the same values (groups of one row),
-    // the name decides
-    age: {
+    // the key decides, when it is the name of a function. The name is a
+    // label for your UI and isn't read
+    avg: {
       field: 'age',
       name: 'Average age',
       initialValue: 0,

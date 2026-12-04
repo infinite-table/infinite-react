@@ -648,11 +648,13 @@ describe('buildExportModel: outline and aggregations', () => {
 
   it('caches its own result for a group with leaves left out', () => {
     // with one-row groups left complete, several functions agree: the
-    // reducer's name breaks the tie
+    // aggregations option names the one to write (the key, "salary", names
+    // none, and the reducer's name is a label, not read)
     const { rows } = run(
       grouped({ reducers: sum('salary', 'salary', { name: 'Salary sum' }) }),
       {
         rows: (r) => r.isGroupRow || (r.data as Person).id !== 2,
+        aggregations: { salary: 'sum' },
       },
     );
     expect(rows[0].cells[3]).toMatchObject({

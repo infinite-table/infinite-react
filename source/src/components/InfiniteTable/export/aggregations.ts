@@ -144,49 +144,33 @@ export function aggregationValuesMatch(
   );
 }
 
-const NAME_HINTS: Record<string, ExcelAggregation> = {
-  avg: 'average',
-  average: 'average',
-  mean: 'average',
-  counta: 'countA',
-  count: 'count',
-  cnt: 'count',
-  min: 'min',
-  minimum: 'min',
-  max: 'max',
-  maximum: 'max',
+const KEY_AGGREGATIONS: Record<string, ExcelAggregation> = {
   sum: 'sum',
   total: 'sum',
+  avg: 'average',
+  average: 'average',
+  count: 'count',
+  counta: 'countA',
+  min: 'min',
+  max: 'max',
 };
 
-// the words of a name: camelCase, snake_case, kebab-case, spaces
-const NAME_WORDS = /[A-Z]+(?![a-z])|[A-Z]?[a-z]+/g;
-
 /**
- * The function a reducer's name (then its key) points to, if any. Whole
- * words only: `totalSalary`, `salary_sum` and `Avg age` name a function,
- * `discount`, `admin` and `summary` don't. The first such word wins.
+ * The function a reducer's key names: the key has to be the name itself
+ * (`sum`, `total`, `avg`, `average`, `count`, `countA`, `min`, `max`, in any
+ * case). Nothing is read out of a longer key (`salarySum`, `discount`) or of
+ * the reducer's `name`, which is a label for the UI.
  */
-export function aggregationFromName(
-  ...names: (string | undefined)[]
+export function aggregationFromKey(
+  key: string | undefined,
 ): ExcelAggregation | undefined {
-  for (const name of names) {
-    if (!name) {
-      continue;
-    }
-    const words = String(name).match(NAME_WORDS) || [];
-    for (let i = 0; i < words.length; i++) {
-      const word = words[i].toLowerCase();
-      // countA splits into "count" and "A"
-      if (word === 'count' && words[i + 1] === 'A') {
-        return 'countA';
-      }
-      if (Object.prototype.hasOwnProperty.call(NAME_HINTS, word)) {
-        return NAME_HINTS[word];
-      }
-    }
+  if (!key) {
+    return undefined;
   }
-  return undefined;
+  const lower = String(key).toLowerCase();
+  return Object.prototype.hasOwnProperty.call(KEY_AGGREGATIONS, lower)
+    ? KEY_AGGREGATIONS[lower]
+    : undefined;
 }
 
 export type AggregationCheckCase = {
@@ -230,15 +214,15 @@ export function matchesAsPivot(fn: ExcelAggregation, c: AggregationCheckCase) {
 /**
  * Picks the Excel function that reproduces the grid's values in every case.
  * - an explicit function is only checked;
- * - otherwise all six are tried, and the reducer's name, then its key,
- *   break ties; count with countA resolves to countA.
+ * - otherwise all six are tried; a tie is broken by the reducer's key when
+ *   the key is the name of a function (aggregationFromKey), and count with
+ *   countA resolves to countA.
  * Returns undefined when nothing (or more than one function) passes.
  * `matches` says how a case is compared (default: as a worksheet formula).
  */
 export function chooseAggregation(
   cases: AggregationCheckCase[],
   explicit: ExcelAggregation | undefined,
-  reducerName: string | undefined,
   reducerKey: string,
   matches: (
     fn: ExcelAggregation,
@@ -255,7 +239,7 @@ export function chooseAggregation(
   }
   let candidates = ALL_AGGREGATIONS.filter(passes);
   if (candidates.length > 1) {
-    const hint = aggregationFromName(reducerName, reducerKey);
+    const hint = aggregationFromKey(reducerKey);
     if (hint && candidates.indexOf(hint) !== -1) {
       return hint;
     }

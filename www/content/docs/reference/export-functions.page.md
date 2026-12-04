@@ -242,7 +242,7 @@ See [Exporting Groups and Pivots](/docs/learn/exporting/exporting-groups-and-piv
 ```tsx file="/docs/learn/exporting/exporting-groups-and-pivots.snippet.tsx" region="aggregations-option" neutral
 ```
 
-- In an outline, the group rows of a column with a reducer hold `SUBTOTAL` formulas over the rows of their group. Without an entry, the export finds the function (<ExportLink name="ExcelAggregation" />) that gives the grid's values for every group and for the grand total, with the reducer's `name`, then its key, breaking ties. When none does, the reducer is written as fixed values, reported as `reducer-fixed`.
+- In an outline, the group rows of a column with a reducer hold `SUBTOTAL` formulas over the rows of their group. Without an entry, the export finds the function (<ExportLink name="ExcelAggregation" />) that gives the grid's values for every group and for the grand total, with the reducer's key breaking ties when it is the name of a function (`sum`, `avg`, `count`...). When none does, the reducer is written as fixed values, reported as `reducer-fixed`.
 - An `ExcelAggregation` skips the search but not the check: a function that doesn't give the grid's values is written as fixed values too, with `reducer-fixed`.
 - `false`: the grid's values as fixed numbers, with no warning.
 - In a grid with no `groupBy`, an entry gives the file a <ExportLink name="grandTotal" nocode>Grand Total row</ExportLink> with that function.

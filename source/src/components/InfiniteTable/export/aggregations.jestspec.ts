@@ -1,47 +1,40 @@
-import { aggregationFromName, chooseAggregation } from './aggregations';
+import { aggregationFromKey, chooseAggregation } from './aggregations';
 import { joinPrimitiveArray } from './cellValues';
 
-describe('aggregationFromName', () => {
+describe('aggregationFromKey', () => {
   test.each([
     ['sum', 'sum'],
-    ['totalSalary', 'sum'],
-    ['salary_sum', 'sum'],
-    ['Total pay', 'sum'],
-    ['avgAge', 'average'],
-    ['Average age', 'average'],
-    ['mean-price', 'average'],
+    ['total', 'sum'],
+    ['avg', 'average'],
+    ['average', 'average'],
     ['count', 'count'],
-    ['rowCnt', 'count'],
     ['countA', 'countA'],
-    ['COUNTA', 'countA'],
-    ['minPrice', 'min'],
-    ['MAX', 'max'],
-    ['maximum_age', 'max'],
-  ])('%s names %s', (name, fn) => {
-    expect(aggregationFromName(name)).toBe(fn);
+    ['min', 'min'],
+    ['max', 'max'],
+    ['SUM', 'sum'],
+    ['Max', 'max'],
+  ])('the key %s names %s', (key, fn) => {
+    expect(aggregationFromKey(key)).toBe(fn);
   });
 
   test.each([
+    'salarySum',
+    'totalSalary',
+    'avgAge',
+    'Average age',
     'discount',
-    'Account',
     'admin',
     'summary',
-    'consumption',
-    'meaning',
-    'maxed',
-    'totals',
     'salary',
-  ])('%s names no function: only whole words count', (name) => {
-    expect(aggregationFromName(name)).toBeUndefined();
-  });
+    '',
+  ])(
+    'the key %s names no function: the key has to be the name itself',
+    (key) => {
+      expect(aggregationFromKey(key)).toBeUndefined();
+    },
+  );
 
-  test('the name is read before the key, and the first word that names a function wins', () => {
-    expect(aggregationFromName(undefined, 'sumOfCounts')).toBe('sum');
-    expect(aggregationFromName('discount', 'max_price')).toBe('max');
-    expect(aggregationFromName('Average', 'sum')).toBe('average');
-  });
-
-  test('a tie between functions is not broken by a word inside another word', () => {
+  test('a tie between functions is broken by a key that is a function name, and by nothing else', () => {
     // one number per group: sum, average, min and max all reproduce it
     const cases = [5, 7].map((value) => ({
       stats: {
@@ -54,16 +47,23 @@ describe('aggregationFromName', () => {
       },
       gridValue: value,
     }));
-    // "admin" holds "min", "discount" holds "count": neither is a hint
-    expect(
-      chooseAggregation(cases, undefined, undefined, 'admin'),
-    ).toBeUndefined();
-    expect(
-      chooseAggregation(cases, undefined, 'discount', 'x'),
-    ).toBeUndefined();
-    expect(chooseAggregation(cases, undefined, undefined, 'minPrice')).toBe(
-      'min',
-    );
+    expect(chooseAggregation(cases, undefined, 'min')).toBe('min');
+    expect(chooseAggregation(cases, undefined, 'total')).toBe('sum');
+    expect(chooseAggregation(cases, undefined, 'minPrice')).toBeUndefined();
+    expect(chooseAggregation(cases, undefined, 'salary')).toBeUndefined();
+    // the aggregations option names it for any key
+    expect(chooseAggregation(cases, 'max', 'salary')).toBe('max');
+  });
+
+  test('a key that names a function the values rule out decides nothing', () => {
+    // two rows per group: only a sum gives 12
+    const cases = [
+      {
+        stats: { sum: 12, count: 2, nonEmpty: 2, min: 5, max: 7, leaves: 2 },
+        gridValue: 12,
+      },
+    ];
+    expect(chooseAggregation(cases, undefined, 'max')).toBe('sum');
   });
 });
 
