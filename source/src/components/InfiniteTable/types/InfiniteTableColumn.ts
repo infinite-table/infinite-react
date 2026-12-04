@@ -45,6 +45,12 @@ import type { InfiniteTableApi, InfiniteTableColumnGroup } from '.';
 import type { MenuIconProps } from '../components/icons/MenuIconTypes';
 import { NonUndefined } from '../../types/NonUndefined';
 import { GroupBy, ValueGetterParams } from '../../../utils/groupAndPivot/types';
+import type {
+  ExcelIntlFormat,
+  ExportCellStyle,
+  InfiniteTableColumnExportStyleFn,
+  InfiniteTableColumnExportValueFormatFn,
+} from '../export/types';
 
 export type { DiscriminatedUnion, RequireAtLeastOne };
 
@@ -563,6 +569,24 @@ export type InfiniteTableColumn<DATA_TYPE> = {
   renderLeafValue?: InfiniteTableColumnRenderFunctionForNormalRows<DATA_TYPE>;
 
   valueFormatter?: InfiniteTableColumnValueFormatter<DATA_TYPE, Renderable>;
+
+  /**
+   * The value of this column's cells in an exported file (`exportToExcel`,
+   * `exportToCsv`, `getExportData`). `false` exports the raw values and never
+   * the text of the `valueFormatter`.
+   */
+  exportValueFormat?: false | InfiniteTableColumnExportValueFormatFn<DATA_TYPE>;
+  /**
+   * Excel only. The number format of this column's number and date cells in
+   * an exported file: an Excel format code ('$#,##0.00', '0.0%',
+   * 'dd/mm/yyyy'), or `Intl` options, which are translated into such a code.
+   */
+  exportNumberFormat?: string | ExcelIntlFormat;
+  /**
+   * The style of this column's cells in an exported Excel file. It applies
+   * with or without the `styles` export option.
+   */
+  exportStyle?: ExportCellStyle | InfiniteTableColumnExportStyleFn<DATA_TYPE>;
 
   defaultWidth?: number;
   defaultFlex?: number;

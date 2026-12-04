@@ -48,6 +48,8 @@ import type {
   ExportCellValue,
   ExportHeaderCell,
   ExportOptions,
+  InfiniteTableColumnExportStyleFn,
+  InfiniteTableColumnExportValueFormatFn,
 } from './types';
 import type { WarningCollector } from './warnings';
 
@@ -69,6 +71,11 @@ export type ExportModelOptions<T> = ExportOptions<T> & {
   grandTotal?: boolean;
   styles?: boolean;
   theme?: boolean | { element?: HTMLElement };
+  /**
+   * Internal. false: the columns' `exportValueFormat` functions and their
+   * `exportStyle` aren't used (the Data sheet of a native PivotTable).
+   */
+  columnExportFunctions?: boolean;
 };
 
 export type ModelColumn<T> = {
@@ -84,6 +91,19 @@ export type ModelColumn<T> = {
   numberFormat: string | ExcelIntlFormat | undefined;
   isTreeColumn: boolean;
   isGroupColumn: boolean;
+  /**
+   * The column's `exportValueFormat`, when it is a function.
+   */
+  valueFormatFn: InfiniteTableColumnExportValueFormatFn<T> | undefined;
+  /**
+   * The default value of a cell may be the text of the column's
+   * `valueFormatter`.
+   */
+  formatterInDefault: boolean;
+  exportStyle:
+    | ExportCellStyle
+    | InfiniteTableColumnExportStyleFn<T>
+    | undefined;
 };
 
 export type ModelRowKind = 'row' | 'group' | 'grandTotal';
@@ -175,6 +195,26 @@ const META_COLLAPSED = 16;
 const META_GROUP = 32;
 const META_PARENT_NODE = 64;
 const MAX_OUTLINE_LEVEL = 7;
+
+const EXPORT_CELL_KEYS = ['value', 'numberFormat', 'style', 'formula', 'link'];
+
+/**
+ * What a column's `exportValueFormat` returned is an `ExportCell`: a plain
+ * object that is empty or has one of its keys (so not JSX and not an array).
+ */
+function isExportCell(value: object): value is ExportCell {
+  if (Array.isArray(value)) {
+    return false;
+  }
+  let empty = true;
+  for (const key in value) {
+    if (EXPORT_CELL_KEYS.indexOf(key) !== -1) {
+      return !('$$typeof' in value) && !('__v_isVNode' in value);
+    }
+    empty = false;
+  }
+  return empty;
+}
 
 function isGroupRowInfo<T>(
   rowInfo: InfiniteTableRowInfo<T>,
@@ -644,6 +684,7 @@ export function buildExportModel<T>(
     }
 
     // ---- columns of the model
+    const columnExportFunctions = options.columnExportFunctions !== false;
     const columnWidthOption = options.columnWidth;
     const treeColumnIndex = entriesList.findIndex(
       (e) => !!e.column.renderTreeIcon,
@@ -662,6 +703,11 @@ export function buildExportModel<T>(
             ? column.computedWidth
             : snapshot.columnDefaultWidth;
       }
+      const exportValueFormat = column.exportValueFormat;
+      const valueFormatFn =
+        columnExportFunctions && typeof exportValueFormat === 'function'
+          ? exportValueFormat
+          : undefined;
       return {
         id: entry.id,
         column,
@@ -670,9 +716,21 @@ export function buildExportModel<T>(
         reducerKey: getColumnReducerKey(column, reducers),
         isDate: column.computedDataType === 'date',
         numberFormat:
-          format === 'csv' ? undefined : options.numberFormat?.(column),
+          format === 'csv'
+            ? undefined
+            : options.numberFormat?.(column) ?? column.exportNumberFormat,
         isTreeColumn: snapshot.isTree && index === treeColumnIndex,
         isGroupColumn: !!column.groupByForColumn,
+        valueFormatFn,
+        formatterInDefault:
+          !!column.valueFormatter &&
+          !column.pivotColumn &&
+          exportValueFormat !== false &&
+          !valueFormatFn,
+        exportStyle:
+          columnExportFunctions && format !== 'csv'
+            ? column.exportStyle
+            : undefined,
       };
     });
 
@@ -941,6 +999,7 @@ export function buildExportModel<T>(
     let formattedComputed = false;
     let formattedCache: unknown;
     const cellParams: any = {
+      format,
       cell: undefined,
       rawValue: undefined,
       column: undefined,
@@ -961,17 +1020,22 @@ export function buildExportModel<T>(
       get() {
         if (!formattedComputed) {
           formattedComputed = true;
-          formattedCache = runFormatter(
-            currentColumn!.column,
-            currentRowInfo!,
-            currentRaw,
-          );
+          // the Grand Total row has no row of the grid behind it
+          formattedCache = currentRowInfo
+            ? runFormatter(currentColumn!.column, currentRowInfo, currentRaw)
+            : currentRaw;
         }
         return formattedCache;
       },
     });
 
     const cellCallback = options.cell;
+
+    // set by defaultCell: the number format it took for the cell's column
+    // (a group row's label follows the grouped field's column), and whether
+    // it left a `value-dropped` warning to the column's exportValueFormat
+    let defaultNumberFormat: string | ExcelIntlFormat | undefined;
+    let pendingDrop = false;
 
     const defaultCell = (
       mc: ModelColumn<T>,
@@ -993,10 +1057,13 @@ export function buildExportModel<T>(
         if (reference && reference !== column) {
           isDate = reference.computedDataType === 'date';
           if (numberFormat === undefined && format !== 'csv') {
-            numberFormat = options.numberFormat?.(reference);
+            numberFormat =
+              options.numberFormat?.(reference) ?? reference.exportNumberFormat;
           }
         }
       }
+      defaultNumberFormat = numberFormat;
+      pendingDrop = false;
 
       let value: unknown = raw;
 
@@ -1030,15 +1097,16 @@ export function buildExportModel<T>(
         if (joined !== undefined) {
           value = joined;
         } else {
-          const formatted =
-            column.valueFormatter && !column.pivotColumn
-              ? runFormatter(column, rowInfo, raw)
-              : undefined;
+          const formatted = mc.formatterInDefault
+            ? runFormatter(column, rowInfo, raw)
+            : undefined;
           if (typeof formatted === 'string') {
             value = formatted;
           } else {
             value = null;
-            if (format === 'excel') {
+            if (mc.valueFormatFn) {
+              pendingDrop = true;
+            } else if (format === 'excel') {
               warnings.add('value-dropped', { count: 1, columnId: mc.id });
             }
           }
@@ -1048,22 +1116,22 @@ export function buildExportModel<T>(
         typeof value === 'object' &&
         !(value instanceof Date)
       ) {
-        const formatted =
-          column.valueFormatter && !column.pivotColumn
-            ? runFormatter(column, rowInfo, raw)
-            : undefined;
+        const formatted = mc.formatterInDefault
+          ? runFormatter(column, rowInfo, raw)
+          : undefined;
         if (typeof formatted === 'string') {
           value = formatted;
         } else {
           value = null;
-          if (format === 'excel') {
+          if (mc.valueFormatFn) {
+            pendingDrop = true;
+          } else if (format === 'excel') {
             warnings.add('value-dropped', { count: 1, columnId: mc.id });
           }
         }
       } else if (
-        !column.pivotColumn &&
+        mc.formatterInDefault &&
         !dateParsed &&
-        column.valueFormatter &&
         typeof value !== 'number' &&
         typeof value !== 'bigint' &&
         !(value instanceof Date)
@@ -1199,13 +1267,13 @@ export function buildExportModel<T>(
       }
     };
 
-    const runCellCallback = (
+    const setCellParams = (
       def: ExportCell,
       raw: unknown,
       mc: ModelColumn<T>,
       c: number,
       rowInfo: InfiniteTableRowInfo<T> | null,
-    ): ExportCell | null | undefined => {
+    ) => {
       currentRaw = raw;
       formattedComputed = false;
       formattedCache = undefined;
@@ -1217,7 +1285,117 @@ export function buildExportModel<T>(
       cellParams.rowInfo = rowInfo;
       cellParams.isGroupRow = rowInfo ? rowInfo.isGroupRow : false;
       cellParams.isGrandTotal = rowInfo === null;
+    };
+
+    const runCellCallback = (
+      def: ExportCell,
+      raw: unknown,
+      mc: ModelColumn<T>,
+      c: number,
+      rowInfo: InfiniteTableRowInfo<T> | null,
+    ): ExportCell | null | undefined => {
+      setCellParams(def, raw, mc, c, rowInfo);
       return cellCallback!(cellParams as ExportCellParams<T>);
+    };
+
+    /**
+     * The column's own export settings on a cell: its `exportValueFormat`
+     * function (when `withValue`), then its `exportStyle`. `columnFormat` is
+     * the number format a number or date the function returns takes.
+     */
+    const applyColumnSettings = (
+      def: ExportCell,
+      raw: unknown,
+      mc: ModelColumn<T>,
+      c: number,
+      rowInfo: InfiniteTableRowInfo<T> | null,
+      columnFormat: string | ExcelIntlFormat | undefined,
+      withValue: boolean,
+    ): ExportCell => {
+      let cell = def;
+      let ownStyle = false;
+      const dropPending = pendingDrop;
+      pendingDrop = false;
+
+      const fn = withValue ? mc.valueFormatFn : undefined;
+      if (fn) {
+        setCellParams(def, raw, mc, c, rowInfo);
+        const result = fn(cellParams as ExportCellParams<T>);
+        const isFormula = def.formula !== undefined;
+        if (result === undefined) {
+          if (dropPending && format === 'excel') {
+            warnings.add('value-dropped', { count: 1, columnId: mc.id });
+          }
+        } else if (result === null) {
+          cell = { value: null };
+          if (def.style !== undefined) {
+            cell.style = def.style;
+          }
+        } else if (
+          typeof result !== 'object' ||
+          (result as unknown) instanceof Date
+        ) {
+          // a plain value replaces only the value; a formula's value is its
+          // result, so it is kept
+          if (
+            !isFormula &&
+            (typeof result === 'string' ||
+              typeof result === 'number' ||
+              typeof result === 'bigint' ||
+              typeof result === 'boolean' ||
+              (result as unknown) instanceof Date)
+          ) {
+            cell = { ...def, value: result as ExportCellValue };
+            if (
+              columnFormat !== undefined &&
+              (typeof result === 'number' ||
+                typeof result === 'bigint' ||
+                (result as unknown) instanceof Date)
+            ) {
+              cell.numberFormat = columnFormat;
+            } else {
+              delete cell.numberFormat;
+            }
+          } else if (!isFormula) {
+            // a function, a symbol
+            warnings.add('value-dropped', { count: 1, columnId: mc.id });
+          }
+        } else if (isExportCell(result)) {
+          if (isFormula && result.formula === undefined) {
+            // as the `cell` option on a SUBTOTAL cell: the format and the
+            // style only
+            cell = { ...def };
+            if ('numberFormat' in result) {
+              cell.numberFormat = result.numberFormat;
+            }
+            if ('style' in result) {
+              cell.style = result.style;
+              ownStyle = true;
+            }
+          } else {
+            cell = result;
+            ownStyle = 'style' in result;
+          }
+        } else {
+          // JSX, an array, another object
+          warnings.add('value-dropped', { count: 1, columnId: mc.id });
+        }
+      }
+
+      const exportStyle = mc.exportStyle;
+      if (exportStyle && !ownStyle) {
+        let style: ExportCellStyle | undefined;
+        if (typeof exportStyle === 'function') {
+          setCellParams(cell, raw, mc, c, rowInfo);
+          style = exportStyle(cellParams as ExportCellParams<T>);
+        } else {
+          style = exportStyle;
+        }
+        if (style) {
+          cell = { ...cell, style: { ...cell.style, ...style } };
+        }
+      }
+      return cell;
     };
 
     /**
@@ -1269,10 +1447,14 @@ export function buildExportModel<T>(
 
       const raw = getStartingValue(mc.column, rowInfo, mc.reducerKey);
       target.rawValue = raw;
-      const def = defaultCell(mc, rowInfo, raw);
+      let def = defaultCell(mc, rowInfo, raw);
+      const columnFormat = defaultNumberFormat;
       const style = bodyStyle(mc, rowInfo, raw);
       if (style) {
         def.style = style;
+      }
+      if (mc.valueFormatFn || mc.exportStyle) {
+        def = applyColumnSettings(def, raw, mc, c, rowInfo, columnFormat, true);
       }
 
       if (!cellCallback) {
@@ -1562,6 +1744,17 @@ export function buildExportModel<T>(
           def.numberFormat = numberFormat;
         }
         def.style = bodyStyle(mc, rowInfo, gridValue) ?? { fontWeight: 'bold' };
+        if (mc.valueFormatFn || mc.exportStyle) {
+          def = applyColumnSettings(
+            def,
+            gridValue,
+            mc,
+            c,
+            rowInfo,
+            numberFormat,
+            true,
+          );
+        }
         target.cell =
           def.formula !== undefined || def.value != null
             ? subtotalCell(def, gridValue, c, rowInfo)
@@ -1603,10 +1796,21 @@ export function buildExportModel<T>(
         currentColumn = mc;
         const a = aggregationByColumn.get(c);
         if (a === undefined || !rootStats) {
-          const def: ExportCell =
+          let def: ExportCell =
             c === labelColumn
               ? { value: grandTotalLabel, style: baseStyle() }
               : { value: null, style: baseStyle() };
+          if (mc.exportStyle) {
+            def = applyColumnSettings(
+              def,
+              undefined,
+              mc,
+              c,
+              null,
+              undefined,
+              false,
+            );
+          }
           target.cell = fixedCell(def, undefined, c);
           continue;
         }
@@ -1644,6 +1848,17 @@ export function buildExportModel<T>(
           def.numberFormat = numberFormat;
         }
         def.style = baseStyle();
+        if (mc.valueFormatFn || mc.exportStyle) {
+          def = applyColumnSettings(
+            def,
+            gridValue,
+            mc,
+            c,
+            null,
+            numberFormat,
+            true,
+          );
+        }
         target.cell =
           def.formula !== undefined
             ? subtotalCell(def, gridValue, c, null)
@@ -1696,6 +1911,17 @@ export function buildExportModel<T>(
           def = { value: c === labelColumn ? grandTotalLabel : null };
         }
         def.style = baseStyle();
+        if (mc.valueFormatFn || mc.exportStyle) {
+          def = applyColumnSettings(
+            def,
+            target.rawValue,
+            mc,
+            c,
+            null,
+            mc.numberFormat,
+            !!mc.column.pivotColumn,
+          );
+        }
         target.cell = fixedCell(def, target.rawValue, c);
       }
       return modelRow;

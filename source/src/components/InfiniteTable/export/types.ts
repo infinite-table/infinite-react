@@ -273,6 +273,10 @@ export type ExportCellsOption<T> =
 
 export type ExportCellParams<T> = {
   /**
+   * Which export is asking: `exportToExcel`, `exportToCsv` or `getExportData`.
+   */
+  format: 'excel' | 'csv' | 'data';
+  /**
    * What would be written by default: spread it and change what you need.
    */
   cell: ExportCell;
@@ -303,6 +307,27 @@ export type ExportCellParams<T> = {
     }
   | { isGrandTotal: true; rowInfo: null; isGroupRow: false }
 );
+
+/**
+ * A column's `exportValueFormat` function: the value of the column's cells in
+ * an exported file.
+ * - a string, number, bigint, boolean or `Date` is the cell's value, and
+ *   the cell keeps its style;
+ * - `null` empties the cell, `undefined` keeps the default cell;
+ * - an `ExportCell` replaces the default cell: spread `params.cell` to keep
+ *   what you don't change.
+ */
+export type InfiniteTableColumnExportValueFormatFn<T> = (
+  params: ExportCellParams<T>,
+) => ExportCellValue | bigint | ExportCell | undefined;
+
+/**
+ * A column's `exportStyle` function. `params.cell` holds the cell's final
+ * value.
+ */
+export type InfiniteTableColumnExportStyleFn<T> = (
+  params: ExportCellParams<T>,
+) => ExportCellStyle | undefined;
 
 export type ExportHeaderParams<T> = {
   /**

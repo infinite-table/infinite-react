@@ -361,6 +361,8 @@ export function buildNativePivot<T>(
       headers: 'leaf',
       outline: false,
       grandTotal: false,
+      // Excel computes the table's values from these cells
+      columnExportFunctions: false,
     },
     'excel',
     userWarnings,

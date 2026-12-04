@@ -678,6 +678,44 @@ describe('a native PivotTable: the aggregations', () => {
   });
 });
 
+describe('a native PivotTable: the column export props', () => {
+  test("exportNumberFormat goes to the data field; exportValueFormat and exportStyle aren't used", async () => {
+    let calls = 0;
+    const withProps = columns.map((column) =>
+      column.id === 'salary'
+        ? {
+            ...column,
+            exportNumberFormat: '#,##0.000',
+            exportStyle: () => {
+              calls++;
+              return { color: 'red' };
+            },
+            exportValueFormat: () => {
+              calls++;
+              return 'never';
+            },
+          }
+        : column,
+    ) as typeof columns;
+    const {
+      table,
+      book,
+      codes,
+      pivot: described,
+    } = await run('native-pivot-column-props', pivot({ columns: withProps }));
+    // still a PivotTable, with the grid's values (checked by the fixture)
+    expect(described).toBeDefined();
+    expect(codes).toEqual([]);
+    expect(calls).toBe(0);
+    const field = children(child(table, 'dataFields'), 'dataField')[0];
+    const format = children(
+      child(book.xml['xl/styles.xml'], 'numFmts'),
+      'numFmt',
+    ).find((fmt) => fmt.attrs.formatCode === '#,##0.000');
+    expect(field.attrs.numFmtId).toBe(format!.attrs.numFmtId);
+  });
+});
+
 describe('a native PivotTable: the fixed layout instead', () => {
   const expectFixed = async (
     fixture: string,

@@ -45,6 +45,7 @@ page, in React (the Vue and Angular pages write the same files in CI).
 | `page-column-groups`             | `tests/export/column-groups` | nested column groups                                                                                       |
 | `page-grouped`                   | `tests/export/grouped`       | two group levels, one group collapsed                                                                      |
 | `page-tree`                      | `tests/export/tree`          | a tree grid with a collapsed node                                                                          |
+| `page-column-props`              | `tests/export/column-props`  | a grouped grid whose columns set their own number format, value and style for the file                     |
 | `page-pivot-small`               | `tests/export/pivot-small`   | twelve developers, two group levels, one pivot field, the middle stack collapsed, as fixed cells           |
 | `page-pivot-small-pivot-table`   | `tests/export/pivot-small`   | the same grid as a native PivotTable, with the collapsed stack as a collapsed item                         |
 | `page-pivot-complex`             | `tests/export/pivot-complex` | the 10k developers: three group levels, two pivot levels, three reducers, collapsed groups, as fixed cells |

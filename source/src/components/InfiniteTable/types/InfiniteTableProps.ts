@@ -213,6 +213,9 @@ export type InfiniteTableColumnType<T> = {
   render?: InfiniteTableColumn<T>['render'];
   valueGetter?: InfiniteTableColumn<T>['valueGetter'];
   valueFormatter?: InfiniteTableColumn<T>['valueFormatter'];
+  exportValueFormat?: InfiniteTableColumn<T>['exportValueFormat'];
+  exportNumberFormat?: InfiniteTableColumn<T>['exportNumberFormat'];
+  exportStyle?: InfiniteTableColumn<T>['exportStyle'];
   getValueToEdit?: InfiniteTableColumn<T>['getValueToEdit'];
   getValueToPersist?: InfiniteTableColumn<T>['getValueToPersist'];
   shouldAcceptEdit?: InfiniteTableColumn<T>['shouldAcceptEdit'];

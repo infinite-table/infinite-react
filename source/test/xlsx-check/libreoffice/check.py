@@ -263,8 +263,11 @@ def check_hidden_rows(binary, profile, tmp, outlined, problems):
 
 
 def same_number(text, expected):
+    # LibreOffice writes a cell with a percent format as a percentage in
+    # CSV, also when it is told not to write cells as shown
+    percent = text.endswith("%")
     try:
-        value = float(text)
+        value = float(text[:-1]) / 100 if percent else float(text)
     except ValueError:
         return False
     if expected == 0:

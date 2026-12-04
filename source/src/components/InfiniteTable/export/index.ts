@@ -38,4 +38,6 @@ export type {
   ExportRowsOption,
   ExportWarning,
   ExportWarningCode,
+  InfiniteTableColumnExportStyleFn,
+  InfiniteTableColumnExportValueFormatFn,
 } from './types';

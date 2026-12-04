@@ -52,6 +52,8 @@ export const PAGE_SAMPLES = {
   'page-column-groups': 'tests/export/column-groups: nested column groups',
   'page-grouped': 'tests/export/grouped: two group levels, one group collapsed',
   'page-tree': 'tests/export/tree: a tree grid with a collapsed node',
+  'page-column-props':
+    'tests/export/column-props: a grouped grid whose columns set their own number format, value and style for the file',
   'page-pivot-small':
     'tests/export/pivot-small: twelve developers, two group levels, one pivot field, the middle stack collapsed, as fixed cells',
   'page-pivot-small-pivot-table':
