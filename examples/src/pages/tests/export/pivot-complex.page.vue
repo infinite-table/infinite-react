@@ -15,7 +15,7 @@ import {
   complexGroupRowsState,
   complexPivotBy,
   complexReducers,
-  complexSales,
+  loadDevelopers,
 } from './pivot-complex.data';
 
 exposeExportFunctions({ exportToExcel, exportToCsv, getExportData });
@@ -39,7 +39,7 @@ const exportPivotTable = () => {
   </button>
   <DataSource
     primaryKey="id"
-    :data="complexSales"
+    :data="loadDevelopers"
     :groupBy="complexGroupBy"
     :pivotBy="complexPivotBy"
     :aggregationReducers="complexReducers"

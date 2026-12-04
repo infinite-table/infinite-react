@@ -39,14 +39,14 @@ there is no page to picture.
 Written by `examples/src/pages/tests/export/<page>.spec.ts` on the real test
 page, in React (the Vue and Angular pages write the same files in CI).
 
-| Sample                           | Test page                    | What it shows                                                                          |
-| -------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------- |
-| `page-flat`                      | `tests/export/flat`          | a flat grid                                                                            |
-| `page-column-groups`             | `tests/export/column-groups` | nested column groups                                                                   |
-| `page-grouped`                   | `tests/export/grouped`       | two group levels, one group collapsed                                                  |
-| `page-tree`                      | `tests/export/tree`          | a tree grid with a collapsed node                                                      |
-| `page-pivot-complex`             | `tests/export/pivot-complex` | three group levels, two pivot levels, three reducers, collapsed groups, as fixed cells |
-| `page-pivot-complex-pivot-table` | `tests/export/pivot-complex` | the same grid as a native PivotTable                                                   |
+| Sample                           | Test page                    | What it shows                                                                                              |
+| -------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `page-flat`                      | `tests/export/flat`          | a flat grid                                                                                                |
+| `page-column-groups`             | `tests/export/column-groups` | nested column groups                                                                                       |
+| `page-grouped`                   | `tests/export/grouped`       | two group levels, one group collapsed                                                                      |
+| `page-tree`                      | `tests/export/tree`          | a tree grid with a collapsed node                                                                          |
+| `page-pivot-complex`             | `tests/export/pivot-complex` | the 10k developers: three group levels, two pivot levels, three reducers, collapsed groups, as fixed cells |
+| `page-pivot-complex-pivot-table` | `tests/export/pivot-complex` | the same grid as a native PivotTable                                                                       |
 
 ## Updating them
 

@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from '@testing';
 import { describePivot } from '@src/utils/xlsx/testing/expectedPivot';
 
@@ -12,19 +13,18 @@ import {
   saveExportFixture,
   type ReadSheet,
 } from './exportSpecUtils';
-import {
-  complexGroupRowsState,
-  complexSales,
-  type Sale,
-} from './pivot-complex.data';
+import { complexGroupRowsState, type Developer } from './pivot-complex.data';
 
 // Everything the file should hold is computed here from the data, not read
 // from the export, so a mistake in the export can't confirm itself.
 
+const GROUP_FIELDS = ['stack', 'country', 'city'] as const;
+const PIVOT_FIELDS = ['canDesign', 'preferredLanguage'] as const;
+
 const REDUCERS = [
-  { id: 'amount', name: 'Revenue' },
-  { id: 'units', name: 'Units' },
-  { id: 'price', name: 'Avg price' },
+  { id: 'salary', name: 'Payroll' },
+  { id: 'reposCount', name: 'Repos' },
+  { id: 'age', name: 'Avg age' },
 ] as const;
 type ReducerId = (typeof REDUCERS)[number]['id'];
 
@@ -34,10 +34,10 @@ function firstAppearance<V>(values: V[]): V[] {
 }
 
 /** the group rows of the grid, depth first, in order of first appearance */
-function groupPaths(): string[][] {
+function groupPaths(developers: Developer[]): string[][] {
   const paths: string[][] = [];
-  const visit = (prefix: string[], rows: Sale[]) => {
-    const field = (['region', 'country', 'city'] as const)[prefix.length];
+  const visit = (prefix: string[], rows: Developer[]) => {
+    const field = GROUP_FIELDS[prefix.length];
     if (!field) {
       return;
     }
@@ -50,58 +50,108 @@ function groupPaths(): string[][] {
       );
     }
   };
-  visit([], complexSales);
+  visit([], developers);
   return paths;
 }
 
-/** the pivot keys: years, then the channels of each year */
-function pivotKeys() {
-  return firstAppearance(complexSales.map((row) => row.year)).map((year) => ({
-    year,
-    channels: firstAppearance(
-      complexSales.filter((row) => row.year === year).map((row) => row.channel),
-    ),
-  }));
+/** the pivot keys: the canDesign values, then the languages of each one */
+function pivotKeys(developers: Developer[]) {
+  return firstAppearance(developers.map((row) => row.canDesign)).map(
+    (canDesign) => ({
+      canDesign,
+      languages: firstAppearance(
+        developers
+          .filter((row) => row.canDesign === canDesign)
+          .map((row) => row.preferredLanguage),
+      ),
+    }),
+  );
 }
 
 /** the generated pivot column ids, in the grid's order (totals at the end) */
-function expectedColumnIds() {
+function columnIds(keys: ReturnType<typeof pivotKeys>) {
   const ids = ['group-by'];
-  for (const { year, channels } of pivotKeys()) {
-    for (const channel of channels) {
-      REDUCERS.forEach((r) => ids.push(`${r.id}:${year}/${channel}`));
+  for (const { canDesign, languages } of keys) {
+    for (const language of languages) {
+      REDUCERS.forEach((r) => ids.push(`${r.id}:${canDesign}/${language}`));
     }
-    REDUCERS.forEach((r) => ids.push(`total:${r.id}:${year}`));
+    REDUCERS.forEach((r) => ids.push(`total:${r.id}:${canDesign}`));
   }
   REDUCERS.forEach((r) => ids.push(`total:${r.id}`));
   return ids;
 }
 
-/** the rows a pivot column aggregates for a group (`path`) */
-function rowsFor(columnId: string, path: string[]) {
-  const parts = columnId.split(':');
-  const total = parts[0] === 'total';
-  const reducer = (total ? parts[1] : parts[0]) as ReducerId;
-  const keys = (total ? parts[2] : parts[1])?.split('/') ?? [];
-  const rows = complexSales.filter(
-    (row) =>
-      (path.length < 1 || row.region === path[0]) &&
-      (path.length < 2 || row.country === path[1]) &&
-      (path.length < 3 || row.city === path[2]) &&
-      (keys.length < 1 || row.year === Number(keys[0])) &&
-      (keys.length < 2 || row.channel === keys[1]),
+/**
+ * The sum and the count of each reducer's field, for every group path
+ * (the empty one is every row) and every prefix of the pivot keys: one
+ * pass over the rows.
+ */
+function aggregates(developers: Developer[]) {
+  const map = new Map<
+    string,
+    { count: number; sums: Record<ReducerId, number> }
+  >();
+  for (const row of developers) {
+    const groupKeys = GROUP_FIELDS.map((field) => row[field]);
+    const pivotKeys = PIVOT_FIELDS.map((field) => row[field]);
+    for (let g = 0; g <= groupKeys.length; g++) {
+      for (let p = 0; p <= pivotKeys.length; p++) {
+        const key = JSON.stringify([
+          groupKeys.slice(0, g),
+          pivotKeys.slice(0, p),
+        ]);
+        let entry = map.get(key);
+        if (!entry) {
+          entry = { count: 0, sums: { salary: 0, reposCount: 0, age: 0 } };
+          map.set(key, entry);
+        }
+        entry.count++;
+        REDUCERS.forEach(({ id }) => (entry!.sums[id] += row[id]));
+      }
+    }
+  }
+  return map;
+}
+
+// what the page loaded, and what the file should hold, computed from it
+let developers: Developer[] = [];
+let GROUP_PATHS: string[][] = [];
+let PIVOT_KEYS: ReturnType<typeof pivotKeys> = [];
+let COLUMN_IDS: string[] = [];
+let AGGREGATES: ReturnType<typeof aggregates> = new Map();
+
+/**
+ * Reads the rows the page loaded from the data server (the 10k developers):
+ * call it after page.waitForInfinite(). The same rows in every test, so they
+ * are computed from once per worker.
+ */
+async function loadRows(page: Page) {
+  if (developers.length) {
+    return;
+  }
+  const rows: Developer[] = await page.evaluate(
+    () => (window as any).__PIVOT_COMPLEX_ROWS__,
   );
-  return { reducer, rows };
+  expect(rows.length).toBe(10_000);
+  developers = rows;
+  GROUP_PATHS = groupPaths(rows);
+  PIVOT_KEYS = pivotKeys(rows);
+  COLUMN_IDS = columnIds(PIVOT_KEYS);
+  AGGREGATES = aggregates(rows);
 }
 
 /** what the grid shows in a pivot column for a group: null when no row */
 function expectedValue(columnId: string, path: string[]): number | null {
-  const { reducer, rows } = rowsFor(columnId, path);
-  if (!rows.length) {
+  const parts = columnId.split(':');
+  const total = parts[0] === 'total';
+  const reducer = (total ? parts[1] : parts[0]) as ReducerId;
+  const keys = (total ? parts[2] : parts[1])?.split('/') ?? [];
+  const entry = AGGREGATES.get(JSON.stringify([path, keys]));
+  if (!entry) {
     return null;
   }
-  const sum = rows.reduce((acc, row) => acc + row[reducer], 0);
-  return reducer === 'price' ? sum / rows.length : sum;
+  const sum = entry.sums[reducer];
+  return reducer === 'age' ? sum / entry.count : sum;
 }
 
 /**
@@ -110,18 +160,18 @@ function expectedValue(columnId: string, path: string[]): number | null {
  * per reducer. The `pivots[].values` of the fixture's expected.json.
  */
 function expectedPivotValues() {
-  const columnPaths: (string | number)[][] = [[]];
-  for (const { year, channels } of pivotKeys()) {
-    columnPaths.push([year]);
-    channels.forEach((channel) => columnPaths.push([year, channel]));
+  const columnPaths: string[][] = [[]];
+  for (const { canDesign, languages } of PIVOT_KEYS) {
+    columnPaths.push([canDesign]);
+    languages.forEach((language) => columnPaths.push([canDesign, language]));
   }
   const values: {
     rows: string[];
-    columns: (string | number)[];
+    columns: string[];
     data: number;
     value: number;
   }[] = [];
-  for (const rows of [[] as string[], ...groupPaths()]) {
+  for (const rows of [[] as string[], ...GROUP_PATHS]) {
     for (const columns of columnPaths) {
       REDUCERS.forEach((reducer, data) => {
         const id =
@@ -143,6 +193,10 @@ function expectedPivotValues() {
 const sameKeys = (a: unknown[], b: unknown[]) =>
   JSON.stringify(a) === JSON.stringify(b);
 
+/** the sheet row of a group (the header takes the first three) */
+const groupRow = (path: string[]) =>
+  GROUP_PATHS.findIndex((p) => sameKeys(p, path)) + 4;
+
 /**
  * The outline flags of each group row, from the collapsed groups: a group is
  * hidden when one of its ancestors is collapsed.
@@ -150,7 +204,7 @@ const sameKeys = (a: unknown[], b: unknown[]) =>
 function outlineState(collapsedRows: string[][]) {
   const collapsed = (path: string[]) =>
     collapsedRows.some((keys) => sameKeys(keys, path));
-  return groupPaths().map((path) => ({
+  return GROUP_PATHS.map((path) => ({
     path,
     level: path.length - 1,
     collapsed: collapsed(path),
@@ -170,44 +224,97 @@ function rowFlags(sheet: ReadSheet, row: number) {
   };
 }
 
+/**
+ * What is wrong with the pivot cells of a row of the sheet, against the
+ * values of a group (`path`; the empty one for the Grand Total row): there
+ * are tens of thousands of cells, so they are compared here and the test
+ * asserts the list is empty.
+ */
+function pivotCellProblems(sheet: ReadSheet, row: number, path: string[]) {
+  const problems: string[] = [];
+  const where = `${path.join(' / ') || 'Grand Total'} (row ${row})`;
+  COLUMN_IDS.forEach((id, c) => {
+    if (c === 0) {
+      return;
+    }
+    const want = expectedValue(id, path);
+    const cell = sheet.cells[columnLetter(c) + row];
+    if (want === null) {
+      if ((cell?.value ?? null) !== null) {
+        problems.push(`${where} ${id}: ${cell.value}, expected empty`);
+      }
+      return;
+    }
+    if (cell?.type !== 'number') {
+      problems.push(`${where} ${id}: a ${cell?.type} cell, expected a number`);
+    } else if (Math.abs((cell.value as number) - want) >= 5e-10) {
+      problems.push(`${where} ${id}: ${cell.value}, expected ${want}`);
+    } else if (cell.f !== undefined) {
+      // the fixed layout writes values, not formulas
+      problems.push(`${where} ${id}: a formula, expected a value`);
+    }
+  });
+  return problems;
+}
+
 /** checks the label, the outline flags and every value of each group row */
 function expectGroupRows(sheet: ReadSheet, collapsedRows: string[][]) {
-  const ids = expectedColumnIds();
   const state = outlineState(collapsedRows);
-  state.forEach(({ path, level, collapsed, hidden }, i) => {
+  const labels: (string | null)[] = [];
+  const flags: ReturnType<typeof rowFlags>[] = [];
+  const problems: string[] = [];
+  state.forEach(({ path }, i) => {
     const row = i + 4;
-    const where = `${path.join(' / ')} (row ${row})`;
-    expect(sheet.cells['A' + row]?.value, where).toBe(path[path.length - 1]);
-    expect(rowFlags(sheet, row), where).toEqual({ level, collapsed, hidden });
-    ids.forEach((id, c) => {
-      if (c === 0) {
-        return;
-      }
-      const want = expectedValue(id, path);
-      const cell = sheet.cells[columnLetter(c) + row];
-      if (want === null) {
-        expect(cell?.value ?? null, `${where} ${id}`).toBeNull();
-      } else {
-        expect(cell?.type, `${where} ${id}`).toBe('number');
-        expect(cell.value as number, `${where} ${id}`).toBeCloseTo(want, 9);
-        // the fixed layout writes values, not formulas
-        expect(cell.f, `${where} ${id}`).toBeUndefined();
-      }
-    });
+    labels.push((sheet.cells['A' + row]?.value as string) ?? null);
+    flags.push(rowFlags(sheet, row));
+    problems.push(...pivotCellProblems(sheet, row, path));
   });
+  expect(labels).toEqual(state.map(({ path }) => path[path.length - 1]));
+  expect(flags).toEqual(
+    state.map(({ level, collapsed, hidden }) => ({ level, collapsed, hidden })),
+  );
+  expect(problems.slice(0, 20)).toEqual([]);
   return state.length;
 }
 
-test.describe('Export: a pivot with three group levels, two pivot levels and three reducers', () => {
+/**
+ * The merged header cells: on the first row, each canDesign value over its
+ * languages and its total group over its reducers; on the second, each
+ * language over its reducers.
+ */
+function expectedMerges() {
+  const merges: string[] = [];
+  const merge = (row: number, from: number, count: number) =>
+    merges.push(
+      `${columnLetter(from)}${row}:${columnLetter(from + count - 1)}${row}`,
+    );
+  let c = 1;
+  for (const { languages } of PIVOT_KEYS) {
+    merge(1, c, languages.length * REDUCERS.length);
+    languages.forEach(() => {
+      merge(2, c, REDUCERS.length);
+      c += REDUCERS.length;
+    });
+    merge(1, c, REDUCERS.length);
+    c += REDUCERS.length;
+  }
+  return merges.sort();
+}
+
+test.describe('Export: a pivot of the 10k developers with three group levels, two pivot levels and three reducers', () => {
+  // 10k rows to load, aggregate and export, and checks of every cell
+  test.describe.configure({ timeout: 60_000 });
+
   test('the fixed layout: header, every group row and its outline state, and the Grand Total row', async ({
     page,
     rowModel,
   }) => {
     await page.waitForInfinite();
+    await loadRows(page);
 
     // the exported columns are the grid's, in its order
     const data = await getExportDataInPage(page);
-    const ids = expectedColumnIds();
+    const ids = COLUMN_IDS;
     expect(data.columns.map((c: { id: string }) => c.id)).toEqual(ids);
 
     const { fileName, bytes } = await readDownload(page, () =>
@@ -217,34 +324,28 @@ test.describe('Export: a pivot with three group levels, two pivot levels and thr
     await saveExportFixture(page, 'pivot-complex', bytes);
     const sheet = readBook(bytes).sheets[0];
 
-    // three header rows: the years (and their total groups), the channels,
-    // the reducers
+    // three header rows: the canDesign values (and their total groups), the
+    // languages, the reducers
     const last = columnLetter(ids.length - 1);
-    expect([...sheet.merges].sort()).toEqual(
-      [
-        'B1:G1',
-        'H1:J1',
-        'K1:P1',
-        'Q1:S1',
-        'B2:D2',
-        'E2:G2',
-        'K2:M2',
-        'N2:P2',
-      ].sort(),
+    expect([...sheet.merges].sort()).toEqual(expectedMerges());
+    const [first, second] = PIVOT_KEYS;
+    const secondColumn = 1 + (first.languages.length + 1) * REDUCERS.length;
+    expect(sheet.cells.B1.value).toBe(first.canDesign);
+    expect(sheet.cells[columnLetter(secondColumn - 3) + '1'].value).toBe(
+      `${first.canDesign} total`,
     );
-    expect(sheet.cells.B1.value).toBe('2023');
-    expect(sheet.cells.H1.value).toBe('2023 total');
-    expect(sheet.cells.K1.value).toBe('2024');
-    expect(sheet.cells.Q1.value).toBe('2024 total');
+    expect(sheet.cells[columnLetter(secondColumn) + '1'].value).toBe(
+      second.canDesign,
+    );
     expect(rowValues(sheet, 2, 8)).toEqual([
       null,
-      'Online',
+      first.languages[0],
       null,
       null,
-      'Store',
+      first.languages[1],
       null,
       null,
-      null,
+      first.languages[2],
     ]);
     expect(rowValues(sheet, 3, ids.length)).toEqual(
       ids.map((id, c) => {
@@ -258,7 +359,7 @@ test.describe('Export: a pivot with three group levels, two pivot levels and thr
         return parts[0] === 'total' ? `${reducer.name} total` : reducer.name;
       }),
     );
-    expect(sheet.cells[last + '3'].value).toBe('Avg price total');
+    expect(sheet.cells[last + '3'].value).toBe('Avg age total');
     expect(sheet.pane).toMatchObject({ ySplit: '3' });
 
     // every group row, with the collapsed groups of the grid's state
@@ -272,17 +373,12 @@ test.describe('Export: a pivot with three group levels, two pivot levels and thr
     // the Grand Total row: every pivot column over all the rows
     const totalRow = groupCount + 4;
     expect(sheet.cells['A' + totalRow].value).toBe('Grand Total');
-    ids.forEach((id, c) => {
-      if (c === 0) {
-        return;
-      }
-      const cell = sheet.cells[columnLetter(c) + totalRow];
-      expect(cell.value as number, `Grand Total ${id}`).toBeCloseTo(
-        expectedValue(id, [])!,
-        9,
+    expect(pivotCellProblems(sheet, totalRow, [])).toEqual([]);
+    for (let c = 1; c < ids.length; c++) {
+      expect(sheet.cells[columnLetter(c) + totalRow].style.font.bold).toBe(
+        true,
       );
-      expect(cell.style.font.bold).toBe(true);
-    });
+    }
     expect(rowFlags(sheet, totalRow)).toEqual({
       level: 0,
       collapsed: false,
@@ -290,19 +386,21 @@ test.describe('Export: a pivot with three group levels, two pivot levels and thr
     });
     expect(lastRow(sheet)).toBe(totalRow);
 
-    // and the numbers are the ones on screen: the rows the grid renders
-    // (the groups inside a collapsed one aren't), in the first columns
+    // and the numbers are the ones on screen: the first rows the grid
+    // renders (the groups inside a collapsed one aren't), in the first
+    // columns
     const visible = outlineState(
       complexGroupRowsState.collapsedRows as string[][],
     )
       .map((state, i) => ({ ...state, row: i + 4 }))
-      .filter((state) => !state.hidden);
+      .filter((state) => !state.hidden)
+      .slice(0, 10);
     for (let rowIndex = 0; rowIndex < visible.length; rowIndex++) {
       const { row, path } = visible[rowIndex];
       expect(
         await rowModel.getTextForCell({ rowIndex, colId: 'group-by' }),
       ).toContain(path[path.length - 1]);
-      for (const c of [1, 2, 4]) {
+      for (const c of [1, 2, 3, 4]) {
         const text = await rowModel.getTextForCell({ rowIndex, colId: ids[c] });
         const cell = sheet.cells[columnLetter(c) + row];
         expect(cell?.value ?? null, `${path.join(' / ')} ${ids[c]}`).toBe(
@@ -316,35 +414,43 @@ test.describe('Export: a pivot with three group levels, two pivot levels and thr
     page,
   }) => {
     await page.waitForInfinite();
+    await loadRows(page);
 
-    // expand Asia (Japan inside it stays collapsed), then collapse Europe.
-    // One at a time: two calls in the same task lose the first (each one
-    // starts from the state the grid had before both).
+    // expand full-stack (Sweden inside it stays collapsed), then collapse
+    // backend. One at a time: two calls in the same task lose the first
+    // (each one starts from the state the grid had before both).
     await page.evaluate(() =>
-      (window as any).INFINITE_GRID_API.expandGroupRow(['Asia']),
+      (window as any).INFINITE_GRID_API.expandGroupRow(['full-stack']),
     );
     await expect
-      .poll(async () => rowFlags((await exportExcel(page)).sheets[0], 16))
+      .poll(async () =>
+        rowFlags((await exportExcel(page)).sheets[0], groupRow(['full-stack'])),
+      )
       .toMatchObject({ collapsed: false });
     await page.evaluate(() =>
-      (window as any).INFINITE_GRID_API.collapseGroupRow(['Europe']),
+      (window as any).INFINITE_GRID_API.collapseGroupRow(['backend']),
     );
     await expect
-      .poll(async () => rowFlags((await exportExcel(page)).sheets[0], 4))
+      .poll(async () =>
+        rowFlags((await exportExcel(page)).sheets[0], groupRow(['backend'])),
+      )
       .toMatchObject({ collapsed: true });
-    const collapsedRows = [['Europe'], ['Asia', 'Japan'], ['Americas', 'USA']];
+    const collapsedRows = [
+      ['backend'],
+      ['full-stack', 'Sweden'],
+      ['frontend', 'Mexico'],
+    ];
 
     const sheet = (await exportExcel(page)).sheets[0];
     expectGroupRows(sheet, collapsedRows);
-    // Europe's countries and cities are hidden; Japan is shown, collapsed
+    // backend's countries and cities are hidden; Sweden is shown, collapsed
+    expect(groupRow(['backend'])).toBe(4);
     expect(rowFlags(sheet, 5)).toEqual({
       level: 1,
       collapsed: false,
       hidden: true,
     });
-    const japan =
-      groupPaths().findIndex((path) => sameKeys(path, ['Asia', 'Japan'])) + 4;
-    expect(rowFlags(sheet, japan)).toEqual({
+    expect(rowFlags(sheet, groupRow(['full-stack', 'Sweden']))).toEqual({
       level: 1,
       collapsed: true,
       hidden: false,
@@ -355,6 +461,7 @@ test.describe('Export: a pivot with three group levels, two pivot levels and thr
     page,
   }) => {
     await page.waitForInfinite();
+    await loadRows(page);
     const bytes: number[] = await page.evaluate(async () => {
       const x = (window as any).__EXPORT__;
       const blob = await x.exportToExcel((window as any).INFINITE_GRID_API, {
@@ -368,7 +475,7 @@ test.describe('Export: a pivot with three group levels, two pivot levels and thr
     const sheet = readBook(new Uint8Array(bytes)).sheets[0];
     expectGroupRows(
       sheet,
-      groupPaths().filter((path) => path.length === 2),
+      GROUP_PATHS.filter((path) => path.length === 2),
     );
   });
 
@@ -376,6 +483,7 @@ test.describe('Export: a pivot with three group levels, two pivot levels and thr
     page,
   }) => {
     await page.waitForInfinite();
+    await loadRows(page);
 
     const codes: string[] = await page.evaluate(async () => {
       const x = (window as any).__EXPORT__;
@@ -407,56 +515,67 @@ test.describe('Export: a pivot with three group levels, two pivot levels and thr
     // in the grid's order
     const data = book.sheets[1];
     const header = [
-      'region',
+      'stack',
       'country',
       'city',
-      'year',
-      'channel',
+      'canDesign',
+      'preferredLanguage',
       'Id',
-      'Region (2)',
+      'Stack (2)',
       'Country (2)',
       'City (2)',
-      'Amount',
-      'Units',
-      'Price',
+      'Salary',
+      'Repos',
+      'Age',
     ];
     expect(rowValues(data, 1, header.length)).toEqual(header);
-    complexSales.forEach((sale, index) => {
-      expect(
-        rowValues(data, index + 2, header.length),
-        `sale ${sale.id}`,
-      ).toEqual([
-        sale.region,
-        sale.country,
-        sale.city,
-        sale.year,
-        sale.channel,
-        sale.id,
-        sale.region,
-        sale.country,
-        sale.city,
-        sale.amount,
-        sale.units,
-        sale.price,
-      ]);
+    const wrongRows: string[] = [];
+    developers.forEach((developer, index) => {
+      const want = [
+        developer.stack,
+        developer.country,
+        developer.city,
+        developer.canDesign,
+        developer.preferredLanguage,
+        developer.id,
+        developer.stack,
+        developer.country,
+        developer.city,
+        developer.salary,
+        developer.reposCount,
+        developer.age,
+      ];
+      const got = rowValues(data, index + 2, header.length);
+      if (!sameKeys(got, want)) {
+        wrongRows.push(
+          `developer ${developer.id}: ${JSON.stringify(
+            got,
+          )}, expected ${JSON.stringify(want)}`,
+        );
+      }
     });
-    expect(lastRow(data)).toBe(complexSales.length + 1);
+    expect(wrongRows.slice(0, 20)).toEqual([]);
+    expect(lastRow(data)).toBe(developers.length + 1);
     // no outline on the Data sheet: the collapsed groups don't apply to it
-    for (const row of Object.values(data.rows)) {
-      expect(row.hidden).toBeUndefined();
-      expect(row.outlineLevel).toBeUndefined();
-    }
+    expect(
+      Object.entries(data.rows)
+        .filter(
+          ([, row]) =>
+            row.hidden !== undefined || row.outlineLevel !== undefined,
+        )
+        .map(([index]) => index),
+    ).toEqual([]);
 
     expect(describePivot(book)).toEqual({
       sheet: 'Sheet1',
       source: 'Data',
-      rowFields: ['region', 'country', 'city'],
-      columnFields: ['year', 'channel'],
+      rowFields: ['stack', 'country', 'city'],
+      columnFields: ['canDesign', 'preferredLanguage'],
       dataFields: [
-        { name: 'Revenue', field: 'Amount', function: 'sum' },
-        // "Units" is a header of the Data sheet: Excel's own form is used
-        { name: 'Sum of Units', field: 'Units', function: 'sum' },
-        { name: 'Avg price', field: 'Price', function: 'average' },
+        { name: 'Payroll', field: 'Salary', function: 'sum' },
+        // "Repos" is a header of the Data sheet: Excel's own form is used
+        { name: 'Sum of Repos', field: 'Repos', function: 'sum' },
+        { name: 'Avg age', field: 'Age', function: 'average' },
       ],
       layout: 'compact',
       grandTotalRow: true,
@@ -464,7 +583,7 @@ test.describe('Export: a pivot with three group levels, two pivot levels and thr
       columnSubtotals: true,
     });
     expect(book.parts['xl/pivotCache/pivotCacheDefinition1.xml']).toContain(
-      `<worksheetSource ref="A1:L${complexSales.length + 1}" sheet="Data"/>`,
+      `<worksheetSource ref="A1:L${developers.length + 1}" sheet="Data"/>`,
     );
   });
 });

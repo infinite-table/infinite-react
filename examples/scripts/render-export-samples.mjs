@@ -8,6 +8,8 @@
 // LibreOffice converts each workbook to HTML, all sheets, and a headless
 // browser takes the picture (LibreOffice's own PNG export only draws the
 // first printed page). The file's hidden rows are left out, as in the app.
+// A long workbook is cut at MAX_HEIGHT: a picture of a 10k-row sheet is
+// too big for the browser, and too long to read.
 // Needs soffice (SOFFICE, the PATH, or /Applications on macOS); without it
 // nothing is written.
 import { execFileSync } from 'node:child_process';
@@ -58,6 +60,9 @@ if (!soffice) {
   process.exit(0);
 }
 
+// in CSS pixels
+const MAX_HEIGHT = 4000;
+
 const files = readdirSync(samples)
   .filter((name) => statSync(join(samples, name)).isDirectory())
   .map((name) => join(samples, name, `${name}.xlsx`))
@@ -96,9 +101,16 @@ try {
     }
     await page.goto(pathToFileURL(html).href);
     await page.addStyleTag({ content: SHEET_CSS });
+    const { width, height } = await page.evaluate(() => ({
+      width: document.documentElement.scrollWidth,
+      height: document.documentElement.scrollHeight,
+    }));
     await page.screenshot({
       path: join(samples, name, 'libreoffice.png'),
       fullPage: true,
+      ...(height > MAX_HEIGHT
+        ? { clip: { x: 0, y: 0, width, height: MAX_HEIGHT } }
+        : null),
     });
     written++;
   }

@@ -17,14 +17,14 @@ import {
   complexGroupRowsState,
   complexPivotBy,
   complexReducers,
-  complexSales,
-  type Sale,
+  loadDevelopers,
+  type Developer,
 } from './pivot-complex.data';
 
 exposeExportFunctions({ exportToExcel, exportToCsv, getExportData });
 
 export default function ExportPivotComplexPage() {
-  const apiRef = React.useRef<InfiniteTableApi<Sale> | null>(null);
+  const apiRef = React.useRef<InfiniteTableApi<Developer> | null>(null);
   return (
     <>
       <button
@@ -46,16 +46,16 @@ export default function ExportPivotComplexPage() {
       >
         Export as a PivotTable
       </button>
-      <DataSource<Sale>
+      <DataSource<Developer>
         primaryKey="id"
-        data={complexSales}
+        data={loadDevelopers}
         groupBy={complexGroupBy}
         pivotBy={complexPivotBy}
         aggregationReducers={complexReducers}
         defaultGroupRowsState={complexGroupRowsState}
       >
         {({ pivotColumns, pivotColumnGroups }) => (
-          <InfiniteTable<Sale>
+          <InfiniteTable<Developer>
             columns={complexColumns}
             pivotColumns={pivotColumns}
             pivotColumnGroups={pivotColumnGroups}

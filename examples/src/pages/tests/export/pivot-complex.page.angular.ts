@@ -16,7 +16,7 @@ import {
   complexGroupRowsState,
   complexPivotBy,
   complexReducers,
-  complexSales,
+  loadDevelopers,
 } from './pivot-complex.data';
 
 exposeExportFunctions({ exportToExcel, exportToCsv, getExportData });
@@ -52,7 +52,7 @@ exposeExportFunctions({ exportToExcel, exportToCsv, getExportData });
   `,
 })
 export default class ExportPivotComplexPage {
-  protected readonly rows = complexSales;
+  protected readonly rows = loadDevelopers;
   protected readonly columns = complexColumns;
   protected readonly groupBy = complexGroupBy;
   protected readonly groupColumn = complexGroupColumn;
