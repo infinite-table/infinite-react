@@ -98,6 +98,34 @@ test.describe('Export: flat grid', () => {
     ).toEqual(widths.map((px, i) => [i + 1, i + 1, columnWidthFromPixels(px)]));
   });
 
+  test('a cell callback that returns the raw values exports them instead of the formatted ones', async ({
+    page,
+  }) => {
+    await page.waitForInfinite();
+
+    const { fileName, bytes } = await readDownload(page, () =>
+      page.click('[data-name="export-raw"]'),
+    );
+    expect(fileName).toBe('flat-export.xlsx');
+    const sheet = readBook(bytes).sheets[0];
+
+    expect(rowValues(sheet, 1, 6)).toEqual(HEADERS);
+    // the dates are the strings of the data, and the status its code, not
+    // the formatter's text; the other values are the same as without the
+    // callback
+    expect([2, 3, 4].map((row) => rowValues(sheet, row, 6))).toEqual([
+      [1, 'Ana', 1500.5, '2024-03-15', true, 'a'],
+      [2, 'Bob', -20, '2023-12-01', false, 'b'],
+      [3, '00123', 0, '2025-01-31', true, 'a'],
+    ]);
+    expect(
+      ['A2', 'B4', 'C3', 'D2', 'E2', 'F3'].map((ref) => sheet.cells[ref].type),
+    ).toEqual(['number', 'text', 'number', 'text', 'boolean', 'text']);
+    // the rest of the file doesn't change
+    expect(sheet.autoFilter).toBe('A1:F4');
+    expect(sheet.pane).toMatchObject({ ySplit: '1', state: 'frozen' });
+  });
+
   test('download: false returns the same file and downloads nothing', async ({
     page,
   }) => {

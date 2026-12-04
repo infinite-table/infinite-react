@@ -6,6 +6,7 @@ import {
   exportToCsv,
   exportToExcel,
   getExportData,
+  type ExportCellValue,
 } from '@infinite-table/infinite-angular';
 
 import { exportDomProps, exposeExportFunctions } from './exportPage';
@@ -17,6 +18,7 @@ exposeExportFunctions({ exportToExcel, exportToCsv, getExportData });
   imports: [DataSource, InfiniteTable],
   template: `
     <button data-name="export" (click)="exportFile()">Export</button>
+    <button data-name="export-raw" (click)="exportRaw()">Export raw</button>
     <infinite-data-source primaryKey="id" [data]="rows">
       <infinite-table
         [columns]="columns"
@@ -39,5 +41,18 @@ export default class ExportFlatPage {
 
   protected exportFile() {
     exportToExcel(this.api, { fileName: 'flat-export' });
+  }
+
+  // the raw values instead of the formatted ones
+  protected exportRaw() {
+    exportToExcel(this.api, {
+      fileName: 'flat-export',
+      cell(options) {
+        return {
+          ...options.cell,
+          value: options.rawValue as ExportCellValue,
+        };
+      },
+    });
   }
 }

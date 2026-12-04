@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import {
   DataSource,
+  ExportCellValue,
   InfiniteTable,
   exportToCsv,
   exportToExcel,
@@ -25,6 +26,22 @@ export default function ExportFlatPage() {
         }}
       >
         Export
+      </button>
+      <button
+        data-name="export-raw"
+        onClick={() => {
+          exportToExcel(apiRef.current, {
+            fileName: 'flat-export',
+            cell(options) {
+              return {
+                ...options.cell,
+                value: options.rawValue as ExportCellValue,
+              };
+            },
+          });
+        }}
+      >
+        Export raw
       </button>
       <DataSource<FlatRow> primaryKey="id" data={flatRows}>
         <InfiniteTable<FlatRow>
