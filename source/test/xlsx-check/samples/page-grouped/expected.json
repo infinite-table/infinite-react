@@ -1,0 +1,264 @@
+{
+  "file": "page-grouped.xlsx",
+  "sheets": [
+    {
+      "name": "Sheet1",
+      "cells": {
+        "A1": {
+          "type": "text",
+          "value": "Group",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B1": {
+          "type": "text",
+          "value": "Name",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C1": {
+          "type": "text",
+          "value": "Amount",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A2": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C2": {
+          "type": "number",
+          "value": 220.5,
+          "formula": "SUBTOTAL(9,C3:C7)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A3": {
+          "type": "text",
+          "value": "Romania",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C3": {
+          "type": "number",
+          "value": 150.5,
+          "formula": "SUBTOTAL(9,C4:C5)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B4": {
+          "type": "text",
+          "value": "Ana",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C4": {
+          "type": "number",
+          "value": 100,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B5": {
+          "type": "text",
+          "value": "Dan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C5": {
+          "type": "number",
+          "value": 50.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A6": {
+          "type": "text",
+          "value": "UK",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C6": {
+          "type": "number",
+          "value": 70,
+          "formula": "SUBTOTAL(9,C7:C7)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B7": {
+          "type": "text",
+          "value": "Eve",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C7": {
+          "type": "number",
+          "value": 70,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A8": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C8": {
+          "type": "number",
+          "value": 60.25,
+          "formula": "SUBTOTAL(9,C9:C13)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A9": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C9": {
+          "type": "number",
+          "value": 50,
+          "formula": "SUBTOTAL(9,C10:C11)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B10": {
+          "type": "text",
+          "value": "Ken",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C10": {
+          "type": "number",
+          "value": 30,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B11": {
+          "type": "text",
+          "value": "Yui",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C11": {
+          "type": "number",
+          "value": 20,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A12": {
+          "type": "text",
+          "value": "India",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C12": {
+          "type": "number",
+          "value": 10.25,
+          "formula": "SUBTOTAL(9,C13:C13)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B13": {
+          "type": "text",
+          "value": "Raj",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C13": {
+          "type": "number",
+          "value": 10.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A14": {
+          "type": "text",
+          "value": "Grand Total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C14": {
+          "type": "number",
+          "value": 280.75,
+          "formula": "SUBTOTAL(9,C2:C13)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        }
+      },
+      "merges": [],
+      "freeze": {
+        "rows": 1,
+        "columns": 0,
+        "topLeftCell": "A2"
+      },
+      "autoFilter": null,
+      "filterDatabase": null,
+      "outlineLevelRow": 2,
+      "summaryBelow": false,
+      "rows": {
+        "3": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "4": {
+          "outlineLevel": 2,
+          "hidden": false,
+          "collapsed": false
+        },
+        "5": {
+          "outlineLevel": 2,
+          "hidden": false,
+          "collapsed": false
+        },
+        "6": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "7": {
+          "outlineLevel": 2,
+          "hidden": false,
+          "collapsed": false
+        },
+        "8": {
+          "outlineLevel": 0,
+          "hidden": false,
+          "collapsed": true
+        },
+        "9": {
+          "outlineLevel": 1,
+          "hidden": true,
+          "collapsed": false
+        },
+        "10": {
+          "outlineLevel": 2,
+          "hidden": true,
+          "collapsed": false
+        },
+        "11": {
+          "outlineLevel": 2,
+          "hidden": true,
+          "collapsed": false
+        },
+        "12": {
+          "outlineLevel": 1,
+          "hidden": true,
+          "collapsed": false
+        },
+        "13": {
+          "outlineLevel": 2,
+          "hidden": true,
+          "collapsed": false
+        }
+      },
+      "columnWidths": {
+        "1": 28.5703125,
+        "2": 17.140625,
+        "3": 17.140625
+      },
+      "hyperlinks": []
+    }
+  ]
+}

@@ -13,6 +13,7 @@ import { exportDomProps, exposeExportFunctions } from './exportPage';
 import {
   complexColumns,
   complexGroupBy,
+  complexGroupColumn,
   complexGroupRowsState,
   complexPivotBy,
   complexReducers,
@@ -60,7 +61,8 @@ export default function ExportPivotComplexPage() {
             pivotColumnGroups={pivotColumnGroups}
             pivotGrandTotalColumnPosition="end"
             groupRenderStrategy="single-column"
-            columnDefaultWidth={90}
+            groupColumn={complexGroupColumn}
+            columnDefaultWidth={100}
             domProps={exportDomProps}
             onReady={({ api }) => {
               apiRef.current = api;

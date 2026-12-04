@@ -1,0 +1,2356 @@
+{
+  "file": "page-pivot-complex.xlsx",
+  "sheets": [
+    {
+      "name": "Sheet1",
+      "cells": {
+        "B1": {
+          "type": "text",
+          "value": "2023",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H1": {
+          "type": "text",
+          "value": "2023 total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K1": {
+          "type": "text",
+          "value": "2024",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q1": {
+          "type": "text",
+          "value": "2024 total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B2": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E2": {
+          "type": "text",
+          "value": "Store",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K2": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N2": {
+          "type": "text",
+          "value": "Store",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A3": {
+          "type": "text",
+          "value": "Group",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B3": {
+          "type": "text",
+          "value": "Revenue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C3": {
+          "type": "text",
+          "value": "Units",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D3": {
+          "type": "text",
+          "value": "Avg price",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E3": {
+          "type": "text",
+          "value": "Revenue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F3": {
+          "type": "text",
+          "value": "Units",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G3": {
+          "type": "text",
+          "value": "Avg price",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H3": {
+          "type": "text",
+          "value": "Revenue total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I3": {
+          "type": "text",
+          "value": "Units total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J3": {
+          "type": "text",
+          "value": "Avg price total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K3": {
+          "type": "text",
+          "value": "Revenue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L3": {
+          "type": "text",
+          "value": "Units",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M3": {
+          "type": "text",
+          "value": "Avg price",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N3": {
+          "type": "text",
+          "value": "Revenue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O3": {
+          "type": "text",
+          "value": "Units",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P3": {
+          "type": "text",
+          "value": "Avg price",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q3": {
+          "type": "text",
+          "value": "Revenue total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R3": {
+          "type": "text",
+          "value": "Units total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S3": {
+          "type": "text",
+          "value": "Avg price total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T3": {
+          "type": "text",
+          "value": "Revenue total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U3": {
+          "type": "text",
+          "value": "Units total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V3": {
+          "type": "text",
+          "value": "Avg price total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A4": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B4": {
+          "type": "number",
+          "value": 224,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C4": {
+          "type": "number",
+          "value": 15,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D4": {
+          "type": "number",
+          "value": 14.625,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E4": {
+          "type": "number",
+          "value": 191.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F4": {
+          "type": "number",
+          "value": 13,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G4": {
+          "type": "number",
+          "value": 13.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H4": {
+          "type": "number",
+          "value": 415.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I4": {
+          "type": "number",
+          "value": 28,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J4": {
+          "type": "number",
+          "value": 14.333333333333334,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K4": {
+          "type": "number",
+          "value": 267.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L4": {
+          "type": "number",
+          "value": 21,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M4": {
+          "type": "number",
+          "value": 13.875,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N4": {
+          "type": "number",
+          "value": 173.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O4": {
+          "type": "number",
+          "value": 10,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P4": {
+          "type": "number",
+          "value": 15.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q4": {
+          "type": "number",
+          "value": 441.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R4": {
+          "type": "number",
+          "value": 31,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S4": {
+          "type": "number",
+          "value": 14.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T4": {
+          "type": "number",
+          "value": 856.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U4": {
+          "type": "number",
+          "value": 59,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V4": {
+          "type": "number",
+          "value": 14.416666666666666,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A5": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B5": {
+          "type": "number",
+          "value": 86.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C5": {
+          "type": "number",
+          "value": 7,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D5": {
+          "type": "number",
+          "value": 11.375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E5": {
+          "type": "number",
+          "value": 191.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F5": {
+          "type": "number",
+          "value": 13,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G5": {
+          "type": "number",
+          "value": 13.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H5": {
+          "type": "number",
+          "value": 277.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I5": {
+          "type": "number",
+          "value": 20,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J5": {
+          "type": "number",
+          "value": 12.5625,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K5": {
+          "type": "number",
+          "value": 267.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L5": {
+          "type": "number",
+          "value": 21,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M5": {
+          "type": "number",
+          "value": 13.875,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N5": {
+          "type": "number",
+          "value": 13.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O5": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P5": {
+          "type": "number",
+          "value": 13.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q5": {
+          "type": "number",
+          "value": 281.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R5": {
+          "type": "number",
+          "value": 22,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S5": {
+          "type": "number",
+          "value": 13.85,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T5": {
+          "type": "number",
+          "value": 559.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U5": {
+          "type": "number",
+          "value": 42,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V5": {
+          "type": "number",
+          "value": 13.277777777777779,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A6": {
+          "type": "text",
+          "value": "Paris",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B6": {
+          "type": "number",
+          "value": 86.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C6": {
+          "type": "number",
+          "value": 7,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D6": {
+          "type": "number",
+          "value": 11.375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E6": {
+          "type": "number",
+          "value": 45,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F6": {
+          "type": "number",
+          "value": 4,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G6": {
+          "type": "number",
+          "value": 11.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H6": {
+          "type": "number",
+          "value": 131.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I6": {
+          "type": "number",
+          "value": 11,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J6": {
+          "type": "number",
+          "value": 11.333333333333334,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K6": {
+          "type": "number",
+          "value": 133.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L6": {
+          "type": "number",
+          "value": 10,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M6": {
+          "type": "number",
+          "value": 13.875,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N6": {
+          "type": "number",
+          "value": 13.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O6": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P6": {
+          "type": "number",
+          "value": 13.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q6": {
+          "type": "number",
+          "value": 147,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R6": {
+          "type": "number",
+          "value": 11,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S6": {
+          "type": "number",
+          "value": 13.833333333333334,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T6": {
+          "type": "number",
+          "value": 278.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U6": {
+          "type": "number",
+          "value": 22,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V6": {
+          "type": "number",
+          "value": 12.583333333333334,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A7": {
+          "type": "text",
+          "value": "Lyon",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E7": {
+          "type": "number",
+          "value": 146.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F7": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G7": {
+          "type": "number",
+          "value": 16.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H7": {
+          "type": "number",
+          "value": 146.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I7": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J7": {
+          "type": "number",
+          "value": 16.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K7": {
+          "type": "number",
+          "value": 134.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L7": {
+          "type": "number",
+          "value": 11,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M7": {
+          "type": "number",
+          "value": 13.875,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q7": {
+          "type": "number",
+          "value": 134.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R7": {
+          "type": "number",
+          "value": 11,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S7": {
+          "type": "number",
+          "value": 13.875,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T7": {
+          "type": "number",
+          "value": 280.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U7": {
+          "type": "number",
+          "value": 20,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V7": {
+          "type": "number",
+          "value": 14.666666666666666,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A8": {
+          "type": "text",
+          "value": "Germany",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B8": {
+          "type": "number",
+          "value": 137.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C8": {
+          "type": "number",
+          "value": 8,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D8": {
+          "type": "number",
+          "value": 17.875,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H8": {
+          "type": "number",
+          "value": 137.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I8": {
+          "type": "number",
+          "value": 8,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J8": {
+          "type": "number",
+          "value": 17.875,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N8": {
+          "type": "number",
+          "value": 159.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O8": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P8": {
+          "type": "number",
+          "value": 17.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q8": {
+          "type": "number",
+          "value": 159.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R8": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S8": {
+          "type": "number",
+          "value": 17.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T8": {
+          "type": "number",
+          "value": 297.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U8": {
+          "type": "number",
+          "value": 17,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V8": {
+          "type": "number",
+          "value": 17.833333333333332,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A9": {
+          "type": "text",
+          "value": "Berlin",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B9": {
+          "type": "number",
+          "value": 137.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C9": {
+          "type": "number",
+          "value": 8,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D9": {
+          "type": "number",
+          "value": 17.875,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H9": {
+          "type": "number",
+          "value": 137.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I9": {
+          "type": "number",
+          "value": 8,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J9": {
+          "type": "number",
+          "value": 17.875,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N9": {
+          "type": "number",
+          "value": 159.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O9": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P9": {
+          "type": "number",
+          "value": 17.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q9": {
+          "type": "number",
+          "value": 159.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R9": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S9": {
+          "type": "number",
+          "value": 17.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T9": {
+          "type": "number",
+          "value": 297.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U9": {
+          "type": "number",
+          "value": 17,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V9": {
+          "type": "number",
+          "value": 17.833333333333332,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A10": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B10": {
+          "type": "number",
+          "value": 279.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C10": {
+          "type": "number",
+          "value": 18,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D10": {
+          "type": "number",
+          "value": 15,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E10": {
+          "type": "number",
+          "value": 10.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F10": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G10": {
+          "type": "number",
+          "value": 10.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H10": {
+          "type": "number",
+          "value": 290,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I10": {
+          "type": "number",
+          "value": 19,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J10": {
+          "type": "number",
+          "value": 13.9375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K10": {
+          "type": "number",
+          "value": 286,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L10": {
+          "type": "number",
+          "value": 18,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M10": {
+          "type": "number",
+          "value": 15.125,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N10": {
+          "type": "number",
+          "value": 259.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O10": {
+          "type": "number",
+          "value": 18,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P10": {
+          "type": "number",
+          "value": 14.166666666666666,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q10": {
+          "type": "number",
+          "value": 545.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R10": {
+          "type": "number",
+          "value": 36,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S10": {
+          "type": "number",
+          "value": 14.714285714285714,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T10": {
+          "type": "number",
+          "value": 835.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U10": {
+          "type": "number",
+          "value": 55,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V10": {
+          "type": "number",
+          "value": 14.431818181818182,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A11": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B11": {
+          "type": "number",
+          "value": 279.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C11": {
+          "type": "number",
+          "value": 18,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D11": {
+          "type": "number",
+          "value": 15,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E11": {
+          "type": "number",
+          "value": 10.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F11": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G11": {
+          "type": "number",
+          "value": 10.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H11": {
+          "type": "number",
+          "value": 290,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I11": {
+          "type": "number",
+          "value": 19,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J11": {
+          "type": "number",
+          "value": 13.9375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K11": {
+          "type": "number",
+          "value": 149.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L11": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M11": {
+          "type": "number",
+          "value": 15.875,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N11": {
+          "type": "number",
+          "value": 259.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O11": {
+          "type": "number",
+          "value": 18,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P11": {
+          "type": "number",
+          "value": 14.166666666666666,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q11": {
+          "type": "number",
+          "value": 409.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R11": {
+          "type": "number",
+          "value": 27,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S11": {
+          "type": "number",
+          "value": 14.85,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T11": {
+          "type": "number",
+          "value": 699.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U11": {
+          "type": "number",
+          "value": 46,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V11": {
+          "type": "number",
+          "value": 14.444444444444445,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A12": {
+          "type": "text",
+          "value": "New York",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B12": {
+          "type": "number",
+          "value": 106,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C12": {
+          "type": "number",
+          "value": 8,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D12": {
+          "type": "number",
+          "value": 13.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H12": {
+          "type": "number",
+          "value": 106,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I12": {
+          "type": "number",
+          "value": 8,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J12": {
+          "type": "number",
+          "value": 13.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K12": {
+          "type": "number",
+          "value": 149.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L12": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M12": {
+          "type": "number",
+          "value": 15.875,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N12": {
+          "type": "number",
+          "value": 78.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O12": {
+          "type": "number",
+          "value": 5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P12": {
+          "type": "number",
+          "value": 15.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q12": {
+          "type": "number",
+          "value": 228.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R12": {
+          "type": "number",
+          "value": 14,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S12": {
+          "type": "number",
+          "value": 15.833333333333334,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T12": {
+          "type": "number",
+          "value": 334.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U12": {
+          "type": "number",
+          "value": 22,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V12": {
+          "type": "number",
+          "value": 15.1875,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A13": {
+          "type": "text",
+          "value": "Chicago",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B13": {
+          "type": "number",
+          "value": 173.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C13": {
+          "type": "number",
+          "value": 10,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D13": {
+          "type": "number",
+          "value": 15.875,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E13": {
+          "type": "number",
+          "value": 10.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F13": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G13": {
+          "type": "number",
+          "value": 10.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H13": {
+          "type": "number",
+          "value": 184,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I13": {
+          "type": "number",
+          "value": 11,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J13": {
+          "type": "number",
+          "value": 14.166666666666666,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N13": {
+          "type": "number",
+          "value": 180.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O13": {
+          "type": "number",
+          "value": 13,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P13": {
+          "type": "number",
+          "value": 13.375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q13": {
+          "type": "number",
+          "value": 180.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R13": {
+          "type": "number",
+          "value": 13,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S13": {
+          "type": "number",
+          "value": 13.375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T13": {
+          "type": "number",
+          "value": 364.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U13": {
+          "type": "number",
+          "value": 24,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V13": {
+          "type": "number",
+          "value": 13.85,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A14": {
+          "type": "text",
+          "value": "Brazil",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K14": {
+          "type": "number",
+          "value": 136.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L14": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M14": {
+          "type": "number",
+          "value": 14.375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q14": {
+          "type": "number",
+          "value": 136.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R14": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S14": {
+          "type": "number",
+          "value": 14.375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T14": {
+          "type": "number",
+          "value": 136.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U14": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V14": {
+          "type": "number",
+          "value": 14.375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A15": {
+          "type": "text",
+          "value": "Sao Paulo",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K15": {
+          "type": "number",
+          "value": 136.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L15": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M15": {
+          "type": "number",
+          "value": 14.375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q15": {
+          "type": "number",
+          "value": 136.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R15": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S15": {
+          "type": "number",
+          "value": 14.375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T15": {
+          "type": "number",
+          "value": 136.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U15": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V15": {
+          "type": "number",
+          "value": 14.375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A16": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B16": {
+          "type": "number",
+          "value": 63.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C16": {
+          "type": "number",
+          "value": 5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D16": {
+          "type": "number",
+          "value": 12.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E16": {
+          "type": "number",
+          "value": 258,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F16": {
+          "type": "number",
+          "value": 16,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G16": {
+          "type": "number",
+          "value": 16.833333333333332,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H16": {
+          "type": "number",
+          "value": 321.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I16": {
+          "type": "number",
+          "value": 21,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J16": {
+          "type": "number",
+          "value": 15.8125,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K16": {
+          "type": "number",
+          "value": 316.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L16": {
+          "type": "number",
+          "value": 21,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M16": {
+          "type": "number",
+          "value": 14.875,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N16": {
+          "type": "number",
+          "value": 115.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O16": {
+          "type": "number",
+          "value": 7,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P16": {
+          "type": "number",
+          "value": 14.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q16": {
+          "type": "number",
+          "value": 432,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R16": {
+          "type": "number",
+          "value": 28,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S16": {
+          "type": "number",
+          "value": 14.833333333333334,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T16": {
+          "type": "number",
+          "value": 753.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U16": {
+          "type": "number",
+          "value": 49,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V16": {
+          "type": "number",
+          "value": 15.225,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A17": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B17": {
+          "type": "number",
+          "value": 63.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C17": {
+          "type": "number",
+          "value": 5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D17": {
+          "type": "number",
+          "value": 12.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E17": {
+          "type": "number",
+          "value": 258,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F17": {
+          "type": "number",
+          "value": 16,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G17": {
+          "type": "number",
+          "value": 16.833333333333332,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H17": {
+          "type": "number",
+          "value": 321.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I17": {
+          "type": "number",
+          "value": 21,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J17": {
+          "type": "number",
+          "value": 15.8125,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K17": {
+          "type": "number",
+          "value": 118.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L17": {
+          "type": "number",
+          "value": 10,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M17": {
+          "type": "number",
+          "value": 12.375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N17": {
+          "type": "number",
+          "value": 12.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O17": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P17": {
+          "type": "number",
+          "value": 12.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q17": {
+          "type": "number",
+          "value": 130.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R17": {
+          "type": "number",
+          "value": 11,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S17": {
+          "type": "number",
+          "value": 12.333333333333334,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T17": {
+          "type": "number",
+          "value": 452.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U17": {
+          "type": "number",
+          "value": 32,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V17": {
+          "type": "number",
+          "value": 14.321428571428571,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A18": {
+          "type": "text",
+          "value": "Tokyo",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E18": {
+          "type": "number",
+          "value": 79,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F18": {
+          "type": "number",
+          "value": 4,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G18": {
+          "type": "number",
+          "value": 19.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H18": {
+          "type": "number",
+          "value": 79,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I18": {
+          "type": "number",
+          "value": 4,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J18": {
+          "type": "number",
+          "value": 19.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K18": {
+          "type": "number",
+          "value": 118.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L18": {
+          "type": "number",
+          "value": 10,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M18": {
+          "type": "number",
+          "value": 12.375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N18": {
+          "type": "number",
+          "value": 12.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O18": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P18": {
+          "type": "number",
+          "value": 12.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q18": {
+          "type": "number",
+          "value": 130.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R18": {
+          "type": "number",
+          "value": 11,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S18": {
+          "type": "number",
+          "value": 12.333333333333334,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T18": {
+          "type": "number",
+          "value": 209.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U18": {
+          "type": "number",
+          "value": 15,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V18": {
+          "type": "number",
+          "value": 14.1875,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A19": {
+          "type": "text",
+          "value": "Osaka",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B19": {
+          "type": "number",
+          "value": 63.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C19": {
+          "type": "number",
+          "value": 5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D19": {
+          "type": "number",
+          "value": 12.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E19": {
+          "type": "number",
+          "value": 179,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F19": {
+          "type": "number",
+          "value": 12,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G19": {
+          "type": "number",
+          "value": 15.375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H19": {
+          "type": "number",
+          "value": 242.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I19": {
+          "type": "number",
+          "value": 17,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J19": {
+          "type": "number",
+          "value": 14.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T19": {
+          "type": "number",
+          "value": 242.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U19": {
+          "type": "number",
+          "value": 17,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V19": {
+          "type": "number",
+          "value": 14.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A20": {
+          "type": "text",
+          "value": "India",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K20": {
+          "type": "number",
+          "value": 198,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L20": {
+          "type": "number",
+          "value": 11,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M20": {
+          "type": "number",
+          "value": 17.375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N20": {
+          "type": "number",
+          "value": 103.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O20": {
+          "type": "number",
+          "value": 6,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P20": {
+          "type": "number",
+          "value": 17.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q20": {
+          "type": "number",
+          "value": 301.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R20": {
+          "type": "number",
+          "value": 17,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S20": {
+          "type": "number",
+          "value": 17.333333333333332,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T20": {
+          "type": "number",
+          "value": 301.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U20": {
+          "type": "number",
+          "value": 17,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V20": {
+          "type": "number",
+          "value": 17.333333333333332,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A21": {
+          "type": "text",
+          "value": "Mumbai",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K21": {
+          "type": "number",
+          "value": 198,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L21": {
+          "type": "number",
+          "value": 11,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M21": {
+          "type": "number",
+          "value": 17.375,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N21": {
+          "type": "number",
+          "value": 103.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O21": {
+          "type": "number",
+          "value": 6,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P21": {
+          "type": "number",
+          "value": 17.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q21": {
+          "type": "number",
+          "value": 301.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R21": {
+          "type": "number",
+          "value": 17,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S21": {
+          "type": "number",
+          "value": 17.333333333333332,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T21": {
+          "type": "number",
+          "value": 301.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U21": {
+          "type": "number",
+          "value": 17,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V21": {
+          "type": "number",
+          "value": 17.333333333333332,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A22": {
+          "type": "text",
+          "value": "Grand Total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B22": {
+          "type": "number",
+          "value": 567,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C22": {
+          "type": "number",
+          "value": 38,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D22": {
+          "type": "number",
+          "value": 14.53125,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E22": {
+          "type": "number",
+          "value": 460,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F22": {
+          "type": "number",
+          "value": 30,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G22": {
+          "type": "number",
+          "value": 14.791666666666666,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H22": {
+          "type": "number",
+          "value": 1027,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I22": {
+          "type": "number",
+          "value": 68,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J22": {
+          "type": "number",
+          "value": 14.642857142857142,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K22": {
+          "type": "number",
+          "value": 870,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L22": {
+          "type": "number",
+          "value": 60,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "M22": {
+          "type": "number",
+          "value": 14.625,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "N22": {
+          "type": "number",
+          "value": 548.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "O22": {
+          "type": "number",
+          "value": 35,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "P22": {
+          "type": "number",
+          "value": 14.785714285714286,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "Q22": {
+          "type": "number",
+          "value": 1418.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "R22": {
+          "type": "number",
+          "value": 95,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "S22": {
+          "type": "number",
+          "value": 14.68421052631579,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "T22": {
+          "type": "number",
+          "value": 2445.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "U22": {
+          "type": "number",
+          "value": 163,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "V22": {
+          "type": "number",
+          "value": 14.666666666666666,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        }
+      },
+      "merges": [
+        "B1:G1",
+        "H1:J1",
+        "K1:P1",
+        "Q1:S1",
+        "B2:D2",
+        "E2:G2",
+        "K2:M2",
+        "N2:P2"
+      ],
+      "freeze": {
+        "rows": 3,
+        "columns": 0,
+        "topLeftCell": "A4"
+      },
+      "autoFilter": null,
+      "filterDatabase": null,
+      "outlineLevelRow": 2,
+      "summaryBelow": false,
+      "rows": {
+        "5": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "6": {
+          "outlineLevel": 2,
+          "hidden": false,
+          "collapsed": false
+        },
+        "7": {
+          "outlineLevel": 2,
+          "hidden": false,
+          "collapsed": false
+        },
+        "8": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "9": {
+          "outlineLevel": 2,
+          "hidden": false,
+          "collapsed": false
+        },
+        "11": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": true
+        },
+        "12": {
+          "outlineLevel": 2,
+          "hidden": true,
+          "collapsed": false
+        },
+        "13": {
+          "outlineLevel": 2,
+          "hidden": true,
+          "collapsed": false
+        },
+        "14": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "15": {
+          "outlineLevel": 2,
+          "hidden": false,
+          "collapsed": false
+        },
+        "16": {
+          "outlineLevel": 0,
+          "hidden": false,
+          "collapsed": true
+        },
+        "17": {
+          "outlineLevel": 1,
+          "hidden": true,
+          "collapsed": true
+        },
+        "18": {
+          "outlineLevel": 2,
+          "hidden": true,
+          "collapsed": false
+        },
+        "19": {
+          "outlineLevel": 2,
+          "hidden": true,
+          "collapsed": false
+        },
+        "20": {
+          "outlineLevel": 1,
+          "hidden": true,
+          "collapsed": false
+        },
+        "21": {
+          "outlineLevel": 2,
+          "hidden": true,
+          "collapsed": false
+        }
+      },
+      "columnWidths": {
+        "1": 30,
+        "2": 14.28515625,
+        "3": 14.28515625,
+        "4": 14.28515625,
+        "5": 14.28515625,
+        "6": 14.28515625,
+        "7": 14.28515625,
+        "8": 14.28515625,
+        "9": 14.28515625,
+        "10": 14.28515625,
+        "11": 14.28515625,
+        "12": 14.28515625,
+        "13": 14.28515625,
+        "14": 14.28515625,
+        "15": 14.28515625,
+        "16": 14.28515625,
+        "17": 14.28515625,
+        "18": 14.28515625,
+        "19": 14.28515625,
+        "20": 14.28515625,
+        "21": 14.28515625,
+        "22": 14.28515625
+      },
+      "hyperlinks": []
+    }
+  ]
+}

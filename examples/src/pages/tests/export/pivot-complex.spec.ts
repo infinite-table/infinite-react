@@ -9,6 +9,7 @@ import {
   readBook,
   readDownload,
   rowValues,
+  saveExportFixture,
   type ReadSheet,
 } from './exportSpecUtils';
 import {
@@ -103,6 +104,42 @@ function expectedValue(columnId: string, path: string[]): number | null {
   return reducer === 'price' ? sum / rows.length : sum;
 }
 
+/**
+ * Every value a native PivotTable of this grid shows: each group path
+ * (the Grand Total row is the empty one) with each prefix of the pivot keys,
+ * per reducer. The `pivots[].values` of the fixture's expected.json.
+ */
+function expectedPivotValues() {
+  const columnPaths: (string | number)[][] = [[]];
+  for (const { year, channels } of pivotKeys()) {
+    columnPaths.push([year]);
+    channels.forEach((channel) => columnPaths.push([year, channel]));
+  }
+  const values: {
+    rows: string[];
+    columns: (string | number)[];
+    data: number;
+    value: number;
+  }[] = [];
+  for (const rows of [[] as string[], ...groupPaths()]) {
+    for (const columns of columnPaths) {
+      REDUCERS.forEach((reducer, data) => {
+        const id =
+          columns.length === 2
+            ? `${reducer.id}:${columns.join('/')}`
+            : columns.length === 1
+            ? `total:${reducer.id}:${columns[0]}`
+            : `total:${reducer.id}`;
+        const value = expectedValue(id, rows);
+        if (value !== null) {
+          values.push({ rows, columns, data, value });
+        }
+      });
+    }
+  }
+  return values;
+}
+
 const sameKeys = (a: unknown[], b: unknown[]) =>
   JSON.stringify(a) === JSON.stringify(b);
 
@@ -177,6 +214,7 @@ test.describe('Export: a pivot with three group levels, two pivot levels and thr
       page.click('[data-name="export"]'),
     );
     expect(fileName).toBe('pivot-complex.xlsx');
+    await saveExportFixture(page, 'pivot-complex', bytes);
     const sheet = readBook(bytes).sheets[0];
 
     // three header rows: the years (and their total groups), the channels,
@@ -357,6 +395,11 @@ test.describe('Export: a pivot with three group levels, two pivot levels and thr
     );
     expect(fileName).toBe('pivot-complex-native.xlsx');
     const book = readBook(bytes);
+    // with what an app must show once it has built the table: the grid's
+    // value for every group, at every level, under every pivot key
+    await saveExportFixture(page, 'pivot-complex-pivot-table', bytes, {
+      pivots: [{ ...describePivot(book), values: expectedPivotValues() }],
+    });
     expect(book.sheets.map((sheet) => sheet.name)).toEqual(['Sheet1', 'Data']);
     expect(Object.keys(book.sheets[0].cells)).toEqual([]);
 

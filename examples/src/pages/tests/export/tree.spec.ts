@@ -5,6 +5,7 @@ import {
   readBook,
   readDownload,
   rowValues,
+  saveExportFixture,
 } from './exportSpecUtils';
 
 test.describe('Export: tree grid', () => {
@@ -27,6 +28,7 @@ test.describe('Export: tree grid', () => {
       page.click('[data-name="export"]'),
     );
     expect(fileName).toBe('tree.xlsx');
+    await saveExportFixture(page, 'tree', bytes);
     const sheet = readBook(bytes).sheets[0];
 
     expect(rowValues(sheet, 1, 3)).toEqual(['Name', 'Type', 'Size (KB)']);

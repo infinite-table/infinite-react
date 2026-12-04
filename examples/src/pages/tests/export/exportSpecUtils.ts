@@ -2,8 +2,9 @@
 // reading downloads and Blobs from the page, and parsing .xlsx files with the
 // test-only reader of the library.
 import * as fs from 'fs';
+import * as path from 'path';
 
-import type { Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 
 import {
   checkInvariants,
@@ -11,6 +12,7 @@ import {
   type ReadSheet,
   type ReadWorkbook,
 } from '@src/utils/xlsx/testing/readXlsx';
+import { saveFixture } from '@src/utils/xlsx/testing/saveFixture';
 
 export type { ReadSheet, ReadWorkbook };
 
@@ -25,6 +27,30 @@ export function readBook(bytes: Uint8Array): ReadWorkbook {
     throw new Error('Broken xlsx invariants: ' + problems.join('; '));
   }
   return book;
+}
+
+/**
+ * Saves a file a test exported as a fixture, when EXPORT_FIXTURES_DIR is set
+ * (nothing happens otherwise): `<dir>/<fixture>/<fixture>.xlsx`, the
+ * `expected.json` the file checks compare it with, and `page.png`, the page
+ * as it is at that moment. The fixture is `page-<name>` in the React project
+ * and `page-<name>-<project>` in the others. `extra` adds keys to
+ * expected.json (`pivots`, for a native PivotTable).
+ */
+export async function saveExportFixture(
+  page: Page,
+  name: string,
+  bytes: Uint8Array,
+  extra?: Record<string, unknown>,
+) {
+  const dir = process.env.EXPORT_FIXTURES_DIR;
+  if (!dir) {
+    return;
+  }
+  const project = test.info().project.name;
+  const fixture = `page-${name}${project === 'react' ? '' : `-${project}`}`;
+  saveFixture(fixture, bytes, undefined, extra);
+  await page.screenshot({ path: path.join(dir, fixture, 'page.png') });
 }
 
 /**
@@ -139,7 +165,11 @@ export type GroupCellRecord = {
 export async function exportExcelWithGroupCells(
   page: Page,
   options: Record<string, unknown> = {},
-): Promise<{ book: ReadWorkbook; groupCells: GroupCellRecord[] }> {
+): Promise<{
+  book: ReadWorkbook;
+  bytes: Uint8Array;
+  groupCells: GroupCellRecord[];
+}> {
   const { bytes, groupCells } = await page.evaluate(async (options) => {
     const x = (window as any).__EXPORT__;
     const groupCells: any[] = [];
@@ -162,7 +192,8 @@ export async function exportExcelWithGroupCells(
     });
     return { bytes: await x.bytes(blob), groupCells };
   }, options);
-  return { book: readBook(new Uint8Array(bytes)), groupCells };
+  const fileBytes = new Uint8Array(bytes);
+  return { book: readBook(fileBytes), bytes: fileBytes, groupCells };
 }
 
 /**

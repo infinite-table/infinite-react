@@ -10,6 +10,7 @@ import {
   readBook,
   readDownload,
   rowValues,
+  saveExportFixture,
   type ReadSheet,
 } from './exportSpecUtils';
 
@@ -72,6 +73,7 @@ test.describe('Export: flat grid', () => {
       page.click('[data-name="export"]'),
     );
     expect(fileName).toBe('flat-export.xlsx');
+    await saveExportFixture(page, 'flat', bytes);
 
     const book = readBook(bytes);
     expect(book.sheets.map((s) => s.name)).toEqual(['Sheet1']);

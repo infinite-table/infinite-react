@@ -126,3 +126,6 @@ export const complexGroupRowsState: DataSourcePropGroupRowsStateObject<string> =
     expandedRows: true,
     collapsedRows: [['Asia'], ['Asia', 'Japan'], ['Americas', 'USA']],
   };
+
+// wide enough for the label of the third group level, which is indented
+export const complexGroupColumn = { defaultWidth: 210 };

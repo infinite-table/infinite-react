@@ -5,6 +5,7 @@ import {
   readBook,
   readDownload,
   rowValues,
+  saveExportFixture,
   type ReadSheet,
 } from './exportSpecUtils';
 
@@ -44,6 +45,7 @@ test.describe('Export: grouped grid', () => {
       page.click('[data-name="export"]'),
     );
     expect(fileName).toBe('grouped.xlsx');
+    await saveExportFixture(page, 'grouped', bytes);
     const sheet = readBook(bytes).sheets[0];
 
     expect(rowValues(sheet, 1, 3)).toEqual(['Group', 'Name', 'Amount']);

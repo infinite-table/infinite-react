@@ -1,20 +1,51 @@
-# Independent checks of the exported .xlsx files
+# How the export is tested
 
-The jest specs of the export read every file back with our own test reader
-(`src/utils/xlsx/testing/readXlsx.ts`), so a mistake shared by the writer and
-that reader would pass them. The checks here read the same files with code we
-didn't write.
+The Excel and CSV export (`src/components/InfiniteTable/export`, on the
+writer in `src/utils/xlsx`) is tested in four layers. The first two are
+ordinary specs. The other two read the files those specs produce with code
+we didn't write, since our own reader could share a mistake with our writer.
+
+| Layer               | Where                                                                               | What it proves                                                                                                                                                                                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. jest specs       | `src/utils/xlsx/*.jestspec.ts`, `src/components/InfiniteTable/export/*.jestspec.ts` | The writer and the export model, with no browser: each spec writes a file and reads it back with our test reader (`src/utils/xlsx/testing/readXlsx.ts`). Includes property specs (fast-check) over random grid setups, and specs on a mounted Vue and Angular grid. |
+| 2. Playwright specs | `examples/src/pages/tests/export/*.spec.ts`                                         | Real grids in React, Vue and Angular (one page per framework for each spec): the file the Export button downloads against what the grid shows on screen.                                                                                                            |
+| 3. File checks      | this folder, CI jobs `export-file-checks` and `export-libreoffice`                  | Every file layers 1 and 2 produce, read by Microsoft's Open XML SDK validator, openpyxl, calamine and LibreOffice (formulas recalculated, PivotTables built).                                                                                                       |
+| 4. Google Sheets    | `google-sheets/`, the nightly workflow `export-google-sheets.yml`                   | The files of layer 1, imported into Google Sheets and read back.                                                                                                                                                                                                    |
+
+**How the layers are tied together:** a spec of layer 1 or 2 that produces a
+file also saves it as a _fixture_ when `EXPORT_FIXTURES_DIR` is set: the
+`.xlsx`, and an `expected.json` that says what a reader must find in it. The
+checks of layers 3 and 4 run on those fixtures and compare each file with its
+`expected.json`. So every file an outside tool checks is the output of a
+named test, and nothing here has test data of its own.
+
+**Samples in the repo:** `samples/` holds eighteen of those fixtures, with
+pictures, to look at without running anything (see `samples/README.md`).
+
+**Not covered: Excel itself.** No check runs Excel (there is none for Linux,
+and CI has no licensed Windows or macOS machine). A file can pass every layer
+and still get Excel's repair prompt, so a change to the file format (the
+PivotTable parts in particular) also needs the files opened in Excel by hand.
 
 ## Fixtures
 
-The writer and export specs save each file they produce, with an
-`expected.json` beside it, when `EXPORT_FIXTURES_DIR` is set
+When `EXPORT_FIXTURES_DIR` is set, the specs save each file they produce
 (`src/utils/xlsx/testing/saveFixture.ts`):
 
 ```
 <EXPORT_FIXTURES_DIR>/<fixture name>/<fixture name>.xlsx
 <EXPORT_FIXTURES_DIR>/<fixture name>/expected.json
+<EXPORT_FIXTURES_DIR>/<fixture name>/page.png        (Playwright specs only)
 ```
+
+- **jest specs:** the fixture name is given in the spec (`writeAndRead('outline', …)`,
+  `saveFixture('native-pivot-basic', …)`), so searching the specs for a
+  fixture's name finds the test that wrote it. About 300 files.
+- **Playwright specs:** `saveExportFixture(page, '<name>', bytes)` in
+  `examples/src/pages/tests/export/exportSpecUtils.ts` saves the file a test
+  exported as `page-<name>` (React), `page-<name>-vue` and
+  `page-<name>-angular`, with `page.png`, the page at that moment. Six per
+  framework.
 
 `expected.json` holds, per sheet: its name; each non-empty cell's type
 (`number`, `date`, `boolean`, `text`, or `empty` for a formula cell with no
@@ -34,28 +65,31 @@ column keys, subtotals and grand totals included. For the export specs those
 numbers come from the grid's own grouping, not from the file: the file holds
 no pivot values, an app computes them when it opens it.
 
-A dozen of them are kept in the repo, to open without running anything:
-`samples/` (rewritten with `node test/xlsx-check/samples/update.mjs`).
-
-Write them all with:
+Write them with:
 
 ```sh
 cd source
 EXPORT_FIXTURES_DIR=/tmp/export-fixtures npx jest src/utils/xlsx src/components/InfiniteTable/export --selectProjects react
 ```
 
-(the paths go before `--selectProjects`).
+(the paths go before `--selectProjects`). The Playwright specs write theirs
+the same way, with the examples app running (`npm run dev` in `examples/`):
+
+```sh
+cd examples
+EXPORT_FIXTURES_DIR=/tmp/export-fixtures node ../scripts/with-ports.mjs npx playwright test src/pages/tests/export
+```
 
 ## The checks
 
-| Check | Where | What it does |
-| --- | --- | --- |
-| Open XML SDK validator | `validator/` | Microsoft's `OpenXmlValidator` (Office 2016 file format) on every file. It checks rules an XSD can't: dependent attributes, relationship types, part references. Prints the part, XPath and description of each error. |
-| openpyxl | `readers/test_openpyxl.py` | Compares each file with its `expected.json`: values and types, formula text, number formats, merges, frozen pane, AutoFilter and its defined name, outline levels, hidden and collapsed rows, `summaryBelow`, column widths, hyperlinks, sheet names, and styles where listed. Also fails on a value `expected.json` doesn't list, and on any warning openpyxl gives. |
-| calamine | `readers/test_calamine.py` | Reads the values again with a second, stricter parser (Rust). |
-| fast-check properties | `src/components/InfiniteTable/export/exportProperties.jestspec.ts` | Random grid configurations through the Excel export and `getExportData`: the file must pass the structural invariants and read back as the `getExportData` cells, header rows, merges, frozen pane, outline and AutoFilter. A seeded sample (200 by default, `EXPORT_PROPERTY_SAMPLES`) is saved as `property-NNN` fixtures. A failure prints its seed (`EXPORT_PROPERTY_SEED` reruns it; `EXPORT_PROPERTY_RUNS` sets the number of random cases, default 100) and the shrunk configuration. |
-| LibreOffice | `libreoffice/check.py`, `libreoffice/pivots.py` | Recalculates every formula and builds every native PivotTable in a headless LibreOffice (see the two sections below). |
-| Google Sheets (nightly) | `google-sheets/check.py` | Uploads each file through the Drive API, converted to a Google sheet, reads values, formula text, number format types, merges and frozen rows / columns through the Sheets API, compares them with `expected.json` and deletes the copies. A native PivotTable must come back as a pivot table with the same source, fields and functions, and with the expected values among its numbers. |
+| Check                   | Where                                                              | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open XML SDK validator  | `validator/`                                                       | Microsoft's `OpenXmlValidator` (Office 2016 file format) on every file. It checks rules an XSD can't: dependent attributes, relationship types, part references. Prints the part, XPath and description of each error.                                                                                                                                                                                                                                                                       |
+| openpyxl                | `readers/test_openpyxl.py`                                         | Compares each file with its `expected.json`: values and types, formula text, number formats, merges, frozen pane, AutoFilter and its defined name, outline levels, hidden and collapsed rows, `summaryBelow`, column widths, hyperlinks, sheet names, and styles where listed. Also fails on a value `expected.json` doesn't list, and on any warning openpyxl gives.                                                                                                                        |
+| calamine                | `readers/test_calamine.py`                                         | Reads the values again with a second, stricter parser (Rust).                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| fast-check properties   | `src/components/InfiniteTable/export/exportProperties.jestspec.ts` | Random grid configurations through the Excel export and `getExportData`: the file must pass the structural invariants and read back as the `getExportData` cells, header rows, merges, frozen pane, outline and AutoFilter. A seeded sample (200 by default, `EXPORT_PROPERTY_SAMPLES`) is saved as `property-NNN` fixtures. A failure prints its seed (`EXPORT_PROPERTY_SEED` reruns it; `EXPORT_PROPERTY_RUNS` sets the number of random cases, default 100) and the shrunk configuration. |
+| LibreOffice             | `libreoffice/check.py`, `libreoffice/pivots.py`                    | Recalculates every formula and builds every native PivotTable in a headless LibreOffice (see the two sections below).                                                                                                                                                                                                                                                                                                                                                                        |
+| Google Sheets (nightly) | `google-sheets/check.py`                                           | Uploads each file through the Drive API, converted to a Google sheet, reads values, formula text, number format types, merges and frozen rows / columns through the Sheets API, compares them with `expected.json` and deletes the copies. A native PivotTable must come back as a pivot table with the same source, fields and functions, and with the expected values among its numbers.                                                                                                   |
 
 What the readers do differently from Excel, and how the tests deal with it:
 
@@ -120,16 +154,22 @@ Without credentials the script prints a notice and exits 0.
 
 ## In CI
 
-- `ci.yml`, job `export-file-checks` (after `run-tests`): writes the fixtures,
-  uploads them as the `export-fixtures` artifact, then runs the validator and
-  the readers. It is not part of `ci:test:build` / `ci:test:run`, which the
-  release workflow runs.
+- `ci.yml`, job `run-tests`: the Playwright run saves its fixtures and
+  uploads them as the `export-page-fixtures` artifact.
+- `ci.yml`, job `export-file-checks` (after `run-tests`): writes the jest
+  fixtures, adds the Playwright ones, uploads them all as the
+  `export-fixtures` artifact (downloadable from the run's page), then runs
+  the validator and the readers. It is not part of `ci:test:build` /
+  `ci:test:run`, which the release workflow runs.
+- `ci.yml`, job `export-libreoffice`: the two LibreOffice checks below, on
+  that artifact.
 - `export-google-sheets.yml`: nightly and by hand, never on pull requests. It
   signs in to Google through workload identity federation, with no stored
   key, configured by three repository variables
   (`GOOGLE_WORKLOAD_IDENTITY_PROVIDER`, `GOOGLE_SERVICE_ACCOUNT`,
-  `GOOGLE_SHEETS_FOLDER_ID`), and is skipped while the first isn't set. A
-  failure opens no issue; the run is the record.
+  `GOOGLE_SHEETS_FOLDER_ID`), and is skipped while the first isn't set. It
+  checks the jest fixtures only (it has no browser). A failure opens no
+  issue; the run is the record.
 
 Tool versions are pinned: the `DocumentFormat.OpenXml` package version in the
 `.csproj`, and exact versions in each `requirements.txt`.

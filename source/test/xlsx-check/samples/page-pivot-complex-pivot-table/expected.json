@@ -1,0 +1,6124 @@
+{
+  "file": "page-pivot-complex-pivot-table.xlsx",
+  "sheets": [
+    {
+      "name": "Sheet1",
+      "cells": {},
+      "merges": [],
+      "freeze": null,
+      "autoFilter": null,
+      "filterDatabase": null,
+      "outlineLevelRow": 0,
+      "summaryBelow": true,
+      "rows": {},
+      "columnWidths": {},
+      "hyperlinks": []
+    },
+    {
+      "name": "Data",
+      "cells": {
+        "A1": {
+          "type": "text",
+          "value": "region",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B1": {
+          "type": "text",
+          "value": "country",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C1": {
+          "type": "text",
+          "value": "city",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D1": {
+          "type": "text",
+          "value": "year",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E1": {
+          "type": "text",
+          "value": "channel",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F1": {
+          "type": "text",
+          "value": "Id",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G1": {
+          "type": "text",
+          "value": "Region (2)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H1": {
+          "type": "text",
+          "value": "Country (2)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I1": {
+          "type": "text",
+          "value": "City (2)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J1": {
+          "type": "text",
+          "value": "Amount",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K1": {
+          "type": "text",
+          "value": "Units",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L1": {
+          "type": "text",
+          "value": "Price",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A2": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B2": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C2": {
+          "type": "text",
+          "value": "Paris",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D2": {
+          "type": "number",
+          "value": 2023,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E2": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F2": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G2": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H2": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I2": {
+          "type": "text",
+          "value": "Paris",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J2": {
+          "type": "number",
+          "value": 10,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K2": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L2": {
+          "type": "number",
+          "value": 10,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A3": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B3": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C3": {
+          "type": "text",
+          "value": "Paris",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D3": {
+          "type": "number",
+          "value": 2023,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E3": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F3": {
+          "type": "number",
+          "value": 2,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G3": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H3": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I3": {
+          "type": "text",
+          "value": "Paris",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J3": {
+          "type": "number",
+          "value": 76.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K3": {
+          "type": "number",
+          "value": 6,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L3": {
+          "type": "number",
+          "value": 12.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A4": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B4": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C4": {
+          "type": "text",
+          "value": "Paris",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D4": {
+          "type": "number",
+          "value": 2023,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E4": {
+          "type": "text",
+          "value": "Store",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F4": {
+          "type": "number",
+          "value": 3,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G4": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H4": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I4": {
+          "type": "text",
+          "value": "Paris",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J4": {
+          "type": "number",
+          "value": 45,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K4": {
+          "type": "number",
+          "value": 4,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L4": {
+          "type": "number",
+          "value": 11.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A5": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B5": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C5": {
+          "type": "text",
+          "value": "Paris",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D5": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E5": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F5": {
+          "type": "number",
+          "value": 4,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G5": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H5": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I5": {
+          "type": "text",
+          "value": "Paris",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J5": {
+          "type": "number",
+          "value": 87.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K5": {
+          "type": "number",
+          "value": 7,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L5": {
+          "type": "number",
+          "value": 12.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A6": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B6": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C6": {
+          "type": "text",
+          "value": "Paris",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D6": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E6": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F6": {
+          "type": "number",
+          "value": 5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G6": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H6": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I6": {
+          "type": "text",
+          "value": "Paris",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J6": {
+          "type": "number",
+          "value": 45.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K6": {
+          "type": "number",
+          "value": 3,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L6": {
+          "type": "number",
+          "value": 15.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A7": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B7": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C7": {
+          "type": "text",
+          "value": "Paris",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D7": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E7": {
+          "type": "text",
+          "value": "Store",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F7": {
+          "type": "number",
+          "value": 6,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G7": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H7": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I7": {
+          "type": "text",
+          "value": "Paris",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J7": {
+          "type": "number",
+          "value": 13.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K7": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L7": {
+          "type": "number",
+          "value": 13.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A8": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B8": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C8": {
+          "type": "text",
+          "value": "New York",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D8": {
+          "type": "number",
+          "value": 2023,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E8": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F8": {
+          "type": "number",
+          "value": 7,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G8": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H8": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I8": {
+          "type": "text",
+          "value": "New York",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J8": {
+          "type": "number",
+          "value": 106,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K8": {
+          "type": "number",
+          "value": 8,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L8": {
+          "type": "number",
+          "value": 13.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A9": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B9": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C9": {
+          "type": "text",
+          "value": "New York",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D9": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E9": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F9": {
+          "type": "number",
+          "value": 8,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G9": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H9": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I9": {
+          "type": "text",
+          "value": "New York",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J9": {
+          "type": "number",
+          "value": 29,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K9": {
+          "type": "number",
+          "value": 2,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L9": {
+          "type": "number",
+          "value": 14.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A10": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B10": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C10": {
+          "type": "text",
+          "value": "New York",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D10": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E10": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F10": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G10": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H10": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I10": {
+          "type": "text",
+          "value": "New York",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J10": {
+          "type": "number",
+          "value": 120.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K10": {
+          "type": "number",
+          "value": 7,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L10": {
+          "type": "number",
+          "value": 17.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A11": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B11": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C11": {
+          "type": "text",
+          "value": "New York",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D11": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E11": {
+          "type": "text",
+          "value": "Store",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F11": {
+          "type": "number",
+          "value": 10,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G11": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H11": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I11": {
+          "type": "text",
+          "value": "New York",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J11": {
+          "type": "number",
+          "value": 78.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K11": {
+          "type": "number",
+          "value": 5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L11": {
+          "type": "number",
+          "value": 15.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A12": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B12": {
+          "type": "text",
+          "value": "Germany",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C12": {
+          "type": "text",
+          "value": "Berlin",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D12": {
+          "type": "number",
+          "value": 2023,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E12": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F12": {
+          "type": "number",
+          "value": 11,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G12": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H12": {
+          "type": "text",
+          "value": "Germany",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I12": {
+          "type": "text",
+          "value": "Berlin",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J12": {
+          "type": "number",
+          "value": 99,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K12": {
+          "type": "number",
+          "value": 6,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L12": {
+          "type": "number",
+          "value": 16.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A13": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B13": {
+          "type": "text",
+          "value": "Germany",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C13": {
+          "type": "text",
+          "value": "Berlin",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D13": {
+          "type": "number",
+          "value": 2023,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E13": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F13": {
+          "type": "number",
+          "value": 12,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G13": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H13": {
+          "type": "text",
+          "value": "Germany",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I13": {
+          "type": "text",
+          "value": "Berlin",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J13": {
+          "type": "number",
+          "value": 38.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K13": {
+          "type": "number",
+          "value": 2,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L13": {
+          "type": "number",
+          "value": 19.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A14": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B14": {
+          "type": "text",
+          "value": "Germany",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C14": {
+          "type": "text",
+          "value": "Berlin",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D14": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E14": {
+          "type": "text",
+          "value": "Store",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F14": {
+          "type": "number",
+          "value": 13,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G14": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H14": {
+          "type": "text",
+          "value": "Germany",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I14": {
+          "type": "text",
+          "value": "Berlin",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J14": {
+          "type": "number",
+          "value": 159.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K14": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L14": {
+          "type": "number",
+          "value": 17.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A15": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B15": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C15": {
+          "type": "text",
+          "value": "Tokyo",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D15": {
+          "type": "number",
+          "value": 2023,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E15": {
+          "type": "text",
+          "value": "Store",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F15": {
+          "type": "number",
+          "value": 14,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G15": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H15": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I15": {
+          "type": "text",
+          "value": "Tokyo",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J15": {
+          "type": "number",
+          "value": 79,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K15": {
+          "type": "number",
+          "value": 4,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L15": {
+          "type": "number",
+          "value": 19.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A16": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B16": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C16": {
+          "type": "text",
+          "value": "Tokyo",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D16": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E16": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F16": {
+          "type": "number",
+          "value": 15,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G16": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H16": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I16": {
+          "type": "text",
+          "value": "Tokyo",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J16": {
+          "type": "number",
+          "value": 77,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K16": {
+          "type": "number",
+          "value": 7,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L16": {
+          "type": "number",
+          "value": 11,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A17": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B17": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C17": {
+          "type": "text",
+          "value": "Tokyo",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D17": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E17": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F17": {
+          "type": "number",
+          "value": 16,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G17": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H17": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I17": {
+          "type": "text",
+          "value": "Tokyo",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J17": {
+          "type": "number",
+          "value": 41.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K17": {
+          "type": "number",
+          "value": 3,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L17": {
+          "type": "number",
+          "value": 13.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A18": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B18": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C18": {
+          "type": "text",
+          "value": "Tokyo",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D18": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E18": {
+          "type": "text",
+          "value": "Store",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F18": {
+          "type": "number",
+          "value": 17,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G18": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H18": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I18": {
+          "type": "text",
+          "value": "Tokyo",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J18": {
+          "type": "number",
+          "value": 12.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K18": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L18": {
+          "type": "number",
+          "value": 12.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A19": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B19": {
+          "type": "text",
+          "value": "Brazil",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C19": {
+          "type": "text",
+          "value": "Sao Paulo",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D19": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E19": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F19": {
+          "type": "number",
+          "value": 18,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G19": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H19": {
+          "type": "text",
+          "value": "Brazil",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I19": {
+          "type": "text",
+          "value": "Sao Paulo",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J19": {
+          "type": "number",
+          "value": 26,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K19": {
+          "type": "number",
+          "value": 2,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L19": {
+          "type": "number",
+          "value": 13,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A20": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B20": {
+          "type": "text",
+          "value": "Brazil",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C20": {
+          "type": "text",
+          "value": "Sao Paulo",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D20": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E20": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F20": {
+          "type": "number",
+          "value": 19,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G20": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H20": {
+          "type": "text",
+          "value": "Brazil",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I20": {
+          "type": "text",
+          "value": "Sao Paulo",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J20": {
+          "type": "number",
+          "value": 110.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K20": {
+          "type": "number",
+          "value": 7,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L20": {
+          "type": "number",
+          "value": 15.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A21": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B21": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C21": {
+          "type": "text",
+          "value": "Lyon",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D21": {
+          "type": "number",
+          "value": 2023,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E21": {
+          "type": "text",
+          "value": "Store",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F21": {
+          "type": "number",
+          "value": 20,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G21": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H21": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I21": {
+          "type": "text",
+          "value": "Lyon",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J21": {
+          "type": "number",
+          "value": 146.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K21": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L21": {
+          "type": "number",
+          "value": 16.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A22": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B22": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C22": {
+          "type": "text",
+          "value": "Lyon",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D22": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E22": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F22": {
+          "type": "number",
+          "value": 21,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G22": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H22": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I22": {
+          "type": "text",
+          "value": "Lyon",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J22": {
+          "type": "number",
+          "value": 52.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K22": {
+          "type": "number",
+          "value": 3,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L22": {
+          "type": "number",
+          "value": 17.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A23": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B23": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C23": {
+          "type": "text",
+          "value": "Lyon",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D23": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E23": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F23": {
+          "type": "number",
+          "value": 22,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G23": {
+          "type": "text",
+          "value": "Europe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H23": {
+          "type": "text",
+          "value": "France",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I23": {
+          "type": "text",
+          "value": "Lyon",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J23": {
+          "type": "number",
+          "value": 82,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K23": {
+          "type": "number",
+          "value": 8,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L23": {
+          "type": "number",
+          "value": 10.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A24": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B24": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C24": {
+          "type": "text",
+          "value": "Chicago",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D24": {
+          "type": "number",
+          "value": 2023,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E24": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F24": {
+          "type": "number",
+          "value": 23,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G24": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H24": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I24": {
+          "type": "text",
+          "value": "Chicago",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J24": {
+          "type": "number",
+          "value": 136.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K24": {
+          "type": "number",
+          "value": 7,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L24": {
+          "type": "number",
+          "value": 19.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A25": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B25": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C25": {
+          "type": "text",
+          "value": "Chicago",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D25": {
+          "type": "number",
+          "value": 2023,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E25": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F25": {
+          "type": "number",
+          "value": 24,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G25": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H25": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I25": {
+          "type": "text",
+          "value": "Chicago",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J25": {
+          "type": "number",
+          "value": 36.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K25": {
+          "type": "number",
+          "value": 3,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L25": {
+          "type": "number",
+          "value": 12.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A26": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B26": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C26": {
+          "type": "text",
+          "value": "Chicago",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D26": {
+          "type": "number",
+          "value": 2023,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E26": {
+          "type": "text",
+          "value": "Store",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F26": {
+          "type": "number",
+          "value": 25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G26": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H26": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I26": {
+          "type": "text",
+          "value": "Chicago",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J26": {
+          "type": "number",
+          "value": 10.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K26": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L26": {
+          "type": "number",
+          "value": 10.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A27": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B27": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C27": {
+          "type": "text",
+          "value": "Chicago",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D27": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E27": {
+          "type": "text",
+          "value": "Store",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F27": {
+          "type": "number",
+          "value": 26,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G27": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H27": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I27": {
+          "type": "text",
+          "value": "Chicago",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J27": {
+          "type": "number",
+          "value": 48,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K27": {
+          "type": "number",
+          "value": 4,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L27": {
+          "type": "number",
+          "value": 12,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A28": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B28": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C28": {
+          "type": "text",
+          "value": "Chicago",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D28": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E28": {
+          "type": "text",
+          "value": "Store",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F28": {
+          "type": "number",
+          "value": 27,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G28": {
+          "type": "text",
+          "value": "Americas",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H28": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I28": {
+          "type": "text",
+          "value": "Chicago",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J28": {
+          "type": "number",
+          "value": 132.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K28": {
+          "type": "number",
+          "value": 9,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L28": {
+          "type": "number",
+          "value": 14.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A29": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B29": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C29": {
+          "type": "text",
+          "value": "Osaka",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D29": {
+          "type": "number",
+          "value": 2023,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E29": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F29": {
+          "type": "number",
+          "value": 28,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G29": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H29": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I29": {
+          "type": "text",
+          "value": "Osaka",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J29": {
+          "type": "number",
+          "value": 63.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K29": {
+          "type": "number",
+          "value": 5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L29": {
+          "type": "number",
+          "value": 12.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A30": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B30": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C30": {
+          "type": "text",
+          "value": "Osaka",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D30": {
+          "type": "number",
+          "value": 2023,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E30": {
+          "type": "text",
+          "value": "Store",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F30": {
+          "type": "number",
+          "value": 29,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G30": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H30": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I30": {
+          "type": "text",
+          "value": "Osaka",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J30": {
+          "type": "number",
+          "value": 112,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K30": {
+          "type": "number",
+          "value": 8,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L30": {
+          "type": "number",
+          "value": 14,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A31": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B31": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C31": {
+          "type": "text",
+          "value": "Osaka",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D31": {
+          "type": "number",
+          "value": 2023,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E31": {
+          "type": "text",
+          "value": "Store",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F31": {
+          "type": "number",
+          "value": 30,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G31": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H31": {
+          "type": "text",
+          "value": "Japan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I31": {
+          "type": "text",
+          "value": "Osaka",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J31": {
+          "type": "number",
+          "value": 67,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K31": {
+          "type": "number",
+          "value": 4,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L31": {
+          "type": "number",
+          "value": 16.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A32": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B32": {
+          "type": "text",
+          "value": "India",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C32": {
+          "type": "text",
+          "value": "Mumbai",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D32": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E32": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F32": {
+          "type": "number",
+          "value": 31,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G32": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H32": {
+          "type": "text",
+          "value": "India",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I32": {
+          "type": "text",
+          "value": "Mumbai",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J32": {
+          "type": "number",
+          "value": 48,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K32": {
+          "type": "number",
+          "value": 3,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L32": {
+          "type": "number",
+          "value": 16,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A33": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B33": {
+          "type": "text",
+          "value": "India",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C33": {
+          "type": "text",
+          "value": "Mumbai",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D33": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E33": {
+          "type": "text",
+          "value": "Online",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F33": {
+          "type": "number",
+          "value": 32,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G33": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H33": {
+          "type": "text",
+          "value": "India",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I33": {
+          "type": "text",
+          "value": "Mumbai",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J33": {
+          "type": "number",
+          "value": 150,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K33": {
+          "type": "number",
+          "value": 8,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L33": {
+          "type": "number",
+          "value": 18.75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A34": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B34": {
+          "type": "text",
+          "value": "India",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C34": {
+          "type": "text",
+          "value": "Mumbai",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D34": {
+          "type": "number",
+          "value": 2024,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E34": {
+          "type": "text",
+          "value": "Store",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F34": {
+          "type": "number",
+          "value": 33,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G34": {
+          "type": "text",
+          "value": "Asia",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H34": {
+          "type": "text",
+          "value": "India",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "I34": {
+          "type": "text",
+          "value": "Mumbai",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "J34": {
+          "type": "number",
+          "value": 103.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "K34": {
+          "type": "number",
+          "value": 6,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "L34": {
+          "type": "number",
+          "value": 17.25,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        }
+      },
+      "merges": [],
+      "freeze": {
+        "rows": 1,
+        "columns": 0,
+        "topLeftCell": "A2"
+      },
+      "autoFilter": null,
+      "filterDatabase": null,
+      "outlineLevelRow": 0,
+      "summaryBelow": true,
+      "rows": {},
+      "columnWidths": {
+        "6": 14.28515625,
+        "7": 14.28515625,
+        "8": 14.28515625,
+        "9": 14.28515625,
+        "10": 14.28515625,
+        "11": 14.28515625,
+        "12": 14.28515625
+      },
+      "hyperlinks": []
+    }
+  ],
+  "pivots": [
+    {
+      "sheet": "Sheet1",
+      "source": "Data",
+      "rowFields": [
+        "region",
+        "country",
+        "city"
+      ],
+      "columnFields": [
+        "year",
+        "channel"
+      ],
+      "dataFields": [
+        {
+          "name": "Revenue",
+          "field": "Amount",
+          "function": "sum"
+        },
+        {
+          "name": "Sum of Units",
+          "field": "Units",
+          "function": "sum"
+        },
+        {
+          "name": "Avg price",
+          "field": "Price",
+          "function": "average"
+        }
+      ],
+      "layout": "compact",
+      "grandTotalRow": true,
+      "grandTotalColumn": true,
+      "columnSubtotals": true,
+      "values": [
+        {
+          "rows": [],
+          "columns": [],
+          "data": 0,
+          "value": 2445.75
+        },
+        {
+          "rows": [],
+          "columns": [],
+          "data": 1,
+          "value": 163
+        },
+        {
+          "rows": [],
+          "columns": [],
+          "data": 2,
+          "value": 14.666666666666666
+        },
+        {
+          "rows": [],
+          "columns": [
+            2023
+          ],
+          "data": 0,
+          "value": 1027
+        },
+        {
+          "rows": [],
+          "columns": [
+            2023
+          ],
+          "data": 1,
+          "value": 68
+        },
+        {
+          "rows": [],
+          "columns": [
+            2023
+          ],
+          "data": 2,
+          "value": 14.642857142857142
+        },
+        {
+          "rows": [],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 0,
+          "value": 567
+        },
+        {
+          "rows": [],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 1,
+          "value": 38
+        },
+        {
+          "rows": [],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 2,
+          "value": 14.53125
+        },
+        {
+          "rows": [],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 0,
+          "value": 460
+        },
+        {
+          "rows": [],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 1,
+          "value": 30
+        },
+        {
+          "rows": [],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 2,
+          "value": 14.791666666666666
+        },
+        {
+          "rows": [],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 1418.75
+        },
+        {
+          "rows": [],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 95
+        },
+        {
+          "rows": [],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 14.68421052631579
+        },
+        {
+          "rows": [],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 0,
+          "value": 870
+        },
+        {
+          "rows": [],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 1,
+          "value": 60
+        },
+        {
+          "rows": [],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 2,
+          "value": 14.625
+        },
+        {
+          "rows": [],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 0,
+          "value": 548.75
+        },
+        {
+          "rows": [],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 1,
+          "value": 35
+        },
+        {
+          "rows": [],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 2,
+          "value": 14.785714285714286
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 856.5
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 59
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 14.416666666666666
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 0,
+          "value": 415.25
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 1,
+          "value": 28
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 2,
+          "value": 14.333333333333334
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 0,
+          "value": 224
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 1,
+          "value": 15
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 2,
+          "value": 14.625
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 0,
+          "value": 191.25
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 1,
+          "value": 13
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 2,
+          "value": 13.75
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 441.25
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 31
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 14.5
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 0,
+          "value": 267.75
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 1,
+          "value": 21
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 2,
+          "value": 13.875
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 0,
+          "value": 173.5
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 1,
+          "value": 10
+        },
+        {
+          "rows": [
+            "Europe"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 2,
+          "value": 15.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 559.25
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 42
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 13.277777777777779
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 0,
+          "value": 277.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 1,
+          "value": 20
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 2,
+          "value": 12.5625
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 0,
+          "value": 86.5
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 1,
+          "value": 7
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 2,
+          "value": 11.375
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 0,
+          "value": 191.25
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 1,
+          "value": 13
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 2,
+          "value": 13.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 281.5
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 22
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 13.85
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 0,
+          "value": 267.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 1,
+          "value": 21
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 2,
+          "value": 13.875
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 0,
+          "value": 13.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 1,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Europe",
+            "France"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 2,
+          "value": 13.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 278.5
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 22
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 12.583333333333334
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 0,
+          "value": 131.5
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 1,
+          "value": 11
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 2,
+          "value": 11.333333333333334
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 0,
+          "value": 86.5
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 1,
+          "value": 7
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 2,
+          "value": 11.375
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 0,
+          "value": 45
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 1,
+          "value": 4
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 2,
+          "value": 11.25
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 147
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 11
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 13.833333333333334
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 0,
+          "value": 133.25
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 1,
+          "value": 10
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 2,
+          "value": 13.875
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 0,
+          "value": 13.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 1,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Paris"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 2,
+          "value": 13.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Lyon"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 280.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Lyon"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 20
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Lyon"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 14.666666666666666
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Lyon"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 0,
+          "value": 146.25
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Lyon"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 1,
+          "value": 9
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Lyon"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 2,
+          "value": 16.25
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Lyon"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 0,
+          "value": 146.25
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Lyon"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 1,
+          "value": 9
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Lyon"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 2,
+          "value": 16.25
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Lyon"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 134.5
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Lyon"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 11
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Lyon"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 13.875
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Lyon"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 0,
+          "value": 134.5
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Lyon"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 1,
+          "value": 11
+        },
+        {
+          "rows": [
+            "Europe",
+            "France",
+            "Lyon"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 2,
+          "value": 13.875
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 297.25
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 17
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 17.833333333333332
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 0,
+          "value": 137.5
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 1,
+          "value": 8
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 2,
+          "value": 17.875
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 0,
+          "value": 137.5
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 1,
+          "value": 8
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 2,
+          "value": 17.875
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 159.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 9
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 17.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 0,
+          "value": 159.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 1,
+          "value": 9
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 2,
+          "value": 17.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany",
+            "Berlin"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 297.25
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany",
+            "Berlin"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 17
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany",
+            "Berlin"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 17.833333333333332
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany",
+            "Berlin"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 0,
+          "value": 137.5
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany",
+            "Berlin"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 1,
+          "value": 8
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany",
+            "Berlin"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 2,
+          "value": 17.875
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany",
+            "Berlin"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 0,
+          "value": 137.5
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany",
+            "Berlin"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 1,
+          "value": 8
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany",
+            "Berlin"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 2,
+          "value": 17.875
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany",
+            "Berlin"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 159.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany",
+            "Berlin"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 9
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany",
+            "Berlin"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 17.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany",
+            "Berlin"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 0,
+          "value": 159.75
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany",
+            "Berlin"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 1,
+          "value": 9
+        },
+        {
+          "rows": [
+            "Europe",
+            "Germany",
+            "Berlin"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 2,
+          "value": 17.75
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 835.5
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 55
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 14.431818181818182
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 0,
+          "value": 290
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 1,
+          "value": 19
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 2,
+          "value": 13.9375
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 0,
+          "value": 279.25
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 1,
+          "value": 18
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 2,
+          "value": 15
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 0,
+          "value": 10.75
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 1,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 2,
+          "value": 10.75
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 545.5
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 36
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 14.714285714285714
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 0,
+          "value": 286
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 1,
+          "value": 18
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 2,
+          "value": 15.125
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 0,
+          "value": 259.5
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 1,
+          "value": 18
+        },
+        {
+          "rows": [
+            "Americas"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 2,
+          "value": 14.166666666666666
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 699.25
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 46
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 14.444444444444445
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 0,
+          "value": 290
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 1,
+          "value": 19
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 2,
+          "value": 13.9375
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 0,
+          "value": 279.25
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 1,
+          "value": 18
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 2,
+          "value": 15
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 0,
+          "value": 10.75
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 1,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 2,
+          "value": 10.75
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 409.25
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 27
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 14.85
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 0,
+          "value": 149.75
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 1,
+          "value": 9
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 2,
+          "value": 15.875
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 0,
+          "value": 259.5
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 1,
+          "value": 18
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 2,
+          "value": 14.166666666666666
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 334.5
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 22
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 15.1875
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 0,
+          "value": 106
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 1,
+          "value": 8
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 2,
+          "value": 13.25
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 0,
+          "value": 106
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 1,
+          "value": 8
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 2,
+          "value": 13.25
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 228.5
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 14
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 15.833333333333334
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 0,
+          "value": 149.75
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 1,
+          "value": 9
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 2,
+          "value": 15.875
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 0,
+          "value": 78.75
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 1,
+          "value": 5
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "New York"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 2,
+          "value": 15.75
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 364.75
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 24
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 13.85
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 0,
+          "value": 184
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 1,
+          "value": 11
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 2,
+          "value": 14.166666666666666
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 0,
+          "value": 173.25
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 1,
+          "value": 10
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 2,
+          "value": 15.875
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 0,
+          "value": 10.75
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 1,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 2,
+          "value": 10.75
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 180.75
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 13
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 13.375
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 0,
+          "value": 180.75
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 1,
+          "value": 13
+        },
+        {
+          "rows": [
+            "Americas",
+            "USA",
+            "Chicago"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 2,
+          "value": 13.375
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 136.25
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 9
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 14.375
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 136.25
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 9
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 14.375
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 0,
+          "value": 136.25
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 1,
+          "value": 9
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 2,
+          "value": 14.375
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil",
+            "Sao Paulo"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 136.25
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil",
+            "Sao Paulo"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 9
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil",
+            "Sao Paulo"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 14.375
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil",
+            "Sao Paulo"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 136.25
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil",
+            "Sao Paulo"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 9
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil",
+            "Sao Paulo"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 14.375
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil",
+            "Sao Paulo"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 0,
+          "value": 136.25
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil",
+            "Sao Paulo"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 1,
+          "value": 9
+        },
+        {
+          "rows": [
+            "Americas",
+            "Brazil",
+            "Sao Paulo"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 2,
+          "value": 14.375
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 753.75
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 49
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 15.225
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 0,
+          "value": 321.75
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 1,
+          "value": 21
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 2,
+          "value": 15.8125
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 0,
+          "value": 63.75
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 1,
+          "value": 5
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 2,
+          "value": 12.75
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 0,
+          "value": 258
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 1,
+          "value": 16
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 2,
+          "value": 16.833333333333332
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 432
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 28
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 14.833333333333334
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 0,
+          "value": 316.25
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 1,
+          "value": 21
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 2,
+          "value": 14.875
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 0,
+          "value": 115.75
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 1,
+          "value": 7
+        },
+        {
+          "rows": [
+            "Asia"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 2,
+          "value": 14.75
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 452.25
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 32
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 14.321428571428571
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 0,
+          "value": 321.75
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 1,
+          "value": 21
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 2,
+          "value": 15.8125
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 0,
+          "value": 63.75
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 1,
+          "value": 5
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 2,
+          "value": 12.75
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 0,
+          "value": 258
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 1,
+          "value": 16
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 2,
+          "value": 16.833333333333332
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 130.5
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 11
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 12.333333333333334
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 0,
+          "value": 118.25
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 1,
+          "value": 10
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 2,
+          "value": 12.375
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 0,
+          "value": 12.25
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 1,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 2,
+          "value": 12.25
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 209.5
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 15
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 14.1875
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 0,
+          "value": 79
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 1,
+          "value": 4
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 2,
+          "value": 19.75
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 0,
+          "value": 79
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 1,
+          "value": 4
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 2,
+          "value": 19.75
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 130.5
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 11
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 12.333333333333334
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 0,
+          "value": 118.25
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 1,
+          "value": 10
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 2,
+          "value": 12.375
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 0,
+          "value": 12.25
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 1,
+          "value": 1
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Tokyo"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 2,
+          "value": 12.25
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Osaka"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 242.75
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Osaka"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 17
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Osaka"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 14.5
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Osaka"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 0,
+          "value": 242.75
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Osaka"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 1,
+          "value": 17
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Osaka"
+          ],
+          "columns": [
+            2023
+          ],
+          "data": 2,
+          "value": 14.5
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Osaka"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 0,
+          "value": 63.75
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Osaka"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 1,
+          "value": 5
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Osaka"
+          ],
+          "columns": [
+            2023,
+            "Online"
+          ],
+          "data": 2,
+          "value": 12.75
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Osaka"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 0,
+          "value": 179
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Osaka"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 1,
+          "value": 12
+        },
+        {
+          "rows": [
+            "Asia",
+            "Japan",
+            "Osaka"
+          ],
+          "columns": [
+            2023,
+            "Store"
+          ],
+          "data": 2,
+          "value": 15.375
+        },
+        {
+          "rows": [
+            "Asia",
+            "India"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 301.5
+        },
+        {
+          "rows": [
+            "Asia",
+            "India"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 17
+        },
+        {
+          "rows": [
+            "Asia",
+            "India"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 17.333333333333332
+        },
+        {
+          "rows": [
+            "Asia",
+            "India"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 301.5
+        },
+        {
+          "rows": [
+            "Asia",
+            "India"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 17
+        },
+        {
+          "rows": [
+            "Asia",
+            "India"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 17.333333333333332
+        },
+        {
+          "rows": [
+            "Asia",
+            "India"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 0,
+          "value": 198
+        },
+        {
+          "rows": [
+            "Asia",
+            "India"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 1,
+          "value": 11
+        },
+        {
+          "rows": [
+            "Asia",
+            "India"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 2,
+          "value": 17.375
+        },
+        {
+          "rows": [
+            "Asia",
+            "India"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 0,
+          "value": 103.5
+        },
+        {
+          "rows": [
+            "Asia",
+            "India"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 1,
+          "value": 6
+        },
+        {
+          "rows": [
+            "Asia",
+            "India"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 2,
+          "value": 17.25
+        },
+        {
+          "rows": [
+            "Asia",
+            "India",
+            "Mumbai"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 301.5
+        },
+        {
+          "rows": [
+            "Asia",
+            "India",
+            "Mumbai"
+          ],
+          "columns": [],
+          "data": 1,
+          "value": 17
+        },
+        {
+          "rows": [
+            "Asia",
+            "India",
+            "Mumbai"
+          ],
+          "columns": [],
+          "data": 2,
+          "value": 17.333333333333332
+        },
+        {
+          "rows": [
+            "Asia",
+            "India",
+            "Mumbai"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 0,
+          "value": 301.5
+        },
+        {
+          "rows": [
+            "Asia",
+            "India",
+            "Mumbai"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 1,
+          "value": 17
+        },
+        {
+          "rows": [
+            "Asia",
+            "India",
+            "Mumbai"
+          ],
+          "columns": [
+            2024
+          ],
+          "data": 2,
+          "value": 17.333333333333332
+        },
+        {
+          "rows": [
+            "Asia",
+            "India",
+            "Mumbai"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 0,
+          "value": 198
+        },
+        {
+          "rows": [
+            "Asia",
+            "India",
+            "Mumbai"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 1,
+          "value": 11
+        },
+        {
+          "rows": [
+            "Asia",
+            "India",
+            "Mumbai"
+          ],
+          "columns": [
+            2024,
+            "Online"
+          ],
+          "data": 2,
+          "value": 17.375
+        },
+        {
+          "rows": [
+            "Asia",
+            "India",
+            "Mumbai"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 0,
+          "value": 103.5
+        },
+        {
+          "rows": [
+            "Asia",
+            "India",
+            "Mumbai"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 1,
+          "value": 6
+        },
+        {
+          "rows": [
+            "Asia",
+            "India",
+            "Mumbai"
+          ],
+          "columns": [
+            2024,
+            "Store"
+          ],
+          "data": 2,
+          "value": 17.25
+        }
+      ]
+    }
+  ]
+}

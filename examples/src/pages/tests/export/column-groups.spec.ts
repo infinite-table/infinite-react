@@ -4,6 +4,7 @@ import {
   exportExcelWithGroupCells,
   readHeaderGroupsFromDom,
   rowValues,
+  saveExportFixture,
 } from './exportSpecUtils';
 
 const LEAVES = [
@@ -37,7 +38,8 @@ test.describe('Export: column groups', () => {
     // the layout the page is built for: `personal` and `names` split by `id`
     expect(dom.merges).toEqual(['C1:D1', 'E1:H1', 'E2:F2', 'E3:F3']);
 
-    const { book, groupCells } = await exportExcelWithGroupCells(page);
+    const { book, bytes, groupCells } = await exportExcelWithGroupCells(page);
+    await saveExportFixture(page, 'column-groups', bytes);
     const sheet = book.sheets[0];
 
     expect([...sheet.merges].sort()).toEqual(dom.merges);

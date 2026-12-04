@@ -209,6 +209,18 @@ jobs:
         run: pnpm run ci:test:run
         env:
           NEXT_PUBLIC_INFINITE_LICENSE_KEY: ${{ secrets.NEXT_PUBLIC_INFINITE_LICENSE_KEY }}
+          # the export specs save the files they download here, for the
+          # export-file-checks job
+          EXPORT_FIXTURES_DIR: ${{ runner.temp }}/export-page-fixtures
+
+      - name: Upload the export files of the Playwright specs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: export-page-fixtures
+          path: ${{ runner.temp }}/export-page-fixtures
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Save browser binaries for Playwright
         id: playwright-save
@@ -268,6 +280,14 @@ jobs:
         run: pnpm -C source exec jest src/utils/xlsx src/components/InfiniteTable/export --selectProjects react
         env:
           EXPORT_FIXTURES_DIR: ${{ runner.temp }}/export-fixtures
+
+      # the files the Playwright specs exported from real grids, in the
+      # three frameworks: checked with the others
+      - name: Add the export files of the Playwright specs
+        uses: actions/download-artifact@v5
+        with:
+          name: export-page-fixtures
+          path: ${{ runner.temp }}/export-fixtures
 
       - name: Upload the export fixtures
         if: ${{ !cancelled() }}

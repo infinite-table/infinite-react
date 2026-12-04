@@ -12,6 +12,7 @@ import { exportDomProps, exposeExportFunctions } from './exportPage';
 import {
   complexColumns,
   complexGroupBy,
+  complexGroupColumn,
   complexGroupRowsState,
   complexPivotBy,
   complexReducers,
@@ -42,7 +43,8 @@ exposeExportFunctions({ exportToExcel, exportToCsv, getExportData });
         [pivotColumnGroups]="ds.pivotColumnGroups()"
         pivotGrandTotalColumnPosition="end"
         groupRenderStrategy="single-column"
-        [columnDefaultWidth]="90"
+        [groupColumn]="groupColumn"
+        [columnDefaultWidth]="100"
         [domProps]="domProps"
         (ready)="onReady($event)"
       />
@@ -53,6 +55,7 @@ export default class ExportPivotComplexPage {
   protected readonly rows = complexSales;
   protected readonly columns = complexColumns;
   protected readonly groupBy = complexGroupBy;
+  protected readonly groupColumn = complexGroupColumn;
   protected readonly pivotBy = complexPivotBy;
   protected readonly reducers = complexReducers;
   protected readonly groupRowsState = complexGroupRowsState;
