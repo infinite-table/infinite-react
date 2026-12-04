@@ -22,7 +22,11 @@ Checked per table:
 - every expected innermost value (all row keys, all column keys) is shown,
   unless it is 0 or empty: a pivot table has no cell where every source cell
   is blank;
-- the grand total row and column are there or not, as the file says.
+- the grand total row and column are there or not, as the file says;
+- for a field whose items the file lists (`items` in expected.json): the
+  collapsed items are the ones LibreOffice has collapsed, and the first row
+  field shows its items in the file's order. The values under a collapsed
+  item aren't shown, and aren't asked for.
 
 The comparison runs inside LibreOffice, as a Python macro: this script copies
 itself into a fresh profile's Scripts/python folder, starts a headless
@@ -146,8 +150,25 @@ def read_table(sheet, sheet_index, table, data_fields):
             filters = {}
             for item in position.PositionData.FieldFilters:
                 filters[item.FieldName] = item.MatchValueName
-            cells.append((filters, data, cell.getValue()))
+            cells.append((filters, data, cell.getValue(), row))
     return cells, problems
+
+
+def collapsed_items(table, field_name):
+    """The names of the items LibreOffice has collapsed in a field, or None
+    when the table has no such field."""
+    fields = table.getDataPilotFields()
+    for index in range(fields.getCount()):
+        field = fields.getByIndex(index)
+        if field.getName() != field_name:
+            continue
+        items = field.getItems()
+        return [
+            items.getByIndex(i).getName()
+            for i in range(items.getCount())
+            if not items.getByIndex(i).ShowDetail
+        ]
+    return None
 
 
 def table_lines(sheet, table):
@@ -208,7 +229,13 @@ def check_file(desktop, xlsx, expected, problems, printed):
                 sheet, sheet_index, table, pivot["dataFields"]
             )
             problems.extend(f"{where}: {problem}" for problem in layout_problems)
-            for filters, data, value in cells:
+            listed = pivot.get("items") or {}
+            first_field_order = []
+            for filters, data, value, _row in sorted(cells, key=lambda c: c[3]):
+                top = filters.get(row_fields[0]) if row_fields else None
+                if top is not None and top not in first_field_order:
+                    first_field_order.append(top)
+            for filters, data, value, _row in cells:
                 unknown = [f for f in filters if f not in row_fields + column_fields]
                 if unknown:
                     problems.append(f"{where}: a value is filtered by {unknown}")
@@ -255,13 +282,61 @@ def check_file(desktop, xlsx, expected, problems, printed):
                 # a combination with only blank source cells has no cell in
                 # a pivot table; the grid shows 0 or nothing there
                 blank = entry["value"] in (0, None)
-                if innermost and id(entry) not in found and not blank:
+                # the rows under a collapsed item aren't shown
+                under_collapsed = any(
+                    any(
+                        item_matches(str(collapsed), key) or collapsed == key
+                        for collapsed in listed.get(row_fields[level], {}).get(
+                            "collapsed", []
+                        )
+                    )
+                    for level, key in enumerate(entry["rows"][:-1])
+                )
+                if (
+                    innermost
+                    and id(entry) not in found
+                    and not blank
+                    and not under_collapsed
+                ):
                     problems.append(
                         f"{where}: no cell for rows {entry['rows']} columns "
                         f"{entry['columns']} "
                         f"{pivot['dataFields'][entry['data']]['name']!r} "
                         f"(the grid shows {entry['value']!r})"
                     )
+            for field_name, info in listed.items():
+                shown_collapsed = collapsed_items(table, field_name)
+                if shown_collapsed is None:
+                    problems.append(f"{where}: no field {field_name!r} in the table")
+                    continue
+                want = info.get("collapsed", [])
+                wrong = [
+                    name
+                    for name in shown_collapsed
+                    if not any(item_matches(name, key) for key in want)
+                ] + [
+                    key
+                    for key in want
+                    if not any(item_matches(name, key) for name in shown_collapsed)
+                ]
+                if wrong:
+                    problems.append(
+                        f"{where}: field {field_name!r}: LibreOffice has "
+                        f"{shown_collapsed} collapsed, the file {want}"
+                    )
+                else:
+                    compared += len(want)
+                if row_fields and field_name == row_fields[0]:
+                    order = info.get("order", [])
+                    in_order = len(first_field_order) == len(order) and all(
+                        item_matches(shown, key)
+                        for shown, key in zip(first_field_order, order)
+                    )
+                    if not in_order:
+                        problems.append(
+                            f"{where}: field {field_name!r}: LibreOffice lists "
+                            f"{first_field_order}, the file {order}"
+                        )
             if row_fields and saw_total_row != pivot["grandTotalRow"]:
                 problems.append(
                     f"{where}: the grand total row is "

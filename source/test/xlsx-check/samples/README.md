@@ -1,6 +1,6 @@
 # Sample export files
 
-Eighteen of the files the export's tests write, kept in the repo to open and
+Twenty of the files the export's tests write, kept in the repo to open and
 read without running anything. Each folder is a fixture of a test (see
 `../README.md`): nothing here is made by hand, except an `excel.png`.
 
@@ -45,6 +45,8 @@ page, in React (the Vue and Angular pages write the same files in CI).
 | `page-column-groups`             | `tests/export/column-groups` | nested column groups                                                                                       |
 | `page-grouped`                   | `tests/export/grouped`       | two group levels, one group collapsed                                                                      |
 | `page-tree`                      | `tests/export/tree`          | a tree grid with a collapsed node                                                                          |
+| `page-pivot-small`               | `tests/export/pivot-small`   | twelve developers, two group levels, one pivot field, the middle stack collapsed, as fixed cells           |
+| `page-pivot-small-pivot-table`   | `tests/export/pivot-small`   | the same grid as a native PivotTable, with the collapsed stack as a collapsed item                         |
 | `page-pivot-complex`             | `tests/export/pivot-complex` | the 10k developers: three group levels, two pivot levels, three reducers, collapsed groups, as fixed cells |
 | `page-pivot-complex-pivot-table` | `tests/export/pivot-complex` | the same grid as a native PivotTable                                                                       |
 

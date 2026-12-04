@@ -914,7 +914,7 @@ describe('a native PivotTable: the check against the grid', () => {
 });
 
 describe('a native PivotTable: deep groups and pivots', () => {
-  test('three group levels, two pivot levels, three reducers and collapsed groups', async () => {
+  test('three group levels, two pivot levels, three reducers; the collapsed groups are carried over', async () => {
     const {
       pivot: described,
       codes,
@@ -935,8 +935,15 @@ describe('a native PivotTable: deep groups and pivots', () => {
       {},
       ['total', 'mean', 'people'],
     );
-    // collapsed groups don't apply to a PivotTable, and aren't reported
     expect(codes).toEqual([]);
+    // The fields that can be collapsed list their items, in the grid's order.
+    // Blue is collapsed. Canada is collapsed under Red only, and a PivotTable
+    // collapses an item everywhere, so it stays expanded. The last field has
+    // nothing under it: no list.
+    expect(described!.items).toEqual({
+      team: { order: ['Blue', 'Red', 'Green'], collapsed: ['Blue'] },
+      country: { order: ['USA', 'Canada'], collapsed: [] },
+    });
     expect(described).toMatchObject({
       rowFields: ['team', 'country', 'name'],
       columnFields: ['year', 'remote'],
@@ -955,8 +962,136 @@ describe('a native PivotTable: deep groups and pivots', () => {
       'year',
       'remote',
     ]);
-    // every leaf row, whatever the collapsed groups
+    // the Data sheet has every leaf row, whatever the collapsed groups
     expect(data!.cells.A9.value).toBe('Green');
     expect(data!.cells.A10).toBeUndefined();
+  });
+});
+
+describe('a native PivotTable: collapsed groups', () => {
+  const twoLevels = (overrides: Partial<MakeSnapshotParams<Person>> = {}) =>
+    pivot({
+      groupBy: [{ field: 'team' }, { field: 'country' }],
+      ...overrides,
+    });
+
+  test('a collapsed top-level group is a collapsed item; the items keep the grid order', async () => {
+    const {
+      pivot: described,
+      table,
+      cache,
+    } = await run(
+      'native-pivot-collapsed',
+      twoLevels({ collapsedGroups: [['Red']] }),
+    );
+    expect(described!.items).toEqual({
+      team: { order: ['Blue', 'Red', 'Green'], collapsed: ['Red'] },
+    });
+    // the items point into the cache's list of values
+    const shared = child(
+      children(child(cache, 'cacheFields'), 'cacheField')[0],
+      'sharedItems',
+    )!;
+    expect(shared.children.map((node) => node.attrs.v)).toEqual([
+      'Blue',
+      'Red',
+      'Green',
+    ]);
+    const fields = children(child(table, 'pivotFields'), 'pivotField');
+    expect(
+      children(child(fields[0], 'items'), 'item').map((item) => item.attrs),
+    ).toEqual([{ x: '0' }, { x: '1', sd: '0' }, { x: '2' }, { t: 'default' }]);
+    // the last row field keeps its placeholder
+    expect(
+      children(child(fields[1], 'items'), 'item').map((item) => item.attrs),
+    ).toEqual([{ t: 'default' }]);
+  });
+
+  test('nothing collapsed: the items are listed, none with sd', async () => {
+    const { pivot: described } = await run(
+      'native-pivot-expanded',
+      twoLevels(),
+    );
+    expect(described!.items).toEqual({
+      team: { order: ['Blue', 'Red', 'Green'], collapsed: [] },
+    });
+  });
+
+  test('one group level: nothing can be collapsed, so no items are listed', async () => {
+    const { pivot: described } = await run(
+      'native-pivot-one-level',
+      pivot({ collapsedGroups: [['Red']] }),
+    );
+    expect(described!.items).toBeUndefined();
+  });
+
+  test('an inner item is collapsed only when it is collapsed under every parent', async () => {
+    const threeLevels = (collapsedGroups: any[][]) =>
+      pivot({
+        groupBy: [{ field: 'team' }, { field: 'country' }, { field: 'name' }],
+        collapsedGroups,
+      });
+    const everywhere = await run(
+      'native-pivot-collapsed-everywhere',
+      threeLevels([
+        ['Blue', 'Canada'],
+        ['Red', 'Canada'],
+        ['Green', 'Canada'],
+      ]),
+    );
+    expect(everywhere.pivot!.items).toEqual({
+      team: { order: ['Blue', 'Red', 'Green'], collapsed: [] },
+      country: { order: ['USA', 'Canada'], collapsed: ['Canada'] },
+    });
+    const somewhere = await run(
+      'native-pivot-collapsed-somewhere',
+      threeLevels([
+        ['Blue', 'Canada'],
+        ['Red', 'Canada'],
+      ]),
+    );
+    expect(somewhere.pivot!.items!.country.collapsed).toEqual([]);
+  });
+
+  test('number keys are listed as numbers', async () => {
+    const { pivot: described, cache } = await run(
+      'native-pivot-collapsed-numbers',
+      pivot({
+        groupBy: [{ field: 'year' }, { field: 'team' }],
+        collapsedGroups: [[2020]],
+      }),
+    );
+    expect(described!.items).toEqual({
+      year: { order: [2021, 2020], collapsed: [2020] },
+    });
+    const shared = child(
+      children(child(cache, 'cacheFields'), 'cacheField')[0],
+      'sharedItems',
+    )!;
+    expect(shared.attrs).toMatchObject({
+      containsNumber: '1',
+      containsInteger: '1',
+      minValue: '2020',
+      maxValue: '2021',
+    });
+  });
+
+  test('boolean or blank keys: the field keeps its placeholder, and the table opens expanded there', async () => {
+    const booleans = await run(
+      'native-pivot-collapsed-booleans',
+      pivot({
+        groupBy: [{ field: 'remote' }, { field: 'team' }],
+        collapsedGroups: [[true]],
+      }),
+    );
+    expect(booleans.pivot!.items).toBeUndefined();
+    const withBlank = people.map((person, i) =>
+      i === 0 ? { ...person, team: null as any } : person,
+    );
+    const blank = await run(
+      'native-pivot-collapsed-blank',
+      twoLevels({ data: withBlank, collapsedGroups: [['Red']] }),
+    );
+    expect(blank.pivot!.items).toBeUndefined();
   });
 });

@@ -13,6 +13,7 @@ import {
   pivotTablePath,
   pivotTableRelsPath,
   pivotTableRelsXml,
+  usablePivotItems,
 } from './pivot';
 import { makeUniqueSheetNames } from './sheetNames';
 import { StyleRegistry } from './styles';
@@ -174,14 +175,17 @@ export async function writeXlsx(
       });
       await zip.addEntry(
         pivotCachePath(p),
-        pivotCacheDefinitionXml({
-          sheetName: names[pivot.sourceSheet],
-          fieldNames,
-          recordCount: Math.max(
-            rowCounts[pivot.sourceSheet] - source.headerRows.length,
-            0,
-          ),
-        }),
+        pivotCacheDefinitionXml(
+          {
+            sheetName: names[pivot.sourceSheet],
+            fieldNames,
+            recordCount: Math.max(
+              rowCounts[pivot.sourceSheet] - source.headerRows.length,
+              0,
+            ),
+          },
+          usablePivotItems(pivot),
+        ),
       );
       const numFmtIds = pivot.dataFields.map((field) => {
         const code = field.numberFormat;

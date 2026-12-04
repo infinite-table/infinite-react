@@ -46,6 +46,8 @@ function groupPaths(): string[][] {
 
 function rowState(sheet: ReadSheet, row: number) {
   const attrs = sheet.rows[row] ?? {};
+  // a collapsed group is its hidden rows: no row is marked as collapsed
+  expect(attrs.collapsed, `row ${row}`).toBeUndefined();
   return {
     level: Number(attrs.outlineLevel ?? 0),
     hidden: attrs.hidden === '1',
@@ -132,7 +134,7 @@ test.describe('Export: a small pivot (two group levels, one pivot field, one red
     expectRows((await exportExcel(page)).sheets[0], ['frontend', 'full-stack']);
   });
 
-  test('pivotTable: true writes a PivotTable over the twelve rows', async ({
+  test('pivotTable: true writes a PivotTable over the twelve rows, with the collapsed stack as a collapsed item', async ({
     page,
   }) => {
     await page.waitForInfinite();
@@ -196,6 +198,8 @@ test.describe('Export: a small pivot (two group levels, one pivot field, one red
       grandTotalRow: true,
       grandTotalColumn: false,
       columnSubtotals: true,
+      // the stacks in the grid's order, backend collapsed as in the grid
+      items: { stack: { order: STACKS, collapsed: ['backend'] } },
     });
   });
 });

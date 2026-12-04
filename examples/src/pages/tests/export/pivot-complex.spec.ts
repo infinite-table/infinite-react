@@ -214,12 +214,15 @@ function outlineState(collapsedRows: string[][]) {
   }));
 }
 
-/** the outline flags the file has for a row */
+/**
+ * The outline state the file has for a row. A collapsed group is its hidden
+ * rows: the file never marks a row as collapsed.
+ */
 function rowFlags(sheet: ReadSheet, row: number) {
   const attrs = sheet.rows[row] ?? {};
+  expect(attrs.collapsed, `row ${row}`).toBeUndefined();
   return {
     level: Number(attrs.outlineLevel ?? 0),
-    collapsed: attrs.collapsed === '1',
     hidden: attrs.hidden === '1',
   };
 }
@@ -270,9 +273,7 @@ function expectGroupRows(sheet: ReadSheet, collapsedRows: string[][]) {
     problems.push(...pivotCellProblems(sheet, row, path));
   });
   expect(labels).toEqual(state.map(({ path }) => path[path.length - 1]));
-  expect(flags).toEqual(
-    state.map(({ level, collapsed, hidden }) => ({ level, collapsed, hidden })),
-  );
+  expect(flags).toEqual(state.map(({ level, hidden }) => ({ level, hidden })));
   expect(problems.slice(0, 20)).toEqual([]);
   return state.length;
 }
@@ -379,11 +380,7 @@ test.describe('Export: a pivot of the 10k developers with three group levels, tw
         true,
       );
     }
-    expect(rowFlags(sheet, totalRow)).toEqual({
-      level: 0,
-      collapsed: false,
-      hidden: false,
-    });
+    expect(rowFlags(sheet, totalRow)).toEqual({ level: 0, hidden: false });
     expect(lastRow(sheet)).toBe(totalRow);
 
     // and the numbers are the ones on screen: the first rows the grid
@@ -422,19 +419,31 @@ test.describe('Export: a pivot of the 10k developers with three group levels, tw
     await page.evaluate(() =>
       (window as any).INFINITE_GRID_API.expandGroupRow(['full-stack']),
     );
+    // full-stack's first country shows once the stack is expanded
     await expect
       .poll(async () =>
-        rowFlags((await exportExcel(page)).sheets[0], groupRow(['full-stack'])),
+        rowFlags(
+          (
+            await exportExcel(page)
+          ).sheets[0],
+          groupRow(['full-stack']) + 1,
+        ),
       )
-      .toMatchObject({ collapsed: false });
+      .toMatchObject({ hidden: false });
     await page.evaluate(() =>
       (window as any).INFINITE_GRID_API.collapseGroupRow(['backend']),
     );
+    // backend's first country is hidden once the stack is collapsed
     await expect
       .poll(async () =>
-        rowFlags((await exportExcel(page)).sheets[0], groupRow(['backend'])),
+        rowFlags(
+          (
+            await exportExcel(page)
+          ).sheets[0],
+          groupRow(['backend']) + 1,
+        ),
       )
-      .toMatchObject({ collapsed: true });
+      .toMatchObject({ hidden: true });
     const collapsedRows = [
       ['backend'],
       ['full-stack', 'Sweden'],
@@ -443,18 +452,13 @@ test.describe('Export: a pivot of the 10k developers with three group levels, tw
 
     const sheet = (await exportExcel(page)).sheets[0];
     expectGroupRows(sheet, collapsedRows);
-    // backend's countries and cities are hidden; Sweden is shown, collapsed
+    // backend's countries and cities are hidden; Sweden is shown, and its
+    // cities are hidden
     expect(groupRow(['backend'])).toBe(4);
-    expect(rowFlags(sheet, 5)).toEqual({
-      level: 1,
-      collapsed: false,
-      hidden: true,
-    });
-    expect(rowFlags(sheet, groupRow(['full-stack', 'Sweden']))).toEqual({
-      level: 1,
-      collapsed: true,
-      hidden: false,
-    });
+    expect(rowFlags(sheet, 5)).toEqual({ level: 1, hidden: true });
+    const sweden = groupRow(['full-stack', 'Sweden']);
+    expect(rowFlags(sheet, sweden)).toEqual({ level: 1, hidden: false });
+    expect(rowFlags(sheet, sweden + 1)).toEqual({ level: 2, hidden: true });
   });
 
   test('outline: a function decides the collapsed groups instead of the grid', async ({
@@ -479,7 +483,7 @@ test.describe('Export: a pivot of the 10k developers with three group levels, tw
     );
   });
 
-  test('pivotTable: true writes a PivotTable over every leaf row; the collapsed groups are not carried over', async ({
+  test('pivotTable: true writes a PivotTable over every leaf row, with the collapsed stack as a collapsed item', async ({
     page,
   }) => {
     await page.waitForInfinite();
@@ -581,6 +585,20 @@ test.describe('Export: a pivot of the 10k developers with three group levels, tw
       grandTotalRow: true,
       grandTotalColumn: true,
       columnSubtotals: true,
+      // The stacks and countries are listed, in the order the grid meets
+      // them. full-stack is collapsed. Sweden and Mexico are each collapsed
+      // under one stack only, and a PivotTable collapses an item everywhere:
+      // they stay expanded. The cities, the last level, aren't listed.
+      items: {
+        stack: {
+          order: firstAppearance(developers.map((d) => d.stack)),
+          collapsed: ['full-stack'],
+        },
+        country: {
+          order: firstAppearance(developers.map((d) => d.country)),
+          collapsed: [],
+        },
+      },
     });
     expect(book.parts['xl/pivotCache/pivotCacheDefinition1.xml']).toContain(
       `<worksheetSource ref="A1:L${developers.length + 1}" sheet="Data"/>`,

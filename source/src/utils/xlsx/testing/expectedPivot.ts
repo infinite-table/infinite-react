@@ -36,6 +36,15 @@ export type ExpectedPivot = {
   grandTotalColumn: boolean;
   columnSubtotals: boolean;
   /**
+   * The fields whose items the file lists, by field name: the items in the
+   * file's order, and the collapsed ones. Absent when no field has any (the
+   * app then builds, orders and expands them all itself).
+   */
+  items?: Record<
+    string,
+    { order: (string | number)[]; collapsed: (string | number)[] }
+  >;
+  /**
    * Every cell the table can show: each prefix of the row keys with each
    * prefix of the column keys, for each data field.
    */
@@ -147,6 +156,21 @@ export function expectedPivot(
     grandTotalRow: pivot.grandTotalRow !== false,
     grandTotalColumn: pivot.grandTotalColumn !== false,
     columnSubtotals: pivot.columnSubtotals !== false,
+    ...(pivot.fieldItems && pivot.fieldItems.length
+      ? {
+          items: Object.fromEntries(
+            pivot.fieldItems.map((entry) => [
+              fieldNames[entry.field],
+              {
+                order: entry.items.map((item) => item.value),
+                collapsed: entry.items
+                  .filter((item) => item.collapsed)
+                  .map((item) => item.value),
+              },
+            ]),
+          ),
+        }
+      : null),
     values,
   };
 }
@@ -180,7 +204,30 @@ export function describePivot(
       .map((field) => Number(field.attrs.x))
       .filter((index) => index >= 0);
   const columnFields = indexes('colFields');
+  // the fields with real items: the cache lists their values, and the
+  // table's items point into that list
+  const cacheFields = children(child(cache, 'cacheFields'), 'cacheField');
+  const items: NonNullable<ExpectedPivot['items']> = {};
+  cacheFields.forEach((cacheField, index) => {
+    const shared = child(cacheField, 'sharedItems');
+    const values = (shared ? shared.children : []).map((node) =>
+      node.name === 'n' ? Number(node.attrs.v) : node.attrs.v,
+    );
+    if (!values.length) {
+      return;
+    }
+    const fieldItems = children(child(pivotFields[index], 'items'), 'item');
+    items[fieldNames[index]] = {
+      order: fieldItems
+        .filter((item) => item.attrs.x !== undefined)
+        .map((item) => values[Number(item.attrs.x)]),
+      collapsed: fieldItems
+        .filter((item) => item.attrs.x !== undefined && item.attrs.sd === '0')
+        .map((item) => values[Number(item.attrs.x)]),
+    };
+  });
   return {
+    ...(Object.keys(items).length ? { items } : null),
     sheet: book.sheets[sheetIndex].name,
     source: child(child(cache, 'cacheSource'), 'worksheetSource')!.attrs.sheet,
     rowFields: indexes('rowFields').map((index) => fieldNames[index]),

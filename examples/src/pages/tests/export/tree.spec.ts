@@ -59,7 +59,8 @@ test.describe('Export: tree grid', () => {
     expect(attrs).toEqual([
       [0, false, false],
       [1, false, false],
-      [1, true, false],
+      // the collapsed node: its rows are hidden, and it carries no marker
+      [1, false, false],
       [2, false, true],
       [2, false, true],
       [3, false, true],

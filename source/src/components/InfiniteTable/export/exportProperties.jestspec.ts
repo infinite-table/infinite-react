@@ -696,7 +696,9 @@ function compare(
       const level = Math.min(row.level, 7);
       maxLevel = Math.max(maxLevel, level);
       const hidden = open.some((g) => g.collapsed);
-      const collapsed = row.kind === 'group' && !!row.collapsed;
+      // the file never marks a row as collapsed: a collapsed group is its
+      // hidden rows
+      const collapsed = false;
       if (
         attrs.level !== level ||
         attrs.hidden !== hidden ||

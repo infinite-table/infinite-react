@@ -279,6 +279,7 @@ See [Aggregations as SUBTOTAL formulas](/docs/learn/exporting/exporting-groups-a
 - `true`, for a pivot computed in the browser (a DataSource with <DPropLink name="pivotBy" />): the first sheet (<ExportLink name="sheetName" />) holds a PivotTable only, and a second sheet (`labels.dataSheet`, `'Data'` by default) holds the leaf rows it reads. `groupBy` gives the row fields, `pivotBy` the column fields, and the aggregation reducers the value fields.
 - The file holds no pivot values: the spreadsheet app computes the table when it opens the file. An app or a previewer that doesn't rebuild pivot tables on open shows an empty first sheet.
 - Each value field is checked against the grid's values. A reducer that no Excel function reproduces is left out, reported as `pivot-reducer-dropped`; see <ExportLink name="aggregations" />.
+- The groups collapsed in the grid are collapsed items in the table, at every group level but the last. An item is collapsed everywhere it appears, so a group collapsed under some of its parents only stays expanded.
 - When a PivotTable can't be written - a server-side pivot, no reducer that passes the check, `rows` as a function or `'selected'`, keys Excel can't tell apart - the fixed cells are written, reported as `pivot-fallback`.
 - No effect on a grid that isn't pivoted, with `rows: 'all'`, with `rows` as an array, or with <ExportLink name="cells" />.
 

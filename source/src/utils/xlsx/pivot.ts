@@ -8,7 +8,7 @@
 
 import { escapeXstringAttribute } from './escape';
 import { columnName } from './header';
-import type { XlsxPivotTable } from './types';
+import type { XlsxPivotItem, XlsxPivotTable } from './types';
 
 const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const NS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -55,10 +55,86 @@ export type PivotSource = {
 };
 
 /**
- * pivotCacheDefinition.xml: where the data is and what the fields are
- * called. No records part is written.
+ * The fields whose items are written, by source column. A list that isn't
+ * all strings or all finite numbers is left out: its field then gets the
+ * placeholder.
  */
-export function pivotCacheDefinitionXml(source: PivotSource): string {
+export function usablePivotItems(
+  pivot: XlsxPivotTable,
+): Record<number, XlsxPivotItem[]> {
+  const result: Record<number, XlsxPivotItem[]> = {};
+  for (const entry of pivot.fieldItems || []) {
+    const items = entry.items;
+    if (!items.length) {
+      continue;
+    }
+    const kind = typeof items[0].value;
+    let usable = kind === 'string' || kind === 'number';
+    for (let i = 0; usable && i < items.length; i++) {
+      const value = items[i].value;
+      usable =
+        typeof value === kind &&
+        (kind === 'string' ? value !== '' : Number.isFinite(value));
+    }
+    if (usable) {
+      result[entry.field] = items;
+    }
+  }
+  return result;
+}
+
+/**
+ * The values of a field, as the cache lists them. The table's items point
+ * into this list by position.
+ */
+function sharedItemsXml(items: XlsxPivotItem[] | undefined): string {
+  if (!items) {
+    return '<sharedItems/>';
+  }
+  let xml = '<sharedItems';
+  let entries = '';
+  if (typeof items[0].value === 'number') {
+    let min = Infinity;
+    let max = -Infinity;
+    let integers = true;
+    for (const item of items) {
+      const value = item.value as number;
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+      integers = integers && Number.isInteger(value);
+      entries += '<n v="' + value + '"/>';
+    }
+    xml +=
+      ' containsSemiMixedTypes="0" containsString="0" containsNumber="1"' +
+      (integers ? ' containsInteger="1"' : '') +
+      ' minValue="' +
+      min +
+      '" maxValue="' +
+      max +
+      '"';
+  } else {
+    let long = false;
+    for (const item of items) {
+      const value = item.value as string;
+      long = long || value.length > 255;
+      entries += '<s v="' + escapeXstringAttribute(value) + '"/>';
+    }
+    if (long) {
+      xml += ' longText="1"';
+    }
+  }
+  return xml + ' count="' + items.length + '">' + entries + '</sharedItems>';
+}
+
+/**
+ * pivotCacheDefinition.xml: where the data is and what the fields are
+ * called. No records part is written. `items` (usablePivotItems) are the
+ * fields whose values are listed.
+ */
+export function pivotCacheDefinitionXml(
+  source: PivotSource,
+  items: Record<number, XlsxPivotItem[]> = {},
+): string {
   const fieldCount = source.fieldNames.length;
   // a source needs its header row and at least one row below it
   const lastRow = Math.max(source.recordCount, 1) + 1;
@@ -82,7 +158,9 @@ export function pivotCacheDefinitionXml(source: PivotSource): string {
     xml +=
       '<cacheField name="' +
       escapeXstringAttribute(source.fieldNames[i]) +
-      '" numFmtId="0"><sharedItems/></cacheField>';
+      '" numFmtId="0">' +
+      sharedItemsXml(items[i]) +
+      '</cacheField>';
   }
   return xml + '</cacheFields></pivotCacheDefinition>';
 }
@@ -117,6 +195,7 @@ export function pivotTableDefinitionXml(
   const columnSubtotals = pivot.columnSubtotals !== false;
   const captions = pivot.captions || {};
   const hasValuesField = dataFields.length > 1;
+  const items = usablePivotItems(pivot);
 
   let xml =
     XML_HEAD +
@@ -205,11 +284,33 @@ export function pivotTableDefinitionXml(
       (outlineForm ? ' compact="0"' : '') +
       ' showAll="0"' +
       (noSubtotal[i] ? ' defaultSubtotal="0"' : '');
-    xml += axis
-      ? '<pivotField' +
-        attributes +
-        '><items count="1"><item t="default"/></items></pivotField>'
-      : '<pivotField' + attributes + '/>';
+    if (!axis) {
+      xml += '<pivotField' + attributes + '/>';
+      continue;
+    }
+    // The field's items. With none given, a placeholder: the app builds the
+    // real ones. With them, one per value, in order (x points into the
+    // cache's list), sd="0" on a collapsed one; the subtotal item comes last.
+    const fieldItems = items[i];
+    let itemsXml = '';
+    if (fieldItems) {
+      for (let x = 0; x < fieldItems.length; x++) {
+        itemsXml +=
+          '<item x="' +
+          x +
+          '"' +
+          (fieldItems[x].collapsed ? ' sd="0"' : '') +
+          '/>';
+      }
+    }
+    xml +=
+      '<pivotField' +
+      attributes +
+      '><items count="' +
+      ((fieldItems ? fieldItems.length : 0) + 1) +
+      '">' +
+      itemsXml +
+      '<item t="default"/></items></pivotField>';
   }
   xml += '</pivotFields>';
 

@@ -229,7 +229,7 @@ describe('the outline export, end to end', () => {
       },
     });
 
-  it('writes levels, collapsed and hidden rows, SUBTOTALs and a bold Grand Total row', async () => {
+  it('writes levels, the hidden rows of collapsed groups, SUBTOTALs and a bold Grand Total row', async () => {
     const warnings = new WarningCollector();
     const blob = await snapshotToXlsx(grouped([['Italy']]), {}, warnings);
     const book = await readXlsxBlob(blob);
@@ -238,7 +238,8 @@ describe('the outline export, end to end', () => {
     expect(sheet.outlinePr).toMatchObject({ summaryBelow: '0' });
     expect(sheet.sheetFormatPr.outlineLevelRow).toBe('1');
     // row 1 header; Italy on 2 (collapsed), its rows 3-4 hidden; USA on 5, Cid on 6; total on 7
-    expect(sheet.rows[2]).toMatchObject({ collapsed: '1' });
+    // the collapsed group's own row carries no marker
+    expect(sheet.rows[2].collapsed).toBeUndefined();
     expect(sheet.rows[3]).toMatchObject({ outlineLevel: '1', hidden: '1' });
     expect(sheet.rows[4]).toMatchObject({ outlineLevel: '1', hidden: '1' });
     expect(sheet.rows[6]).toMatchObject({ outlineLevel: '1' });

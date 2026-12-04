@@ -19,7 +19,7 @@ checks of layers 3 and 4 run on those fixtures and compare each file with its
 `expected.json`. So every file an outside tool checks is the output of a
 named test, and nothing here has test data of its own.
 
-**Samples in the repo:** `samples/` holds eighteen of those fixtures, with
+**Samples in the repo:** `samples/` holds twenty of those fixtures, with
 pictures, to look at without running anything (see `samples/README.md`).
 
 **Not covered: Excel itself.** No check runs Excel (there is none for Linux,
@@ -44,7 +44,7 @@ When `EXPORT_FIXTURES_DIR` is set, the specs save each file they produce
 - **Playwright specs:** `saveExportFixture(page, '<name>', bytes)` in
   `examples/src/pages/tests/export/exportSpecUtils.ts` saves the file a test
   exported as `page-<name>` (React), `page-<name>-vue` and
-  `page-<name>-angular`, with `page.png`, the page at that moment. Six per
+  `page-<name>-angular`, with `page.png`, the page at that moment. Eight per
   framework.
 
 `expected.json` holds, per sheet: its name; each non-empty cell's type
@@ -63,7 +63,9 @@ source sheet, the row, column and data fields by name, the layout form, which
 totals are on, and `values`: the number for every combination of row keys and
 column keys, subtotals and grand totals included. For the export specs those
 numbers come from the grid's own grouping, not from the file: the file holds
-no pivot values, an app computes them when it opens it.
+no pivot values, an app computes them when it opens it. When the file lists
+the items of a field (the row fields that can be collapsed), `items` has, by
+field name, their `order` and the `collapsed` ones.
 
 Write them with:
 
@@ -110,6 +112,10 @@ What the readers do differently from Excel, and how the tests deal with it:
   dropped (a note; the export only writes such a filter when asked). The
   value of a volatile formula (`NOW()`...) and of a formula with no cached
   value is Google's own and isn't compared.
+- Google Sheets must hide the rows the file hides, and collapse the pivot
+  items the file has collapsed. Whether an outline group shows as collapsed
+  isn't compared: without the `collapsed` attribute Google shows it expanded,
+  with its rows hidden (see Collapsed groups, below).
 - Google Sheets' day 1 is 1899-12-31, so a date before 1900-03-01 may come back
   as a serial one higher; the script accepts that. A custom number format
   Google rewrites is printed as a note, not a failure.
@@ -174,7 +180,30 @@ Without credentials the script prints a notice and exits 0.
 Tool versions are pinned: the `DocumentFormat.OpenXml` package version in the
 `.csproj`, and exact versions in each `requirements.txt`.
 
-## LibreOffice: formulas recalculated
+## Collapsed groups: what the file says, and why
+
+A collapsed group of an outline is written as its hidden rows (`hidden="1"`)
+and nothing else. The format also has a `collapsed` attribute for the row that
+shows the group's + button, and with the group row above its rows
+(`summaryBelow="0"`) that is the group row. The export doesn't write it,
+because the apps disagree on which group it marks (checked on 2026-12-04):
+
+- **LibreOffice** applies it to the group that ends just above the marked
+  row, whatever `summaryBelow` says, and hides that group's rows.
+- **Google Sheets** reads it right on a top-level group's row. On a nested
+  group's row it collapses the whole parent group.
+- **Excel** is documented to read it as the group under the row. Not run.
+
+With only the hidden rows, LibreOffice and Google Sheets hide exactly those
+rows. What Google Sheets loses is the + on a collapsed group: it draws − over
+the hidden rows. Both checks below compare the rows each app hides with the
+rows the file hides, so writing the attribute again would fail them.
+
+In a native PivotTable a collapsed group is a collapsed item (`sd="0"`), for
+the row fields whose items the file lists. LibreOffice and Google Sheets both
+open those collapsed, and both checks compare them.
+
+## LibreOffice: formulas recalculated, hidden rows kept
 
 `libreoffice/check.py <fixtures folder>` converts every fixture to CSV in a
 headless LibreOffice whose profile always recalculates on load, and checks that
@@ -185,6 +214,10 @@ first; if it comes back unchanged, the recalculation setting didn't take
 effect and the check stops. CI runs it as the `export-libreoffice` job, on the
 fixtures artifact of `export-file-checks`. Locally it needs `soffice` on the
 PATH (or LibreOffice.app on macOS).
+
+It then has LibreOffice re-save every fixture that has an outline as `.xlsx`
+and reads which rows are hidden in the result: they must be the rows the file
+hides, no more and no fewer. A small canary file runs first here too.
 
 ## LibreOffice: PivotTables built
 
@@ -198,7 +231,10 @@ so the keys don't depend on the layout. It fails when a value differs from
 the grid's, when an expected innermost value has no cell (0 and empty values
 aside: a pivot table has no cell where every source cell is blank), when a
 grand total is shown or missing against what the file asks for, and when no
-PivotTable was checked at all.
+PivotTable was checked at all. For a field whose items the file lists, the
+items LibreOffice has collapsed must be the file's collapsed ones, and the
+first row field must show its items in the file's order; the values under a
+collapsed item aren't shown, and aren't asked for.
 
 CI runs it in the `export-libreoffice` job, which installs
 `libreoffice-script-provider-python` for the macro. Locally:

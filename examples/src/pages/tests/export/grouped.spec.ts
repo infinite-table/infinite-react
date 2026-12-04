@@ -71,10 +71,12 @@ test.describe('Export: grouped grid', () => {
     expect(Array.from({ length: 14 }, (_, i) => level(sheet, i + 1))).toEqual([
       0, 0, 1, 2, 2, 1, 2, 0, 1, 2, 2, 1, 2, 0,
     ]);
+    // a collapsed group is its hidden rows: no row carries a "collapsed"
+    // marker (apps disagree on which group it belongs to)
     const collapsedRows = Object.values(sheet.rows)
       .filter((row) => row.collapsed === '1')
       .map((row) => Number(row.r));
-    expect(collapsedRows).toEqual([8]);
+    expect(collapsedRows).toEqual([]);
     const hiddenRows = Object.values(sheet.rows)
       .filter((row) => row.hidden === '1')
       .map((row) => Number(row.r));

@@ -585,11 +585,15 @@ export async function writeWorksheet(
           maxLevel = level;
         }
       }
+      // A collapsed group is written as its hidden rows alone. The
+      // `collapsed` attribute, the marker of the row that shows the +, is
+      // left out on purpose: with the group row above its rows
+      // (summaryBelow="0"), LibreOffice applies it to the group that ends
+      // above the marked row, and Google Sheets, for a nested group, to the
+      // whole parent group. Both then hide rows that should show. Without it
+      // every app hides exactly the hidden rows.
       if (row.hidden) {
         attributes += ' hidden="1"';
-      }
-      if (row.collapsed) {
-        attributes += ' collapsed="1"';
       }
     }
     const roleStyle =

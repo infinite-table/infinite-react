@@ -1096,7 +1096,7 @@ describe('writeXlsx: formulas, links, outline', () => {
     expect(sheet.cells.A65532.text).toBe('l65531');
   });
 
-  test('an outline: levels, hidden and collapsed rows, bold group rows', async () => {
+  test('an outline: levels and hidden rows, no collapsed marker, bold group rows', async () => {
     const rows: XlsxRow[] = [
       {
         kind: 'group',
@@ -1158,7 +1158,11 @@ describe('writeXlsx: formulas, links, outline', () => {
       outlineLevelRow: '7',
     });
     expect(read.rows[2]).toEqual({ r: '2' });
-    expect(read.rows[3]).toEqual({ r: '3', outlineLevel: '1', collapsed: '1' });
+    // France is collapsed: its row (Paris) is hidden, and that is all the
+    // file says. The `collapsed` attribute is never written: LibreOffice and
+    // Google Sheets apply it to other groups than the one under the row.
+    expect(read.rows[3]).toEqual({ r: '3', outlineLevel: '1' });
+    expect(book.parts['xl/worksheets/sheet1.xml']).not.toContain('collapsed');
     expect(read.rows[4]).toEqual({ r: '4', outlineLevel: '2', hidden: '1' });
     expect(read.rows[7]).toEqual({ r: '7', outlineLevel: '7' });
     expect(book.styles[read.cells.A2.s].font.bold).toBe(true);

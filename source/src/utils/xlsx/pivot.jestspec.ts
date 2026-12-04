@@ -44,22 +44,27 @@ async function write(
   fixture: string,
   pivot: XlsxPivotTable,
   names: { pivot?: string; data?: string } = {},
+  // false for a file whose items aren't the data's: the apps' checks would
+  // compare it with a table that can't be built
+  describe = true,
 ) {
   const result = await writeAndRead(
     fixture,
     [pivotSheet(pivot, names.pivot), dataSheet(names.data)],
     {},
-    (book) => ({
-      pivots: [
-        expectedPivot(
-          pivot,
-          book.sheets[0].name,
-          book.sheets[1].name,
-          FIELDS,
-          ROWS,
-        ),
-      ],
-    }),
+    !describe
+      ? undefined
+      : (book) => ({
+          pivots: [
+            expectedPivot(
+              pivot,
+              book.sheets[0].name,
+              book.sheets[1].name,
+              FIELDS,
+              ROWS,
+            ),
+          ],
+        }),
   );
   const { book } = result;
   return {
@@ -402,6 +407,120 @@ describe('writeXlsx: a native PivotTable', () => {
       undefined,
       undefined,
     ]);
+  });
+
+  test('the items of a field: listed in the cache in the given order, collapsed ones with sd="0"', async () => {
+    const { cache, table, book } = await write('pivot-items', {
+      sourceSheet: 1,
+      rowFields: [0, 1],
+      columnFields: [2],
+      dataFields: [{ name: 'Sum of salary', field: 3, function: 'sum' }],
+      layout: 'compact',
+      fieldItems: [
+        {
+          field: 0,
+          // the order of the rows, not the alphabet; Red is collapsed
+          items: [
+            { value: 'Blue' },
+            { value: 'Red', collapsed: true },
+            { value: 'Green' },
+          ],
+        },
+        // numbers
+        { field: 2, items: [{ value: 2021 }, { value: 2020 }] },
+      ],
+    });
+    const cacheFields = children(child(cache, 'cacheFields'), 'cacheField');
+    const shared = cacheFields.map((field) => child(field, 'sharedItems')!);
+    expect(shared[0].attrs).toEqual({ count: '3' });
+    expect(shared[0].children.map((n) => [n.name, n.attrs.v])).toEqual([
+      ['s', 'Blue'],
+      ['s', 'Red'],
+      ['s', 'Green'],
+    ]);
+    expect(shared[2].attrs).toEqual({
+      containsSemiMixedTypes: '0',
+      containsString: '0',
+      containsNumber: '1',
+      containsInteger: '1',
+      minValue: '2020',
+      maxValue: '2021',
+      count: '2',
+    });
+    expect(shared[2].children.map((n) => [n.name, n.attrs.v])).toEqual([
+      ['n', '2021'],
+      ['n', '2020'],
+    ]);
+    // the field without a list keeps its empty one
+    expect(shared[1].attrs).toEqual({});
+    expect(shared[1].children).toEqual([]);
+
+    const fields = children(child(table, 'pivotFields'), 'pivotField');
+    const itemsOf = (index: number) =>
+      children(child(fields[index], 'items'), 'item').map((i) => i.attrs);
+    expect(child(fields[0], 'items')!.attrs.count).toBe('4');
+    // x points into the cache's list; the subtotal item comes last
+    expect(itemsOf(0)).toEqual([
+      { x: '0' },
+      { x: '1', sd: '0' },
+      { x: '2' },
+      { t: 'default' },
+    ]);
+    expect(itemsOf(2)).toEqual([{ x: '0' }, { x: '1' }, { t: 'default' }]);
+    // the placeholder
+    expect(itemsOf(1)).toEqual([{ t: 'default' }]);
+    // still no records, still rebuilt on load
+    expect(cache.attrs).toMatchObject({ refreshOnLoad: '1', saveData: '0' });
+    expect(
+      Object.keys(book.parts).some((name) => name.includes('Records')),
+    ).toBe(false);
+  });
+
+  test('a list of items that is not all strings or all numbers is left out', async () => {
+    const { cache, table } = await write(
+      'pivot-items-unusable',
+      {
+        ...ONE_BY_ONE,
+        fieldItems: [
+          { field: 0, items: [{ value: 'Blue' }, { value: 5 }] },
+          { field: 1, items: [{ value: '' }] },
+        ],
+      },
+      {},
+      false,
+    );
+    const cacheFields = children(child(cache, 'cacheFields'), 'cacheField');
+    expect(
+      cacheFields.map((field) => child(field, 'sharedItems')!.children.length),
+    ).toEqual([0, 0, 0, 0, 0]);
+    const fields = children(child(table, 'pivotFields'), 'pivotField');
+    expect(
+      children(child(fields[0], 'items'), 'item').map((i) => i.attrs),
+    ).toEqual([{ t: 'default' }]);
+  });
+
+  test('a long item and one with a literal _xHHHH_', async () => {
+    const long = 'L'.repeat(300);
+    const { cache, book } = await write(
+      'pivot-items-text',
+      {
+        ...ONE_BY_ONE,
+        fieldItems: [
+          { field: 0, items: [{ value: long }, { value: 'a_x0041_ & "b"' }] },
+        ],
+      },
+      {},
+      false,
+    );
+    const shared = child(
+      children(child(cache, 'cacheFields'), 'cacheField')[0],
+      'sharedItems',
+    )!;
+    expect(shared.attrs).toEqual({ longText: '1', count: '2' });
+    // Excel decodes _xHHHH_ in these attributes: a literal one is escaped
+    expect(book.parts['xl/pivotCache/pivotCacheDefinition1.xml']).toContain(
+      '<s v="a_x005F_x0041_ &amp; &quot;b&quot;"/>',
+    );
   });
 
   test('captions and a number format', async () => {

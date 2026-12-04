@@ -22,7 +22,14 @@ A fixture with a native PivotTable (`pivots` in expected.json) must come
 back with a pivot table on the same sheet, over the same source sheet, with
 the same row, column and value fields and functions, and every expected
 innermost value among the numbers Google shows. The file holds no pivot
-values, so those numbers are Google's own. (Which cell shows which value
+values, so those numbers are Google's own. For a field whose items the file
+lists (`items`), the collapsed items must be the ones Google has collapsed;
+the values under a collapsed item aren't shown, and aren't asked for.
+
+The rows Google hides must be the rows the file hides (the rows of the
+collapsed groups of an outline). The export writes no `collapsed` marker on
+rows, since Google applies one on a nested group's row to the whole parent
+group; Google then shows such a group as expanded, with its rows hidden. (Which cell shows which value
 isn't checked: that would need Google's layout rules.)
 
 Google Sheets recalculates formulas, so a formula cell's value is Google's
@@ -54,8 +61,8 @@ SCOPES = [
 NAME_PREFIX = "infinite-export-check "
 FIELDS = (
     "sheets(properties(sheetId,title,gridProperties(frozenRowCount,frozenColumnCount)),merges,"
-    "data(startRow,startColumn,rowData(values(effectiveValue,userEnteredValue,"
-    "effectiveFormat(numberFormat),pivotTable))))"
+    "data(startRow,startColumn,rowMetadata(hiddenByUser),rowData(values(effectiveValue,"
+    "userEnteredValue,effectiveFormat(numberFormat),pivotTable))))"
 )
 DATE_TYPES = {"DATE", "TIME", "DATE_TIME"}
 # a PivotTable's Count counts the non-blank cells, Count Numbers the numbers
@@ -118,6 +125,28 @@ def sheet_cells(sheet):
     return cells
 
 
+def hidden_rows(sheet):
+    """The numbers of the rows Google has hidden in a sheet."""
+    hidden = set()
+    for block in sheet.get("data", []):
+        start_row = block.get("startRow", 0)
+        for r, meta in enumerate(block.get("rowMetadata", []) or []):
+            if meta.get("hiddenByUser"):
+                hidden.add(start_row + r + 1)
+    return hidden
+
+
+def same_item(value, key):
+    """A pivot item as Google gives it (an ExtendedValue) against a key."""
+    if "numberValue" in value:
+        return isinstance(key, (int, float)) and not isinstance(key, bool) and math.isclose(
+            value["numberValue"], key, rel_tol=1e-9, abs_tol=0
+        )
+    if "boolValue" in value:
+        return value["boolValue"] is key
+    return value.get("stringValue") == str(key)
+
+
 def compare_pivot(pivot, cells, sheets, expected_sheets):
     """The differences between an expected PivotTable and the pivot table
     Google Sheets made of it."""
@@ -164,9 +193,36 @@ def compare_pivot(pivot, cells, sheets, expected_sheets):
     if values != want_values:
         problems.append(f"{where}: value fields {values}, expected {want_values}")
 
+    # the collapsed items of the fields the file lists
+    listed = pivot.get("items") or {}
+    for group in table.get("rows", []):
+        info = listed.get(field_name(group))
+        if info is None:
+            continue
+        want = info.get("collapsed", [])
+        got = [
+            meta.get("value", {})
+            for meta in group.get("valueMetadata", [])
+            if meta.get("collapsed")
+        ]
+        if len(got) != len(want) or not all(
+            any(same_item(value, key) for value in got) for key in want
+        ):
+            problems.append(
+                f"{where}: field {field_name(group)!r}: Google has {got} collapsed, "
+                f"the file {want}"
+            )
+
+    def under_collapsed(entry):
+        return any(
+            key in listed.get(pivot["rowFields"][level], {}).get("collapsed", [])
+            for level, key in enumerate(entry["rows"][:-1])
+        )
+
     # every innermost value must be among the numbers shown (each shown
     # number is used once). 0 and empty are left out: a pivot table has no
-    # value where every source cell is blank.
+    # value where every source cell is blank. So are the values under a
+    # collapsed item.
     shown = [
         cell["effectiveValue"]["numberValue"]
         for cell in cells.values()
@@ -177,7 +233,7 @@ def compare_pivot(pivot, cells, sheets, expected_sheets):
             pivot["columnFields"]
         )
         want = entry["value"]
-        if not innermost or want in (0, None):
+        if not innermost or want in (0, None) or under_collapsed(entry):
             continue
         match = next(
             (i for i, got in enumerate(shown) if math.isclose(got, want, rel_tol=1e-9, abs_tol=0)),
@@ -278,6 +334,22 @@ def compare(expected, spreadsheet):
             value = cell.get("effectiveValue")
             if value and value.get("stringValue", None) != "" and ref not in want_sheet["cells"]:
                 problems.append(f"{name}!{ref}: unexpected value {value}")
+
+        # the rows of the collapsed groups, and no other, are hidden
+        if not (pivot or has_pivot_table):
+            want_hidden = {
+                int(r) for r, row in want_sheet.get("rows", {}).items() if row.get("hidden")
+            }
+            got_hidden = hidden_rows(sheet)
+            if got_hidden != want_hidden:
+                extra = sorted(got_hidden - want_hidden)[:12]
+                missing = sorted(want_hidden - got_hidden)[:12]
+                problems.append(
+                    f"{name}: Google hides {len(got_hidden)} rows, the file "
+                    f"{len(want_hidden)}"
+                    + (f"; wrongly hidden: {extra}" if extra else "")
+                    + (f"; wrongly shown: {missing}" if missing else "")
+                )
 
         merges = sorted(grid_range_to_a1(grid) for grid in sheet.get("merges", []))
         want_merges = sorted(want_sheet["merges"])

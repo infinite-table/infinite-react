@@ -23,7 +23,7 @@ The grid is grouped by stack, then by language, and the frontend group starts co
 ## The outline
 
 - **Every group row is a row of the file,** above the rows of its group. The rows of a group are one outline level below its group row, so Excel's level buttons (`1`, `2`, `3`… in the top left corner) show the top groups only, the groups down to the next level, or every row.
-- **Collapsed groups stay collapsed.** A group that is collapsed in the grid is collapsed in the file. Its rows are in the file, hidden - click the group's `+` button in Excel to show them. To leave them out of the file instead, see [Which rows](./excel-export#which-rows).
+- **Collapsed groups stay collapsed.** A group that is collapsed in the grid has its rows in the file, hidden - use the group's outline button to show them. The file says nothing more than that: spreadsheet apps disagree on which group a "collapsed" mark on a row belongs to, and some would hide rows of other groups. Without the mark, an app may draw the button of a collapsed group as `-` over its hidden rows (Google Sheets does): click it twice. To leave them out of the file instead, see [Which rows](./excel-export#which-rows).
 - **Group rows are bold.** The group column holds the group's key, with the value rules of the grouped field's column: a number or a date key is a number or a date cell, with that column's [number format](./excel-export#number-formats). In a single group column, each key is indented one step per level (an Excel indent, so the cell holds the plain key).
 - **No filter buttons:** a sheet with group rows gets no AutoFilter, which would sort and filter group rows as if they were data.
 - **Nesting:** Excel has 7 outline levels. Rows nested deeper are written at level 7, and reported as `outline-clamped`.
@@ -176,10 +176,17 @@ The Data sheet has row-level values. An app that must not hand them out keeps `p
 | <PropLink name="groupRenderStrategy" /> `"multi-column"` | Excel's outline form: a column for each row field |
 | <PropLink name="pivotTotalColumnPosition" /> | the subtotal columns of the outer pivot fields. `false` turns them off |
 | <PropLink name="pivotGrandTotalColumnPosition" /> | the Grand Total column at the right, written when the prop is set (the grid shows none by default) |
+| Collapsed groups | collapsed items, at every group level but the last (which has nothing under it). See below |
 
 The Grand Total row at the bottom follows <ExportLink name="grandTotal" />. Excel puts totals at the end: a `'start'` position isn't carried over.
 
 `labels.rowLabels`, `labels.columnLabels` and `labels.grandTotal` set the captions of the table. Without them, the app writes its own, in its own language.
+
+**Collapsed groups.** The table opens with the grid's groups collapsed, as they are when you export. For that, the file lists the items of each row field that can be collapsed, in the grid's order, and marks the collapsed ones:
+
+- A PivotTable collapses an item everywhere it appears. A group that is collapsed under one parent and expanded under another (`Mexico` under `frontend` only) can't be said: an item is written collapsed when the grid has it collapsed under every parent.
+- The keys of the field have to be all text or all numbers. With boolean, date or empty keys, the app builds that field's items itself, in its own order, all expanded.
+- The state is the grid's. An <ExportLink name="outline" /> function isn't called for a PivotTable.
 
 ```tsx file="exporting-groups-and-pivots.snippet.tsx" region="pivot-table-options" neutral
 ```
@@ -241,9 +248,9 @@ Reported as `pivot-header-dropped`, with the `columnIds` and the `columnGroupIds
 Not reported:
 
 - the grid's texts for the total columns (`yes total`): the app writes its own captions;
-- the order of the items, which is the app's own too. The grid orders its groups by first appearance;
+- the order of the items of the last row field and of the column fields, which is the app's own. The grid orders its groups by first appearance, and so does the file for the row fields that can be collapsed;
 - sorting by a pivot column;
-- collapsed groups: the table opens expanded.
+- a group collapsed under some of its parents only: see Collapsed groups, above.
 
 ## Lazy loading and server-side data
 

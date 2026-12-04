@@ -684,6 +684,25 @@
   ],
   "pivots": [
     {
+      "items": {
+        "team": {
+          "order": [
+            "Blue",
+            "Red",
+            "Green"
+          ],
+          "collapsed": [
+            "Blue"
+          ]
+        },
+        "country": {
+          "order": [
+            "USA",
+            "Canada"
+          ],
+          "collapsed": []
+        }
+      },
       "sheet": "Sheet1",
       "source": "Data",
       "rowFields": [

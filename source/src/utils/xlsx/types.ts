@@ -107,6 +107,14 @@ export type XlsxPivotDataField = {
   numberFormat?: string;
 };
 
+export type XlsxPivotItem = {
+  value: string | number;
+  /**
+   * The item's details are hidden: its row shows, the rows under it don't.
+   */
+  collapsed?: boolean;
+};
+
 /**
  * A native PivotTable on a sheet. The source is another sheet of the
  * workbook: exactly one header row, with texts that are non-blank and unique
@@ -144,6 +152,14 @@ export type XlsxPivotTable = {
     rowLabels?: string;
     columnLabels?: string;
   };
+  /**
+   * The items of row or column fields, by source column, in the order the
+   * table lists them, and whether each is collapsed. The values of a field
+   * are all strings or all finite numbers, each one once (ignoring case).
+   * A field that isn't listed gets a placeholder: the app finds its items,
+   * orders them itself and shows them expanded.
+   */
+  fieldItems?: { field: number; items: XlsxPivotItem[] }[];
 };
 
 export type XlsxSheet = {

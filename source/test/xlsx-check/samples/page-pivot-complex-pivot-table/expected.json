@@ -720115,6 +720115,43 @@
   ],
   "pivots": [
     {
+      "items": {
+        "stack": {
+          "order": [
+            "backend",
+            "frontend",
+            "full-stack"
+          ],
+          "collapsed": [
+            "full-stack"
+          ]
+        },
+        "country": {
+          "order": [
+            "India",
+            "Mexico",
+            "United Arab Emirates",
+            "France",
+            "United States",
+            "Sweden",
+            "Germany",
+            "Canada",
+            "China",
+            "Spain",
+            "Australia",
+            "United Kingdom",
+            "Brazil",
+            "Turkey",
+            "Italy",
+            "Saudi Arabia",
+            "Argentina",
+            "South Africa",
+            "Indonesia",
+            "Japan"
+          ],
+          "collapsed": []
+        }
+      },
       "sheet": "Sheet1",
       "source": "Data",
       "rowFields": [

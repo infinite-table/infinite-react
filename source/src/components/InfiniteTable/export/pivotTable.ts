@@ -9,6 +9,13 @@
 // the grid's value for every group at every level and every pivot key. An
 // aggregation that no function reproduces is left out; when none is left, or
 // the keys can't be told apart in Excel, the pivot is written as fixed cells.
+//
+// Collapsed groups: a PivotTable can hold an item collapsed, when the file
+// lists the field's items. So the row fields that can be collapsed (every
+// group field but the last, which has nothing under it) get their real
+// items, in the grid's order. A PivotTable collapses an item wherever it
+// appears, while the grid collapses a group under one parent: an item is
+// written collapsed when the grid has it collapsed under every parent.
 
 import { cutCellText } from '../../../utils/xlsx/escape';
 import type {
@@ -16,6 +23,7 @@ import type {
   XlsxColumn,
   XlsxPivotDataField,
   XlsxPivotFunction,
+  XlsxPivotItem,
   XlsxRow,
   XlsxSheet,
 } from '../../../utils/xlsx/types';
@@ -812,6 +820,55 @@ export function buildNativePivot<T>(
     },
   };
 
+  // ---- the items of the row fields that can be collapsed, in the order
+  // the grid meets them, with the grid's collapsed state
+  const groupRowsState = snapshot.groupRowsState;
+  const fieldItems: { field: number; items: XlsxPivotItem[] }[] = [];
+  for (let level = 0; level < groupCount - 1; level++) {
+    // key -> collapsed under every parent it appears under
+    const collapsedEverywhere = new Map<unknown, boolean>();
+    const path: unknown[] = [];
+    const visit = (node: GroupNode, depth: number) => {
+      if (!node.children) {
+        return;
+      }
+      node.children.forEach((child, key) => {
+        path[depth] = key;
+        if (depth < level) {
+          visit(child, depth + 1);
+          return;
+        }
+        const collapsed = groupRowsState
+          ? groupRowsState.isGroupRowCollapsed(
+              path.slice(0, depth + 1) as any[],
+            )
+          : false;
+        collapsedEverywhere.set(
+          key,
+          collapsed && collapsedEverywhere.get(key) !== false,
+        );
+      });
+    };
+    visit(root, 0);
+
+    const items: XlsxPivotItem[] = [];
+    let listable = true;
+    keyColumns[level].seen.forEach((key) => {
+      const value = writtenValue(key, true);
+      if (typeof value === 'string' || typeof value === 'number') {
+        items.push(
+          collapsedEverywhere.get(key) ? { value, collapsed: true } : { value },
+        );
+      } else {
+        // a blank, boolean or date key: the app builds this field's items
+        listable = false;
+      }
+    });
+    if (listable && items.length) {
+      fieldItems.push({ field: level, items });
+    }
+  }
+
   const labels = options.labels ?? {};
   const rowFields: number[] = [];
   const columnFields: number[] = [];
@@ -847,6 +904,7 @@ export function buildNativePivot<T>(
       grandTotalColumn: snapshot.pivotGrandTotalColumnPosition !== false,
       columnSubtotals: snapshot.pivotTotalColumnPosition !== false,
       captions,
+      fieldItems,
     },
   };
   const dataSheet: XlsxSheet = {
