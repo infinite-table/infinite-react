@@ -264,7 +264,11 @@ export function Studio() {
   // Back from a new grid returns to the previous one (New pushed a history
   // entry for it), Forward to the start screen again
   React.useEffect(() => {
+    // only the latest Back / Forward applies: an earlier, slower decode
+    // would show a grid the address no longer points at
+    let generation = 0;
     const onPopState = () => {
+      const current = ++generation;
       const value = new URLSearchParams(window.location.search).get('s');
       setNotice(null);
       if (!value) {
@@ -273,10 +277,11 @@ export function Studio() {
       }
       decodeSpec(value).then(
         (decoded) => {
+          if (current !== generation) return;
           setSpecState(decoded);
           setFramework(decoded.framework);
         },
-        () => setSpecState(null),
+        () => current === generation && setSpecState(null),
       );
     };
     window.addEventListener('popstate', onPopState);

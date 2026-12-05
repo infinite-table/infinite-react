@@ -232,6 +232,17 @@ const CURRENCY_WORDS = new Set([
   'fees',
 ]);
 
+function looksLikeIds(values: unknown[]) {
+  const numbers = values.filter(
+    (value): value is number => typeof value === 'number',
+  );
+  return (
+    numbers.length > 0 &&
+    numbers.every(Number.isInteger) &&
+    new Set(numbers).size === numbers.length
+  );
+}
+
 /** "unitPrice", "unit_price" or "Unit price" → ["unit", "price"] */
 function wordsOf(field: string) {
   return field
@@ -253,7 +264,12 @@ export function defaultFormat(
   // whole words, so `discount` or `account` is not a count
   const words = wordsOf(field);
   const has = (set: Set<string>) => words.some((word) => set.has(word));
-  if (words[words.length - 1] === 'id') return { kind: 'none' };
+  // `id`, `userId`, `user_id`; and `userid` or `CUSTOMERID` when the values
+  // look like ids (distinct whole numbers), so `bid` prices stay numbers
+  const last = words[words.length - 1] ?? '';
+  if (last === 'id' || (last.endsWith('id') && looksLikeIds(values))) {
+    return { kind: 'none' };
+  }
   if (has(PERCENT_WORDS)) {
     const numbers = values.filter(
       (value): value is number => typeof value === 'number',
