@@ -45,6 +45,12 @@
     "path": "/docs/reference/tree-api"
   },
   {
+    "title": "Export Functions",
+    "path": "/docs/reference/export-functions",
+    "badge": "new",
+    "draft": true
+  },
+  {
     "path": "/docs/reference/type-definitions",
     "title": "Type Definitions"
   },

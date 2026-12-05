@@ -154,6 +154,8 @@ Type the signal as `DataSourcePropGroupRowsState`, as the example above does: it
 
 </FrameworkContent>
 
+When you [export a grouped grid to Excel](/docs/learn/exporting/exporting-groups-and-pivots), its group rows become an Excel outline, and the groups collapsed in the grid are collapsed in the file.
+
 ## Grouping strategies
 
 Multiple grouping strategies are supported by, `InfiniteTable` DataGrid:

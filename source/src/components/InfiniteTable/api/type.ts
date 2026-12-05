@@ -17,6 +17,11 @@ export type GetImperativeApiParam<T> = {
   actions: InfiniteTableActions<T>;
   dataSourceActions: DataSourceComponentActions<T>;
   dataSourceApi: DataSourceApi<T>;
+  /**
+   * Returns the plain object behind a framework proxy (Vue's `toRaw`).
+   * Identity when not given.
+   */
+  toRaw?: <V>(value: V) => V;
 };
 
 export type CellPositionOptions =

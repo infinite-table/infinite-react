@@ -269,6 +269,8 @@ Click the header checkbox, a group checkbox or the "Select all" button, then rem
 ```tsx file="row-selection-target-example.demo.tsx" title="Choosing which rows the selection acts on when the data is filtered"
 ```
 
+To export the selected rows to Excel or CSV, pass `rows: 'selected'` to the [export functions](/docs/learn/exporting/excel-export#which-rows): it exports the selected rows that pass the filter.
+
 ## Specify a `rowSelection` value
 
 When multiple row selection is used, the <DPropLink name="rowSelection" /> prop should be an object that can have the following shape:

@@ -72,4 +72,6 @@ Lazy loading when grouping is enabled needs data for non-leaf rows to be in anot
 
 For more docs on this, read [Server side grouping with lazy loading](/docs/learn/grouping-and-pivoting/grouping-rows#server-side-grouping-with-lazy-loading).
 
+An Excel or CSV export of a lazy grid writes the rows that were loaded; for a file with every row, see [Exporting all the rows of a server-side source](/docs/learn/exporting/excel-export#exporting-all-the-rows-of-a-server-side-source).
+
 </Note>

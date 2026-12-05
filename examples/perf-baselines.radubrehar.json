@@ -183,5 +183,11 @@
     "renderingTime": 16.61,
     "paintingTime": 12.99,
     "totalTime": 3120.52
+  },
+  "vue:tests/table/props/column/column-change:works correctly": {
+    "scriptingTime": 103.56,
+    "renderingTime": 2.1,
+    "paintingTime": 0.59,
+    "totalTime": 246.81
   }
 }

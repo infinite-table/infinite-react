@@ -58,3 +58,13 @@ If the table <PropLink name="columns"/> collection already has a column bound to
 
 ```tsx file="pivot-column-inherit-example.demo.tsx" title="Pivot columns inherit from original columns bound to the same field"
 ```
+
+### The format of the values
+
+The <PropLink name="columns.valueFormat">valueFormat</PropLink> of the column is inherited when it's given as data (`Intl` options): the pivot columns that sum the salaries show their totals as the salaries are shown.
+
+```ts file="customizing-pivot-columns.snippet.tsx" region="pivot-value-format" neutral
+```
+
+- **A `valueFormat` function isn't inherited:** it's written for the rows of its own column, and a pivot cell shows an aggregated value. Give the pivot columns their own, in `pivotColumn`.
+- **An aggregation that isn't in the unit of its field** - a count of the salaries isn't an amount - drops the inherited format with `pivotColumn: { valueFormat: undefined }`.

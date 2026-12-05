@@ -1,0 +1,427 @@
+{
+  "file": "page-column-props.xlsx",
+  "sheets": [
+    {
+      "name": "Sheet1",
+      "cells": {
+        "A1": {
+          "type": "text",
+          "value": "Group",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B1": {
+          "type": "text",
+          "value": "Product",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C1": {
+          "type": "text",
+          "value": "Amount",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D1": {
+          "type": "text",
+          "value": "Units",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E1": {
+          "type": "text",
+          "value": "Discount",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F1": {
+          "type": "text",
+          "value": "State",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G1": {
+          "type": "text",
+          "value": "Status",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H1": {
+          "type": "text",
+          "value": "Site",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A2": {
+          "type": "text",
+          "value": "Italy",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C2": {
+          "type": "number",
+          "value": 925.5,
+          "formula": "SUBTOTAL(9,C3:C5)",
+          "numFmtId": 164,
+          "numberFormat": "$#,##0.00"
+        },
+        "B3": {
+          "type": "text",
+          "value": "Laptop",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C3": {
+          "type": "number",
+          "value": 1200.5,
+          "numFmtId": 164,
+          "numberFormat": "$#,##0.00"
+        },
+        "D3": {
+          "type": "number",
+          "value": 2,
+          "numFmtId": 165,
+          "numberFormat": "#,##0 \"pcs\""
+        },
+        "E3": {
+          "type": "number",
+          "value": 0.1,
+          "numFmtId": 166,
+          "numberFormat": "#,##0%"
+        },
+        "F3": {
+          "type": "text",
+          "value": "Paid",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G3": {
+          "type": "text",
+          "value": "p",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H3": {
+          "type": "text",
+          "value": "Open",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B4": {
+          "type": "text",
+          "value": "Mouse",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C4": {
+          "type": "number",
+          "value": 25,
+          "numFmtId": 164,
+          "numberFormat": "$#,##0.00"
+        },
+        "D4": {
+          "type": "number",
+          "value": 10,
+          "numFmtId": 165,
+          "numberFormat": "#,##0 \"pcs\""
+        },
+        "E4": {
+          "type": "number",
+          "value": 0,
+          "numFmtId": 166,
+          "numberFormat": "#,##0%"
+        },
+        "F4": {
+          "type": "text",
+          "value": "Sent",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G4": {
+          "type": "text",
+          "value": "s",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H4": {
+          "type": "text",
+          "value": "Open",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B5": {
+          "type": "text",
+          "value": "Refund",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C5": {
+          "type": "number",
+          "value": -300,
+          "numFmtId": 164,
+          "numberFormat": "$#,##0.00"
+        },
+        "D5": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 165,
+          "numberFormat": "#,##0 \"pcs\""
+        },
+        "E5": {
+          "type": "number",
+          "value": 0,
+          "numFmtId": 166,
+          "numberFormat": "#,##0%"
+        },
+        "F5": {
+          "type": "text",
+          "value": "Paid",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G5": {
+          "type": "text",
+          "value": "p",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H5": {
+          "type": "text",
+          "value": "Open",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A6": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C6": {
+          "type": "number",
+          "value": 589.99,
+          "formula": "SUBTOTAL(9,C7:C9)",
+          "numFmtId": 164,
+          "numberFormat": "$#,##0.00"
+        },
+        "B7": {
+          "type": "text",
+          "value": "Monitor",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C7": {
+          "type": "number",
+          "value": 430,
+          "numFmtId": 164,
+          "numberFormat": "$#,##0.00"
+        },
+        "D7": {
+          "type": "number",
+          "value": 3,
+          "numFmtId": 165,
+          "numberFormat": "#,##0 \"pcs\""
+        },
+        "E7": {
+          "type": "number",
+          "value": 0.25,
+          "numFmtId": 166,
+          "numberFormat": "#,##0%"
+        },
+        "F7": {
+          "type": "text",
+          "value": "Sent",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G7": {
+          "type": "text",
+          "value": "s",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H7": {
+          "type": "text",
+          "value": "Open",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B8": {
+          "type": "text",
+          "value": "Cable",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C8": {
+          "type": "number",
+          "value": 9.99,
+          "numFmtId": 164,
+          "numberFormat": "$#,##0.00"
+        },
+        "D8": {
+          "type": "number",
+          "value": 1200,
+          "numFmtId": 165,
+          "numberFormat": "#,##0 \"pcs\""
+        },
+        "E8": {
+          "type": "number",
+          "value": 0.05,
+          "numFmtId": 166,
+          "numberFormat": "#,##0%"
+        },
+        "F8": {
+          "type": "text",
+          "value": "Paid",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G8": {
+          "type": "text",
+          "value": "p",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H8": {
+          "type": "text",
+          "value": "Open",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B9": {
+          "type": "text",
+          "value": "Dock",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C9": {
+          "type": "number",
+          "value": 150,
+          "numFmtId": 164,
+          "numberFormat": "$#,##0.00"
+        },
+        "D9": {
+          "type": "number",
+          "value": 4,
+          "numFmtId": 165,
+          "numberFormat": "#,##0 \"pcs\""
+        },
+        "E9": {
+          "type": "number",
+          "value": 0,
+          "numFmtId": 166,
+          "numberFormat": "#,##0%"
+        },
+        "F9": {
+          "type": "text",
+          "value": "Sent",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G9": {
+          "type": "text",
+          "value": "s",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H9": {
+          "type": "text",
+          "value": "Open",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A10": {
+          "type": "text",
+          "value": "Grand Total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C10": {
+          "type": "number",
+          "value": 1515.49,
+          "formula": "SUBTOTAL(9,C2:C9)",
+          "numFmtId": 164,
+          "numberFormat": "$#,##0.00"
+        }
+      },
+      "merges": [],
+      "freeze": {
+        "rows": 1,
+        "columns": 0,
+        "topLeftCell": "A2"
+      },
+      "autoFilter": null,
+      "filterDatabase": null,
+      "outlineLevelRow": 1,
+      "summaryBelow": false,
+      "rows": {
+        "3": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "4": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "5": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "7": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "8": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "9": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        }
+      },
+      "columnWidths": {
+        "1": 28.5703125,
+        "2": 17.140625,
+        "3": 17.140625,
+        "4": 28.5703125,
+        "5": 28.5703125,
+        "6": 28.5703125,
+        "7": 28.5703125,
+        "8": 31.42578125
+      },
+      "hyperlinks": [
+        {
+          "ref": "H3",
+          "target": "https://example.com/orders/1"
+        },
+        {
+          "ref": "H4",
+          "target": "https://example.com/orders/2"
+        },
+        {
+          "ref": "H5",
+          "target": "https://example.com/orders/3"
+        },
+        {
+          "ref": "H7",
+          "target": "https://example.com/orders/4"
+        },
+        {
+          "ref": "H8",
+          "target": "https://example.com/orders/5"
+        },
+        {
+          "ref": "H9",
+          "target": "https://example.com/orders/6"
+        }
+      ]
+    }
+  ]
+}

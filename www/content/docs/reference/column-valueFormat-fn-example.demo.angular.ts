@@ -34,13 +34,13 @@ const dataSource = () => {
   template: `
     <infinite-data-source primaryKey="id" [data]="dataSource">
       <infinite-table
-        debugId="column-valueFormatter-example"
+        debugId="column-valueFormat-fn-example"
         [columns]="columns"
         [columnDefaultWidth]="200"
       />
     </infinite-data-source>
 
-    <!-- #highlight the markup the formatter returns -->
+    <!-- #highlight the markup the function returns -->
     <ng-template
       #fullName
       let-data="data"
@@ -68,7 +68,7 @@ export default class App {
     id: { field: 'id', defaultWidth: 80 },
     name: {
       header: 'Full Name',
-      valueFormatter: ({ data, isGroupRow, value }) => {
+      valueFormat: ({ data, isGroupRow, value }) => {
         return renderTemplate(this.fullNameTemplate(), {
           data,
           isGroupRow,

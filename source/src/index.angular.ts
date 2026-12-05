@@ -208,3 +208,6 @@ export const components = {
   StringFilterEditor: StringFilterEditorComponent,
   NumberFilterEditor: NumberFilterEditorComponent,
 };
+
+// Excel and CSV export
+export * from './components/InfiniteTable/export';

@@ -7,7 +7,18 @@ angular: true
 
 InfiniteTable can handle dates just like any other data type - make sure you specify <PropLink name="columns.type" code={false}>type="date"</PropLink> for date columns.
 
-If your date column does not specify a custom <PropLink name="columns.valueFormatter" code={false}>formatter</PropLink> or <PropLink code={false} name="columns.renderValue">renderer</PropLink>, by default the date will be formatted using the [`toLocaleDateString`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toLocaleDateString) method of the date object.
+If your date column does not specify a <PropLink name="columns.valueFormat" code={false}>format</PropLink> or a custom <PropLink code={false} name="columns.renderValue">renderer</PropLink>, by default the date will be formatted using the [`toLocaleDateString`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toLocaleDateString) method of the date object, in the <PropLink name="locale" /> of the grid (the browser's, when the grid has none).
+
+## Formatting dates
+
+To choose how the dates of a column read, give the column a <PropLink name="columns.valueFormat" /> with the options of `Intl.DateTimeFormat`:
+
+```ts file="handling-dates.snippet.tsx" region="value-format" neutral
+```
+
+- **The locale** is the `locale` of the format, else the <PropLink name="locale" /> of the grid, else the browser's.
+- **Date strings and timestamps** of a date column are formatted too: `'YYYY-MM-DD'` strings, ISO date-time strings and milliseconds since the epoch are read as dates. A `'YYYY-MM-DD'` string is that calendar day, with no time zone shift.
+- **In an Excel export**, the cells are Excel dates, shown with the same format. See [Number formats](/docs/learn/exporting/excel-export#number-formats).
 
 <Note>
 

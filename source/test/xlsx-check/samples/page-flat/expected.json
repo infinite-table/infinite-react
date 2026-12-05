@@ -1,0 +1,177 @@
+{
+  "file": "page-flat.xlsx",
+  "sheets": [
+    {
+      "name": "Sheet1",
+      "cells": {
+        "A1": {
+          "type": "text",
+          "value": "Id",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B1": {
+          "type": "text",
+          "value": "Name",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C1": {
+          "type": "text",
+          "value": "Salary",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D1": {
+          "type": "text",
+          "value": "Start date",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E1": {
+          "type": "text",
+          "value": "Active",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F1": {
+          "type": "text",
+          "value": "Status",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A2": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B2": {
+          "type": "text",
+          "value": "Ana",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C2": {
+          "type": "number",
+          "value": 1500.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D2": {
+          "type": "date",
+          "value": 45366,
+          "date": "2024-03-15T00:00:00",
+          "numFmtId": 14,
+          "numberFormat": "#14"
+        },
+        "E2": {
+          "type": "boolean",
+          "value": true,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F2": {
+          "type": "text",
+          "value": "Active",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A3": {
+          "type": "number",
+          "value": 2,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B3": {
+          "type": "text",
+          "value": "Bob",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C3": {
+          "type": "number",
+          "value": -20,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D3": {
+          "type": "date",
+          "value": 45261,
+          "date": "2023-12-01T00:00:00",
+          "numFmtId": 14,
+          "numberFormat": "#14"
+        },
+        "E3": {
+          "type": "boolean",
+          "value": false,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F3": {
+          "type": "text",
+          "value": "Blocked",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A4": {
+          "type": "number",
+          "value": 3,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B4": {
+          "type": "text",
+          "value": "00123",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C4": {
+          "type": "number",
+          "value": 0,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D4": {
+          "type": "date",
+          "value": 45688,
+          "date": "2025-01-31T00:00:00",
+          "numFmtId": 14,
+          "numberFormat": "#14"
+        },
+        "E4": {
+          "type": "boolean",
+          "value": true,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F4": {
+          "type": "text",
+          "value": "Active",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        }
+      },
+      "merges": [],
+      "freeze": {
+        "rows": 1,
+        "columns": 0,
+        "topLeftCell": "A2"
+      },
+      "autoFilter": "A1:F4",
+      "filterDatabase": "'Sheet1'!$A$1:$F$4",
+      "outlineLevelRow": 0,
+      "summaryBelow": true,
+      "rows": {},
+      "columnWidths": {
+        "1": 10,
+        "2": 20,
+        "3": 17.140625,
+        "4": 18.5703125,
+        "5": 12.85546875,
+        "6": 15.7109375
+      },
+      "hyperlinks": []
+    }
+  ]
+}

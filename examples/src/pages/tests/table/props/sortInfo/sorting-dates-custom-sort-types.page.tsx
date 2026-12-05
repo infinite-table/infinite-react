@@ -47,7 +47,7 @@ export default () => {
                 field: 'ShipDate',
                 defaultWidth: 200,
                 type: 'date',
-                valueFormatter: ({ value }) => value.toLocaleDateString(),
+                valueFormat: ({ value }) => value.toLocaleDateString(),
               },
             }}
           />

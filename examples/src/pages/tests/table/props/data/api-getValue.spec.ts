@@ -1,7 +1,7 @@
 import { test, expect } from '@testing';
 
 export default test.describe.parallel('api.getCellValue', () => {
-  test('works with field, valueGetter and valueFormatter', async ({
+  test('works with field, valueGetter and valueFormat', async ({
     page,
     apiModel,
   }) => {

@@ -147,9 +147,29 @@ export function getColumnsWhenGrouping<T>(params: {
           typeof column.inheritFromColumn === 'string'
             ? columns[column.inheritFromColumn]
             : column.pivotAggregator?.field
-            ? findColumnForField(columns, column.pivotAggregator.field as string)
+            ? findColumnForField(
+                columns,
+                column.pivotAggregator.field as string,
+              )
             : undefined;
-        column = { ...colToInheritFrom, ...column };
+        const own = column;
+        column = { ...colToInheritFrom, ...own };
+
+        // The cells of a pivot column show aggregated values: the column
+        // takes the data form of the format it inherits, so they read like
+        // the values they aggregate, but not a function, which is written
+        // for the rows of the column it comes from.
+        if (colToInheritFrom) {
+          const ownFormat = 'valueFormat' in own || 'valueFormatter' in own;
+          if (ownFormat || typeof column.valueFormat === 'function') {
+            if (!('valueFormat' in own)) {
+              delete column.valueFormat;
+            }
+          }
+          if (!('valueFormatter' in own)) {
+            delete column.valueFormatter;
+          }
+        }
       }
 
       if (!column.render && column.renderValue) {

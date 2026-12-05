@@ -20,6 +20,8 @@
 //                   already running on the port is stopped first
 //   --with a,b      services the command talks to (e.g. the data server)
 //   --env K=V       set an extra env var; V may contain {tokens}
+//   --show a,b      list only these services when the ports are picked
+//                   (default: every service of --for / --replace / --with)
 //   --print         print this checkout's ports and exit
 //
 // Without --for / --replace / --with nothing is picked: the command gets the
@@ -43,6 +45,7 @@ const argv = process.argv.slice(2);
 const extraEnv = [];
 const wanted = { listen: [], replace: [], use: [] };
 let print = false;
+let show;
 
 const list = (value) => (value ?? '').split(',').filter(Boolean);
 
@@ -53,6 +56,7 @@ while (argv[0]?.startsWith('--')) {
   else if (flag === '--for') wanted.listen.push(...list(argv.shift()));
   else if (flag === '--replace') wanted.replace.push(...list(argv.shift()));
   else if (flag === '--with') wanted.use.push(...list(argv.shift()));
+  else if (flag === '--show') show = list(argv.shift());
   else if (flag === '--print') print = true;
   else {
     console.error(`[ports] unknown option ${flag}`);
@@ -72,7 +76,7 @@ if (print) {
 
 if (!argv.length) {
   console.error(
-    '[ports] usage: with-ports.mjs [--for a,b] [--replace a] [--with a] [--env K=V] <command> [args...]  |  with-ports.mjs --print',
+    '[ports] usage: with-ports.mjs [--for a,b] [--replace a] [--with a] [--env K=V] [--show a,b] <command> [args...]  |  with-ports.mjs --print',
   );
   process.exit(1);
 }
@@ -89,24 +93,30 @@ try {
     const running = runningServices();
     ({ slot, ports } = await allocatePorts(wanted));
     // Always say where things start, and where the services they use are
+    const shown = (name) => !show || show.includes(name);
     const started = [...new Set([...wanted.listen, ...wanted.replace])];
     const used = wanted.use.filter((name) => !started.includes(name));
+    const listedStarted = started.filter(shown);
+    const listedUsed = used.filter(shown);
     const tag = '\x1b[36m[ports]\x1b[0m';
-    const width = Math.max(...[...started, ...used].map((name) => name.length));
+    const width = Math.max(
+      0,
+      ...[...listedStarted, ...listedUsed].map((name) => name.length),
+    );
     const line = (name, note) =>
       console.log(
         `${tag} ${name.padEnd(width)}  http://localhost:${ports[name]}${
           note ? `  \x1b[2m${note}\x1b[0m` : ''
         }`,
       );
-    for (const name of started) {
+    for (const name of listedStarted) {
       line(
         name,
         ports[name] === SERVICES[name] ? '' : `(instead of ${SERVICES[name]})`,
       );
     }
     // Only worth a line when something starts, or when it isn't the default
-    for (const name of used) {
+    for (const name of listedUsed) {
       if (!started.length && ports[name] === SERVICES[name]) continue;
       line(
         name,

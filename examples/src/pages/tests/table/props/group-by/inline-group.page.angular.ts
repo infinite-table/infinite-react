@@ -126,7 +126,7 @@ export default class InlineGroupPage {
     return {
       department: {
         field: 'department',
-        valueFormatter:
+        valueFormat:
           this.groupRenderStrategy() === 'inline'
             ? ({ rowInfo }: { rowInfo: any }) => {
                 if (!rowInfo.isGroupRow) {

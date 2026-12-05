@@ -93,6 +93,19 @@ What each of them gives you, and how to use it in custom cells, headers and edit
 
 </FrameworkContent>
 
+## Export Functions
+
+The functions that export the grid to Excel and CSV, or give you its data to export yourself, are named exports of the package.
+
+<HeroCards>
+<YouWillLearnCard title="Export Functions" path="/docs/reference/export-functions">
+
+See `exportToExcel`, `exportToCsv` and `getExportData`, with every option they take and the types they use.
+
+</YouWillLearnCard>
+
+</HeroCards>
+
 ## Type Definitions
 
 Infinite Table exports quite a lot of TS type definitions. See the dedicated page for guides and explanations to help you use them effectively.

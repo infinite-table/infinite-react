@@ -83,7 +83,7 @@ export default function GroupByExample() {
     const columns: InfiniteTablePropColumns<Person> = {
       department: {
         field: 'department',
-        valueFormatter:
+        valueFormat:
           groupRenderStrategy === 'inline'
             ? ({ rowInfo }) => {
                 if (!rowInfo.isGroupRow) {

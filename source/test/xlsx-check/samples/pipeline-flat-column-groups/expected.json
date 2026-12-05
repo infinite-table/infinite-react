@@ -1,0 +1,135 @@
+{
+  "file": "pipeline-flat-column-groups.xlsx",
+  "sheets": [
+    {
+      "name": "Sheet1",
+      "cells": {
+        "B1": {
+          "type": "text",
+          "value": "Info",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A2": {
+          "type": "text",
+          "value": "Name",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B2": {
+          "type": "text",
+          "value": "Age",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C2": {
+          "type": "text",
+          "value": "Salary",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D2": {
+          "type": "text",
+          "value": "Born",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A3": {
+          "type": "text",
+          "value": "Ana",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B3": {
+          "type": "number",
+          "value": 30,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C3": {
+          "type": "number",
+          "value": 100.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D3": {
+          "type": "date",
+          "value": 32994,
+          "date": "1990-05-01T00:00:00",
+          "numFmtId": 14,
+          "numberFormat": "#14"
+        },
+        "A4": {
+          "type": "text",
+          "value": "Bob",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B4": {
+          "type": "number",
+          "value": 40,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C4": {
+          "type": "number",
+          "value": 200,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D4": {
+          "type": "date",
+          "value": 29235,
+          "date": "1980-01-15T00:00:00",
+          "numFmtId": 14,
+          "numberFormat": "#14"
+        },
+        "A5": {
+          "type": "text",
+          "value": "Cid",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B5": {
+          "type": "number",
+          "value": 50,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C5": {
+          "type": "number",
+          "value": 300,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D5": {
+          "type": "date",
+          "value": 25933,
+          "date": "1970-12-31T00:00:00",
+          "numFmtId": 14,
+          "numberFormat": "#14"
+        }
+      },
+      "merges": [
+        "B1:C1"
+      ],
+      "freeze": {
+        "rows": 2,
+        "columns": 1,
+        "topLeftCell": "B3"
+      },
+      "autoFilter": "A2:D5",
+      "filterDatabase": "'Sheet1'!$A$2:$D$5",
+      "outlineLevelRow": 0,
+      "summaryBelow": true,
+      "rows": {},
+      "columnWidths": {
+        "1": 14.28515625,
+        "2": 14.28515625,
+        "3": 14.28515625,
+        "4": 14.28515625
+      },
+      "hyperlinks": []
+    }
+  ]
+}

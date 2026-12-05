@@ -59,6 +59,7 @@ import {
 import { getColumnRenderingParams } from './columnRendering';
 import type { InfiniteTableColumnRenderingContext } from './columnRenderingContextType';
 import { getColumnCellStyling } from './columnCellStyling';
+import { formatDateValue } from '../../../../utils/valueFormat';
 import {
   InfiniteTableCellClassName,
   InfiniteTableCellContentClassName,
@@ -731,7 +732,10 @@ export class InfiniteColumnCellHost implements DoCheck, AfterViewChecked {
 
       // make date rendering work without any additional code
       if (valueToRender instanceof Date) {
-        valueToRender = valueToRender.toLocaleDateString();
+        valueToRender = formatDateValue(
+          valueToRender,
+          props.renderingContext.getState().locale,
+        );
       }
 
       const all: Renderable[] = [

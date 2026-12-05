@@ -52,7 +52,7 @@ const columns: InfiniteTablePropColumns<Developer> = {
 
   preferredLanguage: {
     field: 'preferredLanguage',
-    valueFormatter: ({ value }) => `+${value}+`,
+    valueFormat: ({ value }) => `+${value}+`,
     renderValue: ({ value }) => `Lang: ${value}`,
     // renderGroupValue: ({ renderBag }) => {
     //   return <>{renderBag.value}----</>;
