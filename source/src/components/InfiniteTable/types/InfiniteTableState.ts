@@ -270,6 +270,7 @@ export interface InfiniteTableMappedState<T> {
   columnDefaultFilterable: InfiniteTableProps<T>['columnDefaultFilterable'];
   columnDefaultGroupable: InfiniteTableProps<T>['columnDefaultGroupable'];
   columnDefaultSortable: InfiniteTableProps<T>['columnDefaultSortable'];
+  locale: InfiniteTableProps<T>['locale'];
   rowStyle: InfiniteTableProps<T>['rowStyle'];
   cellStyle: InfiniteTableProps<T>['cellStyle'];
   repaintCellsKey: InfiniteTableProps<T>['repaintCellsKey'];

@@ -606,7 +606,7 @@ class InfiniteTableApiImpl<T> implements InfiniteTableApi<T> {
     const { rowIndex: index, primaryKey, columnId } = cellLocator;
 
     const { dataSourceApi, getState } = this.context;
-    const { computedColumnsMap } = this.getComputed();
+    const { computedColumnsMap, fieldsToColumn } = this.getComputed();
 
     const rowIndex = index ?? dataSourceApi.getIndexByPrimaryKey(primaryKey);
 
@@ -641,6 +641,7 @@ class InfiniteTableApiImpl<T> implements InfiniteTableApi<T> {
       column,
       rowInfo,
       columnsMap: computedColumnsMap,
+      fieldsToColumn,
       context: { ...this.context, api: self },
       rowDetailState,
     });

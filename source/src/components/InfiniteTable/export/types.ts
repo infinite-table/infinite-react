@@ -3,7 +3,10 @@ import type {
   InfiniteTable_HasGrouping_RowInfoGroup,
   InfiniteTable_Tree_RowInfoParentNode,
 } from '../../../utils/groupAndPivot';
-import type { InfiniteTableComputedColumn } from '../types/InfiniteTableColumn';
+import type {
+  InfiniteTableColumnValueFormat,
+  InfiniteTableComputedColumn,
+} from '../types/InfiniteTableColumn';
 import type { InfiniteTableComputedColumnGroup } from '../types/InfiniteTableProps';
 
 /**
@@ -30,16 +33,10 @@ export type ExportCellStyle = {
 };
 
 /**
- * Number format options taken from `Intl`, translated into an Excel format code.
+ * Number format options taken from `Intl`, translated into an Excel format
+ * code: the data form of a column's `valueFormat`.
  */
-export type ExcelIntlFormat =
-  | {
-      number: Intl.NumberFormatOptions;
-      locale?: string;
-      prefix?: string;
-      suffix?: string;
-    }
-  | { date: Intl.DateTimeFormatOptions; locale?: string };
+export type ExcelIntlFormat = InfiniteTableColumnValueFormat;
 
 export type ExportCell = {
   value?: ExportCellValue;

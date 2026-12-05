@@ -10,10 +10,12 @@ export type NumberFormatResolver = (
 /**
  * Turns a number format into an Excel format code: a code is used as given
  * (the writer checks it), `Intl` options are translated once per distinct
- * format and export.
+ * format and export. `locale` is used by the options that name none (the
+ * grid's `locale` prop).
  */
 export function createNumberFormatResolver(
   warnings: WarningSink,
+  locale?: string,
 ): NumberFormatResolver {
   const cache = new Map<
     string,
@@ -38,9 +40,12 @@ export function createNumberFormatResolver(
     let entry = cache.get(key);
     if (!entry) {
       let dropped = false;
-      const code = intlToExcelFormat(format, () => {
-        dropped = true;
-      });
+      const code = intlToExcelFormat(
+        locale && format.locale === undefined ? { ...format, locale } : format,
+        () => {
+          dropped = true;
+        },
+      );
       entry = { code, dropped };
       cache.set(key, entry);
     }

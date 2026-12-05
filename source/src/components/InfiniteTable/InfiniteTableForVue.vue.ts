@@ -136,6 +136,7 @@ export const DATA_GRID_PROP_NAMES = [
   'columnCssEllipsis',
   'columnHeaderCssEllipsis',
   'columnDefaultSortable',
+  'locale',
   'columnDefaultDraggable',
   'columnDefaultEditable',
   'columnDefaultFilterable',

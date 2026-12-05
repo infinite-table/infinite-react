@@ -45,6 +45,7 @@ import type { InfiniteTableColumnRenderingContext } from './columnRenderingConte
 import { getColumnCellStyling } from './columnCellStyling';
 import { InfiniteTableCellClassName } from './InfiniteTableCellClassNames';
 import { InfiniteTableColumnCellClassName } from './InfiniteTableColumnCellClassNames';
+import { formatDateValue } from '../../../../utils/valueFormat';
 import { InfiniteTableColumnEditor } from './InfiniteTableColumnEditorForVue.vue';
 
 const columnWidthAtIndex = stripVar(InternalVars.columnWidthAtIndex);
@@ -587,7 +588,10 @@ export const InfiniteTableColumnCell = defineComponent({
 
         // make date rendering work without any additional code
         if (valueToRender instanceof Date) {
-          valueToRender = valueToRender.toLocaleDateString();
+          valueToRender = formatDateValue(
+            valueToRender,
+            props.renderingContext.getState().locale,
+          );
         }
 
         const bag = renderParam.renderBag;

@@ -71,6 +71,10 @@ export type MakeSnapshotParams<T> = {
   pivotColumnGroups?: Record<string, Partial<InfiniteTableColumnGroup>>;
   rowStyle?: any;
   cellStyle?: any;
+  /**
+   * The grid's `locale` prop.
+   */
+  locale?: string;
 };
 
 export function makeSnapshot<T>(
@@ -208,6 +212,7 @@ export function makeSnapshot<T>(
     columnGroupVisibility: params.columnGroupVisibility ?? {},
     columnPinning: params.columnPinning ?? {},
     columnDefaultWidth: 200,
+    locale: params.locale,
     groupBy: groupBy as any,
     pivotBy: params.pivotBy as any,
     groupRenderStrategy: params.groupRenderStrategy ?? 'single-column',

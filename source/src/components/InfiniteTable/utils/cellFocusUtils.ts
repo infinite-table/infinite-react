@@ -57,7 +57,8 @@ export function isCellFocusable<T>(
 
   const { dataArray } = getDataSourceState();
 
-  const { computedVisibleColumns, computedColumnsMap } = getComputed();
+  const { computedVisibleColumns, computedColumnsMap, fieldsToColumn } =
+    getComputed();
 
   const column = computedVisibleColumns[cellPos.colIndex];
   if (!column) {
@@ -94,6 +95,7 @@ export function isCellFocusable<T>(
       column,
       rowInfo,
       columnsMap: computedColumnsMap,
+      fieldsToColumn,
       context,
       rowDetailState,
     }).formattedValueContext,

@@ -34,6 +34,10 @@ export type ExportSnapshot<T> = {
   columnGroupVisibility: Record<string, boolean>;
   columnPinning: InfiniteTablePropColumnPinning;
   columnDefaultWidth: number;
+  /**
+   * The grid's `locale` prop.
+   */
+  locale: string | undefined;
 
   groupBy: DataSourceState<T>['groupBy'];
   pivotBy: DataSourceState<T>['pivotBy'];
@@ -134,6 +138,7 @@ function computeUserColumns<T>(
     columnDefaultFilterable: state.columnDefaultFilterable,
     columnDefaultGroupable: state.columnDefaultGroupable,
     columnDefaultSortable: state.columnDefaultSortable,
+    locale: state.locale,
     editable: state.editable,
     columnSizing: state.columnSizing,
     columnTypes: state.columnTypes,
@@ -188,6 +193,7 @@ export function takeSnapshot<T>(context: ExportContext<T>): ExportSnapshot<T> {
     columnGroupVisibility: state.columnGroupVisibility ?? {},
     columnPinning: state.columnPinning ?? {},
     columnDefaultWidth: state.columnDefaultWidth,
+    locale: state.locale,
 
     groupBy: dataSourceState.groupBy ?? [],
     pivotBy: dataSourceState.pivotBy,

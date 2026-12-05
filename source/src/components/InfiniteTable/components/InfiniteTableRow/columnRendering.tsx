@@ -12,7 +12,7 @@ import {
 } from '../../types';
 import {
   InfiniteTableColumnAlignValues,
-  InfiniteTableColumnValueFormatterParams,
+  InfiniteTableColumnValueFormatFnParams,
   InfiniteTableColumnVerticalAlignValues,
   InfiniteTableColumnWithField,
 } from '../../types/InfiniteTableColumn';
@@ -22,6 +22,10 @@ import {
 } from '../../types/InfiniteTableProps';
 
 import { InfiniteTableColumnRenderingContext } from './columnRenderingContextType';
+import {
+  getValueFormatFn,
+  isValueFormatData,
+} from '../../../../utils/valueFormat';
 
 function isColumnWithField<T>(
   c: InfiniteTableColumn<T>,
@@ -127,6 +131,7 @@ export function getCellContext<T>(
     rowInfo,
     rowDetailState,
     columnsMap: getComputed().computedColumnsMap,
+    fieldsToColumn: getComputed().fieldsToColumn,
     context,
   });
 
@@ -329,7 +334,7 @@ export function getColumnRenderParam<T>(options: {
   verticalAlign: InfiniteTableColumnVerticalAlignValues;
   rowInfo: InfiniteTableRowInfo<T>;
   visibleColumnIds: string[];
-  formattedValueContext: InfiniteTableColumnValueFormatterParams<T>;
+  formattedValueContext: InfiniteTableColumnValueFormatFnParams<T>;
   columnsMap: Map<string, InfiniteTableComputedColumn<T>>;
   fieldsToColumn: Map<keyof T, InfiniteTableComputedColumn<T>>;
 
@@ -660,10 +665,15 @@ export function getFormattedValueContextForCell<T>(options: {
   column: InfiniteTableComputedColumn<T>;
   rowInfo: InfiniteTableRowInfo<T>;
   columnsMap: Map<string, InfiniteTableComputedColumn<T>>;
+  /**
+   * Needed for the cells of a group column to follow the format of the
+   * column they show the values of.
+   */
+  fieldsToColumn?: Map<keyof T, InfiniteTableComputedColumn<T>>;
   context: InfiniteTableColumnRenderingContext<T>;
   rowDetailState: 'expanded' | 'collapsed' | false;
 }): {
-  formattedValueContext: InfiniteTableColumnValueFormatterParams<T>;
+  formattedValueContext: InfiniteTableColumnValueFormatFnParams<T>;
   formattedValue: any;
 } {
   const { column, rowInfo, context, rowDetailState } = options;
@@ -676,9 +686,35 @@ export function getFormattedValueContextForCell<T>(options: {
     rowDetailState,
   );
 
-  const formattedValue: any = column.valueFormatter
-    ? column.valueFormatter(formattedValueContext)
-    : rawValue;
+  const formatFn = column.computedValueFormatFn;
+  let formattedValue: any = rawValue;
+
+  if (formatFn) {
+    formattedValue = formatFn(formattedValueContext);
+  } else if (column.groupByForColumn && options.fieldsToColumn) {
+    // A group column with no format of its own shows the values of other
+    // columns (the label of a group is a value of the grouped column), so
+    // it follows their format when it is given as data. Only the data is
+    // taken over, never the function of the other column: that one is
+    // written for its own cells (a pivot column's reads its pivot value).
+    const state = context.getState();
+    const reference = getGroupByColumnReference({
+      rowInfo,
+      column,
+      fieldsToColumn: options.fieldsToColumn,
+      groupRenderStrategy: state.groupRenderStrategy,
+    });
+    if (
+      reference &&
+      reference !== column &&
+      isValueFormatData(reference.valueFormat)
+    ) {
+      formattedValue = getValueFormatFn(reference.valueFormat, {
+        locale: state.locale,
+        parseDates: reference.computedDataType === 'date',
+      })(rawValue);
+    }
+  }
 
   formattedValueContext.value = formattedValue;
 
@@ -690,7 +726,7 @@ export function getFormattedValueContextForCell<T>(options: {
 
 // export function isCellContentFocusable<T>(
 //   column: InfiniteTableComputedColumn<T>,
-//   formattedValueContext: InfiniteTableColumnValueFormatterParams<T>,
+//   formattedValueContext: InfiniteTableColumnValueFormatFnParams<T>,
 // ) {
 //   if (typeof column.contentFocusable === 'function') {
 //     return column.contentFocusable({
@@ -704,7 +740,7 @@ export function getFormattedValueContextForCell<T>(options: {
 
 // export function isCellEditable<T>(
 //   column: InfiniteTableComputedColumn<T>,
-//   formattedValueContext: InfiniteTableColumnValueFormatterParams<T>,
+//   formattedValueContext: InfiniteTableColumnValueFormatFnParams<T>,
 // ) {
 //   if (typeof column.editable === 'function') {
 //     return column.editable({

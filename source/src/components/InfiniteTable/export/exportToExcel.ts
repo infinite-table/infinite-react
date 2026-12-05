@@ -229,7 +229,7 @@ export function snapshotToXlsx<T>(
   options: ExcelExportOptions<T>,
   warnings: WarningCollector,
 ): Promise<Blob> {
-  const resolveFormat = createNumberFormatResolver(warnings);
+  const resolveFormat = createNumberFormatResolver(warnings, snapshot.locale);
   const { onProgress } = options;
   const done =
     (progress: { done: number; total: number | undefined }) => (blob: Blob) => {

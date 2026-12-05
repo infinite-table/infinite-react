@@ -1,3 +1,4 @@
+import { isValueFormatData } from '../../../utils/valueFormat';
 import type { InfiniteTableComputedColumn } from '../types/InfiniteTableColumn';
 import { getComputedPinned } from '../utils/getComputedColumns';
 import type { ExportSnapshot } from './snapshot';
@@ -11,15 +12,34 @@ export type ExportColumnEntry<T> = {
 };
 
 /**
+ * The format of a column: its `valueFormat` (a computed column holds the
+ * resolved one there), or the deprecated `valueFormatter`.
+ */
+export function getColumnFormat<T>(column: InfiniteTableComputedColumn<T>) {
+  return column.valueFormat !== undefined
+    ? column.valueFormat
+    : column.valueFormatter;
+}
+
+/**
+ * The format of a column when it is given as data (`Intl` options): what an
+ * Excel file can use as the number format of the column.
+ */
+export function getColumnDataFormat<T>(column: InfiniteTableComputedColumn<T>) {
+  const format = getColumnFormat(column);
+  return isValueFormatData(format) ? format : undefined;
+}
+
+/**
  * A column that shows nothing a file can hold: no field, no value getter and
- * no value formatter, and not a generated group or pivot column (action and
+ * no format function, and not a generated group or pivot column (action and
  * checkbox columns, for example).
  */
 export function isRenderOnlyColumn<T>(column: InfiniteTableComputedColumn<T>) {
   return (
     column.field === undefined &&
     !column.valueGetter &&
-    !column.valueFormatter &&
+    typeof getColumnFormat(column) !== 'function' &&
     !column.groupByForColumn &&
     !column.pivotColumn
   );

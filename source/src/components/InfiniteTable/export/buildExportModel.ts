@@ -6,6 +6,7 @@ import type {
 import { group } from '../../../utils/groupAndPivot';
 import { createExportError } from '../../../utils/xlsx/errors';
 import { multisort } from '../../../utils/multisort';
+import { getValueFormatFn } from '../../../utils/valueFormat';
 import { getGroupByColumnReference } from '../components/InfiniteTableRow/columnRendering';
 import type { InfiniteTableComputedColumn } from '../types/InfiniteTableColumn';
 import {
@@ -34,7 +35,12 @@ import {
   joinPrimitiveArray,
   toDateValue,
 } from './cellValues';
-import { selectColumns, type ExportColumnEntry } from './exportColumns';
+import {
+  getColumnDataFormat,
+  getColumnFormat,
+  selectColumns,
+  type ExportColumnEntry,
+} from './exportColumns';
 import { columnLetter } from './refs';
 import type { ExportSnapshot } from './snapshot';
 import type {
@@ -97,7 +103,7 @@ export type ModelColumn<T> = {
   valueFormatFn: InfiniteTableColumnExportValueFormatFn<T> | undefined;
   /**
    * The default value of a cell may be the text of the column's
-   * `valueFormatter`.
+   * `valueFormat` function.
    */
   formatterInDefault: boolean;
   exportStyle:
@@ -718,12 +724,14 @@ export function buildExportModel<T>(
         numberFormat:
           format === 'csv'
             ? undefined
-            : options.numberFormat?.(column) ?? column.exportNumberFormat,
+            : options.numberFormat?.(column) ??
+              column.exportNumberFormat ??
+              getColumnDataFormat(column),
         isTreeColumn: snapshot.isTree && index === treeColumnIndex,
         isGroupColumn: !!column.groupByForColumn,
         valueFormatFn,
         formatterInDefault:
-          !!column.valueFormatter &&
+          typeof getColumnFormat(column) === 'function' &&
           !column.pivotColumn &&
           exportValueFormat !== false &&
           !valueFormatFn,
@@ -966,12 +974,44 @@ export function buildExportModel<T>(
       field: undefined,
     };
 
+    // What the grid shows for a value of the column: the function the grid
+    // computed for it, or, for a column that didn't go through the grid,
+    // its format function or a function built from its data form.
+    const formatFns = new Map<
+      InfiniteTableComputedColumn<T>,
+      InfiniteTableComputedColumn<T>['computedValueFormatFn']
+    >();
+    const getFormatFn = (column: InfiniteTableComputedColumn<T>) => {
+      if (formatFns.has(column)) {
+        return formatFns.get(column);
+      }
+      let formatFn = column.computedValueFormatFn;
+      if (!formatFn) {
+        const columnFormat = getColumnFormat(column);
+        if (typeof columnFormat === 'function') {
+          formatFn = columnFormat;
+        } else {
+          const dataFormat = getColumnDataFormat(column);
+          if (dataFormat) {
+            const formatValue = getValueFormatFn(dataFormat, {
+              locale: snapshot.locale,
+              parseDates: column.computedDataType === 'date',
+            });
+            formatFn = ({ value }) => formatValue(value) as any;
+          }
+        }
+      }
+      formatFns.set(column, formatFn);
+      return formatFn;
+    };
+
     const runFormatter = (
       column: InfiniteTableComputedColumn<T>,
       rowInfo: InfiniteTableRowInfo<T>,
       rawValue: unknown,
     ) => {
-      if (!column.valueFormatter) {
+      const formatFn = getFormatFn(column);
+      if (!formatFn) {
         return rawValue;
       }
       formatterParams.rowInfo = rowInfo;
@@ -988,7 +1028,7 @@ export function buildExportModel<T>(
       formatterParams.value = rawValue;
       formatterParams.rawValue = rawValue;
       formatterParams.field = column.field;
-      return column.valueFormatter(formatterParams);
+      return formatFn(formatterParams);
     };
 
     // the params of the `cell` callback: one reused object
@@ -1058,7 +1098,9 @@ export function buildExportModel<T>(
           isDate = reference.computedDataType === 'date';
           if (numberFormat === undefined && format !== 'csv') {
             numberFormat =
-              options.numberFormat?.(reference) ?? reference.exportNumberFormat;
+              options.numberFormat?.(reference) ??
+              reference.exportNumberFormat ??
+              getColumnDataFormat(reference);
           }
         }
       }
@@ -1236,9 +1278,7 @@ export function buildExportModel<T>(
         column,
         fieldsToColumn,
       });
-      const value = column.valueFormatter
-        ? runFormatter(column, rowInfo, raw)
-        : raw;
+      const value = runFormatter(column, rowInfo, raw);
       const own = getGridCellStyle(
         currentRowStyle,
         snapshot.cellStyle,

@@ -87,7 +87,7 @@
           "type": "number",
           "value": 0.1,
           "numFmtId": 166,
-          "numberFormat": "0%"
+          "numberFormat": "#,##0%"
         },
         "F3": {
           "type": "text",
@@ -129,7 +129,7 @@
           "type": "number",
           "value": 0,
           "numFmtId": 166,
-          "numberFormat": "0%"
+          "numberFormat": "#,##0%"
         },
         "F4": {
           "type": "text",
@@ -171,7 +171,7 @@
           "type": "number",
           "value": 0,
           "numFmtId": 166,
-          "numberFormat": "0%"
+          "numberFormat": "#,##0%"
         },
         "F5": {
           "type": "text",
@@ -226,7 +226,7 @@
           "type": "number",
           "value": 0.25,
           "numFmtId": 166,
-          "numberFormat": "0%"
+          "numberFormat": "#,##0%"
         },
         "F7": {
           "type": "text",
@@ -268,7 +268,7 @@
           "type": "number",
           "value": 0.05,
           "numFmtId": 166,
-          "numberFormat": "0%"
+          "numberFormat": "#,##0%"
         },
         "F8": {
           "type": "text",
@@ -310,7 +310,7 @@
           "type": "number",
           "value": 0,
           "numFmtId": 166,
-          "numberFormat": "0%"
+          "numberFormat": "#,##0%"
         },
         "F9": {
           "type": "text",
