@@ -76,6 +76,13 @@ export function key(name: string) {
   return IDENTIFIER.test(name) ? name : quote(name);
 }
 
+/**
+ * Text that a JSX, Vue or Angular attribute shows as it is: no quotes,
+ * escapes, entities, braces (JSX expressions, Angular `{{ }}`) or backticks
+ * (the Angular template is a template literal)
+ */
+const SAFE_ATTRIBUTE = /^[^"'`\\&<>{}$\n]*$/;
+
 export function quote(text: string) {
   return `'${text
     .replace(/\\/g, '\\\\')
@@ -162,18 +169,20 @@ const ${prefix}${format.decimals} = (value: number | null | undefined) =>
     }
     case 'date': {
       const style = format.style;
-      const name = `formatDate${style[0].toUpperCase()}${style.slice(1)}`;
+      const Style = `${style[0].toUpperCase()}${style.slice(1)}`;
+      const name = `formatDate${Style}`;
+      const intl = `dateFormat${Style}`;
       return {
         name,
-        code: `const dateFormat${style[0].toUpperCase()}${style.slice(
-          1,
-        )} = new Intl.DateTimeFormat(undefined, {
+        code: `const ${intl} = new Intl.DateTimeFormat(undefined, {
   dateStyle: '${style}',
 });
-const ${name} = (value: string | null | undefined) =>
-  value ? dateFormat${style[0].toUpperCase()}${style.slice(
-          1,
-        )}.format(parseDate(value)) : '';`,
+const ${name} = (value: string | null | undefined) => {
+  if (!value) return '';
+  const date = parseDate(value);
+  // text that isn't a date is shown as it is
+  return Number.isNaN(date.getTime()) ? value : ${intl}.format(date);
+};`,
       };
     }
     default:
@@ -192,6 +201,14 @@ const REDUCER_HELPERS: Record<string, string> = {
   max: `const maxValue = (max: number | null, value: number | null) =>
   value == null ? max : max == null ? value : Math.max(max, value);`,
   count: `const countRow = (count: number) => count + 1;`,
+  avg: `// an average counts only the rows that have a value
+type Average = { sum: number; count: number };
+const addToAverage = (average: Average, value: number | null) =>
+  value == null
+    ? average
+    : { sum: average.sum + value, count: average.count + 1 };
+const averageOf = (average: Average) =>
+  average.count ? average.sum / average.count : null;`,
 };
 
 function reducerCode(column: ColumnSpec) {
@@ -202,9 +219,9 @@ function reducerCode(column: ColumnSpec) {
     case 'avg':
       return `{
     field: ${field},
-    initialValue: 0,
-    reducer: addValue,
-    done: (total, rows) => (rows.length ? total / rows.length : null),
+    initialValue: () => ({ sum: 0, count: 0 }),
+    reducer: addToAverage,
+    done: averageOf,
   }`;
     case 'min':
       return `{ field: ${field}, initialValue: null, reducer: minValue }`;
@@ -299,7 +316,17 @@ ${spec.columns
   }
   decls.push(loader.decl);
   dataSourceProps.push({ name: 'data', ref: 'data' });
-  dataSourceProps.push({ name: 'primaryKey', text: spec.primaryKey });
+  if (SAFE_ATTRIBUTE.test(spec.primaryKey)) {
+    dataSourceProps.push({ name: 'primaryKey', text: spec.primaryKey });
+  } else {
+    // a field name with quotes, braces or the like can't be written into a
+    // template attribute as it is: it goes in a constant, as a JS string
+    decls.push({
+      name: 'primaryKey',
+      code: quote(spec.primaryKey),
+    });
+    dataSourceProps.push({ name: 'primaryKey', ref: 'primaryKey' });
+  }
 
   // formatters
   const formatterNames = new Map<string, string>();
@@ -456,12 +483,8 @@ ${spec.columns
     );
     if (aggregated.length) {
       typeImports.add('DataSourcePropAggregationReducers');
-      const used = new Set(
-        aggregated.map((column) =>
-          column.aggregation === 'avg' ? 'sum' : column.aggregation!,
-        ),
-      );
-      for (const name of ['sum', 'min', 'max', 'count']) {
+      const used = new Set(aggregated.map((column) => column.aggregation!));
+      for (const name of ['sum', 'avg', 'min', 'max', 'count']) {
         if (used.has(name as never)) helpers.push(REDUCER_HELPERS[name]);
       }
       decls.push({

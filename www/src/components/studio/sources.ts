@@ -59,7 +59,7 @@ export function specFromRows(options: {
   name: string;
   rows: Record<string, unknown>[];
   theme?: ThemeSpec;
-}): { spec: GridSpec; addedRowId: boolean } {
+}): { spec: GridSpec; addedRowId: string | null } {
   const prepared = prepareRows(options.rows);
   const base = options.name.replace(/\.(csv|json|tsv|txt)$/i, '');
   return {

@@ -167,6 +167,11 @@ function ColumnDetails(props: {
                 type,
                 format: { kind: 'none' },
                 align: type === 'number' ? 'end' : undefined,
+                // only numbers sum, average, min or max; any type counts
+                aggregation:
+                  type === 'number' || column.aggregation === 'count'
+                    ? column.aggregation
+                    : undefined,
               })
             }
           />
@@ -342,6 +347,8 @@ export function ColumnsPanel(props: {
               onDragStart={(event) => {
                 setDragged(index);
                 event.dataTransfer.effectAllowed = 'move';
+                // Firefox starts a drag only when it carries some data
+                event.dataTransfer.setData('text/plain', column.field);
               }}
               onDragEnd={() => setDragged(null)}
               onDragOver={(event) => {

@@ -73,18 +73,20 @@ function useInitialSpec() {
   return state;
 }
 
-/** keeps `?s=` in step with the spec, without adding history entries */
+/**
+ * Keeps `?s=` in step with the spec, without adding history entries. With no
+ * spec (the start screen, or a link still being read) the address stays as
+ * it is: New clears it itself.
+ */
 function useShareLink(spec: GridSpec | null) {
   const [link, setLink] = React.useState<{
+    /** the spec the link is for */
+    spec: GridSpec;
     url: string;
     rowsOmitted: boolean;
   } | null>(null);
   React.useEffect(() => {
-    if (!spec) {
-      window.history.replaceState(null, '', window.location.pathname);
-      setLink(null);
-      return;
-    }
+    if (!spec) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
       encodeSpec(spec).then((encoded) => {
@@ -92,6 +94,7 @@ function useShareLink(spec: GridSpec | null) {
         const url = `${window.location.pathname}?s=${encoded.value}`;
         window.history.replaceState(null, '', url);
         setLink({
+          spec,
           url: `${window.location.origin}${url}`,
           rowsOmitted: encoded.rowsOmitted,
         });
@@ -103,6 +106,12 @@ function useShareLink(spec: GridSpec | null) {
     };
   }, [spec]);
   return link;
+}
+
+/** the link to a spec, for a copy made before useShareLink caught up */
+async function shareUrlOf(spec: GridSpec) {
+  const encoded = await encodeSpec(spec);
+  return `${window.location.origin}${window.location.pathname}?s=${encoded.value}`;
 }
 
 function Start(props: {
@@ -252,6 +261,28 @@ export function Studio() {
   );
   const shareLink = useShareLink(spec);
 
+  // Back from a new grid returns to the previous one (New pushed a history
+  // entry for it), Forward to the start screen again
+  React.useEffect(() => {
+    const onPopState = () => {
+      const value = new URLSearchParams(window.location.search).get('s');
+      setNotice(null);
+      if (!value) {
+        setSpecState(null);
+        return;
+      }
+      decodeSpec(value).then(
+        (decoded) => {
+          setSpecState(decoded);
+          setFramework(decoded.framework);
+        },
+        () => setSpecState(null),
+      );
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   React.useEffect(() => {
     document.title = spec
       ? `${spec.title} · Infinite Table Studio`
@@ -286,7 +317,7 @@ export function Studio() {
       setSpec(result.spec);
       setNotice(
         result.addedRowId
-          ? 'No column has a unique value in every row, so each row got a rowId to use as the primary key.'
+          ? `No column has a unique value in every row, so each row got a ${result.addedRowId} to use as the primary key.`
           : null,
       );
     }
@@ -333,7 +364,7 @@ export function Studio() {
       <ExportPanel
         spec={spec}
         project={project}
-        shareUrl={shareLink?.url ?? null}
+        shareUrl={shareLink?.spec === spec ? shareLink.url : null}
         rowsOmitted={shareLink?.rowsOmitted ?? false}
       />
     );
@@ -368,7 +399,9 @@ export function Studio() {
         </button>
         <CopyButton
           className="studio-button--primary"
-          text={() => shareLink?.url ?? window.location.href}
+          text={() =>
+            shareLink?.spec === spec ? shareLink.url : shareUrlOf(spec)
+          }
           label="Copy link"
         />
         <button

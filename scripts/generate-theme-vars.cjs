@@ -2,9 +2,11 @@
  * Generates the list of public --infinite-* CSS variables from the ThemeVars
  * contract in source/src/components/InfiniteTable/vars.css.ts (the source of truth).
  *
- * Writes two outputs:
+ * Writes three outputs:
  *  1. devtools-ui/src/lib/theme-vars.ts - the catalog used by the devtools Theme editor
- *  2. www/content/docs/learn/theming/css-variables.page.md - the docs reference page
+ *  2. www/src/utils/themeVars.ts - the same catalog for Studio's Theme panel (the
+ *     site's build type-checks only files inside www, so it can't import the first)
+ *  3. www/content/docs/learn/theming/css-variables.page.md - the docs reference page
  *     (content between the START VARS / END VARS markers)
  *
  * Run from the repo root with: npm run generate-theme-vars
@@ -21,6 +23,7 @@ const DEVTOOLS_OUT_FILE = path.resolve(
   __dirname,
   '../devtools-ui/src/lib/theme-vars.ts',
 );
+const WWW_OUT_FILE = path.resolve(__dirname, '../www/src/utils/themeVars.ts');
 const DOCS_OUT_FILE = path.resolve(
   __dirname,
   '../www/content/docs/learn/theming/css-variables.page.md',
@@ -229,13 +232,14 @@ export const THEME_VAR_GROUPS: string[] = ${JSON.stringify(
 export const THEME_VARS: ThemeVarMeta[] = ${JSON.stringify(vars, null, 2)};
 `;
 
-  fs.writeFileSync(DEVTOOLS_OUT_FILE, output);
-  console.log(
-    `Wrote ${vars.length} theme vars (${groupsInOrder.length} groups) to ${path.relative(
-      process.cwd(),
-      DEVTOOLS_OUT_FILE,
-    )}`,
-  );
+  for (const file of [DEVTOOLS_OUT_FILE, WWW_OUT_FILE]) {
+    fs.writeFileSync(file, output);
+    console.log(
+      `Wrote ${vars.length} theme vars (${
+        groupsInOrder.length
+      } groups) to ${path.relative(process.cwd(), file)}`,
+    );
+  }
 }
 
 function writeDocsPage(vars) {
@@ -252,7 +256,8 @@ ${name}
 \`\`\``;
   });
 
-  const markersRegex = /\{\/\* START VARS \*\/\}((.|\n)*?)\{\/\* END VARS \*\/\}/g;
+  const markersRegex =
+    /\{\/\* START VARS \*\/\}((.|\n)*?)\{\/\* END VARS \*\/\}/g;
 
   if (!markersRegex.test(mdFile)) {
     throw new Error(

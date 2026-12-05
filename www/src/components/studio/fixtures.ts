@@ -240,8 +240,26 @@ export const PLAIN_SPEC: GridSpec = {
   theme: defaultTheme('dark'),
 };
 
+/** a primary key that can't be written into a template attribute as it is */
+const QUOTED_KEY = 'say "hi" {to} `you`';
+export const QUOTED_KEY_SPEC: GridSpec = {
+  ...PLAIN_SPEC,
+  title: 'Quoted key',
+  data: {
+    kind: 'inline',
+    name: 'quoted.json',
+    rows: [{ [QUOTED_KEY]: 1, firstName: 'Ada', salary: 10 }],
+  },
+  primaryKey: QUOTED_KEY,
+  columns: [
+    { ...PLAIN_SPEC.columns[0], field: QUOTED_KEY, header: 'Key' },
+    ...PLAIN_SPEC.columns.slice(1),
+  ],
+};
+
 export const FIXTURES: Record<string, GridSpec> = {
   orders: ORDERS_SPEC,
   pasted: PASTED_SPEC,
   plain: PLAIN_SPEC,
+  quotedKey: QUOTED_KEY_SPEC,
 };

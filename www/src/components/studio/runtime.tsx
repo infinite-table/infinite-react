@@ -28,6 +28,14 @@ const LICENSE_KEY = process.env.NEXT_PUBLIC_INFINITE_LICENSE_KEY;
 
 const add = (total: number, value: unknown) =>
   total + (typeof value === 'number' ? value : 0);
+// an average counts only the rows that have a value
+type Average = { sum: number; count: number };
+const addToAverage = (average: Average, value: unknown) =>
+  typeof value === 'number'
+    ? { sum: average.sum + value, count: average.count + 1 }
+    : average;
+const averageOf = (average: Average) =>
+  average.count ? average.sum / average.count : null;
 const min = (current: number | null, value: unknown) =>
   typeof value !== 'number'
     ? current
@@ -56,9 +64,9 @@ function reducers(
       case 'avg':
         result[field] = {
           field,
-          initialValue: 0,
-          reducer: add,
-          done: (total, rows) => (rows.length ? total / rows.length : null),
+          initialValue: () => ({ sum: 0, count: 0 }),
+          reducer: addToAverage,
+          done: averageOf,
         };
         break;
       case 'min':

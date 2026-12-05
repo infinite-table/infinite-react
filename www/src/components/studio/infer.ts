@@ -78,13 +78,24 @@ export function parseCsv(text: string): Record<string, unknown>[] {
   });
 }
 
+/** "a, a, a2" → "a, a3, a2": a repeated header gets the first free number */
 function uniqueHeaders(headers: string[]) {
-  const seen = new Map<string, number>();
-  return headers.map((raw, index) => {
-    const base = raw.trim() || `column${index + 1}`;
-    const count = seen.get(base) ?? 0;
-    seen.set(base, count + 1);
-    return count ? `${base}${count + 1}` : base;
+  const bases = headers.map((raw, index) => raw.trim() || `column${index + 1}`);
+  const used = new Set<string>();
+  // the first of each header keeps its name, even when a renamed one would take it
+  const first = new Set<number>();
+  bases.forEach((base, index) => {
+    if (!used.has(base)) {
+      used.add(base);
+      first.add(index);
+    }
+  });
+  return bases.map((base, index) => {
+    if (first.has(index)) return base;
+    let name = base;
+    for (let n = 2; used.has(name); n++) name = `${base}${n}`;
+    used.add(name);
+    return name;
   });
 }
 
@@ -195,9 +206,40 @@ function typeOfValues(values: unknown[]): ColumnType {
   return 'string';
 }
 
-const CURRENCY_NAME =
-  /(price|cost|amount|salary|revenue|total|notional|value|spend|income|budget|fee)/i;
-const PERCENT_NAME = /(percent|pct|rate|ratio|margin)/i;
+const PLAIN_WORDS = new Set(['year', 'years', 'count', 'qty', 'quantity']);
+const PERCENT_WORDS = new Set([
+  'percent',
+  'percentage',
+  'pct',
+  'rate',
+  'ratio',
+  'margin',
+]);
+const CURRENCY_WORDS = new Set([
+  'price',
+  'cost',
+  'amount',
+  'salary',
+  'revenue',
+  'total',
+  'subtotal',
+  'notional',
+  'value',
+  'spend',
+  'income',
+  'budget',
+  'fee',
+  'fees',
+]);
+
+/** "unitPrice", "unit_price" or "Unit price" → ["unit", "price"] */
+function wordsOf(field: string) {
+  return field
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
 
 /** a first guess at the format, from the type and the field name */
 export function defaultFormat(
@@ -208,10 +250,11 @@ export function defaultFormat(
   if (type === 'date') return { kind: 'date', style: 'medium' };
   if (type === 'boolean') return { kind: 'boolean', yes: 'Yes', no: 'No' };
   if (type !== 'number') return { kind: 'none' };
-  if (/(^id$|Id$|_id$|year|count|qty|quantity)/i.test(field)) {
-    return { kind: 'none' };
-  }
-  if (PERCENT_NAME.test(field)) {
+  // whole words, so `discount` or `account` is not a count
+  const words = wordsOf(field);
+  const has = (set: Set<string>) => words.some((word) => set.has(word));
+  if (words[words.length - 1] === 'id') return { kind: 'none' };
+  if (has(PERCENT_WORDS)) {
     const numbers = values.filter(
       (value): value is number => typeof value === 'number',
     );
@@ -223,7 +266,8 @@ export function defaultFormat(
       decimals: 1,
     };
   }
-  if (CURRENCY_NAME.test(field)) return { kind: 'currency', currency: 'USD' };
+  if (has(PLAIN_WORDS)) return { kind: 'none' };
+  if (has(CURRENCY_WORDS)) return { kind: 'currency', currency: 'USD' };
   const decimals = values.some(
     (value) => typeof value === 'number' && !Number.isInteger(value),
   )
@@ -295,20 +339,30 @@ export const ROW_ID_FIELD = 'rowId';
 
 /**
  * Rows ready for a grid: when no field is unique, each row gets a
- * `rowId` (its index) to use as the primary key.
+ * `rowId` (its index) to use as the primary key, or `rowId2`... when the
+ * rows have a `rowId` field already.
  */
-export function prepareRows(rows: Record<string, unknown>[]) {
+export function prepareRows(rows: Record<string, unknown>[]): {
+  rows: Record<string, unknown>[];
+  columns: ColumnSpec[];
+  primaryKey: string;
+  /** the field added as the primary key, if one was */
+  addedRowId: string | null;
+} {
   const columns = inferColumns(rows);
   const primaryKey = guessPrimaryKey(rows, columns);
   if (primaryKey) {
-    return { rows, columns, primaryKey, addedRowId: false };
+    return { rows, columns, primaryKey, addedRowId: null };
   }
+  const fields = new Set(columns.map((column) => column.field));
+  let idField = ROW_ID_FIELD;
+  for (let n = 2; fields.has(idField); n++) idField = `${ROW_ID_FIELD}${n}`;
   const withIds = rows.map((row, index) => ({
-    [ROW_ID_FIELD]: index + 1,
     ...row,
+    [idField]: index + 1,
   }));
   const idColumn: ColumnSpec = {
-    field: ROW_ID_FIELD,
+    field: idField,
     header: '#',
     type: 'number',
     visible: false,
@@ -319,7 +373,7 @@ export function prepareRows(rows: Record<string, unknown>[]) {
   return {
     rows: withIds,
     columns: [idColumn, ...columns],
-    primaryKey: ROW_ID_FIELD,
-    addedRowId: true,
+    primaryKey: idField,
+    addedRowId: idField,
   };
 }

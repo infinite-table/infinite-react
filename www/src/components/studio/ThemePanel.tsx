@@ -2,10 +2,7 @@
 
 import * as React from 'react';
 
-import {
-  THEME_VARS,
-  type ThemeVarMeta,
-} from '../../../../devtools-ui/src/lib/theme-vars';
+import { THEME_VARS, type ThemeVarMeta } from '@www/utils/themeVars';
 import { SITE_THEMES } from '../themes/registry';
 import { accentFollowerCount, withVar } from './accent';
 import { Section, Segmented } from './controls';
