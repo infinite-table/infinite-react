@@ -81,7 +81,7 @@ The export functions are named exports of the package, the same in React, Vue an
 - `'all'`: every row the data source holds, ignoring the filter, in the grid's sort order. Data rows only: in a grouped grid, no group rows and no group columns. With server-side filtering, the same rows as `'visible'` (reported as `all-equals-visible`); with lazy loading, the loaded rows.
 - `'selected'`: the rows whose `rowInfo.rowSelected` is `true`, among the rows that pass the filter.
 - A function: called for every `'visible'` row, group rows included; keeps the rows it returns `true` for. Rejecting a group row doesn't drop its children. It must be pure: it can run more than once per row.
-- An array: your own items, written with the grid's columns, value getters and formatters, in the order given.
+- An array: your own items, written with the grid's columns, value getters and formats, in the order given.
 
 </Prop>
 
@@ -92,7 +92,7 @@ The export functions are named exports of the package, the same in React, Vue an
 ```tsx file="/docs/learn/exporting/excel-export.snippet.tsx" region="columns-option" neutral
 ```
 
-- `'visible'` and `'all'` (hidden columns too): in display order, without the columns that only render something (no `field`, `valueGetter` or `valueFormatter`).
+- `'visible'` and `'all'` (hidden columns too): in display order, without the columns that only render something (no `field`, no `valueGetter` and no `valueFormat` function).
 - A list of ids: those columns, in that order. Unknown ids are skipped and reported as `columns-unknown`.
 - A function: called for every column, hidden and render-only ones included. `exportedByDefault` is what `'visible'` would decide.
 - With no column to export, the file is empty (`no-columns`): the export never falls back to other columns.
@@ -157,9 +157,9 @@ Return `undefined` to keep the default cell, `null` for an empty one, or an <Exp
 ```tsx file="/docs/learn/exporting/excel-export.snippet.tsx" region="number-format" neutral
 ```
 
-- Return an Excel format code (`'#,##0.00'`, `'0.0%'`, `'yyyy-mm-dd'`), or <ExportLink name="ExcelIntlFormat" /> options, translated into a format code. `undefined` keeps the default: General for numbers, Excel's regional date format for dates.
+- Return an Excel format code (`'#,##0.00'`, `'0.0%'`, `'yyyy-mm-dd'`), or <ExportLink name="ExcelIntlFormat" /> options, translated into a format code.
+- `undefined` leaves the format to the column: its <PropLink name="columns.exportNumberFormat">exportNumberFormat</PropLink>, else its <PropLink name="columns.valueFormat">valueFormat</PropLink> when that is given as data, else the default - General for numbers, Excel's regional date format for dates.
 - Text cells aren't formatted. A `numberFormat` returned from <ExportLink name="cell" /> wins over the column's.
-- Where it returns a format, it wins over the column's <PropLink name="columns.exportNumberFormat">exportNumberFormat</PropLink>, which is the format of the column in every export.
 - Options with no Excel equivalent are left out, reported as `format-dropped`.
 
 </Prop>
@@ -473,7 +473,7 @@ The same object is passed to every call: copy the numbers you keep.
 - `format`: which export is asking - `'excel'`, `'csv'` or `'data'` (`getExportData`).
 - `cell`: the cell that would be written - spread it and change what you need.
 - `rawValue`: the cell's starting value - the field or `valueGetter` value, or a group row's aggregation result.
-- `formattedValue`: the column's `valueFormatter` result, computed when you read it.
+- `formattedValue`: what the grid shows for the value - the result of the column's <PropLink name="columns.valueFormat">valueFormat</PropLink> - computed when you read it.
 - `column`: the column (`InfiniteTableComputedColumn`).
 - `rowInfo` and `isGroupRow`: the row. For your own rows (`rows` as an array) and for `rows: 'all'`, `rowInfo` is built for the export, with the item as `data`.
 - `isGrandTotal`: `true` for the cells of the [Grand Total row](/docs/learn/exporting/exporting-groups-and-pivots#the-grand-total-row), whose `rowInfo` is `null`: check it before reading `rowInfo`.
@@ -495,11 +495,11 @@ The same object is passed to every call: copy the numbers you keep.
 
 <Prop name="ExcelIntlFormat" type="{ number, locale?, prefix?, suffix? } | { date, locale? }">
 
-> A number format given as `Intl` options, translated into an Excel format code.
+> A number format given as `Intl` options, translated into an Excel format code. It's the type of a column's <PropLink name="columns.valueFormat">valueFormat</PropLink> given as data (`InfiniteTableColumnValueFormat`), under the name the export options use.
 
 - `{ number }`: the options of `Intl.NumberFormat` - fraction digits, grouping, `style: 'percent'`, `style: 'currency'` with `currencyDisplay` and `currencySign: 'accounting'`, `signDisplay`, scientific and engineering notation, units. `prefix` and `suffix` add literal text before and after.
 - `{ date }`: the options of `Intl.DateTimeFormat`, including `dateStyle` and `timeStyle`.
-- `locale` (default: the browser's) gives the currency symbol and the literal text. The decimal and thousands separators shown are those of the Excel that opens the file, and so are month and day names.
+- `locale` gives the currency symbol and the literal text. It defaults to the <PropLink name="locale" /> of the grid, then to the browser's. The decimal and thousands separators shown are those of the Excel that opens the file, and so are month and day names.
 - What has no Excel equivalent - compact notation, significant digits, rounding modes, `timeZone`, other calendars and numbering systems - is left out, reported as `format-dropped`.
 
 </Prop>

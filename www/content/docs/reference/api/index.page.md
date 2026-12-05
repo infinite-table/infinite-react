@@ -129,7 +129,7 @@ See related <ApiLink name="toggleSortingForColumn" /> and <ApiLink name="setSort
 
 <Prop name="getCellValue" type="({columnId, rowIndex?, primaryKey? }) => any">
 
-> Returns the value for the specified cell. The value is either the raw value (as retrieved via the `field` property of the column or by calling the column <PropLink name="columns.valueGetter">valueGetter</PropLink>) or the formatted value - if the column has a <PropLink name="columns.valueFormatter">valueFormatter</PropLink>.
+> Returns the value for the specified cell. The value is either the raw value (as retrieved via the `field` property of the column or by calling the column <PropLink name="columns.valueGetter">valueGetter</PropLink>) or the formatted value - if the column has a <PropLink name="columns.valueFormat">valueFormat</PropLink>.
 
 Call this function with an object that has a `columnId` and either a `rowIndex` or a `primaryKey` property.
 
@@ -152,8 +152,8 @@ Call this function with an object that has a `columnId` and either a `rowIndex` 
 The returned object has the following properties:
 
 - `rawValue` - the raw value of the cell - as retrieved from the <PropLink name="columns.field"/> property of the column or by calling the column <PropLink name="columns.valueGetter">valueGetter</PropLink>
-- `formattedValue` - the formatted value of the cell - if the column has a <PropLink name="columns.valueFormatter">valueFormatter</PropLink>, it's the value returned by the formatter, otherwise it's the same as the `rawValue`
-- `value` - it's either `formattedValue` or `rawValue`. If the column has a <PropLink name="columns.valueFormatter">valueFormatter</PropLink>, it's the value returned by the formatter, otherwise it's the `rawValue`
+- `formattedValue` - what the column's <PropLink name="columns.valueFormat">valueFormat</PropLink> gives for the cell. When the column has no format, it's the same as the `rawValue`
+- `value` - the `formattedValue` when the column has a <PropLink name="columns.valueFormat">valueFormat</PropLink>, otherwise the `rawValue`
 
 See related <ApiLink name="getCellValue" />.
 

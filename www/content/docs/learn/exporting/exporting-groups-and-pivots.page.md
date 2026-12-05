@@ -208,7 +208,7 @@ A PivotTable computes its own values, so each value field is checked against the
 - **Naming the function:** an <ExportLink name="aggregations" /> entry names the function to check instead - `'count'` is Count Numbers, `'countA'` is Count. `false` leaves the reducer out of the table.
 - **Reducers left out:** a reducer that no function reproduces is left out too. Every reducer left out, a `false` one included, is reported as `pivot-reducer-dropped`, with its key in `reducerKeys`.
 - **Names:** a value field is named by the reducer's `name`, or its key. Excel allows no value field with the name of a Data sheet header or of another value field: such a field gets its function in front (`Sum of Salary`), then a number.
-- **Formats:** a value field over one of the grid's columns takes that column's <ExportLink name="numberFormat" />, for a sum, an average, a minimum or a maximum.
+- **Formats:** a value field over one of the grid's columns takes that column's [number format](./excel-export#number-formats) - what <ExportLink name="numberFormat" /> returns for it, its `exportNumberFormat`, or its <PropLink name="columns.valueFormat">valueFormat</PropLink> given as data - for a sum, an average, a minimum or a maximum.
 - **Blank cells:** where every source cell of a group is blank, a PivotTable shows an empty cell, and the grid shows 0 or the reducer's start value.
 
 ### The other options
@@ -221,7 +221,7 @@ A PivotTable computes its own values, so each value field is checked against the
 | <ExportLink name="cells" /> | the fixed layout, with no PivotTable. Nothing is reported |
 | <ExportLink name="columns" /> | picks the grid's own columns on the Data sheet. The key columns and the fields the table needs are always written |
 | <ExportLink name="cell" />, <ExportLink name="header" /> | not called |
-| the columns' <PropLink name="columns.exportNumberFormat">exportNumberFormat</PropLink> | used: the format of the value field, and of the column on the Data sheet |
+| the columns' <PropLink name="columns.exportNumberFormat">exportNumberFormat</PropLink>, and their <PropLink name="columns.valueFormat">valueFormat</PropLink> given as data | used: the format of the value field, and of the column on the Data sheet |
 | the columns' <PropLink name="columns.exportValueFormat">exportValueFormat</PropLink> and <PropLink name="columns.exportStyle">exportStyle</PropLink> | not used: Excel computes the table's values from the Data sheet |
 | <ExportLink name="headers" /> | ignored: the Data sheet always has its header row |
 | <ExportLink name="styles" />, <ExportLink name="theme" /> | ignored: the table has one of Excel's built-in pivot styles |

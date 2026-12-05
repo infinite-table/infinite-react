@@ -83,6 +83,51 @@ export function ColumnCell() {
   //#endregion
 }
 
+export function valueFormatColumns() {
+  type Order = {
+    id: number;
+    amount: number;
+    discount: number;
+    placedOn: string;
+    status: 'p' | 's';
+  };
+  //#region value-format
+  const columns: Record<string, InfiniteTableColumn<Order>> = {
+    amount: {
+      field: 'amount',
+      type: 'number',
+      // the options of Intl.NumberFormat: 1,200.50 € or €1,200.50,
+      // by the locale
+      valueFormat: { number: { style: 'currency', currency: 'EUR' } },
+    },
+    discount: {
+      field: 'discount',
+      type: 'number',
+      // 0.125 reads 12.5%
+      valueFormat: {
+        number: { style: 'percent', maximumFractionDigits: 1 },
+      },
+    },
+    placedOn: {
+      field: 'placedOn',
+      // a date column: its '2026-03-01' strings are read as dates
+      type: 'date',
+      // the options of Intl.DateTimeFormat, in a locale of its own
+      valueFormat: { date: { dateStyle: 'medium' }, locale: 'en-GB' },
+    },
+  };
+  //#endregion
+
+  //#region value-format-function
+  const status: InfiniteTableColumn<Order> = {
+    field: 'status',
+    valueFormat: ({ value, isGroupRow, data, rowInfo }) =>
+      value === 'p' ? 'Paid' : 'Sent',
+  };
+  //#endregion
+  return { columns, status };
+}
+
 export function renderBagValue() {
   //#region rendering-pipeline-renderbag-value
   const column: InfiniteTableColumn<T> = {
@@ -91,7 +136,7 @@ export function renderBagValue() {
     valueGetter: ({ data }) => {
       return data.person.salary * 10;
     },
-    valueFormatter: ({
+    valueFormat: ({
       value,
       isGroupRow,
       data,
@@ -100,7 +145,7 @@ export function renderBagValue() {
       rowSelected,
       rowActive,
     }) => {
-      // the value here is what the `valueFormatter` returned
+      // the value here is what the `valueGetter` returned
       return `USD ${value}`;
     },
   };

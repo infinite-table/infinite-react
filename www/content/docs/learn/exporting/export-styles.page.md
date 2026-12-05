@@ -122,7 +122,7 @@ An <ExportLink name="ExportCellStyle" /> - from the callbacks, the grid's styles
 The default file is for working with the data: numbers are numbers, dates are dates, and the look stays out of the way. For a file that looks like the grid, put three options together:
 
 - `styles: true`, and `theme: true` for the fills and borders,
-- [number formats](./excel-export#number-formats) that show the numbers as the grid's formatters do, so they stay numbers,
-- and, for formatters that turn values into text, the [export what the grid shows](./excel-export#export-what-the-grid-shows) recipe.
+- a <PropLink name="columns.valueFormat">valueFormat</PropLink> given as `Intl` options on the number and date columns, or [number formats](./excel-export#number-formats), so the cells read as in the grid and stay numbers,
+- and, for `valueFormat` functions that turn values into text, the [export what the grid shows](./excel-export#export-what-the-grid-shows) recipe.
 
 See the [Export Functions](/docs/reference/export-functions) reference for every option.

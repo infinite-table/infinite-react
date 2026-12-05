@@ -81,7 +81,7 @@ const columns: InfiniteTablePropColumns<Developer> = {
     header: 'Age',
     type: 'number',
     // one decimal for the group averages, on screen
-    valueFormatter: ({ value, isGroupRow }) =>
+    valueFormat: ({ value, isGroupRow }) =>
       isGroupRow && typeof value === 'number' ? value.toFixed(1) : value,
   },
   salary: { field: 'salary', header: 'Salary', type: 'number' },

@@ -192,7 +192,7 @@ export function cellCallback() {
 
 export function whatTheGridShows() {
   //#region what-the-grid-shows
-  // the text the grid shows, wherever a formatter returns text
+  // the text the grid shows, wherever the column's valueFormat gives text
   exportToExcel(api, {
     cell: ({ cell, formattedValue }) =>
       typeof formattedValue === 'string'
@@ -204,10 +204,11 @@ export function whatTheGridShows() {
 
 export function rawValues() {
   //#region raw-values
-  // the raw value instead of the formatter's label ('yes', not 'Yes')
+  // the raw value instead of the label of a valueFormat function
+  // ('yes', not 'Yes')
   exportToExcel(api, {
     cell: ({ cell, column, rawValue }) =>
-      column.valueFormatter &&
+      typeof column.valueFormat === 'function' &&
       (typeof rawValue === 'string' || typeof rawValue === 'boolean')
         ? { ...cell, value: rawValue }
         : undefined,
@@ -322,9 +323,15 @@ export function columnExportProps() {
     salary: {
       field: 'salary',
       type: 'number',
-      // what the grid shows
-      valueFormatter: ({ value }) => `$${value}`,
-      // in the file: still a number, shown as currency
+      // what the grid shows: whole dollars
+      valueFormat: {
+        number: {
+          style: 'currency',
+          currency: 'USD',
+          maximumFractionDigits: 0,
+        },
+      },
+      // in the file: still a number, shown with the cents
       exportNumberFormat: '"$"#,##0.00',
       // negative amounts in red
       exportStyle: ({ cell }) =>
@@ -334,7 +341,7 @@ export function columnExportProps() {
     },
     stack: {
       field: 'stack',
-      valueFormatter: ({ value }) => stackLabels[value] ?? value,
+      valueFormat: ({ value }) => stackLabels[value] ?? value,
       // the code in the file, not the label
       exportValueFormat: false,
     },

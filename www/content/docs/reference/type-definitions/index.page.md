@@ -342,7 +342,7 @@ These are the type properties:
   Because the DataSource can be grouped, the `data` object can be either the original data object, or a partial data object (containing the aggregated values - in case of a group row), or null. You can use `isGroupRow` to discriminate between these cases. If `isGroupRow` is `false`, then `data` is of type `DATA_TYPE`.
 - `rowInfo`: <TypeLink name="InfiniteTableRowInfo" />. See that type for more details.
 - `rawValue`: `string` | `number` | other - the raw value for the cell - as computed from the <PropLink name="columns.field" code={false}>column field</PropLink> or <PropLink name="columns.valueGetter">valueGetter</PropLink> function.
-- `value`: `Renderable` - the current value to render for the cell. This is based on the `rawValue`, but if a <PropLink name="columns.valueFormatter" code={false}>column valueFormatter</PropLink> exists, it will be the result of that.
+- `value`: `Renderable` - the current value to render for the cell. This is based on the `rawValue`, but if a <PropLink name="columns.valueFormat" code={false}>column valueFormat</PropLink> exists, it will be the result of that.
 - `column`: <TypeLink name="InfiniteTableComputedColumn" /> - the (computed) column definition for the current cell.
 - `columnsMap`: a map collection of <TypeLink name="InfiniteTableComputedColumn" /> objects, keyed by column id.
 - `fieldsToColumn`: a map collection of <TypeLink name="InfiniteTableComputedColumn" /> objects, keyed by the column field. If a column is not bound to a field, it will not be included in this map.
@@ -644,7 +644,20 @@ A group the grid generates for pivoting also has `pivotBy`, `pivotGroupKeys` and
 
 <Prop name="ExcelIntlFormat">
 
-> A number format given as the options of `Intl.NumberFormat` (`{ number }`) or `Intl.DateTimeFormat` (`{ date }`), translated into an Excel format code. See <ExportLink name="ExcelIntlFormat" />.
+> A number format given as the options of `Intl.NumberFormat` (`{ number }`) or `Intl.DateTimeFormat` (`{ date }`), translated into an Excel format code. It's the same type as <TypeLink name="InfiniteTableColumnValueFormat" />. See <ExportLink name="ExcelIntlFormat" />.
+
+</Prop>
+
+<Prop name="InfiniteTableColumnValueFormat">
+
+> The data form of a column's <PropLink name="columns.valueFormat" />: the options the grid formats the values of the column with.
+
+- `{ number, locale?, prefix?, suffix? }` - `number` holds the options of `Intl.NumberFormat`; `prefix` and `suffix` are text written before and after the number.
+- `{ date, locale? }` - `date` holds the options of `Intl.DateTimeFormat`.
+
+`locale` defaults to the <PropLink name="locale" /> of the grid, then to the browser's.
+
+The function form of `valueFormat` has the type `InfiniteTableColumnValueFormatFn`, and its argument `InfiniteTableColumnValueFormatFnParams`.
 
 </Prop>
 

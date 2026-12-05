@@ -5,8 +5,8 @@ import {
   exportToExcel,
 } from '@infinite-table/infinite-react';
 import type {
-  ExcelIntlFormat,
   InfiniteTableApi,
+  InfiniteTableColumnValueFormat,
   InfiniteTableComputedColumn,
   InfiniteTablePropColumns,
 } from '@infinite-table/infinite-react';
@@ -14,13 +14,10 @@ import type {
 import { orders } from './orders-data';
 import type { Order } from './orders-data';
 
-// the same options format the grid and the file
-const euro: Intl.NumberFormatOptions = { style: 'currency', currency: 'EUR' };
-const euroFormat = new Intl.NumberFormat(undefined, euro);
-const percentFormat = new Intl.NumberFormat(undefined, {
-  style: 'percent',
-  minimumFractionDigits: 1,
-});
+// Intl options: the grid formats the numbers with them, and so does the file
+const euro: InfiniteTableColumnValueFormat = {
+  number: { style: 'currency', currency: 'EUR' },
+};
 
 const columns: InfiniteTablePropColumns<Order> = {
   product: { field: 'product', header: 'Product', defaultWidth: 200 },
@@ -29,14 +26,14 @@ const columns: InfiniteTablePropColumns<Order> = {
     field: 'unitPrice',
     header: 'Unit Price',
     type: 'number',
-    valueFormatter: ({ value }) => euroFormat.format(value),
+    valueFormat: euro,
   },
   quantity: { field: 'quantity', header: 'Quantity', type: 'number' },
   discount: {
     field: 'discount',
     header: 'Discount',
     type: 'number',
-    valueFormatter: ({ value }) => percentFormat.format(value),
+    valueFormat: { number: { style: 'percent', minimumFractionDigits: 1 } },
   },
   total: {
     header: 'Total',
@@ -44,33 +41,23 @@ const columns: InfiniteTablePropColumns<Order> = {
     valueGetter: ({ data }) =>
       Math.round(data.unitPrice * data.quantity * (1 - data.discount) * 100) /
       100,
-    valueFormatter: ({ value }) => euroFormat.format(value),
+    valueFormat: euro,
   },
   orderDate: {
     field: 'orderDate',
     header: 'Order Date',
     type: 'date',
-    // yyyy-mm-dd, in local time
-    valueFormatter: ({ value }) => value.toLocaleDateString('en-CA'),
+    valueFormat: { date: { dateStyle: 'medium' } },
+    // another format in the file only: an Excel format code
+    exportNumberFormat: 'yyyy-mm-dd',
   },
 };
 
-// one format per column, for its number and date cells
+// a format for this export only: the quantities, with a thousands separator
 function numberFormat(
   column: InfiniteTableComputedColumn<Order>,
-): string | ExcelIntlFormat | undefined {
-  switch (column.id) {
-    case 'unitPrice':
-    case 'total':
-      // Intl options, translated into an Excel format code
-      return { number: euro };
-    case 'discount':
-      // an Excel format code
-      return '0.0%';
-    case 'orderDate':
-      return 'yyyy-mm-dd';
-  }
-  return undefined;
+): string | undefined {
+  return column.id === 'quantity' ? '#,##0' : undefined;
 }
 
 const toolbarStyle: React.CSSProperties = {

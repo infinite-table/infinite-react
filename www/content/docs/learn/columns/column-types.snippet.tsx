@@ -72,3 +72,33 @@ export function columnTypesPrecedence() {
   const typedColumns: InfiniteTablePropColumns<Developer> = columns;
   return { typedColumns, columnTypes };
 }
+
+export function columnTypesValueFormat() {
+  type Order = {
+    id: number;
+    amount: number;
+    tax: number;
+    quantity: number;
+  };
+  //#region value-format
+  const columnTypes: InfiniteTablePropColumnTypes<Order> = {
+    money: {
+      align: 'end',
+      valueFormat: { number: { style: 'currency', currency: 'USD' } },
+    },
+  };
+
+  const columns: InfiniteTablePropColumns<Order> = {
+    // $1,200.50
+    amount: { field: 'amount', type: 'money' },
+    tax: { field: 'tax', type: 'money' },
+    // its own format: 1,200
+    quantity: {
+      field: 'quantity',
+      type: 'money',
+      valueFormat: { number: { maximumFractionDigits: 0 } },
+    },
+  };
+  //#endregion
+  return { columns, columnTypes };
+}

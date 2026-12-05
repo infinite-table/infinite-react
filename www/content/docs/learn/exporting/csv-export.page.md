@@ -61,7 +61,7 @@ And a file for Excel in the locales that use a decimal comma, whatever the brows
 
 ## Raw values
 
-CSV holds the raw values, not what the grid shows: a column whose formatter turns `'yes'` into `'Yes'` exports `yes`, and a formatted salary exports the number. A group row's aggregated cells hold the aggregation results.
+CSV holds the raw values, not what the grid shows: a column whose <PropLink name="columns.valueFormat">valueFormat</PropLink> turns `'yes'` into `'Yes'` exports `yes`, and a formatted salary exports the number. A group row's aggregated cells hold the aggregation results.
 
 A column that wants something else in its CSV cells says so with <PropLink name="columns.exportValueFormat" />: the function is called for CSV with `format: 'csv'`, and what it returns is written.
 

@@ -32,12 +32,6 @@ const dataSource: DataSourceData<Developer> = () => {
     .then((data: Developer[]) => data);
 };
 
-const salaryFormat = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
-});
-
 const columns: InfiniteTablePropColumns<Developer> = {
   firstName: {
     field: 'firstName',
@@ -51,16 +45,20 @@ const columns: InfiniteTablePropColumns<Developer> = {
   canDesign: {
     field: 'canDesign',
     header: 'Can Design',
-    // a text formatter: the file gets the label, not 'yes' / 'no'
-    valueFormatter: ({ value }) => (value === 'yes' ? 'Yes' : 'No'),
+    // a function that returns text: the file gets the label, not 'yes' / 'no'
+    valueFormat: ({ value }) => (value === 'yes' ? 'Yes' : 'No'),
   },
   age: { field: 'age', header: 'Age', type: 'number' },
   salary: {
     field: 'salary',
     header: 'Salary',
     type: 'number',
-    // a number formatter only changes the screen: the file gets the number
-    valueFormatter: ({ value }) => salaryFormat.format(value),
+    // Intl options: the grid formats the numbers with them, and the file
+    // gets the numbers, shown the same way
+    valueFormat: {
+      number: { style: 'currency', currency: 'USD', maximumFractionDigits: 0 },
+      locale: 'en-US',
+    },
   },
   birthDate: {
     field: 'birthDate',
@@ -75,7 +73,8 @@ const columns: InfiniteTablePropColumns<Developer> = {
     header: 'Hire Date',
     type: 'date',
     defaultFilterable: false,
-    valueFormatter: ({ value }) => new Date(value).toLocaleDateString(),
+    // timestamps in a date column: shown, and exported, as dates
+    valueFormat: { date: { dateStyle: 'medium' } },
   },
 };
 

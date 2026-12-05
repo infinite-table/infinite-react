@@ -153,3 +153,32 @@ export function inheritFromColumns() {
   //#endregion
   return { columns, aggregationReducers };
 }
+
+export function pivotValueFormat() {
+  //#region pivot-value-format
+  const columns: InfiniteTablePropColumns<Developer> = {
+    salary: {
+      field: 'salary',
+      type: 'number',
+      valueFormat: { number: { style: 'currency', currency: 'USD' } },
+    },
+  };
+
+  const aggregationReducers: DataSourceProps<Developer>['aggregationReducers'] = {
+    // its pivot columns show $120,000.00
+    total: {
+      field: 'salary',
+      initialValue: 0,
+      reducer: (acc: number, value: number) => acc + value,
+    },
+    // a count is not an amount: its pivot columns show 12
+    count: {
+      field: 'salary',
+      initialValue: 0,
+      reducer: (acc: number) => acc + 1,
+      pivotColumn: { valueFormat: undefined },
+    },
+  };
+  //#endregion
+  return { columns, aggregationReducers };
+}
