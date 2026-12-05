@@ -102,12 +102,20 @@ const SITE_NAV: { label: string; href: string; key: SiteSection }[] = [
   { label: 'Docs', href: '/docs', key: 'docs' },
   { label: 'Demo', href: '/demo', key: 'demo' },
   { label: 'Themes', href: '/themes', key: 'themes' },
+  { label: 'Studio', href: '/studio', key: 'studio' },
   { label: 'Compare', href: '/compare', key: 'compare' },
   { label: 'Pricing', href: '/pricing', key: 'pricing' },
   { label: 'Blog', href: '/blog', key: 'blog' },
 ];
 
-type SiteSection = 'docs' | 'demo' | 'themes' | 'compare' | 'pricing' | 'blog';
+type SiteSection =
+  | 'docs'
+  | 'demo'
+  | 'themes'
+  | 'studio'
+  | 'compare'
+  | 'pricing'
+  | 'blog';
 
 /** At this width and up the nav links show and the menu button goes (site-shell.css). */
 const NAV_BREAKPOINT = 1024;
@@ -123,6 +131,7 @@ function useSiteSection(): {
   if (docs.framework != null) section = 'docs';
   else if (/^\/demo\/?$/.test(pathname)) section = 'demo';
   else if (pathname.startsWith('/themes')) section = 'themes';
+  else if (pathname.startsWith('/studio')) section = 'studio';
   else if (pathname.startsWith('/compare')) section = 'compare';
   else if (pathname.startsWith('/pricing')) section = 'pricing';
   else if (pathname.startsWith('/blog')) section = 'blog';
@@ -220,7 +229,9 @@ export const MainNavBar = () => {
     <div className="site-header-space">
       <header
         className={`site-header ${
-          hasSidebar || section === 'demo' ? 'site-header--full' : ''
+          hasSidebar || section === 'demo' || section === 'studio'
+            ? 'site-header--full'
+            : ''
         }`}
       >
         <div className="site-header__wrap">

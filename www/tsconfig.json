@@ -50,6 +50,7 @@
   "exclude": [
     "node_modules",
     "out",
+    ".studio-check",
     "content/docs",
     "content/blog",
     "content/home",

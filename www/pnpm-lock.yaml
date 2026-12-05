@@ -152,6 +152,9 @@ importers:
       shadcn-ui-css-vars:
         specifier: ^2.0.0
         version: 2.0.0
+      shiki:
+        specifier: 4.6.0
+        version: 4.6.0
       stripe:
         specifier: ^8.193.0
         version: 8.222.0
