@@ -6,7 +6,7 @@ import type {
 } from '@infinite-table/infinite-react';
 
 // The export props of a column: exportNumberFormat, exportValueFormat and
-// exportStyle, on the columns and on a column type.
+// exportStyle, on the columns and on a column type, next to its valueFormat.
 
 export type Order = {
   id: number;
@@ -66,10 +66,12 @@ export const orderColumns: Record<string, InfiniteTableColumn<Order>> = {
     header: 'Amount',
     type: 'number',
     defaultWidth: 120,
-    // what the grid shows; a file can't read it
-    valueFormatter: ({ value }) =>
-      typeof value === 'number' ? `$${value}` : null,
-    // so the column says how its numbers read in a file
+    // what the grid shows: whole dollars
+    valueFormat: {
+      number: { style: 'currency', currency: 'USD', maximumFractionDigits: 0 },
+      locale: 'en-US',
+    },
+    // a file shows the cents: this wins over the valueFormat
     exportNumberFormat: '$#,##0.00',
     // after the value is final: negative amounts in red
     exportStyle: ({ cell }) =>
@@ -82,22 +84,22 @@ export const orderColumns: Record<string, InfiniteTableColumn<Order>> = {
     field: 'discount',
     header: 'Discount',
     type: 'number',
-    valueFormatter: ({ value }) =>
-      typeof value === 'number' ? `${Math.round(value * 100)}%` : null,
-    exportNumberFormat: '0%',
+    // given as data: the grid formats with it, and Excel takes it as the
+    // number format of the column, with no exportNumberFormat
+    valueFormat: { number: { style: 'percent' }, locale: 'en-US' },
     // a number with a format in Excel, the text in CSV
     exportValueFormat: ({ rawValue, format }) =>
       format === 'csv' && typeof rawValue === 'number'
         ? `${Math.round(rawValue * 100)}%`
         : undefined,
   },
-  // the default: the formatter's label is exported
-  state: { field: 'status', header: 'State', valueFormatter: statusLabel },
+  // the default: the label of the valueFormat function is exported
+  state: { field: 'status', header: 'State', valueFormat: statusLabel },
   // false: the raw code, never the label
   status: {
     field: 'status',
     header: 'Status',
-    valueFormatter: statusLabel,
+    valueFormat: statusLabel,
     exportValueFormat: false,
   },
   site: {

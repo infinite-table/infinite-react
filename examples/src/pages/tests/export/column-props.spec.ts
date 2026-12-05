@@ -50,7 +50,7 @@ test.describe('Export: the export props of a column', () => {
     expect(lastRow(sheet)).toBe(TOTAL);
 
     // ---- the order rows: typed values
-    // - State has only a formatter: its label is exported
+    // - State has only a valueFormat function: its label is exported
     // - Status has exportValueFormat: false: the raw code
     // - Site returns a cell: its own text, and a link
     expect(ORDER_ROWS.map((row) => rowValues(sheet, row, 8))).toEqual(
@@ -69,12 +69,14 @@ test.describe('Export: the export props of a column', () => {
       ORDER_ROWS.map((row, i) => ['H' + row, orders[i].site]),
     );
 
-    // ---- exportNumberFormat: numbers, shown with the column's format
+    // ---- numbers, shown with the column's format
     for (const row of ORDER_ROWS) {
+      // exportNumberFormat, which wins over the valueFormat of the column
       expect(cell('C' + row).type, `C${row}`).toBe('number');
       expect(cell('C' + row).style.numFmt, `C${row}`).toBe('$#,##0.00');
+      // no exportNumberFormat: the valueFormat (Intl options) as a code
       expect(cell('E' + row).type, `E${row}`).toBe('number');
-      expect(cell('E' + row).style.numFmt, `E${row}`).toBe('0%');
+      expect(cell('E' + row).style.numFmt, `E${row}`).toBe('#,##0%');
       // from the column type
       expect(cell('D' + row).style.numFmt, `D${row}`).toBe('#,##0 "pcs"');
       expect(cell('D' + row).style.font.italic, `D${row}`).toBe(true);
@@ -130,7 +132,7 @@ test.describe('Export: the export props of a column', () => {
       'Group,Product,Amount,Units,Discount,State,Status,Site',
     );
     // the discount is the text its exportValueFormat returns for CSV; the
-    // state is the raw code (CSV doesn't use the formatter); the site is the
+    // state is the raw code (CSV doesn't use the valueFormat); the site is the
     // raw address (its function only changes Excel)
     const orderLines = lines.filter((line) => line.startsWith(','));
     expect(orderLines).toEqual(
@@ -163,7 +165,8 @@ test.describe('Export: the export props of a column', () => {
       ['Laptop', undefined, undefined],
       [1200.5, '$#,##0.00', undefined],
       [2, '#,##0 "pcs"', { fontStyle: 'italic' }],
-      [0.1, '0%', undefined],
+      // the valueFormat of the column, as it is
+      [0.1, { number: { style: 'percent' }, locale: 'en-US' }, undefined],
       ['Paid', undefined, undefined],
       ['p', undefined, undefined],
       ['https://example.com/orders/1', undefined, undefined],

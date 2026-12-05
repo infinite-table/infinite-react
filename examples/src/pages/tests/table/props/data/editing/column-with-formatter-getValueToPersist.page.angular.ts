@@ -50,7 +50,7 @@ const columns: Record<string, any> = {
           }
         : { color: 'blue' };
     },
-    valueFormatter: ({ value }: { value: number }) => `$ ${value}`,
+    valueFormat: ({ value }: { value: number }) => `$ ${value}`,
     getValueToPersist: ({ value }: { value: string }) => {
       return parseInt(value, 10) * 2;
     },

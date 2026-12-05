@@ -45,7 +45,7 @@ export const flatColumns: Record<string, InfiniteTableColumn<FlatRow>> = {
     type: 'number',
     defaultWidth: 120,
     // a formatter on a number column only changes what the grid shows
-    valueFormatter: ({ value }) => `$${value}`,
+    valueFormat: ({ value }) => `$${value}`,
   },
   startDate: {
     field: 'startDate',
@@ -59,6 +59,6 @@ export const flatColumns: Record<string, InfiniteTableColumn<FlatRow>> = {
     header: 'Status',
     defaultWidth: 110,
     // a formatter that returns text for a string is exported
-    valueFormatter: ({ value }) => (value === 'a' ? 'Active' : 'Blocked'),
+    valueFormat: ({ value }) => (value === 'a' ? 'Active' : 'Blocked'),
   },
 };
