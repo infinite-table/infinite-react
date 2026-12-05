@@ -28,7 +28,7 @@ export default test.describe('Column valueFormat with pivoting', () => {
     const values = await apiModel.evaluate((api) =>
       api.getCellValues({ rowIndex: 0, columnId: 'total:paid' }),
     );
-    expect(values.value).toBe('$1,200.50');
-    expect(values.formattedValue).toBe('$1,200.50');
+    expect(values?.value).toBe('$1,200.50');
+    expect(values?.formattedValue).toBe('$1,200.50');
   });
 });
