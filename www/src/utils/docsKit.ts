@@ -42,8 +42,9 @@ export const DOCS_FENCE_DEFAULTS: FenceDefaults = {
 /** Preview heights of `height="small" | "default" | "large"`. */
 export const DOCS_DEMO_HEIGHTS = { small: 500, default: 650, large: 850 };
 
-// the code themes live in their own module, which client components can import too
-export { DOCS_CODE_THEMES } from './docsCodeThemes';
+// the code themes live in their own module, which client components can import
+// too. The .ts extension: the demo builder runs this file in Node
+export { DOCS_CODE_THEMES } from './docsCodeThemes.ts';
 
 /** The languages whose code has to be type-checked, so it can't be inline. */
 const TYPECHECKED_LANGS = new Set([
