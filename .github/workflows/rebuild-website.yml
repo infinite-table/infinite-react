@@ -72,6 +72,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # before anything is published: the check that only Paddle can ask for
+      # a license
+      - name: Test the functions
+        run: node --test www/functions/on-paddle-subscription/paddle-signature.test.js
+
       - name: 'Building'
         run: |
           pnpm run build:all

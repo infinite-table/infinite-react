@@ -1,5 +1,6 @@
 const axios = require('axios');
 const busboy = require('busboy');
+const { isSignedByPaddle } = require('./paddle-signature');
 
 const headers = {
   'Access-Control-Allow-Origin': '*', // Allow from anywhere
@@ -14,7 +15,7 @@ function getLicenseExpiryDate(licenseKey) {
 }
 
 function parseMultipartForm(event) {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     // we'll store all form fields inside of this
     const fields = {};
 
@@ -39,7 +40,9 @@ function parseMultipartForm(event) {
     bb.on('finish', () => {
       resolve(fields);
     });
-    bb.write(event.body);
+    bb.write(
+      Buffer.from(event.body || '', event.isBase64Encoded ? 'base64' : 'utf8'),
+    );
     bb.end();
   });
 }
@@ -67,7 +70,6 @@ async function getLicense({ owner, count, ref, startDate, endDate }) {
   ].filter(Boolean);
 
   console.log('key string', keyString);
-  console.log('Airtable api key', process.env.AIRTABLE_API_KEY);
   const licenseKey = await getInfiniteTableLicense(keyString);
 
   console.log('generated license key', licenseKey);
@@ -83,7 +85,21 @@ exports.handler = async function (event, context) {
   }
 
   console.log('webhook invoked');
-  const fields = await parseMultipartForm(event);
+  let fields;
+  try {
+    fields = await parseMultipartForm(event);
+  } catch (error) {
+    console.log('unreadable request', error);
+    return { headers, statusCode: 400, body: 'Unreadable request' };
+  }
+
+  // only Paddle may ask for a license: it signs its webhooks, and the key to
+  // check the signature with is PADDLE_PUBLIC_KEY (see paddle-signature.js).
+  // Without the key, nothing is accepted.
+  if (!isSignedByPaddle(fields, process.env.PADDLE_PUBLIC_KEY)) {
+    console.log('refused: not signed by Paddle', fields.alert_name);
+    return { headers, statusCode: 403, body: 'Invalid signature' };
+  }
 
   if (fields.alert_name !== 'subscription_payment_succeeded') {
     return {
