@@ -39,7 +39,7 @@ The <PropLink name="columns.defaultEditable">column.defaultEditable</PropLink> p
 
 If it is a function, it will be called when an edit is triggered on the column. The function will be called with a single object that contains the following properties:
 
-- `value` - the current value of the cell (the value currently displayed, so after <PropLink name="columns.valueFormatter" /> and <PropLink name="columns.renderValue" /> have been applied)
+- `value` - the current value of the cell (the value currently displayed, so after <PropLink name="columns.valueFormat" /> and <PropLink name="columns.renderValue" /> have been applied)
 - `rawValue` - the current value of the cell, but before any formatting and custom rendering has been applied. This is either the field value from the current data object, or the result of the column <PropLink name="columns.valueGetter">valueGetter</PropLink> function.
 - `data` - the data object (of type `DATA_TYPE`) for the current row
 - `rowInfo` - the row info object that underlies the row

@@ -38,3 +38,5 @@ The rows are rendered by the grid, not by the template of your component, so the
 In the <PropLink name="rowStyle" /> function, you can access the rowInfo object, which contains information about the current row. It's especially useful when you have grouping and aggregation, as it contains the aggregation values and other extra info.
 
 </Note>
+
+An Excel export writes the <PropLink name="rowStyle" /> of each row when you pass `styles: true`: see [Export Styles](/docs/learn/exporting/export-styles#the-grids-styles).

@@ -62,3 +62,6 @@ export {
 } from './components/InfiniteTable/components/InfiniteTableRow/FlashingColumnCell';
 
 export { INTERNAL_MatrixDebugger } from './components/HeadlessTable/MatrixDebugger';
+
+// Excel and CSV export
+export * from './components/InfiniteTable/export';

@@ -321,9 +321,38 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
       // so we give the DataSource reducer the chance to pick up the commited operations
       // and recompute the dataSource array (the row infos)
       // so the updated data is available when the promise is resolved
-      requestAnimationFrame(() => {
+      //
+      // a hidden tab gets no animation frames, so there a timer resolves the
+      // promise too (whichever fires first). It is a timer, not a microtask or
+      // scheduler.yield(), so it still runs after the framework has
+      // recomputed the row infos.
+      let done = false;
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+      const rafId = requestAnimationFrame(() => {
+        if (done) {
+          return;
+        }
+        done = true;
+        if (timeoutId !== undefined) {
+          clearTimeout(timeoutId);
+        }
         resolve(true);
       });
+      if (
+        typeof document !== 'undefined' &&
+        document.visibilityState === 'hidden'
+      ) {
+        timeoutId = setTimeout(() => {
+          if (done) {
+            return;
+          }
+          done = true;
+          if (typeof cancelAnimationFrame === 'function') {
+            cancelAnimationFrame(rafId);
+          }
+          resolve(true);
+        }, 16);
+      }
       this.pendingPromise = null;
       this.resolvePendingPromise = null;
     }

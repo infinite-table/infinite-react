@@ -36,6 +36,10 @@ import type {
 import { adjustColumnOrderForPinning } from './adjustColumnOrderForPinning';
 import { assignNonNull } from './assignFiltered';
 import { getColumnComputedType } from './getColumnComputedType';
+import {
+  getColumnValueFormatFn,
+  resolveColumnValueFormat,
+} from './columnValueFormat';
 
 export const DEFAULT_SORTABLE = true;
 export const DEFAULT_RESIZABLE = true;
@@ -66,7 +70,7 @@ const isColumnVisible = (
   // return columnVisibility.get(colId) === true;
 };
 
-const getComputedPinned = (
+export const getComputedPinned = (
   colId: string,
   columnPinning: InfiniteTablePropColumnPinning,
 ): InfiniteTableColumnPinnedValues => {
@@ -204,7 +208,10 @@ export function getColumnComputedSortable<T>(
   }
 
   return (
-    sortable ?? sortableColumnOrType ?? columnDefaultSortable ?? DEFAULT_SORTABLE
+    sortable ??
+    sortableColumnOrType ??
+    columnDefaultSortable ??
+    DEFAULT_SORTABLE
   );
 }
 
@@ -247,6 +254,7 @@ type GetComputedVisibleColumnsParam<T> = {
   columnDefaultFilterable: InfiniteTableProps<T>['columnDefaultFilterable'];
   columnDefaultGroupable: InfiniteTableProps<T>['columnDefaultGroupable'];
   columnDefaultSortable: InfiniteTableProps<T>['columnDefaultSortable'];
+  locale?: InfiniteTableProps<T>['locale'];
   columnDefaultDraggable: InfiniteTableProps<T>['columnDefaultDraggable'];
   columnSizing: InfiniteTablePropColumnSizing;
   columnTypes: InfiniteTablePropColumnTypes<T>;
@@ -289,6 +297,7 @@ export const getComputedColumns = <T extends unknown>({
   columnDefaultFilterable,
   columnDefaultGroupable,
   columnDefaultSortable,
+  locale,
   columnSizing,
   columnTypes,
   columnVisibility,
@@ -728,6 +737,10 @@ export const getComputedColumns = <T extends unknown>({
     const computedResizable =
       c.resizable ?? colType.resizable ?? resizableColumns ?? DEFAULT_RESIZABLE;
 
+    const valueFormat = resolveColumnValueFormat(c, colType, id as string);
+    const valueFormatFn =
+      typeof valueFormat === 'function' ? valueFormat : undefined;
+
     const result: InfiniteTableComputedColumn<T> = {
       colType,
       align: colType.align,
@@ -736,7 +749,9 @@ export const getComputedColumns = <T extends unknown>({
       verticalAlign: colType.verticalAlign,
       defaultHiddenWhenGroupedBy: colType.defaultHiddenWhenGroupedBy,
       valueGetter,
-      valueFormatter: colType.valueFormatter,
+      exportValueFormat: colType.exportValueFormat,
+      exportNumberFormat: colType.exportNumberFormat,
+      exportStyle: colType.exportStyle,
       renderValue: colType.renderValue,
       render: colType.render,
       style: colType.style,
@@ -761,6 +776,14 @@ export const getComputedColumns = <T extends unknown>({
         ...colType.components,
         ...c.components,
       },
+      // the format of the column, whichever prop and level it came from
+      valueFormat,
+      // deprecated: the function form, for code that still reads it
+      valueFormatter: valueFormatFn,
+      computedValueFormatFn: getColumnValueFormatFn(valueFormat, {
+        locale,
+        dataType: computedDataType,
+      }),
       computedResizable,
       computedMinWidth,
       computedMaxWidth,

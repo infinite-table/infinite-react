@@ -56,6 +56,7 @@ type UseComputedColumnsParam<T> = {
   columnDefaultFilterable?: InfiniteTableProps<T>['columnDefaultFilterable'];
   columnDefaultGroupable?: InfiniteTableProps<T>['columnDefaultGroupable'];
   columnDefaultSortable?: InfiniteTableProps<T>['columnDefaultSortable'];
+  locale?: InfiniteTableProps<T>['locale'];
   columnPinning: InfiniteTablePropColumnPinning;
   columnSizing: InfiniteTablePropColumnSizing;
   columnTypes: InfiniteTablePropColumnTypes<T>;
@@ -115,6 +116,7 @@ export const useComputedColumns = <T extends unknown>({
   columnDefaultFilterable,
   columnDefaultGroupable,
   columnDefaultSortable,
+  locale,
   scrollbarWidth,
   columnTypes,
   pinnedEndMaxWidth,
@@ -182,6 +184,7 @@ export const useComputedColumns = <T extends unknown>({
       columnDefaultFilterable,
       columnDefaultGroupable,
       columnDefaultSortable,
+      locale,
       editable,
 
       columnSizing,
@@ -228,6 +231,7 @@ export const useComputedColumns = <T extends unknown>({
     columnDefaultEditable,
     columnDefaultFilterable,
     columnDefaultGroupable,
+    locale,
     editable,
     groupBy,
 

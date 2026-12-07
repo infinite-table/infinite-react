@@ -7,6 +7,14 @@ angular:
   description: All releases | Infinite Table DataGrid for Angular
 ---
 
+## 12.0.0
+
+- Export to Excel and CSV with <ExportLink name="exportToExcel" />, <ExportLink name="exportToCsv" /> and <ExportLink name="getExportData" /> - see [Excel Export](/docs/learn/exporting/excel-export). Grouped, tree and pivoted grids are exported too, and a pivot can be written as a native PivotTable.
+- New <PropLink name="columns.valueFormat" />: `Intl` options for the numbers and dates of a column, or a function. A format given as `Intl` options is also used by group labels, pivot columns and the Excel export. The new <PropLink name="locale" /> prop sets the locale of the grid.
+- A column can say how it's exported, with <PropLink name="columns.exportValueFormat" />, <PropLink name="columns.exportNumberFormat" /> and <PropLink name="columns.exportStyle" />.
+- Deprecated: <PropLink name="columns.valueFormatter" />. Rename it to `valueFormat`, which takes the same function.
+- Breaking: on a pivot cell, `rawValue` is now the value of that cell. It used to be the result of the row for the column's field; read that from `rowInfo.reducerResults`. The generated `pivotColumns` no longer have a `valueFormatter`.
+
 ## 11.1.0
 
 - The column header can be used from the keyboard - see [keyboard navigation for the column header](/docs/learn/keyboard-navigation/navigating-the-header). Tab reaches it from before the grid, the arrow keys, Home and End move between column headers and column group headers, Enter toggles the sort and Alt+ArrowDown opens the column menu. With column filters, Tab goes header, filter, header, filter... in the order the columns are shown, ArrowDown goes from the header to its filter and on to the body, and ArrowUp from the first row of the body goes back to the filter (or to the header, without filters).

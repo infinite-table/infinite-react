@@ -130,8 +130,8 @@ export type InfiniteTable_Tree_RowInfoParentNode<T> = {
   selectedLeafNodesCount: number;
 
   /**
-   * This array contains all the (uncollapsed, so visible) row infos under this group, at any level of nesting,
-   * in the order in which they are visible in the table
+   * All the nodes under this node, at any level of nesting (parent nodes and
+   * leaf nodes, also the ones inside collapsed nodes), in display order.
    */
   deepRowInfoArray: InfiniteTable_Tree_RowInfoNode<T>[];
 
@@ -1733,6 +1733,12 @@ function flattenTreeNodes<DataType>(
 
     if (parentExpanded) {
       result[rowInfo.indexInAll] = rowInfo;
+    }
+
+    // a parent node is part of its ancestors' subtrees too, before its own
+    // children, so deepRowInfoArray lists the full subtree in display order
+    for (let j = 0, len = parents.length; j < len; j++) {
+      parents[j].deepRowInfoArray.push(rowInfo);
     }
 
     const children = getNodeChildren(item);

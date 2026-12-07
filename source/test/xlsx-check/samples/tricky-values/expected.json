@@ -1,0 +1,386 @@
+{
+  "file": "tricky-values.xlsx",
+  "sheets": [
+    {
+      "name": "Tricky values",
+      "cells": {
+        "A1": {
+          "type": "text",
+          "value": "case",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B1": {
+          "type": "text",
+          "value": "value",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C1": {
+          "type": "text",
+          "value": "date and time",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A2": {
+          "type": "text",
+          "value": "'00123'",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B2": {
+          "type": "text",
+          "value": "00123",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A3": {
+          "type": "text",
+          "value": "'0x1A'",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B3": {
+          "type": "text",
+          "value": "0x1A",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A4": {
+          "type": "text",
+          "value": "' 12 '",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B4": {
+          "type": "text",
+          "value": " 12 ",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A5": {
+          "type": "text",
+          "value": "'1e5'",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B5": {
+          "type": "text",
+          "value": "1e5",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A6": {
+          "type": "text",
+          "value": "'20240115'",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B6": {
+          "type": "text",
+          "value": "20240115",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A7": {
+          "type": "text",
+          "value": "16-digit id text",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B7": {
+          "type": "text",
+          "value": "4111111111111111",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A8": {
+          "type": "text",
+          "value": "-0",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B8": {
+          "type": "number",
+          "value": 0,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A9": {
+          "type": "text",
+          "value": "0.1 + 0.2",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B9": {
+          "type": "number",
+          "value": 0.30000000000000004,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A10": {
+          "type": "text",
+          "value": "1e21",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B10": {
+          "type": "number",
+          "value": 1e+21,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A11": {
+          "type": "text",
+          "value": "16 digits",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B11": {
+          "type": "number",
+          "value": 1234567890123456,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A12": {
+          "type": "text",
+          "value": "bigint 15 digits",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B12": {
+          "type": "number",
+          "value": 123456789012345,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A13": {
+          "type": "text",
+          "value": "bigint 19 digits",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B13": {
+          "type": "text",
+          "value": "1234567890123456789",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A14": {
+          "type": "text",
+          "value": "NaN",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A15": {
+          "type": "text",
+          "value": "Infinity",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A16": {
+          "type": "text",
+          "value": "-Infinity",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A17": {
+          "type": "text",
+          "value": "invalid Date",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A18": {
+          "type": "text",
+          "value": "Date",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B18": {
+          "type": "date",
+          "value": 46037,
+          "date": "2026-01-15T00:00:00",
+          "numFmtId": 14,
+          "numberFormat": "#14"
+        },
+        "A19": {
+          "type": "text",
+          "value": "Date before 1900",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B19": {
+          "type": "text",
+          "value": "1899-12-31",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A20": {
+          "type": "text",
+          "value": "Date after 9999",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B20": {
+          "type": "text",
+          "value": "+010000-01-01T10:00:00",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A21": {
+          "type": "text",
+          "value": "ISO string",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B21": {
+          "type": "text",
+          "value": "2026-01-15T10:30:00Z",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A22": {
+          "type": "text",
+          "value": "epoch ms",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B22": {
+          "type": "number",
+          "value": 1768473000000,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A23": {
+          "type": "text",
+          "value": "true",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B23": {
+          "type": "boolean",
+          "value": true,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A24": {
+          "type": "text",
+          "value": "false",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B24": {
+          "type": "boolean",
+          "value": false,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A25": {
+          "type": "text",
+          "value": "leading apostrophe",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B25": {
+          "type": "text",
+          "value": "'Tis",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A26": {
+          "type": "text",
+          "value": "= text",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B26": {
+          "type": "text",
+          "value": "=SUM(A1:A2)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A27": {
+          "type": "text",
+          "value": "0",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B27": {
+          "type": "number",
+          "value": 0,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A28": {
+          "type": "text",
+          "value": "''",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A29": {
+          "type": "text",
+          "value": "null",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A30": {
+          "type": "text",
+          "value": "merged Date",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B30": {
+          "type": "date",
+          "value": 46159,
+          "date": "2026-05-17T00:00:00",
+          "numFmtId": 14,
+          "numberFormat": "#14"
+        },
+        "A31": {
+          "type": "text",
+          "value": "Date with a time",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C31": {
+          "type": "date",
+          "value": 46037.4375,
+          "date": "2026-01-15T10:30:00",
+          "numFmtId": 22,
+          "numberFormat": "#22"
+        },
+        "A32": {
+          "type": "text",
+          "value": "Date without a time, same column",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C32": {
+          "type": "date",
+          "value": 46038,
+          "date": "2026-01-16T00:00:00",
+          "numFmtId": 22,
+          "numberFormat": "#22"
+        }
+      },
+      "merges": [
+        "B30:C30"
+      ],
+      "freeze": {
+        "rows": 1,
+        "columns": 0,
+        "topLeftCell": "A2"
+      },
+      "autoFilter": "A1:C32",
+      "filterDatabase": "'Tricky values'!$A$1:$C$32",
+      "outlineLevelRow": 0,
+      "summaryBelow": true,
+      "rows": {},
+      "columnWidths": {
+        "1": 20,
+        "2": 20
+      },
+      "hyperlinks": []
+    }
+  ]
+}

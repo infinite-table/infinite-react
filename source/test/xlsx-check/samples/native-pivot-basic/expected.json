@@ -1,0 +1,600 @@
+{
+  "file": "native-pivot-basic.xlsx",
+  "sheets": [
+    {
+      "name": "Sheet1",
+      "cells": {},
+      "merges": [],
+      "freeze": null,
+      "autoFilter": null,
+      "filterDatabase": null,
+      "outlineLevelRow": 0,
+      "summaryBelow": true,
+      "rows": {},
+      "columnWidths": {},
+      "hyperlinks": []
+    },
+    {
+      "name": "Data",
+      "cells": {
+        "A1": {
+          "type": "text",
+          "value": "team",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B1": {
+          "type": "text",
+          "value": "country",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C1": {
+          "type": "text",
+          "value": "Name",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D1": {
+          "type": "text",
+          "value": "Team (2)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E1": {
+          "type": "text",
+          "value": "Country (2)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F1": {
+          "type": "text",
+          "value": "Year",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G1": {
+          "type": "text",
+          "value": "Salary",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H1": {
+          "type": "text",
+          "value": "Age",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A2": {
+          "type": "text",
+          "value": "Blue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B2": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C2": {
+          "type": "text",
+          "value": "Ana",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D2": {
+          "type": "text",
+          "value": "Blue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E2": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F2": {
+          "type": "number",
+          "value": 2021,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G2": {
+          "type": "number",
+          "value": 120,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H2": {
+          "type": "number",
+          "value": 31,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A3": {
+          "type": "text",
+          "value": "Red",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B3": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C3": {
+          "type": "text",
+          "value": "Bob",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D3": {
+          "type": "text",
+          "value": "Red",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E3": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F3": {
+          "type": "number",
+          "value": 2020,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G3": {
+          "type": "number",
+          "value": 100,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H3": {
+          "type": "number",
+          "value": 45,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A4": {
+          "type": "text",
+          "value": "Blue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B4": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C4": {
+          "type": "text",
+          "value": "Cid",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D4": {
+          "type": "text",
+          "value": "Blue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E4": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F4": {
+          "type": "number",
+          "value": 2021,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G4": {
+          "type": "number",
+          "value": 90,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A5": {
+          "type": "text",
+          "value": "Red",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B5": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C5": {
+          "type": "text",
+          "value": "Dan",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D5": {
+          "type": "text",
+          "value": "Red",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E5": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F5": {
+          "type": "number",
+          "value": 2020,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G5": {
+          "type": "number",
+          "value": 80,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H5": {
+          "type": "number",
+          "value": 39,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A6": {
+          "type": "text",
+          "value": "Green",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B6": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C6": {
+          "type": "text",
+          "value": "Eve",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D6": {
+          "type": "text",
+          "value": "Green",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E6": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F6": {
+          "type": "number",
+          "value": 2021,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G6": {
+          "type": "number",
+          "value": 70.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H6": {
+          "type": "number",
+          "value": 52,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A7": {
+          "type": "text",
+          "value": "Blue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B7": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C7": {
+          "type": "text",
+          "value": "Fay",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D7": {
+          "type": "text",
+          "value": "Blue",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E7": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F7": {
+          "type": "number",
+          "value": 2020,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G7": {
+          "type": "number",
+          "value": 60,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H7": {
+          "type": "number",
+          "value": 24,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A8": {
+          "type": "text",
+          "value": "Red",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B8": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C8": {
+          "type": "text",
+          "value": "Gus",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D8": {
+          "type": "text",
+          "value": "Red",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E8": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F8": {
+          "type": "number",
+          "value": 2021,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G8": {
+          "type": "number",
+          "value": 50,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H8": {
+          "type": "number",
+          "value": 36,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A9": {
+          "type": "text",
+          "value": "Green",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B9": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C9": {
+          "type": "text",
+          "value": "Hal",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D9": {
+          "type": "text",
+          "value": "Green",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E9": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F9": {
+          "type": "number",
+          "value": 2020,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G9": {
+          "type": "number",
+          "value": 40,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H9": {
+          "type": "number",
+          "value": 41,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        }
+      },
+      "merges": [],
+      "freeze": {
+        "rows": 1,
+        "columns": 0,
+        "topLeftCell": "A2"
+      },
+      "autoFilter": null,
+      "filterDatabase": null,
+      "outlineLevelRow": 0,
+      "summaryBelow": true,
+      "rows": {},
+      "columnWidths": {
+        "3": 14.28515625,
+        "4": 14.28515625,
+        "5": 14.28515625,
+        "6": 14.28515625,
+        "7": 14.28515625,
+        "8": 14.28515625
+      },
+      "hyperlinks": []
+    }
+  ],
+  "pivots": [
+    {
+      "sheet": "Sheet1",
+      "source": "Data",
+      "rowFields": [
+        "team"
+      ],
+      "columnFields": [
+        "country"
+      ],
+      "dataFields": [
+        {
+          "name": "Sum of salary",
+          "field": "Salary",
+          "function": "sum"
+        }
+      ],
+      "layout": "compact",
+      "grandTotalRow": true,
+      "grandTotalColumn": false,
+      "columnSubtotals": true,
+      "values": [
+        {
+          "rows": [],
+          "columns": [],
+          "data": 0,
+          "value": 610.5
+        },
+        {
+          "rows": [],
+          "columns": [
+            "USA"
+          ],
+          "data": 0,
+          "value": 330.5
+        },
+        {
+          "rows": [],
+          "columns": [
+            "Canada"
+          ],
+          "data": 0,
+          "value": 280
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 270
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [
+            "USA"
+          ],
+          "data": 0,
+          "value": 180
+        },
+        {
+          "rows": [
+            "Blue"
+          ],
+          "columns": [
+            "Canada"
+          ],
+          "data": 0,
+          "value": 90
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 230
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [
+            "Canada"
+          ],
+          "data": 0,
+          "value": 150
+        },
+        {
+          "rows": [
+            "Red"
+          ],
+          "columns": [
+            "USA"
+          ],
+          "data": 0,
+          "value": 80
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [],
+          "data": 0,
+          "value": 110.5
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [
+            "USA"
+          ],
+          "data": 0,
+          "value": 70.5
+        },
+        {
+          "rows": [
+            "Green"
+          ],
+          "columns": [
+            "Canada"
+          ],
+          "data": 0,
+          "value": 40
+        }
+      ]
+    }
+  ]
+}

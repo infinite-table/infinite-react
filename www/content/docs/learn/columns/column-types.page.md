@@ -38,3 +38,13 @@ Although the `salary` column has both the `number` and `currency` types, and bot
 The `renderValue` function (and other similar functions) has access to the `column` object, so you can manually access all the column types.
 
 </Note>
+
+## A format for every column of a type
+
+A column type can hold a <PropLink name="columns.valueFormat">valueFormat</PropLink>, so every column of the type shows its values the same way - in the grid and, for a format given as data, in an [Excel export](/docs/learn/exporting/excel-export#number-formats) too:
+
+```tsx file="column-types.snippet.tsx" region="value-format" neutral
+```
+
+- A column that has its own `valueFormat` uses it instead of the one of its type.
+- `valueFormat: undefined` on a column removes the format of its type.

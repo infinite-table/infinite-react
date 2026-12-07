@@ -58,3 +58,22 @@ If the table <PropLink name="columns"/> collection already has a column bound to
 
 ```tsx file="pivot-column-inherit-example.demo.tsx" title="Pivot columns inherit from original columns bound to the same field"
 ```
+
+### The format of the values
+
+The <PropLink name="columns.valueFormat">valueFormat</PropLink> of the column is inherited when it's given as data (`Intl` options): the pivot columns that sum the salaries show their totals as the salaries are shown.
+
+```ts file="customizing-pivot-columns.snippet.tsx" region="pivot-value-format" neutral
+```
+
+- **A `valueFormat` function isn't inherited:** it's written for the rows of its own column, and a pivot cell shows an aggregated value. Give the pivot columns their own, in `pivotColumn` - see below.
+- **An aggregation that isn't in the unit of its field** - a count of the salaries isn't an amount - drops the inherited format with `pivotColumn: { valueFormat: undefined }`.
+
+## The value of a pivot cell
+
+In the functions of a pivot column - <PropLink name="columns.valueFormat">valueFormat</PropLink>, <PropLink name="columns.renderValue">renderValue</PropLink>, <PropLink name="columns.style">style</PropLink> and the others - `rawValue` is the value of the cell: the result of the column's reducer for the group of the row and the pivot keys of the column. `value` is that value after the column's `valueFormat`.
+
+The result of a reducer for the whole row, across the pivot columns, is in `rowInfo.reducerResults`, under the key of the reducer:
+
+```tsx file="customizing-pivot-columns.snippet.tsx" region="pivot-cell-value" neutral
+```

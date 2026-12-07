@@ -465,15 +465,24 @@ export class CellSelectionState {
       return selected;
     }
 
-    const returnFalse = () => {
-      cache.set(cacheKey, false);
-      return false;
-    };
-    const returnTrue = () => {
-      cache.set(cacheKey, true);
-      return true;
-    };
+    const result = this.computeCellSelected(rowId, colId);
+    cache.set(cacheKey, result);
+    return result;
+  }
 
+  /**
+   * The same answer as `isCellSelected`, without reading or filling the
+   * lookup cache. For callers that visit many cells once (exports), where
+   * the cache would only grow.
+   */
+  public isCellSelectedUncached(rowId: any, colId: string): boolean {
+    if (rowId === this.wildcard || colId === this.wildcard) {
+      return false;
+    }
+    return this.computeCellSelected(rowId, colId);
+  }
+
+  private computeCellSelected(rowId: any, colId: string): boolean {
     const deselectedRowsForWildcardColumn = this.deselectedColumnsToRows.get(
       this.wildcard,
     );
@@ -494,7 +503,7 @@ export class CellSelectionState {
       const cols = this.deselectedRowsToColumns.get(rowId);
 
       if (cols && cols.has(colId)) {
-        return returnFalse();
+        return false;
       }
 
       if (
@@ -505,21 +514,21 @@ export class CellSelectionState {
 
         if (this.selectedRowsToColumns.get(rowId)?.has(colId)) {
           // but it's selected explicitly
-          return returnTrue();
+          return true;
         }
 
         // if not selected explicitly, then it's deselected
 
-        return returnFalse();
+        return false;
       }
 
-      return returnTrue();
+      return true;
     }
 
     const cols = this.selectedRowsToColumns.get(rowId);
 
     if (cols && cols.has(colId)) {
-      return returnTrue();
+      return true;
     }
 
     if (
@@ -530,14 +539,14 @@ export class CellSelectionState {
 
       if (this.deselectedRowsToColumns.get(rowId)?.has(colId)) {
         // but it's deselected explicitly
-        return returnFalse();
+        return false;
       }
 
       // if not deselected explicitly, then it's selected
-      return returnTrue();
+      return true;
     }
 
-    return returnFalse();
+    return false;
   }
 
   public getState(): CellSelectionStateObject {

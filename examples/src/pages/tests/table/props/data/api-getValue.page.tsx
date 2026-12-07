@@ -80,7 +80,7 @@ const columns: Record<string, InfiniteTableColumn<Developer>> = {
     },
   },
   name: {
-    valueFormatter: ({ value }) => `Name: ${value}`,
+    valueFormat: ({ value }) => `Name: ${value}`,
     field: 'firstName',
     name: 'First Name',
   },

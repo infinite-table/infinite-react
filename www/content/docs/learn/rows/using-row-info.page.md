@@ -134,3 +134,25 @@ Example: People grouped by country and city
 
 ```ts file="using-row-info.snippet.tsx" region="discriminator-group-row" neutral
 ```
+
+## Tree scenario - parent node `rowInfo`
+
+With a [tree grid](/docs/learn/tree-grid/overview), every row is a tree node: `isTreeNode` is `true`, and `isParentNode` tells a parent node from a leaf node. Besides the properties of the base type (`nodePath`, `parentNodes`, `treeNesting`, `indexInParent`…), a parent node's `rowInfo` has:
+
+- `nodeExpanded` - type: `boolean`. Whether the node's children are shown: the node and all its parent nodes are expanded.
+- `selfExpanded` - type: `boolean`. Whether the node itself is expanded, whatever the state of its parent nodes.
+- `totalLeafNodesCount` - type: `number`. The count of all the leaf nodes under this node, at any level of nesting.
+- `collapsedLeafNodesCount` - type: `number`. The count of the leaf nodes under this node that aren't visible because of collapsing.
+- `deepRowInfoArray` - an array of `rowInfo` objects: every node under this node, at any level of nesting - parent nodes and leaf nodes, also the ones inside collapsed nodes - in the order in which they are displayed when everything is expanded.
+
+```txt
+Example: a folder tree, with Pictures collapsed
+
+> Documents          - deepRowInfoArray: [Report, Pictures, Mountain, Sea]
+  - Report
+  > Pictures         - deepRowInfoArray: [Mountain, Sea]
+    - Mountain
+    - Sea
+```
+
+See <TypeLink name="InfiniteTableRowInfo" code={false}>the type definitions</TypeLink> for the full list.

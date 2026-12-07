@@ -22,7 +22,7 @@ const columns: Record<string, any> = {
     field: 'ShipDate' as const,
     defaultWidth: 200,
     type: 'date',
-    valueFormatter: ({ value }: { value: any }) => value.toLocaleDateString(),
+    valueFormat: ({ value }: { value: any }) => value.toLocaleDateString(),
   },
 };
 
