@@ -24,5 +24,8 @@ Deploying needs the Cloudflare account: copy `.env.example` to `.env` and put
 its id in `CLOUDFLARE_ACCOUNT_ID` (in CI, set it in the environment, next to
 `CLOUDFLARE_API_TOKEN`).
 
+The "Rebuild website" workflow runs the tests on every branch and deploys
+master.
+
 `next.infinite-table.com` is the test address. `_headers` keeps it, and only
 it, out of search engines.
