@@ -17,6 +17,7 @@ import {
   type DocsFrameworkId,
 } from '@www/utils/docsFrameworks';
 import { docsFrameworksText } from '@www/utils/docsFrameworksRegistry';
+import { stripEmoji } from '@www/utils/stripEmoji';
 
 export type OgCard = {
   /** the image is /og/<slug>.png */
@@ -205,7 +206,14 @@ export function getOgCards() {
       ...docsCards(),
       ...blogCards(),
     ]) {
-      cards.set(card.slug, card);
+      // The renderer downloads every emoji as an image from a CDN, and a
+      // download that fails stops the build, so the cards have no emoji.
+      cards.set(card.slug, {
+        ...card,
+        kicker: stripEmoji(card.kicker),
+        title: stripEmoji(card.title),
+        description: card.description && stripEmoji(card.description),
+      });
     }
   }
   return cards;
