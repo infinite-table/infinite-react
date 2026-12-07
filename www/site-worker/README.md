@@ -27,5 +27,10 @@ its id in `CLOUDFLARE_ACCOUNT_ID` (in CI, set it in the environment, next to
 The "Rebuild website" workflow runs the tests on every branch and deploys
 master.
 
+The Worker answers for `infinite-table.com` through a route, so the domain
+keeps its DNS record: while the record is proxied, visitors get the Worker.
+`www` is redirected to the main address by a redirect rule of the zone, and
+http to https by its "Always Use HTTPS" setting.
+
 `next.infinite-table.com` is the test address. `_headers` keeps it, and only
 it, out of search engines.
