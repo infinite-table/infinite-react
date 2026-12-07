@@ -1,0 +1,40 @@
+// infinite-table.com as a Cloudflare Worker: the static export (../out), plus
+// the little code in src/index.ts for what static files can't do.
+//
+// `pnpm dev` serves ../out locally, `pnpm deploy` publishes it. Both first run
+// prepare-assets.mjs, which copies ../out to ./dist with Cloudflare's version
+// of the redirects and headers.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "infinite-table-site",
+  // the account is not in this file: wrangler reads CLOUDFLARE_ACCOUNT_ID
+  // from .env (see .env.example) or from the environment, and the deploy
+  // fails when it is logged in to another account
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-27",
+  "observability": { "enabled": true },
+  // the site is served from its own domain only
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    // The site. A route, not a custom domain: the DNS record of the domain
+    // stays, and its traffic reaches the Worker while that record is proxied.
+    // Switching the record to "DNS only" sends visitors to what it points at.
+    { "pattern": "infinite-table.com/*", "zone_name": "infinite-table.com" },
+    // the test address, kept out of search engines by prepare-assets.mjs
+    { "pattern": "next.infinite-table.com", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    // /docs/x serves docs/x.html, and /docs/x/ redirects to /docs/x
+    "html_handling": "auto-trailing-slash",
+    // no file at the URL: the Worker answers (src/index.ts). A URL that has a
+    // file never runs it.
+    "not_found_handling": "none"
+  },
+  "vars": {
+    // where the functions in ../functions still run
+    "FUNCTIONS_ORIGIN": "https://infinite-table.netlify.app"
+  }
+}

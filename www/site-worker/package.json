@@ -1,0 +1,20 @@
+{
+  "name": "infinite-table-site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Serves the static export of the site (../out) from a Cloudflare Worker",
+  "type": "module",
+  "scripts": {
+    "preinstall": "node -e \"try{require('../../scripts/only-pnpm.cjs')}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e}\"",
+    "prepare-assets": "node prepare-assets.mjs",
+    "dev": "npm run prepare-assets && wrangler dev",
+    "deploy": "npm run prepare-assets && wrangler deploy",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261128.1",
+    "typescript": "5.7.2",
+    "wrangler": "4.169.0"
+  }
+}

@@ -7,6 +7,8 @@ on:
     branches:
       - '**'
   workflow_call:
+  # by hand, from the Actions tab or `gh workflow run`
+  workflow_dispatch:
   issues:
     types: [opened, edited, milestoned, closed]
   label:
@@ -70,6 +72,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # before anything is published: the check that only Paddle can ask for
+      # a license
+      - name: Test the functions
+        run: node --test www/functions/on-paddle-subscription/paddle-signature.test.js
+
       - name: 'Building'
         run: |
           pnpm run build:all
@@ -100,3 +107,18 @@ jobs:
           # replaced, so force-push to keep non-master preview branches in sync
           # (a plain push would be rejected as non-fast-forward on the 2nd build)
           force: true
+
+      # The same build on Cloudflare (www/site-worker, moved with `www`), for
+      # now at a test address: next.infinite-table.com. These steps come after
+      # the push, so a failure here doesn't keep the site from being published.
+      - name: Test the Cloudflare site Worker
+        working-directory: infinite-www-dist/www/site-worker
+        run: pnpm test
+
+      - name: Deploy to Cloudflare
+        if: github.ref_name == 'master'
+        working-directory: infinite-www-dist/www/site-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm run deploy --message "$GITHUB_SHA"
