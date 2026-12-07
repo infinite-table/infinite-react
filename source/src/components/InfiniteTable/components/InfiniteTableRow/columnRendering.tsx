@@ -22,6 +22,7 @@ import {
 } from '../../types/InfiniteTableProps';
 
 import { InfiniteTableColumnRenderingContext } from './columnRenderingContextType';
+import { getPivotCellValue } from '../../../../utils/groupAndPivot/getPivotCellValue';
 import {
   getValueFormatFn,
   isValueFormatData,
@@ -538,6 +539,13 @@ export function getRawValueForCell<T>(
   column: InfiniteTableComputedColumn<T>,
   rowInfo: InfiniteTableRowInfo<T>,
 ) {
+  if (column.pivotColumn) {
+    // the value of a pivot cell is the aggregation for the pivot keys of its
+    // column. (The result of a reducer for the whole row is in
+    // rowInfo.reducerResults.)
+    return rowInfo.isGroupRow ? getPivotCellValue(column, rowInfo) : null;
+  }
+
   const { data, isGroupRow, dataSourceHasGrouping } = rowInfo;
   const groupBy = dataSourceHasGrouping ? rowInfo.groupBy : undefined;
 
@@ -696,7 +704,7 @@ export function getFormattedValueContextForCell<T>(options: {
     // columns (the label of a group is a value of the grouped column), so
     // it follows their format when it is given as data. Only the data is
     // taken over, never the function of the other column: that one is
-    // written for its own cells (a pivot column's reads its pivot value).
+    // written for its own cells.
     const state = context.getState();
     const reference = getGroupByColumnReference({
       rowInfo,

@@ -780,7 +780,7 @@ export const getComputedColumns = <T extends unknown>({
       valueFormat,
       // deprecated: the function form, for code that still reads it
       valueFormatter: valueFormatFn,
-      computedValueFormatFn: getColumnValueFormatFn(c, valueFormat, {
+      computedValueFormatFn: getColumnValueFormatFn(valueFormat, {
         locale,
         dataType: computedDataType,
       }),

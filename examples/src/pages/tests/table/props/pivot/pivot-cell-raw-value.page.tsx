@@ -12,10 +12,13 @@ import {
 
 // What a pivot cell gets as `value` and as `rawValue`.
 //
-// `value` is the cell's own value: the aggregation for the column's pivot
-// keys. `rawValue` is something else today: the row's result for the field,
-// across all pivot columns - and only when a column bound to that field
-// exists. The checkboxes change the three things it depends on.
+// Both are the cell's own value: the aggregation for the column's pivot
+// keys. `value` is that after the column's valueFormat. The result of a
+// reducer for the whole row is in rowInfo.reducerResults.
+//
+// The checkboxes change three things that must not change the raw value: a
+// column bound to the reducer's field, a second reducer on that field, and
+// a format function on pivotColumn.
 
 type Order = {
   id: number;
@@ -83,8 +86,8 @@ export default function PivotCellRawValuePage() {
   const pivotColumn = React.useMemo<InfiniteTableProps<Order>['pivotColumn']>(
     () => ({
       defaultWidth: 330,
-      // optional: a format function of our own. It replaces the reading of
-      // the cell's value, and receives the same `value` as `rawValue`
+      // optional: a format function of our own. It receives the cell's
+      // value
       ...(formatFn
         ? { valueFormat: ({ value }) => `fn(${show(value)})` }
         : null),

@@ -19,7 +19,7 @@ export default test.describe('Column valueFormat with pivoting', () => {
     expect(await column('count:sent')).toEqual(['1', '1']);
   });
 
-  test('getCellValues gives the formatted value of a pivot cell', async ({
+  test('getCellValues gives the formatted and the raw value of a pivot cell', async ({
     page,
     apiModel,
   }) => {
@@ -30,5 +30,15 @@ export default test.describe('Column valueFormat with pivoting', () => {
     );
     expect(values?.value).toBe('$1,200.50');
     expect(values?.formattedValue).toBe('$1,200.50');
+    // the raw value is the value of the cell (Italy, paid), not the total
+    // of the row (1225.5)
+    expect(values?.rawValue).toBe(1200.5);
+
+    // the count dropped the format: its value is its raw value
+    expect(
+      await apiModel.evaluate((api) =>
+        api.getCellValues({ rowIndex: 1, columnId: 'count:sent' }),
+      ),
+    ).toEqual({ value: 1, formattedValue: 1, rawValue: 1 });
   });
 });

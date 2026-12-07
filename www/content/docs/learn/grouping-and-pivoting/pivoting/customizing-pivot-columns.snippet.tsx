@@ -7,6 +7,7 @@ import {
   type DataSourceProps,
   type InfiniteTableColumnAggregator,
   type InfiniteTablePropColumns,
+  type InfiniteTableProps,
 } from '@infinite-table/infinite-react';
 
 type Developer = {
@@ -181,4 +182,26 @@ export function pivotValueFormat() {
   };
   //#endregion
   return { columns, aggregationReducers };
+}
+
+export function pivotCellValue() {
+  //#region pivot-cell-value
+  const pivotColumn: InfiniteTableProps<Developer>['pivotColumn'] = {
+    // `value` is the value of the cell
+    valueFormat: ({ value }) =>
+      typeof value === 'number' ? `$${Math.round(value)}` : null,
+
+    // each cell as a share of its row
+    renderValue: ({ value, rawValue, rowInfo, column }) => {
+      if (!rowInfo.isGroupRow || typeof rawValue !== 'number') {
+        return null;
+      }
+      // the result of the cell's reducer for the whole row
+      const rowTotal = rowInfo.reducerResults?.[column.pivotAggregator!.id];
+
+      return `${value} (${Math.round((rawValue / Number(rowTotal)) * 100)}%)`;
+    },
+  };
+  //#endregion
+  return pivotColumn;
 }

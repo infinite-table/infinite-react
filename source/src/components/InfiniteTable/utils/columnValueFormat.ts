@@ -1,4 +1,3 @@
-import { getPivotCellValue } from '../../../utils/groupAndPivot/getPivotCellValue';
 import { warnOnce } from '../../../utils/logger';
 import {
   getValueFormatFn,
@@ -70,52 +69,32 @@ export function resolveColumnValueFormat<T>(
     colType,
     () => `The column type of column "${columnId}"`,
   );
-  // a pivot column shows an aggregated value: a function written for the
-  // rows of the column it inherits its type from doesn't apply to it
+  // a pivot cell holds an aggregated value: a function written for the rows
+  // of the column the pivot column inherits its type from doesn't apply
   if (column.pivotColumn && typeof fromType === 'function') {
     return undefined;
   }
   return fromType;
 }
 
-type PivotColumnLike = Parameters<typeof getPivotCellValue>[0] & {
-  pivotColumn?: unknown;
-};
-
 /**
  * The function that gives what a cell of the column shows, for a resolved
  * format: the function form as it is, or a function that applies the data
  * form. Undefined when the column shows its raw values.
- *
- * The value of a pivot column's cell is the aggregated value of its pivot
- * keys, so a pivot column always gets a function: it reads that value, then
- * applies the data form, if there is one.
  */
 export function getColumnValueFormatFn<T>(
-  column: InfiniteTableColumn<T> & PivotColumnLike,
   valueFormat: ValueFormat<T>,
   options: { locale: string | undefined; dataType: string },
 ): InfiniteTableColumnValueFormatFn<T, Renderable> | undefined {
   if (typeof valueFormat === 'function') {
     return valueFormat;
   }
-  const format = isValueFormatData(valueFormat)
-    ? getValueFormatFn(valueFormat, {
-        locale: options.locale,
-        parseDates: options.dataType === 'date',
-      })
-    : undefined;
-
-  if (column.pivotColumn) {
-    return ({ rowInfo }) => {
-      const value = rowInfo.isGroupRow
-        ? getPivotCellValue(column, rowInfo)
-        : null;
-      return (format ? format(value) : value) as Renderable;
-    };
-  }
-  if (!format) {
+  if (!isValueFormatData(valueFormat)) {
     return undefined;
   }
+  const format = getValueFormatFn(valueFormat, {
+    locale: options.locale,
+    parseDates: options.dataType === 'date',
+  });
   return ({ value }) => format(value) as Renderable;
 }

@@ -341,7 +341,7 @@ These are the type properties:
 - `data`: `DATA_TYPE` | `Partial<DATA_TYPE>` | `null` - the data object for the current row.
   Because the DataSource can be grouped, the `data` object can be either the original data object, or a partial data object (containing the aggregated values - in case of a group row), or null. You can use `isGroupRow` to discriminate between these cases. If `isGroupRow` is `false`, then `data` is of type `DATA_TYPE`.
 - `rowInfo`: <TypeLink name="InfiniteTableRowInfo" />. See that type for more details.
-- `rawValue`: `string` | `number` | other - the raw value for the cell - as computed from the <PropLink name="columns.field" code={false}>column field</PropLink> or <PropLink name="columns.valueGetter">valueGetter</PropLink> function.
+- `rawValue`: `string` | `number` | other - the raw value for the cell - as computed from the <PropLink name="columns.field" code={false}>column field</PropLink> or <PropLink name="columns.valueGetter">valueGetter</PropLink> function. For a cell of a pivot column, it's the aggregated value of that cell.
 - `value`: `Renderable` - the current value to render for the cell. This is based on the `rawValue`, but if a <PropLink name="columns.valueFormat" code={false}>column valueFormat</PropLink> exists, it will be the result of that.
 - `column`: <TypeLink name="InfiniteTableComputedColumn" /> - the (computed) column definition for the current cell.
 - `columnsMap`: a map collection of <TypeLink name="InfiniteTableComputedColumn" /> objects, keyed by column id.

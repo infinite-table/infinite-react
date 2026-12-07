@@ -128,87 +128,133 @@ describe('getColumnValueFormatFn', () => {
   const options = { locale: undefined, dataType: 'number' };
 
   it('is the function form as it is', () => {
-    expect(getColumnValueFormatFn({}, fn, options)).toBe(fn);
+    expect(getColumnValueFormatFn(fn, options)).toBe(fn);
   });
 
   it('is undefined when the column has no format', () => {
-    expect(getColumnValueFormatFn({}, undefined, options)).toBe(undefined);
-    expect(getColumnValueFormatFn({}, {} as any, options)).toBe(undefined);
+    expect(getColumnValueFormatFn(undefined, options)).toBe(undefined);
+    expect(getColumnValueFormatFn({} as any, options)).toBe(undefined);
   });
 
   it('formats the value with the data form', () => {
-    const format = getColumnValueFormatFn({}, usd, options)!;
+    const format = getColumnValueFormatFn(usd, options)!;
     expect(format({ value: 1200 } as any)).toBe('$1,200.00');
     expect(format({ value: 'n/a' } as any)).toBe('n/a');
   });
 
   it('uses the locale of the grid and reads date strings in a date column', () => {
     const number = getColumnValueFormatFn(
-      {},
       { number: { minimumFractionDigits: 1 } },
       { locale: 'de-DE', dataType: 'number' },
     )!;
     expect(number({ value: 1200.5 } as any)).toBe('1.200,5');
 
     const date = { date: { dateStyle: 'medium' }, locale: 'en-US' } as const;
-    const inDateColumn = getColumnValueFormatFn({}, date, {
+    const inDateColumn = getColumnValueFormatFn(date, {
       locale: undefined,
       dataType: 'date',
     })!;
     expect(inDateColumn({ value: '2024-01-05' } as any)).toBe('Jan 5, 2024');
-    const inTextColumn = getColumnValueFormatFn({}, date, {
+    const inTextColumn = getColumnValueFormatFn(date, {
       locale: undefined,
       dataType: 'string',
     })!;
     expect(inTextColumn({ value: '2024-01-05' } as any)).toBe('2024-01-05');
   });
+});
 
-  describe('a pivot column', () => {
-    const keys = ['Italy'];
-    const column = {
+describe('the cells of a pivot column', () => {
+  const keys = ['paid'];
+  const pivotColumn = (extra: any = {}) =>
+    ({
+      id: 'total:paid',
+      // inherited from the column of the reducer's field
+      field: 'amount',
       pivotColumn: true,
       pivotTotalColumn: false,
       pivotGroupKeys: keys,
       pivotAggregator: { id: 'total' },
-    } as any;
-    const groupRow = {
-      isGroupRow: true,
-      pivotValuesMap: {
-        get: (k: any[]) =>
-          k === keys ? { reducerResults: { total: 1200 } } : undefined,
-      },
-    } as any;
+      ...extra,
+    } as any);
+  // Italy: 1200 paid, 1225 in all
+  const groupRow = {
+    isGroupRow: true,
+    dataSourceHasGrouping: true,
+    groupBy: [{ field: 'country' }],
+    value: 'Italy',
+    data: { country: 'Italy', amount: 1225 },
+    reducerData: { amount: 1225 },
+    reducerResults: { total: 1225 },
+    pivotValuesMap: {
+      get: (k: any[]) =>
+        k === keys ? { reducerResults: { total: 1200 } } : undefined,
+    },
+    indexInAll: 0,
+    rowSelected: false,
+  } as any;
+  const context = {
+    getState: () => ({
+      groupRenderStrategy: 'single-column',
+      keyboardNavigation: 'cell',
+      activeRowIndex: null,
+    }),
+  } as any;
 
-    it('shows the value of its pivot keys', () => {
-      const format = getColumnValueFormatFn(column, undefined, options)!;
-      expect(format({ rowInfo: groupRow, value: 'ignored' } as any)).toBe(1200);
-      expect(format({ rowInfo: { isGroupRow: false } } as any)).toBe(null);
+  const valuesFor = (column: any, rowInfo = groupRow) =>
+    getFormattedValueContextForCell<Row>({
+      column,
+      rowInfo,
+      columnsMap: new Map(),
+      rowDetailState: false,
+      context,
     });
 
-    it('applies the data form to that value', () => {
-      const format = getColumnValueFormatFn(column, usd, options)!;
-      expect(format({ rowInfo: groupRow } as any)).toBe('$1,200.00');
-      expect(format({ rowInfo: { isGroupRow: false } } as any)).toBe(null);
-    });
+  it('have the value of their pivot keys as the raw value, not the row total', () => {
+    const { formattedValue, formattedValueContext } = valuesFor(pivotColumn());
+    expect(formattedValueContext.rawValue).toBe(1200);
+    expect(formattedValueContext.value).toBe(1200);
+    expect(formattedValue).toBe(1200);
+  });
 
-    it('shows the grand total from the reducers of the row', () => {
-      const total = {
-        pivotColumn: true,
-        pivotTotalColumn: true,
-        pivotGroupKeys: [],
-        pivotAggregator: { id: 'total' },
-      } as any;
-      const format = getColumnValueFormatFn(total, percent, options)!;
-      expect(
-        format({
-          rowInfo: { isGroupRow: true, reducerResults: { total: 0.25 } },
-        } as any),
-      ).toBe('25%');
-    });
+  it('have that value with no column of the field to inherit from', () => {
+    const column = pivotColumn({ field: undefined });
+    expect(valuesFor(column).formattedValueContext.rawValue).toBe(1200);
+  });
 
-    it('lets its own function decide', () => {
-      expect(getColumnValueFormatFn(column, fn, options)).toBe(fn);
+  it('have the result of the row as the raw value in a grand total column', () => {
+    const column = pivotColumn({
+      id: 'total:total',
+      pivotTotalColumn: true,
+      pivotGroupKeys: [],
     });
+    expect(valuesFor(column).formattedValueContext.rawValue).toBe(1225);
+  });
+
+  it('are formatted from that value by a data format', () => {
+    const column = pivotColumn({
+      valueFormat: usd,
+      computedValueFormatFn: getColumnValueFormatFn(usd, {
+        locale: undefined,
+        dataType: 'number',
+      }),
+    });
+    const { formattedValue, formattedValueContext } = valuesFor(column);
+    expect(formattedValue).toBe('$1,200.00');
+    expect(formattedValueContext.rawValue).toBe(1200);
+  });
+
+  it('give that value to a format function', () => {
+    const column = pivotColumn({ valueFormat: fn, computedValueFormatFn: fn });
+    const { formattedValue, formattedValueContext } = valuesFor(column);
+    expect(formattedValue).toBe('fn:1200');
+    expect(formattedValueContext.rawValue).toBe(1200);
+  });
+
+  it('are empty on a row that is not a group row', () => {
+    const leafRow = { ...groupRow, isGroupRow: false } as any;
+    expect(
+      valuesFor(pivotColumn(), leafRow).formattedValueContext.rawValue,
+    ).toBe(null);
   });
 });
 

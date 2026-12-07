@@ -151,7 +151,7 @@ Call this function with an object that has a `columnId` and either a `rowIndex` 
 
 The returned object has the following properties:
 
-- `rawValue` - the raw value of the cell - as retrieved from the <PropLink name="columns.field"/> property of the column or by calling the column <PropLink name="columns.valueGetter">valueGetter</PropLink>
+- `rawValue` - the raw value of the cell - as retrieved from the <PropLink name="columns.field"/> property of the column or by calling the column <PropLink name="columns.valueGetter">valueGetter</PropLink>. For a cell of a pivot column, it's the aggregated value of that cell
 - `formattedValue` - what the column's <PropLink name="columns.valueFormat">valueFormat</PropLink> gives for the cell. When the column has no format, it's the same as the `rawValue`
 - `value` - the `formattedValue` when the column has a <PropLink name="columns.valueFormat">valueFormat</PropLink>, otherwise the `rawValue`
 
