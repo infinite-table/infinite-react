@@ -1,0 +1,121 @@
+/*
+ * Saved grids: the site API (www/worker) keeps a signed-in visitor's grids.
+ * A saved grid opens at /studio?g=<id>, for anyone with the link; only its
+ * owner can change it.
+ *
+ * Saving needs accounts (Clerk) and NEXT_PUBLIC_SITE_API_URL; without them
+ * Studio works as before, with share links only.
+ */
+
+import type { Account } from '@www/components/auth/account';
+
+import { type GridSpec, normalizeSpec, validateSpec } from './spec';
+
+const API_URL = process.env.NEXT_PUBLIC_SITE_API_URL?.replace(/\/+$/, '');
+
+export const SAVING_AVAILABLE = !!API_URL;
+
+export type SavedGridSummary = {
+  id: string;
+  name: string;
+  framework: string;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type SavedGrid = SavedGridSummary & {
+  spec: GridSpec;
+  /** whether the visitor saved it (and can change it) */
+  owned: boolean;
+};
+
+async function call<T>(
+  path: string,
+  account: Account | null,
+  init: RequestInit = {},
+): Promise<T> {
+  if (!API_URL) throw new Error('Saving grids is not available here.');
+  const token = account?.isSignedIn ? await account.getToken() : null;
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: {
+        ...(init.body ? { 'content-type': 'application/json' } : null),
+        ...(token ? { authorization: `Bearer ${token}` } : null),
+      },
+    });
+  } catch {
+    throw new Error("Couldn't reach the server. Check your connection.");
+  }
+  if (response.status === 204) return undefined as T;
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(body?.error ?? `The server answered ${response.status}.`);
+  }
+  return body as T;
+}
+
+export async function listGrids(account: Account) {
+  const { grids } = await call<{ grids: SavedGridSummary[] }>(
+    '/grids',
+    account,
+  );
+  return grids;
+}
+
+export async function getGrid(
+  id: string,
+  account: Account | null,
+): Promise<SavedGrid> {
+  const { grid } = await call<{ grid: SavedGrid }>(
+    `/grids/${encodeURIComponent(id)}`,
+    account,
+  );
+  const problems = validateSpec(grid.spec);
+  if (problems.length) {
+    throw new Error(`This saved grid is invalid: ${problems.join(', ')}.`);
+  }
+  return { ...grid, spec: normalizeSpec(grid.spec) };
+}
+
+export async function createGrid(
+  account: Account,
+  name: string,
+  spec: GridSpec,
+) {
+  const { grid } = await call<{ grid: SavedGridSummary }>('/grids', account, {
+    method: 'POST',
+    body: JSON.stringify({ name, spec }),
+  });
+  return grid;
+}
+
+export async function updateGrid(
+  account: Account,
+  id: string,
+  patch: { name?: string; spec?: GridSpec },
+) {
+  const { grid } = await call<{ grid: SavedGridSummary }>(
+    `/grids/${encodeURIComponent(id)}`,
+    account,
+    { method: 'PUT', body: JSON.stringify(patch) },
+  );
+  return grid;
+}
+
+export function deleteGrid(account: Account, id: string) {
+  return call<void>(`/grids/${encodeURIComponent(id)}`, account, {
+    method: 'DELETE',
+  });
+}
+
+/** the short link of a saved grid */
+export function savedGridUrl(id: string) {
+  return `${window.location.origin}${window.location.pathname}?g=${id}`;
+}
+
+/** whether the spec differs from the saved one */
+export function isChanged(spec: GridSpec, saved: GridSpec) {
+  return JSON.stringify(spec) !== JSON.stringify(saved);
+}

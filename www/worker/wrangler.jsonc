@@ -1,0 +1,33 @@
+// The infinite-table.com API (accounts): saved Studio grids, for now.
+//
+// Local: `pnpm dev` applies the migrations to a local D1 and runs the Worker.
+// Deploy: `pnpm run deploy` (see the README). The Cloudflare account is not
+// in this file: it comes from CLOUDFLARE_ACCOUNT_ID in the untracked .env.
+// It verifies Clerk session tokens with CLERK_SECRET_KEY or CLERK_JWT_KEY,
+// read from .dev.vars locally (see .dev.vars.example) and from Worker
+// secrets when deployed.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "infinite-table-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-27",
+  "observability": { "enabled": true },
+  // no <name>.<account>.workers.dev address: it names the Cloudflare
+  // account. The API is served from its own domain (api.infinite-table.com).
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "api.infinite-table.com", "custom_domain": true }],
+  "vars": {
+    // the pages that may call the API (CORS), and that Clerk tokens may come
+    // from (their `azp` claim); `*` stands for one DNS label or a port
+    "ALLOWED_ORIGINS": "https://infinite-table.com,https://next.infinite-table.com,https://*--infinite-table.netlify.app,http://localhost:*"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "infinite-table-accounts",
+      "database_id": "8c71f963-d8be-4daf-b9fb-047e86942339",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

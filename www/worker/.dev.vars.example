@@ -1,0 +1,4 @@
+# Copy to .dev.vars (git-ignored) for `pnpm dev`. One of the two is enough:
+# the secret key is in www/.env.local after `npx -y clerk@latest env pull`.
+CLERK_SECRET_KEY=sk_test_...
+# CLERK_JWT_KEY="-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----"
