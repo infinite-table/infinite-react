@@ -66,7 +66,7 @@ function getIntlFormatter(
             );
     } catch (error) {
       formatter = null;
-      if (__DEV__) {
+      if (__DEV_CHECKS__) {
         warnOnce(
           `InfiniteTable: a column "valueFormat" was refused by Intl, so its values are shown as they are. ${
             (error as Error)?.message ?? error

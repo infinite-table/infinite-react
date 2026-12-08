@@ -31,11 +31,8 @@ for (const name of NAMES) {
   }
 }
 
-// the JavaScript entry: the ESM file of the package
-let jsFile = path.join(outFolder, pkg.module || 'index.mjs');
-if (pkg.exports && pkg.exports['.'] && pkg.exports['.'].default) {
-  jsFile = path.join(outFolder, pkg.exports['.'].default);
-}
+// the JavaScript entry: the ESM file of the package (all three have `module`)
+const jsFile = path.join(outFolder, pkg.module);
 const js = fs.readFileSync(jsFile, 'utf8');
 for (const name of NAMES) {
   // `export { x as exportToCsv }` or `export { exportToCsv }`

@@ -299,7 +299,9 @@ export function filterDataArray<T>(params: FilterDataSourceParams<T>) {
   });
 
   const isTree = !!nodesKey && !!getNodeChildren && !!isLeafNode;
-  const defaultCallsBefore = __DEV__ ? getDefaultFilterFunctionCalls() : 0;
+  const defaultCallsBefore = __DEV_CHECKS__
+    ? getDefaultFilterFunctionCalls()
+    : 0;
 
   if (isTree) {
     const userFilterFunction = filterFunction;
@@ -348,7 +350,7 @@ export function filterDataArray<T>(params: FilterDataSourceParams<T>) {
   }
 
   if (
-    __DEV__ &&
+    __DEV_CHECKS__ &&
     (filterFunction || treeFilterFunction) &&
     params.dataArray.length &&
     getDefaultFilterFunctionCalls() === defaultCallsBefore &&

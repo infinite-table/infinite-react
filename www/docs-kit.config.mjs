@@ -279,6 +279,7 @@ export default {
   define: {
     'process.env.NEXT_PUBLIC_BASE_URL': JSON.stringify(BASE_URL),
     __DEV__: 'false',
+    __DEV_CHECKS__: 'false',
     __VERSION__: JSON.stringify(sourcePackage.version),
     // as if the source was published now (like the source build does) -
     // so licenses that ended before today are expired

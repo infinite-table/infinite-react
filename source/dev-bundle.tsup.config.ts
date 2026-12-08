@@ -1,12 +1,11 @@
 import { defineConfig } from 'tsup';
 
-import { tsupConfig } from './tsup.config';
+import { createTsupConfig } from './tsup.config';
 
-tsupConfig.minify = false;
-tsupConfig.clean = false;
-tsupConfig.outExtension = ({ format }) => {
-  return {
-    js: format === 'cjs' ? '.dev.js' : '.dev.mjs',
-  };
-};
-export default defineConfig(tsupConfig);
+/**
+ * The development build of the React package: index.dev.js / index.dev.mjs.
+ *
+ * Runs before the production build (the `esbuild` script), which then writes
+ * the index.css and the package.json of the package.
+ */
+export default defineConfig(createTsupConfig(true));

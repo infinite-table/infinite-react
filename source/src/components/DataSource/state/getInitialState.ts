@@ -723,7 +723,7 @@ export function deriveStateFromProps<T extends any>(params: {
       : 'local';
 
   if (
-    __DEV__ &&
+    __DEV_CHECKS__ &&
     typeof props.data === 'function' &&
     props.shouldReloadData === undefined &&
     !props.lazyLoad &&

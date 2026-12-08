@@ -17,10 +17,8 @@ type WithValueFormat<T> = {
   valueFormatter?: InfiniteTableColumn<T>['valueFormatter'];
 };
 
+/** only called behind `__DEV_CHECKS__`, so production bundles drop it */
 function warnAboutValueFormatter(both: boolean, where: string) {
-  if (!__DEV__) {
-    return;
-  }
   if (both) {
     const message = `InfiniteTable: ${where} has both "valueFormat" and "valueFormatter": "valueFormat" is used. Remove "valueFormatter", it is deprecated.`;
     warnOnce(message, message, console.warn);
@@ -42,7 +40,7 @@ function getOwnValueFormat<T>(
   where: () => string,
 ): ValueFormat<T> {
   const { valueFormat, valueFormatter } = level;
-  if (valueFormatter !== undefined) {
+  if (__DEV_CHECKS__ && valueFormatter !== undefined) {
     warnAboutValueFormatter(valueFormat !== undefined, where());
   }
   return valueFormat !== undefined ? valueFormat : valueFormatter;
