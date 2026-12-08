@@ -154,6 +154,11 @@
   color: var(--heading);
   border-color: var(--muted);
 }
+/* clicked, while the sign-in code loads */
+.site-signin[aria-busy='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
 .site-signin__icon {
   display: none;
 }

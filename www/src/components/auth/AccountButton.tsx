@@ -4,26 +4,17 @@
  * The header's account control: "Sign in" (Clerk's modal, which also signs
  * up) for visitors, the user menu once signed in.
  *
- * Until Clerk loads, an invisible stand-in of the same size keeps the place,
- * so the header doesn't shift: the button for visitors, the avatar when
- * Clerk's cookie says the visitor is signed in.
+ * Clerk isn't loaded for a visitor with no sign of an account
+ * (AuthProvider.tsx): "Sign in" is a plain button, and the click loads Clerk
+ * and then opens its modal. When Clerk loads with the page, an invisible
+ * stand-in of the same size keeps the place until it knows who the visitor
+ * is, so the header doesn't shift: the avatar when the browser has signs of
+ * a signed-in visitor, the button otherwise.
  */
 
-import { SignInButton, UserButton, useAuth } from '@clerk/react';
 import * as React from 'react';
 
-import { ACCOUNTS_ENABLED } from './AuthProvider';
-
-/**
- * `__client_uat` (with a suffix on development instances) is the time of the
- * last sign-in, or 0 when signed out. Clerk sets it on the site's domain, so
- * it can be read before Clerk loads.
- */
-function readSignedInHint() {
-  return /(?:^|;\s*)__client_uat(?:_[^=]*)?=[1-9]/.test(document.cookie);
-}
-const subscribe = () => () => {};
-const serverHint = () => false;
+import { useAccount, useAccountControl } from './account';
 
 function SignInLabel() {
   return (
@@ -56,18 +47,24 @@ function SignInLabel() {
   );
 }
 
-function ClerkAccountButton() {
-  const { isLoaded, isSignedIn } = useAuth();
-  const signedInHint = React.useSyncExternalStore(
-    subscribe,
-    readSignedInHint,
-    serverHint,
-  );
+export function AccountButton() {
+  const account = useAccount();
+  const control = useAccountControl();
+  // a build without accounts
+  if (!account || !control) return null;
 
-  if (!isLoaded) {
+  if (account.isSignedIn) {
+    // Clerk's user menu renders into this element (ClerkRuntime.tsx)
+    return <span className="site-account" ref={control.setUserMenuSlot} />;
+  }
+
+  const waiting =
+    control.phase === 'unknown' ||
+    (control.phase === 'loading' && !control.signInRequested);
+  if (waiting) {
     return (
       <span className="site-account site-account--loading" aria-hidden="true">
-        {signedInHint ? (
+        {control.signedInHint ? (
           <span className="site-account__avatar" />
         ) : (
           <span className="site-signin">
@@ -77,24 +74,22 @@ function ClerkAccountButton() {
       </span>
     );
   }
-  if (isSignedIn) {
-    return (
-      <span className="site-account">
-        <UserButton />
-      </span>
-    );
-  }
+
+  // the visitor clicked, and Clerk is on its way
+  const busy = control.phase === 'loading';
   return (
     <span className="site-account">
-      <SignInButton mode="modal">
-        <button type="button" className="site-signin" aria-label="Sign in">
-          <SignInLabel />
-        </button>
-      </SignInButton>
+      <button
+        type="button"
+        className="site-signin"
+        aria-label="Sign in"
+        aria-busy={busy || undefined}
+        onPointerEnter={control.preload}
+        onFocus={control.preload}
+        onClick={busy ? undefined : account.openSignIn}
+      >
+        <SignInLabel />
+      </button>
     </span>
   );
-}
-
-export function AccountButton() {
-  return ACCOUNTS_ENABLED ? <ClerkAccountButton /> : null;
 }

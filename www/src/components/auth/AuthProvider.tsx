@@ -6,110 +6,150 @@
  * The site is a static export, so there is no server-side `auth()` and no
  * middleware. What an account unlocks (saved Studio configurations, the AI
  * credit) is checked by the API, which verifies the Clerk session token
- * (`useAuth().getToken()`).
+ * (`account.getToken()`).
+ *
+ * Clerk is loaded only when it is needed (ClerkRuntime.tsx, a chunk of its
+ * own): with the page for a visitor who is signed in or in the middle of
+ * signing in, otherwise when the visitor clicks "Sign in". Everyone else is
+ * known to be signed out without downloading it.
  *
  * A build without NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY renders the site without
  * accounts: no provider, no account button.
  */
 
-import { ClerkProvider } from '@clerk/react';
-import { useRouter } from 'next/navigation';
 import * as React from 'react';
 
-import { ClerkAccountProvider } from './account';
+import {
+  type Account,
+  AccountContext,
+  type AccountControl,
+  AccountControlContext,
+  hasSignedInHint,
+  markSignInStarted,
+  onSignedInElsewhere,
+  shouldLoadWithPage,
+} from './account';
 
 const PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
 export const ACCOUNTS_ENABLED = !!PUBLISHABLE_KEY;
 
-/** Clerk's appearance variable → the site token it takes (styles/tokens.css) */
-const TOKENS = {
-  colorPrimary: '--accent',
-  colorPrimaryForeground: '--accent-fg',
-  colorBackground: '--bg',
-  colorForeground: '--fg',
-  colorMuted: '--surface',
-  colorMutedForeground: '--muted',
-  colorInput: '--bg',
-  colorInputForeground: '--fg',
-  colorBorder: '--line-strong',
-  colorNeutral: '--fg',
-} as const;
+type Runtime = typeof import('./ClerkRuntime');
 
-type Variables = Partial<Record<keyof typeof TOKENS, string>>;
-
-function readVariables(): Variables {
-  const html = document.documentElement;
-  const style = getComputedStyle(html);
-  const tokens: Record<keyof typeof TOKENS, string> = { ...TOKENS };
-  // Clerk draws borders lighter than the color it is given: on dark
-  // backgrounds --line-strong all but disappears
-  if (html.getAttribute('data-theme') === 'dark')
-    tokens.colorBorder = '--muted';
-  const variables: Variables = {};
-  for (const [name, token] of Object.entries(tokens)) {
-    const value = style.getPropertyValue(token).trim();
-    if (value) variables[name as keyof typeof TOKENS] = value;
-  }
-  return variables;
+let runtime: Promise<Runtime> | null = null;
+/** the sign-in code, downloaded once */
+function loadRuntime() {
+  runtime ??= import('./ClerkRuntime');
+  // a failed download can be tried again
+  runtime.catch(() => {
+    runtime = null;
+  });
+  return runtime;
 }
 
-/**
- * The sign-in modal and the user menu in the site's colors. Clerk derives
- * shades from the colors it is given, so they have to be real colors, not
- * `var(--accent)`: they are read from the page, again when the site switches
- * between light and dark (`<html data-theme>`).
- */
-function useSiteAppearance() {
-  const [variables, setVariables] = React.useState<Variables | null>(null);
-  React.useEffect(() => {
-    const update = () => setVariables(readVariables());
-    update();
-    const observer = new MutationObserver(update);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme'],
-    });
-    return () => observer.disconnect();
-  }, []);
-  return React.useMemo(
-    () =>
-      variables
-        ? {
-            variables: {
-              ...variables,
-              fontFamily: 'inherit',
-              borderRadius: '4px',
-            },
-          }
-        : undefined,
-    [variables],
-  );
-}
+const noToken = () => Promise.resolve(null);
 
-function SiteClerkProvider(props: {
+function LazyAuthProvider(props: {
   publishableKey: string;
   children: React.ReactNode;
 }) {
-  const router = useRouter();
-  const appearance = useSiteAppearance();
+  // whether Clerk runs: decided after a look at the browser
+  const [started, setStarted] = React.useState<boolean | null>(null);
+  const [Runtime, setRuntime] = React.useState<Runtime | null>(null);
+  // what Clerk reports
+  const [reported, setReported] = React.useState<Account | null>(null);
+  const [signInRequested, setSignInRequested] = React.useState(false);
+  const [signedInHint, setSignedInHint] = React.useState(false);
+  const [userMenuSlot, setUserMenuSlot] = React.useState<HTMLElement | null>(
+    null,
+  );
+
+  React.useEffect(() => {
+    setSignedInHint(hasSignedInHint());
+    setStarted(shouldLoadWithPage());
+    return onSignedInElsewhere(() => setStarted(true));
+  }, []);
+
+  React.useEffect(() => {
+    if (!started) return;
+    let cancelled = false;
+    loadRuntime().then(
+      (module) => !cancelled && setRuntime(module),
+      () => {
+        if (cancelled) return;
+        // back to "Sign in", which tries again
+        setStarted(false);
+        setSignInRequested(false);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [started]);
+
+  const openSignIn = React.useCallback(() => {
+    markSignInStarted();
+    setSignInRequested(true);
+    setStarted(true);
+  }, []);
+  const onSignInHandled = React.useCallback(
+    () => setSignInRequested(false),
+    [],
+  );
+
+  const account = React.useMemo<Account>(() => {
+    if (started && reported) return reported;
+    return {
+      // without a sign of an account, the visitor is signed out
+      isLoaded: started === false,
+      isSignedIn: false,
+      userId: null,
+      getToken: noToken,
+      openSignIn,
+    };
+  }, [started, reported, openSignIn]);
+
+  const control = React.useMemo<AccountControl>(
+    () => ({
+      phase:
+        started == null
+          ? 'unknown'
+          : !started
+          ? 'idle'
+          : reported?.isLoaded
+          ? 'ready'
+          : 'loading',
+      signInRequested,
+      signedInHint,
+      preload: () => void loadRuntime().catch(() => {}),
+      setUserMenuSlot,
+    }),
+    [started, reported, signInRequested, signedInHint],
+  );
+
   return (
-    <ClerkProvider
-      publishableKey={props.publishableKey}
-      routerPush={(to) => router.push(to)}
-      routerReplace={(to) => router.replace(to)}
-      appearance={appearance}
-    >
-      <ClerkAccountProvider>{props.children}</ClerkAccountProvider>
-    </ClerkProvider>
+    <AccountContext.Provider value={account}>
+      <AccountControlContext.Provider value={control}>
+        {props.children}
+        {started && Runtime ? (
+          <Runtime.ClerkRuntime
+            publishableKey={props.publishableKey}
+            onAccount={setReported}
+            signInRequested={signInRequested}
+            onSignInHandled={onSignInHandled}
+            userMenuSlot={userMenuSlot}
+          />
+        ) : null}
+      </AccountControlContext.Provider>
+    </AccountContext.Provider>
   );
 }
 
 export function AuthProvider(props: { children: React.ReactNode }) {
   if (!PUBLISHABLE_KEY) return <>{props.children}</>;
   return (
-    <SiteClerkProvider publishableKey={PUBLISHABLE_KEY}>
+    <LazyAuthProvider publishableKey={PUBLISHABLE_KEY}>
       {props.children}
-    </SiteClerkProvider>
+    </LazyAuthProvider>
   );
 }
