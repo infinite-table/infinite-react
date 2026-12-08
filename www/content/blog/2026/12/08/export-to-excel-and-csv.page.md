@@ -3,11 +3,10 @@ title: 'Infinite Table 12.0.0: export to Excel and CSV'
 description: Infinite Table 12.0.0 exports the DataGrid to Excel and CSV in React, Vue and Angular - typed cells, number formats, grouped grids as Excel outlines with SUBTOTAL formulas, pivots as native PivotTables, and none of the code in your bundle unless you import it.
 date: 2026-12-08
 author: radu
-draft: true
 tags: release, export, excel
 ---
 
-Infinite Table `12.0.0` is out, and it exports the grid to Excel and CSV, in React, Vue and Angular.
+Infinite Table `12.0.0` is out, adding support for exporting the grid to Excel and CSV, in all frameworks: React, Vue and Angular.
 
 There are three functions, and you import them from the package:
 
@@ -15,7 +14,7 @@ There are three functions, and you import them from the package:
 - <ExportLink name="exportToCsv" /> does the same, as CSV.
 - <ExportLink name="getExportData" /> gives you the header rows and the typed cells, with no file format, for a destination of your own.
 
-They take the grid's api, the one <PropLink name="onReady" /> gives you, and there's nothing to configure on the grid:
+They take the [grid's api](/docs/reference/api), the one <PropLink name="onReady" /> gives you, and there's nothing to configure on the grid:
 
 ```tsx file="/docs/learn/exporting/excel-export.snippet.tsx" region="getting-the-api"
 ```
@@ -50,7 +49,7 @@ So `12.0.0` adds <PropLink name="columns.valueFormat" />, which takes the format
 
 The grid shows the formatted text. The file gets the number, with the same format as an Excel number format: the cell reads `€1,200.50` and is still `1200.5`. Group labels and pivot columns follow such a format too, and the new <PropLink name="locale" /> prop sets the locale of the whole grid.
 
-`valueFormat` also takes a function, the one `valueFormatter` took - that prop is now deprecated, and renaming it is all there is to do.
+<PropLink name="columns.valueFormat">valueFormat</PropLink> also takes a function, the one <PropLink name="columns.valueFormatter">valueFormatter</PropLink> took - that prop is now deprecated, and renaming it is all there is to do.
 
 When the file should differ from the grid, a column says so in its own definition, with <PropLink name="columns.exportNumberFormat" />, <PropLink name="columns.exportValueFormat" /> and <PropLink name="columns.exportStyle" />. Every export of the grid then agrees - a toolbar button, a context menu, a report that runs on its own:
 
@@ -87,7 +86,7 @@ With <ExportLink name="pivotTable" />, the pivot is written as a native Excel Pi
 ```tsx file="/docs/learn/exporting/exporting-groups-and-pivots.snippet.tsx" region="pivot-table"
 ```
 
-The file then has the rows on a second sheet and the definition of the table on the first. Whoever opens it can move the fields around, filter the table and change its functions. Your `groupBy` fields are the row fields, the `pivotBy` fields are the column fields and the reducers are the value fields - each one checked against the grid's values, like the `SUBTOTAL` formulas. This option is experimental, and it's off by default.
+The file then has the rows on a second sheet and the definition of the table on the first. Whoever opens it can move the fields around, filter the table and change its functions. Your <DPropLink name="groupBy" /> fields are the row fields, the <DPropLink name="pivotBy" /> fields are the column fields and the reducers are the value fields - each one checked against the grid's values, like the `SUBTOTAL` formulas. This option is experimental, and it's off by default.
 
 <DemoDescription>
 
@@ -105,7 +104,7 @@ The default file is plain: bold header cells on a light fill, and nothing else. 
 ```tsx file="/docs/learn/exporting/export-styles.snippet.tsx" region="theme-option"
 ```
 
-- <ExportLink name="styles" /> writes the grid's own styles - `rowStyle`, the column `style` objects and functions, the alignments.
+- <ExportLink name="styles" /> writes the grid's own styles - <PropLink name="rowStyle" />, the column <PropLink name="columns.style">style</PropLink> objects and functions, the alignments.
 - <ExportLink name="theme" /> reads the grid's theme from its CSS variables, so a dark theme gives a dark file.
 
 [Export Styles](/docs/learn/exporting/export-styles) has the details, and the list of what Excel can show.
@@ -153,7 +152,7 @@ The same export tests run against the React, the Vue and the Angular grid.
 
 `12.0.0` is a major version because of two small changes:
 
-- **<PropLink name="columns.valueFormatter" /> is deprecated.** It still works; rename it to `valueFormat`, which takes the same function.
+- **<PropLink name="columns.valueFormatter" /> is deprecated.** It still works; rename it to <PropLink name="columns.valueFormat">valueFormat</PropLink>, which takes the same function.
 - **On a pivot cell, `rawValue` is now the value of that cell.** It used to be the result of the row for the column's field, which you can still read from `rowInfo.reducerResults`. See [the value of a pivot cell](/docs/learn/grouping-and-pivoting/pivoting/customizing-pivot-columns#the-value-of-a-pivot-cell).
 
 The three packages share their version, as always:
