@@ -341,6 +341,90 @@ select.studio-input {
   color: var(--muted);
   font-size: 16px;
 }
+/* ---- your grids (SavedGrids.tsx) ---- */
+.studio-saved {
+  margin: 0 0 32px;
+}
+.studio-saved h2 {
+  margin: 0 0 12px;
+  color: var(--heading);
+  font-size: 18px;
+}
+.studio-saved--signed-out {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 6px;
+}
+.studio-saved__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  list-style: none;
+}
+.studio-saved__item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px 0 0;
+}
+.studio-saved__item + .studio-saved__item {
+  border-top: 1px solid var(--line);
+}
+.studio-saved__open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.studio-saved__open:hover .studio-saved__name {
+  color: var(--accent-text);
+}
+.studio-saved__open .home-framework__logo {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.studio-saved__name {
+  overflow: hidden;
+  color: var(--heading);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio-saved__date {
+  margin-left: auto;
+  flex: none;
+  color: var(--muted);
+  font: 400 11px/1 var(--font-mono);
+}
+.studio-link--danger {
+  color: var(--down);
+}
+.studio-link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 640px) {
+  .studio-saved__date {
+    display: none;
+  }
+}
+
 .studio-start__steps {
   display: flex;
   flex-direction: column;
@@ -399,10 +483,13 @@ select.studio-input {
   height: 22px;
 }
 .studio-framework .home-framework__logo--vue-dark,
-html[data-theme='dark'] .studio-framework .home-framework__logo--vue-light {
+html[data-theme='dark'] .studio-framework .home-framework__logo--vue-light,
+.studio-saved .home-framework__logo--vue-dark,
+html[data-theme='dark'] .studio-saved .home-framework__logo--vue-light {
   display: none;
 }
-html[data-theme='dark'] .studio-framework .home-framework__logo--vue-dark {
+html[data-theme='dark'] .studio-framework .home-framework__logo--vue-dark,
+html[data-theme='dark'] .studio-saved .home-framework__logo--vue-dark {
   display: block;
 }
 
@@ -577,10 +664,27 @@ html[data-theme='dark'] .studio-framework .home-framework__logo--vue-dark {
   overflow: hidden;
   box-shadow: 0 10px 40px -20px rgb(0 0 0 / 0.35);
 }
-.studio-preview__note {
+/* the Vue and Angular previews: a page of their own (FramePreview.tsx) */
+.studio-frame {
+  position: relative;
+  background: var(--surface);
+}
+.studio-frame__page {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.studio-frame[data-status='starting'] .studio-frame__page {
+  visibility: hidden;
+}
+.studio-frame__status {
+  position: absolute;
+  inset: 0;
   margin: 0;
-  color: var(--muted);
-  font-size: 12px;
+  padding: 24px;
+  overflow: auto;
+  white-space: pre-wrap;
 }
 .studio-preview__loading {
   padding: 24px;

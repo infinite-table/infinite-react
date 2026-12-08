@@ -5,6 +5,7 @@ import * as React from 'react';
 import type { GeneratedProject } from './codegen/model';
 import { CopyButton, Section } from './controls';
 import { highlight, languageOf } from './highlight';
+import { SANDBOX_NAMES, type SandboxVersions } from './sandbox';
 import { type Framework, FRAMEWORKS, type GridSpec } from './spec';
 
 /** the spec without pasted rows, for prompts and the JSON copy */
@@ -43,11 +44,79 @@ ${main.code}\`\`\`
 `;
 }
 
+/** pasted rows above this size make a sandbox too big to post */
+const SANDBOX_MAX_BYTES = 1_500_000;
+
+/**
+ * "Open in CodeSandbox / StackBlitz". The module that builds the sandbox is
+ * loaded with the panel, so the click itself opens the tab: browsers block a
+ * new tab that opens after a wait.
+ */
+function SandboxButton(props: {
+  spec: GridSpec;
+  project: GeneratedProject;
+  versions?: SandboxVersions;
+}) {
+  const [sandbox, setSandbox] = React.useState<
+    typeof import('./sandbox') | null
+  >(null);
+  const [error, setError] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    let cancelled = false;
+    import('./sandbox').then(
+      (module) => !cancelled && setSandbox(module),
+      () => !cancelled && setError('The sandbox code did not load.'),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const name = SANDBOX_NAMES[props.spec.framework];
+  const size = props.project.files.reduce(
+    (total, file) => total + file.code.length,
+    0,
+  );
+  const tooBig = size > SANDBOX_MAX_BYTES;
+  return (
+    <>
+      <div className="studio-row">
+        <button
+          type="button"
+          className="studio-button studio-button--primary"
+          disabled={!sandbox || tooBig}
+          onClick={() => {
+            try {
+              setError(null);
+              sandbox?.openSandbox(props.spec, props.project, props.versions);
+            } catch (failure) {
+              setError(
+                failure instanceof Error ? failure.message : String(failure),
+              );
+            }
+          }}
+        >
+          Open in {name}
+        </button>
+      </div>
+      {tooBig ? (
+        <p className="studio-warning">
+          The pasted rows are too many to send to {name}. Copy the files from
+          the code panel instead.
+        </p>
+      ) : null}
+      {error ? <p className="studio-error">{error}</p> : null}
+    </>
+  );
+}
+
 export function ExportPanel(props: {
   spec: GridSpec;
   project: GeneratedProject;
   shareUrl: string | null;
   rowsOmitted: boolean;
+  /** the package versions to pin in a sandbox */
+  sandboxVersions?: SandboxVersions;
 }) {
   const { spec, project } = props;
   return (
@@ -71,6 +140,18 @@ export function ExportPanel(props: {
             <li key={note}>{note}</li>
           ))}
         </ul>
+      </Section>
+
+      <Section title="Run it">
+        <p className="studio-muted">
+          The same files as a project you can run and edit in the browser, on{' '}
+          {SANDBOX_NAMES[spec.framework]}. It opens in a new tab.
+        </p>
+        <SandboxButton
+          spec={spec}
+          project={project}
+          versions={props.sandboxVersions}
+        />
       </Section>
 
       <Section title="Share">

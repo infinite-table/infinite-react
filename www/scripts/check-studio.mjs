@@ -1,9 +1,14 @@
 #!/usr/bin/env node
-// Type-checks the code Studio exports (src/components/studio/codegen).
+// Type-checks the code Studio exports (src/components/studio/codegen), and
+// what Studio adds to it for a sandbox and for the Vue / Angular previews.
 //
 // Generates every spec of src/components/studio/fixtures.ts in React, Vue and
-// Angular into www/.studio-check/, then checks each framework's files with the
-// same compilers and settings as the docs demos:
+// Angular into www/.studio-check/: the files of the project as a sandbox
+// (sandbox.ts: the exported files plus the entry that mounts the grid). It
+// also builds the sandbox form and the preview's compile request of each, so
+// a path that clashes with the sandbox template fails here. Then it checks
+// each framework's files with the same compilers and settings as the docs
+// demos:
 //   - React: tsc, against the library source (like tsconfig.json);
 //   - Vue: vue-tsc (like tsconfig.vue.json);
 //   - Angular: ngc with strict templates (like tsconfig.angular.json).
@@ -30,19 +35,30 @@ const esbuild = await import(
 await esbuild.build({
   stdin: {
     contents: `export { FIXTURES } from './fixtures';
-export { generateReact, generateVue, generateAngular } from './codegen/frameworks';`,
+export { generateReact, generateVue, generateAngular } from './codegen/frameworks';
+export { sandboxForm, sandboxProject } from './sandbox';
+export { compileRequest } from './FramePreview';`,
     resolveDir: path.join(WWW, 'src/components/studio'),
     loader: 'ts',
   },
+  // FramePreview.tsx is a component: only its compileRequest runs here
+  external: ['react'],
+  jsx: 'automatic',
   bundle: true,
   format: 'esm',
   platform: 'node',
   outfile: bundle,
   logLevel: 'error',
 });
-const { FIXTURES, generateReact, generateVue, generateAngular } = await import(
-  pathToFileURL(bundle).href
-);
+const {
+  FIXTURES,
+  generateReact,
+  generateVue,
+  generateAngular,
+  sandboxForm,
+  sandboxProject,
+  compileRequest,
+} = await import(pathToFileURL(bundle).href);
 
 const GENERATORS = {
   react: generateReact,
@@ -53,12 +69,27 @@ let fileCount = 0;
 for (const [framework, generate] of Object.entries(GENERATORS)) {
   for (const [name, spec] of Object.entries(FIXTURES)) {
     const project = generate({ ...spec, framework });
-    for (const file of project.files) {
-      if (file.language === 'css') continue;
+    for (const file of sandboxProject(framework, project).files) {
+      if (file.path.endsWith('.css')) continue;
       const target = path.join(OUT, framework, name, file.path);
       fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.writeFileSync(target, file.code);
+      fs.writeFileSync(target, file.content);
       fileCount++;
+    }
+    // both throw when a file is missing or clashes with the sandbox template
+    const form = sandboxForm({ ...spec, framework }, project, {
+      [framework]: '0.0.0',
+    });
+    if (!/^https:\/\/(codesandbox\.io|stackblitz\.com)\//.test(form.action)) {
+      throw new Error(
+        `${framework}/${name}: unexpected sandbox ${form.action}`,
+      );
+    }
+    if (framework !== 'react') {
+      const request = compileRequest(project);
+      if (!(request.entry in request.files)) {
+        throw new Error(`${framework}/${name}: the preview entry is missing`);
+      }
     }
   }
 }

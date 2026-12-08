@@ -21,6 +21,7 @@ import {
 } from '@www/components/DocsFrameworks';
 import { docsFrameworksText } from '@www/utils/docsFrameworksRegistry';
 import { ThemeToggle } from './ThemeToggle';
+import { AccountButton } from './auth/AccountButton';
 
 export function TwitterLink(props: {
   children?: ReactNode;
@@ -278,6 +279,7 @@ export const MainNavBar = () => {
             >
               <IconGitHub />
             </ExternalLink>
+            <AccountButton />
           </div>
         </div>
 
