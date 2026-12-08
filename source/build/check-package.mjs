@@ -26,7 +26,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import devOnlyStrings from './dev-only-strings.cjs';
+import getDevOnlyStrings from './dev-only-strings.cjs';
+
+const devOnlyStrings = getDevOnlyStrings({ angular: false });
 
 const sourceRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),

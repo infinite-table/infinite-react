@@ -547,7 +547,7 @@ export function warnIfDevToolsCssNotLoaded(
   if (value !== `${CSS_LOADED_VALUE}`) {
     logDevToolsWarning({
       debugId,
-      key: 'CSS001_CSS',
+      key: 'CSS001',
     });
   }
 }

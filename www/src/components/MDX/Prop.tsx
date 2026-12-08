@@ -35,6 +35,8 @@ interface PropProps {
   deprecated?: boolean;
   hidden?: boolean;
   highlight?: boolean;
+  /** set by the PropTable: the entry opens when the page is opened on it */
+  openWhenLinked?: boolean;
   defaultValue?: string | number | boolean | null | undefined;
   onPropExpand?: (name: string, hash: string) => void;
 
@@ -242,6 +244,7 @@ export function Prop({
   generic,
   hidden,
   highlight,
+  openWhenLinked,
   excerpt,
   onPropExpand,
   type,
@@ -254,6 +257,12 @@ export function Prop({
   anchors,
 }: PropProps) {
   const [isExpanded, setIsExpanded] = React.useState(false);
+
+  React.useEffect(() => {
+    if (highlight && openWhenLinked) {
+      setIsExpanded(true);
+    }
+  }, [highlight, openWhenLinked]);
 
   if (hidden) {
     return null;
@@ -403,6 +412,11 @@ type PropTableProps = {
   children: React.ReactNode;
   sort?: boolean;
   searchPlaceholder?: string;
+  /**
+   * the entry of the link the page is opened with starts with its details
+   * shown: for the error codes, which the messages in the console link to
+   */
+  openLinked?: boolean;
 };
 
 const initialFilterText = '';
@@ -412,6 +426,7 @@ export function PropTable({
   children,
   sort,
   searchPlaceholder,
+  openLinked,
 }: PropTableProps) {
   const [filterText, doSetFilterText] = React.useState(initialFilterText);
   const [hash, setHash] = React.useState(initialFilterText);
@@ -540,6 +555,7 @@ export function PropTable({
         //@ts-ignore
         hidden,
         highlight,
+        openWhenLinked: openLinked,
         onPropExpand: (_name: string, hash: string) => {
           setHash(hash);
         },

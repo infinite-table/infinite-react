@@ -59,7 +59,7 @@ Make sure you don't pass a new reference on every render.`,
 });
 
 export const INFINITE_ERROR_CODES = buildErrors({
-  CSS001_CSS: error`It appears you have not loaded the CSS file for InfiniteTable.
+  CSS001: error`It appears you have not loaded the CSS file for InfiniteTable.
 In most environments, you should be able to fix this by adding the following line:
   
 import '@infinite-table/infinite-react/index.css'

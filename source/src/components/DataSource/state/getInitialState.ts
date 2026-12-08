@@ -1,5 +1,10 @@
 import { type DebugLogger } from '../../../utils/debugPackage';
 import { warnOnce } from '../../../utils/logger';
+import {
+  checkDuplicateKey,
+  startDuplicateKeyCheck,
+  warnAboutDuplicateNodePath,
+} from '../../../devChecks/duplicateKeys';
 import type {
   DataSourceComponentActions,
   DataSourceDataParams,
@@ -300,9 +305,14 @@ export const forwardProps = <T>(
       const idToIndexReducer: DataSourceRowInfoReducer<T> = {
         initialValue: () => {
           state.idToIndexMap.clear();
+          if (__DEV_CHECKS__ && !props.nodesKey) {
+            startDuplicateKeyCheck(state.idToIndexMap);
+          }
         },
         reducer: (_, rowInfo) => {
-          if (
+          if (__DEV_CHECKS__) {
+            checkDuplicateKey(state.idToIndexMap, rowInfo, props.primaryKey);
+          } else if (
             props.debugId &&
             !props.nodesKey &&
             state.idToIndexMap.has(rowInfo.id)
@@ -331,7 +341,17 @@ export const forwardProps = <T>(
           reducer: (_, rowInfo) => {
             if (rowInfo.isTreeNode) {
               state.idToPathMap.set(rowInfo.id, rowInfo.nodePath);
-              if (props.debugId && state.pathToIndexMap.has(rowInfo.nodePath)) {
+              if (__DEV_CHECKS__) {
+                if (state.pathToIndexMap.has(rowInfo.nodePath)) {
+                  warnAboutDuplicateNodePath(
+                    state.idToIndexMap,
+                    rowInfo.nodePath,
+                  );
+                }
+              } else if (
+                props.debugId &&
+                state.pathToIndexMap.has(rowInfo.nodePath)
+              ) {
                 console.warn(
                   `Duplicate node path found in data source (debugId: ${
                     props.debugId || 'none'

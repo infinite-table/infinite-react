@@ -75,6 +75,8 @@ import { useHorizontalLayout } from './hooks/useHorizontalLayout';
 import { useDebugMode } from './hooks/useDebugMode';
 import { useInfinitePortalContainer } from './hooks/useInfinitePortalContainer';
 import { getDebugChannel } from '../../utils/debugChannel';
+import { startGridLayoutChecks } from '../../devChecks/gridLayoutChecks';
+import { checkMisplacedProps } from '../../devChecks/misplacedProps';
 import { GroupingToolbar } from './components/GroupingToolbar';
 import { DragDropProvider } from './components/draggable';
 import { InfiniteTableHeader } from './components/InfiniteTablePublicHeader';
@@ -242,6 +244,15 @@ export const InfiniteTableComponent = React.memo(
       if (__DEV__) {
         (globalThis as any).infiniteApi = api;
       }
+
+      if (__DEV_CHECKS__) {
+        // in an effect that is there anyway, so both builds have the same hooks
+        return startGridLayoutChecks({
+          root: domRef,
+          scroller: componentState.scrollerDOMRef,
+        });
+      }
+      return;
     }, [componentState.ready, api, dataSourceApi]);
 
     const debugId = useDebugMode();
@@ -451,6 +462,9 @@ type InfiniteTableComponent = {
 const InfiniteTable: InfiniteTableComponent = function <T>(
   props: InfiniteTableProps<T>,
 ) {
+  if (__DEV_CHECKS__) {
+    checkMisplacedProps('InfiniteTable', props);
+  }
   // Store for useSyncExternalStore-based selectors.
   // The store reference is stable (created once), only the snapshot updates.
   const [store] = React.useState(() => createInfiniteTableStore<T>());

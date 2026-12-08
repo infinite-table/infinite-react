@@ -1,10 +1,107 @@
 ---
 title: Error Codes
-description: Infinite Table Error Codes
+description: The codes of the Infinite Table warnings and errors in the console - what each one means, and how to fix it
+vue: true
+angular: true
 layout: API
 ---
 
-<PropTable sort>
+When Infinite Table finds a likely mistake, it writes a message with one of these codes to the console.
+
+<FrameworkContent not="angular">
+
+`CSS001`, `DS002`, `LAYOUT001` and `PROP001` are checked **in development only**: the checks are in a separate development build of the package, so they don't make your production bundle larger. Vite, webpack, Next.js, Nuxt and the other bundlers that set the `development` condition load that build while you develop, with nothing to set up. In other setups:
+
+- esbuild: build with `--conditions=development,module`.
+- Jest: add `'development'` to [`customExportConditions`](https://jestjs.io/docs/configuration#testenvironmentoptions-object).
+- no bundler: load `index.dev.mjs` instead of `index.mjs`.
+
+</FrameworkContent>
+
+<FrameworkContent framework="angular">
+
+`CSS001`, `DS002` and `LAYOUT001` are checked **in development only**: like Angular's own checks, they are removed from an optimized build.
+
+</FrameworkContent>
+
+<PropTable sort openLinked>
+
+<Prop name="CSS001">
+
+> The CSS file of the grid isn't loaded.
+
+Without it the grid has no layout: it can't tell which rows are in view, so it renders **all of them**. With thousands of rows, that blocks the page for a long time.
+
+<FrameworkContent not="angular">
+
+Import the file once, for example where your app starts:
+
+</FrameworkContent>
+
+<FrameworkContent framework="angular">
+
+Add the file to the global styles of your application:
+
+</FrameworkContent>
+
+```tsx file="error-codes.snippet.tsx" region="css-import"
+```
+
+The other themes have their own file, which you load next to this one: see [Theming](/docs/learn/theming).
+
+</Prop>
+
+<Prop name="LAYOUT001">
+
+> The grid has no height, so most of its rows don't fit.
+
+The grid doesn't grow with its rows: it renders the ones that fit in its height, and scrolls to the others. Without a height it is as small as its `--infinite-min-height`, 100px by default, which is the header and about one row.
+
+Give it a height:
+
+```tsx file="error-codes.snippet.tsx" region="grid-with-a-height" title="DO: a height for the grid"
+```
+
+Or let it fill an element that has one:
+
+```tsx file="error-codes.snippet.tsx" region="grid-that-fills-its-parent" title="DO: fill an element with a height"
+```
+
+With `height: 100%`, every element up to the one with a height needs `height: 100%` too. If one of them has no height, the grid has none either.
+
+</Prop>
+
+<Prop name="DS002">
+
+> Two rows have the same primary key, or the rows have none.
+
+The grid finds rows by their <DataSourcePropLink name="primaryKey" />. When two rows share one, it can't tell them apart: selecting one selects both, and an update by key reaches only one of them. In a tree, the key has to be unique among the children of a node.
+
+If the message says that the key is `undefined`, the rows don't have the field that `primaryKey` names. Check the spelling: `"ID"` isn't `"id"`.
+
+When no single field is unique, use a function that combines several:
+
+```tsx file="error-codes.snippet.tsx" region="composite-primary-key" title="DO: combine fields into a unique key"
+```
+
+</Prop>
+
+<FrameworkContent not="angular">
+
+<Prop name="PROP001">
+
+> A prop is on the wrong component, which ignores it.
+
+The data, and what is done with it, belongs to `<DataSource />`: <DataSourcePropLink name="data" />, <DataSourcePropLink name="primaryKey" />, <DataSourcePropLink name="groupBy" />, <DataSourcePropLink name="sortInfo" />, <DataSourcePropLink name="filterValue" />, <DataSourcePropLink name="rowSelection" />. How it looks belongs to `<InfiniteTable />`: <PropLink name="columns" />, <PropLink name="rowHeight" />, <PropLink name="columnOrder" />.
+
+```tsx file="error-codes.snippet.tsx" region="props-in-the-right-place" title="DO: sorting and grouping on the DataSource"
+```
+
+TypeScript reports this mistake too, except when the props are spread: `<InfiniteTable {...props} />`.
+
+</Prop>
+
+</FrameworkContent>
 
 <Prop name="DS001">
 

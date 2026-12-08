@@ -58,6 +58,7 @@ import { InfiniteTableLicenseFooter } from './components/InfiniteTableLicenseFoo
 import { getLicenseStatus } from './hooks/useLicense/getLicenseStatus';
 
 import { rafFn } from './utils/rafFn';
+import { checkMisplacedProps } from '../../devChecks/misplacedProps';
 import {
   InfiniteCls,
   InfiniteClsHasPinnedEnd,
@@ -303,6 +304,9 @@ const InfiniteTableComponent = defineComponent({
   name: 'InfiniteTable',
   props: [...DATA_GRID_PROP_NAMES],
   setup(props, { attrs }) {
+    if (__DEV_CHECKS__) {
+      checkMisplacedProps('InfiniteTable', attrs);
+    }
     const dataSourceContext = useDataSourceContext();
 
     // detail grids are covered by the license of the master grid

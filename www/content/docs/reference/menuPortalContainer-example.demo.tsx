@@ -48,6 +48,7 @@ export default function App() {
             columns={columns}
             menuPortalContainer={document.body}
             menuConstrainTo={() => appRef.current}
+            domProps={{ style: { height: '100%' } }}
           />
         </DataSource>
       </div>

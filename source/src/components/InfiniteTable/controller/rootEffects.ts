@@ -12,6 +12,7 @@
  * hooks/controllerEffects.ts) with their own scheduling, so the logic is
  * written once for both.
  */
+import { startGridLayoutChecks } from '../../../devChecks/gridLayoutChecks';
 import { shallowEqualObjects } from '../../../utils/shallowEqualObjects';
 import type {
   ControllerEffect,
@@ -1234,6 +1235,27 @@ export function createRootEffects<T>(ctx: RootEffectsContext<T>): {
     devTools?.disconnect();
     devTools = null;
   });
+
+  // ---- development-only: is the CSS loaded, does the grid have a height
+  // (React: in InfiniteTableComponent)
+  if (__DEV_CHECKS__) {
+    let stopLayoutChecks: VoidFunction | null = null;
+    cleanups.push(() => stopLayoutChecks?.());
+    layoutEffects.push(
+      defineEffect({
+        name: 'layoutChecks',
+        runOnMount: true,
+        deps: () => ({ mounted: true }),
+        run: () => {
+          const { domRef, scrollerDOMRef } = getState();
+          stopLayoutChecks = startGridLayoutChecks({
+            root: domRef,
+            scroller: scrollerDOMRef,
+          });
+        },
+      }),
+    );
+  }
 
   return {
     columnEffects,

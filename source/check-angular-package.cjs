@@ -24,7 +24,9 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const esbuild = require('esbuild');
 
-const devOnlyStrings = require('./build/dev-only-strings.cjs');
+const devOnlyStrings = require('./build/dev-only-strings.cjs')({
+  angular: true,
+});
 
 const outFolder = path.resolve(
   __dirname,
