@@ -2,7 +2,7 @@
 
 /*
  * "Your grids" on Studio's start screen: the signed-in visitor's saved grids,
- * to open, rename, duplicate or delete. Visitors who aren't signed in get a sign-in
+ * to open, rename, duplicate (which opens the copy) or delete. Visitors who aren't signed in get a sign-in
  * button instead.
  */
 
@@ -43,6 +43,14 @@ export function SavedGrids(props: { onOpen: (id: string) => void }) {
     id: string;
     name: string;
   } | null>(null);
+
+  const onScreen = React.useRef(false);
+  React.useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+    };
+  }, []);
 
   // After a rename (done, cancelled or Escape) the focus goes back to that
   // row's Rename: its field is gone, and the focus would fall to the page.
@@ -123,6 +131,8 @@ export function SavedGrids(props: { onOpen: (id: string) => void }) {
         title: name,
       });
       setGrids((list) => [copy, ...(list ?? [])]);
+      // unless the visitor has opened something else in the meantime
+      if (onScreen.current) props.onOpen(copy.id);
     });
 
   const rename = (grid: SavedGridSummary, name: string) => {
