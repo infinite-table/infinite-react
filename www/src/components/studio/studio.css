@@ -607,15 +607,20 @@ html[data-theme='dark'] .studio-menu .home-framework__logo--vue-dark {
 
 /* ---- editor --------------------------------------------------------------- */
 
+/* with accounts, the bar has a line of text under the grid's name */
+.studio--accounts {
+  --studio-bar-h: 68px;
+}
 .studio-bar {
   position: sticky;
   top: var(--header-h);
   z-index: 30;
   display: flex;
-  align-items: center;
+  /* the controls stay on one line, whatever is under the name */
+  align-items: flex-start;
   gap: 12px;
   height: var(--studio-bar-h);
-  padding: 0 16px;
+  padding: 9px 16px 0;
   border-bottom: 1px solid var(--line);
   background: var(--header-bg);
   -webkit-backdrop-filter: blur(10px);
@@ -653,6 +658,33 @@ html[data-theme='dark'] .studio-menu .home-framework__logo--vue-dark {
   flex: none;
 }
 
+/* everything about the open grid, in one place: its name, the saved grids and
+   Save */
+.studio-bar__grid {
+  min-width: 0;
+}
+.studio-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.studio-bar__hint {
+  /* as wide as the controls above it: a longer text is cut, the bar doesn't
+     change width with the text */
+  width: 0;
+  min-width: 100%;
+  margin: 5px 0 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio-bar > .studio-kicker {
+  flex: none;
+  line-height: 32px;
+}
 /* the grid's name, with the "Your grids" menu attached (GridsMenu.tsx) */
 .studio-bar__name {
   display: inline-flex;
@@ -685,10 +717,21 @@ html[data-theme='dark'] .studio-menu .home-framework__logo--vue-dark {
 .studio-save {
   position: relative;
   display: inline-flex;
+  flex: none;
+}
+/* Save, Saving… and Saved take the same width: what follows in the bar stays
+   in place while a grid is saved */
+.studio-save > .studio-button:first-child {
+  justify-content: center;
+  min-width: 80px;
 }
 .studio-save__main {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
+}
+/* the line between Save and its arrow, when both are in the accent color */
+.studio-bar .studio-save__more.studio-button--primary {
+  border-left-color: color-mix(in srgb, var(--accent-fg) 40%, var(--accent));
 }
 .studio-bar .studio-save__more {
   margin-left: -1px;
@@ -699,7 +742,7 @@ html[data-theme='dark'] .studio-menu .home-framework__logo--vue-dark {
 .studio-prompt {
   position: absolute;
   top: calc(100% + 8px);
-  right: 0;
+  left: 0;
   z-index: 60;
   display: flex;
   flex-direction: column;
@@ -1300,17 +1343,19 @@ html[data-theme='dark'] .studio-menu .home-framework__logo--vue-dark {
     top: auto;
   }
   /* the name panel under the whole bar, from its left edge: under the Save
-     button it would start off screen */
+     button it would end off screen */
   .studio-save {
     position: static;
   }
   .studio-prompt {
     top: 100%;
-    right: auto;
     left: 16px;
   }
+  .studio-bar__grid {
+    flex: 1 1 240px;
+  }
   .studio-bar__name {
-    flex: 1 1 160px;
+    flex: 1;
   }
   .studio-bar__title {
     width: auto;
