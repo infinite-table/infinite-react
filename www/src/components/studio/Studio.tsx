@@ -791,7 +791,10 @@ export function Studio(props: {
           {'</>'} Code
         </button>
         <CopyButton
-          className="studio-button--primary"
+          // one button in the accent color: Save, or this one without accounts
+          className={
+            account && SAVING_AVAILABLE ? undefined : 'studio-button--primary'
+          }
           text={() =>
             saved && !isChanged(spec, saved.spec)
               ? savedGridUrl(saved.id)
