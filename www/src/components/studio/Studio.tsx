@@ -25,6 +25,7 @@ import { type DataChoice, DataPicker } from './DataPicker';
 import { CodeView, ExportPanel } from './ExportPanel';
 import { FeaturesPanel } from './FeaturesPanel';
 import { FramePreview, type FrameRuntimes } from './FramePreview';
+import { GridsMenu } from './GridsMenu';
 import type { SandboxVersions } from './sandbox';
 import { GridPreview, useSpecRows } from './runtime';
 import {
@@ -36,6 +37,11 @@ import {
   updateGrid,
 } from './saved';
 import { SavedGrids } from './SavedGrids';
+import {
+  LeaveDialog,
+  type NamePromptState,
+  SaveControls,
+} from './SaveControls';
 import { decodeSpec, encodeSpec } from './share';
 import { specFromDataset, specFromRows } from './sources';
 import {
@@ -100,6 +106,12 @@ async function readLocation(account: Account | null): Promise<Located | null> {
     ? { id: grid.id, owned: grid.owned, spec: grid.spec }
     : null;
   let spec = shared ? await decodeSpec(shared) : grid!.spec;
+  // the link's unsaved changes kept the title of that time: a rename made
+  // since (from the list of grids) still applies, unless the title itself
+  // was among the changes
+  if (shared && grid && spec.title === grid.storedTitle) {
+    spec = { ...spec, title: grid.name };
+  }
   // a link too long for its pasted rows left them out: the saved grid has them
   if (
     saved &&
@@ -188,68 +200,6 @@ function useShareLink(spec: GridSpec | null, saved: Saved | null) {
     };
   }, [spec, saved]);
   return link;
-}
-
-/** Save: a new grid in the visitor's account, or the saved grid's update */
-function SaveButton(props: {
-  spec: GridSpec;
-  saved: Saved | null;
-  onSaved: (saved: Saved) => void;
-  onError: (message: string) => void;
-}) {
-  const account = useAccount();
-  const [saving, setSaving] = React.useState(false);
-  if (!account || !SAVING_AVAILABLE) return null;
-  const { spec, saved } = props;
-  const owned = !!saved?.owned;
-  const changed = !owned || isChanged(spec, saved!.spec);
-
-  const save = async () => {
-    if (!account.isLoaded) return;
-    if (!account.isSignedIn) {
-      account.openSignIn();
-      return;
-    }
-    setSaving(true);
-    try {
-      const name = spec.title.trim() || 'My grid';
-      if (owned) {
-        await updateGrid(account, saved!.id, { name, spec });
-        props.onSaved({ id: saved!.id, owned: true, spec });
-      } else {
-        const grid = await createGrid(account, name, spec);
-        props.onSaved({ id: grid.id, owned: true, spec });
-      }
-    } catch (error) {
-      props.onError((error as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      className="studio-button"
-      disabled={saving || !changed}
-      title={
-        !account.isSignedIn
-          ? 'Sign in to save this grid to your account'
-          : saved && !owned
-          ? 'Save a copy of this grid to your account'
-          : undefined
-      }
-      onClick={save}
-    >
-      {saving
-        ? 'Saving…'
-        : !changed
-        ? 'Saved'
-        : saved && !owned
-        ? 'Save a copy'
-        : 'Save'}
-    </button>
-  );
 }
 
 /** the link to a spec, for a copy made before useShareLink caught up */
@@ -395,6 +345,27 @@ export function Studio(props: {
   const [notice, setNotice] = React.useState<string | null>(null);
   const [saved, setSaved] = React.useState<Saved | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [saving, setSaving] = React.useState(false);
+  // the name asked before a grid is saved for the first time, or "Save as"
+  const [namePrompt, setNamePrompt] = React.useState<NamePromptState | null>(
+    null,
+  );
+  const [promptError, setPromptError] = React.useState<string | null>(null);
+  // where the visitor was going when asked about unsaved changes
+  const [leaving, setLeaving] = React.useState<{ go: () => void } | null>(null);
+  // what happens once the save that the visitor chose there is done
+  const afterSave = React.useRef<(() => void) | null>(null);
+  // one save at a time; and a save only applies to the grid it started on
+  const savingNow = React.useRef(false);
+  const opening = React.useRef(0);
+  // the name panel as it is now, for code that runs after an await
+  const promptOpen = React.useRef(false);
+  promptOpen.current = !!namePrompt;
+  // a grid is being read for the address: the address is not rewritten
+  const [locating, setLocating] = React.useState(false);
+  // the grid as it was opened or started: an untouched grid that was never
+  // saved can be left without a question
+  const baseline = React.useRef<GridSpec | null>(null);
 
   // a framework chosen in the docs is the default here
   React.useEffect(() => {
@@ -402,10 +373,18 @@ export function Studio(props: {
   }, [preferredFramework]);
 
   const show = React.useCallback((located: Located | null) => {
+    opening.current++;
+    baseline.current = located?.spec ?? null;
     setSpecState(located?.spec ?? null);
     setSaved(located?.saved ?? null);
     setNotice(located?.notice ?? null);
     if (located) setFramework(located.spec.framework);
+    // nothing asked about the previous grid outlives it
+    afterSave.current = null;
+    setNamePrompt(null);
+    setPromptError(null);
+    setLeaving(null);
+    setLocating(false);
   }, []);
 
   React.useEffect(() => {
@@ -440,7 +419,8 @@ export function Studio(props: {
     (next: GridSpec) => setSpecState(normalizeSpec(next)),
     [],
   );
-  const shareLink = useShareLink(spec, saved);
+  // while another grid is being read, the address already points at it
+  const shareLink = useShareLink(locating ? null : spec, saved);
 
   /**
    * Shows the grid the address points at (after Back / Forward, or an Open).
@@ -451,6 +431,7 @@ export function Studio(props: {
   const followLocation = React.useCallback(() => {
     const current = ++generation.current;
     setLoadError(null);
+    setLocating(true);
     readLocation(account).then(
       (located) => current === generation.current && show(located),
       (error: Error) => {
@@ -472,6 +453,139 @@ export function Studio(props: {
     window.history.pushState(null, '', `${window.location.pathname}?g=${id}`);
     followLocation();
   };
+  const openStart = () => {
+    // a grid still being read (picked in the menu a moment ago) is dropped
+    generation.current++;
+    window.history.pushState(null, '', window.location.pathname);
+    show(null);
+  };
+
+  const signedIn = !!account?.isLoaded && account.isSignedIn;
+  const owned = !!saved?.owned;
+  // an unsaved grid, or someone else's, always has something to save
+  const changed = !!spec && (!owned || isChanged(spec, saved!.spec));
+
+  /**
+   * Saves the grid: an update of the visitor's saved grid, or a new grid
+   * (the first save, a copy of someone else's, "Save as"). The name is also
+   * the grid's title.
+   */
+  const persist = async (name: string | null, asNew: boolean) => {
+    if (!account || !spec || savingNow.current) return;
+    savingNow.current = true;
+    const openedAs = opening.current;
+    setSaving(true);
+    setPromptError(null);
+    try {
+      const title = (name ?? spec.title).trim() || 'My grid';
+      const next =
+        title === spec.title ? spec : normalizeSpec({ ...spec, title });
+      let id: string;
+      if (owned && !asNew) {
+        id = saved!.id;
+        await updateGrid(account, id, { name: title, spec: next });
+      } else {
+        id = (await createGrid(account, title, next)).id;
+      }
+      // the visitor left this grid while it was being saved: it is saved,
+      // and nothing here belongs on the screen they are on now
+      if (opening.current !== openedAs) return;
+
+      if (saved && (asNew || !owned)) {
+        // "Save as" and a copy of someone else's grid: Back returns to the
+        // grid this one was made from
+        const { pathname } = window.location;
+        window.history.replaceState(null, '', `${pathname}?g=${saved.id}`);
+        window.history.pushState(null, '', `${pathname}?g=${id}`);
+      }
+      setSaved({ id, owned: true, spec: next });
+      // what was saved is `next`. Edits made while the request ran stay on
+      // screen, as unsaved changes; the name just given is their title too
+      setSpecState((current) => {
+        if (!current || current === spec) return next;
+        return current.title === spec.title && title !== current.title
+          ? normalizeSpec({ ...current, title })
+          : current;
+      });
+      baseline.current = next;
+      setNamePrompt(null);
+      const then = afterSave.current;
+      afterSave.current = null;
+      if (then) {
+        // Back from where the visitor goes next returns to the saved grid
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}?g=${id}`,
+        );
+        then();
+      }
+    } catch (error) {
+      if (opening.current !== openedAs) return;
+      const message = (error as Error).message;
+      if (promptOpen.current) {
+        // next to the name: Save there tries again, and still goes on to
+        // where the visitor was heading
+        setPromptError(message);
+      } else {
+        // above the preview; the visitor stays, so nothing is pending
+        afterSave.current = null;
+        setNotice(message);
+      }
+    } finally {
+      savingNow.current = false;
+      setSaving(false);
+    }
+  };
+
+  const save = (asNew = false) => {
+    if (!account?.isLoaded || !spec) return;
+    // a save is on its way: it will do what was asked for after it
+    if (savingNow.current) return;
+    if (!account.isSignedIn) {
+      afterSave.current = null;
+      account.openSignIn();
+      return;
+    }
+    if (owned && !asNew) {
+      void persist(null, false);
+      return;
+    }
+    setPromptError(null);
+    setNamePrompt({
+      reason: asNew ? 'save-as' : saved ? 'copy' : 'first',
+      initial: asNew
+        ? `${spec.title.trim() || 'My grid'} (copy)`
+        : spec.title.trim() || 'My grid',
+    });
+  };
+
+  const cancelNamePrompt = React.useCallback(() => {
+    afterSave.current = null;
+    setNamePrompt(null);
+    setPromptError(null);
+  }, []);
+
+  /**
+   * Leaves the open grid for another one or for the start screen. A signed-in
+   * visitor is asked first when the grid has unsaved changes.
+   */
+  const leave = (go: () => void) => {
+    // a saved grid: its changes since the save. A grid never saved: its
+    // changes since it was opened or started
+    const reference = saved?.spec ?? baseline.current;
+    const unsaved =
+      !!spec &&
+      signedIn &&
+      SAVING_AVAILABLE &&
+      (savingNow.current || !reference || isChanged(spec, reference));
+    if (unsaved) {
+      setNamePrompt(null);
+      setLeaving({ go });
+    } else {
+      go();
+    }
+  };
 
   React.useEffect(() => {
     document.title = spec
@@ -487,8 +601,12 @@ export function Studio(props: {
       vars: {},
     };
     const fw = spec?.framework ?? framework;
+    // new data for a saved grid: the grid keeps its name
+    const withTitle = (fresh: GridSpec) =>
+      normalizeSpec(saved && spec ? { ...fresh, title: spec.title } : fresh);
+    let fresh: GridSpec;
     if (choice.kind === 'tdgp') {
-      setSpec(
+      fresh = withTitle(
         specFromDataset({
           framework: fw,
           serverUrl: choice.serverUrl,
@@ -504,13 +622,16 @@ export function Studio(props: {
         rows: choice.rows,
         theme,
       });
-      setSpec(result.spec);
+      fresh = withTitle(result.spec);
       setNotice(
         result.addedRowId
           ? `No column has a unique value in every row, so each row got a ${result.addedRowId} to use as the primary key.`
           : null,
       );
     }
+    // a grid started from the start screen: untouched until it is edited
+    if (!spec) baseline.current = fresh;
+    setSpecState(fresh);
     setTab('columns');
   };
 
@@ -572,12 +693,22 @@ export function Studio(props: {
     <div className="studio">
       <div className="studio-bar">
         <span className="studio-kicker">Studio</span>
-        <input
-          className="studio-input studio-bar__title"
-          value={spec.title}
-          aria-label="Grid name"
-          onChange={(event) => setSpec({ ...spec, title: event.target.value })}
-        />
+        <span className="studio-bar__name">
+          <input
+            className="studio-input studio-bar__title"
+            value={spec.title}
+            aria-label="Grid name"
+            onChange={(event) =>
+              setSpec({ ...spec, title: event.target.value })
+            }
+          />
+          <GridsMenu
+            currentId={saved?.id ?? null}
+            onOpen={(id) => leave(() => openSaved(id))}
+            onNew={() => leave(openStart)}
+            onManage={() => leave(openStart)}
+          />
+        </span>
         <Segmented
           label="Framework"
           value={spec.framework}
@@ -596,12 +727,21 @@ export function Studio(props: {
         >
           {'</>'} Code
         </button>
-        <SaveButton
-          spec={spec}
-          saved={saved}
-          onSaved={setSaved}
-          onError={setNotice}
-        />
+        {account && SAVING_AVAILABLE ? (
+          <SaveControls
+            owned={owned}
+            foreign={!!saved && !owned}
+            changed={changed}
+            signedIn={signedIn}
+            saving={saving}
+            prompt={namePrompt}
+            promptError={promptError}
+            onSave={() => save()}
+            onSaveAs={() => save(true)}
+            onSubmitName={(name) => void persist(name, true)}
+            onCancelName={cancelNamePrompt}
+          />
+        ) : null}
         <CopyButton
           className="studio-button--primary"
           text={() =>
@@ -617,13 +757,15 @@ export function Studio(props: {
           type="button"
           className="studio-button"
           onClick={() => {
-            if (
+            // a signed-in visitor is asked about unsaved changes instead
+            if (signedIn && SAVING_AVAILABLE) {
+              leave(openStart);
+            } else if (
               window.confirm(
                 'Start a new grid? This one stays in your browser history.',
               )
             ) {
-              window.history.pushState(null, '', window.location.pathname);
-              show(null);
+              openStart();
             }
           }}
         >
@@ -689,6 +831,25 @@ export function Studio(props: {
           </aside>
         ) : null}
       </div>
+
+      <LeaveDialog
+        open={!!leaving}
+        title={spec.title}
+        owned={owned}
+        rowsOmitted={shareLink?.rowsOmitted ?? false}
+        onCancel={() => setLeaving(null)}
+        onDiscard={() => {
+          const go = leaving?.go;
+          setLeaving(null);
+          go?.();
+        }}
+        onSave={() => {
+          const go = leaving?.go;
+          setLeaving(null);
+          afterSave.current = go ?? null;
+          save();
+        }}
+      />
     </div>
   );
 }

@@ -406,6 +406,25 @@ select.studio-input {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.studio-saved__rename {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 0 7px 14px;
+}
+.studio-saved__rename .studio-input {
+  flex: 1;
+  width: auto;
+  min-width: 140px;
+}
+.studio-saved__rename .home-framework__logo {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
 .studio-saved__date {
   margin-left: auto;
   flex: none;
@@ -422,6 +441,24 @@ select.studio-input {
 @media (max-width: 640px) {
   .studio-saved__date {
     display: none;
+  }
+  /* the name on a row of its own, the actions under it */
+  .studio-saved__item {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .studio-saved__open {
+    flex-basis: 100%;
+    padding-bottom: 4px;
+  }
+  .studio-saved__open ~ .studio-link {
+    margin-bottom: 10px;
+  }
+  .studio-saved__open + .studio-link {
+    margin-left: 14px;
+  }
+  .studio-saved__rename .studio-input {
+    min-width: 100px;
   }
 }
 
@@ -485,11 +522,14 @@ select.studio-input {
 .studio-framework .home-framework__logo--vue-dark,
 html[data-theme='dark'] .studio-framework .home-framework__logo--vue-light,
 .studio-saved .home-framework__logo--vue-dark,
-html[data-theme='dark'] .studio-saved .home-framework__logo--vue-light {
+.studio-menu .home-framework__logo--vue-dark,
+html[data-theme='dark'] .studio-saved .home-framework__logo--vue-light,
+html[data-theme='dark'] .studio-menu .home-framework__logo--vue-light {
   display: none;
 }
 html[data-theme='dark'] .studio-framework .home-framework__logo--vue-dark,
-html[data-theme='dark'] .studio-saved .home-framework__logo--vue-dark {
+html[data-theme='dark'] .studio-saved .home-framework__logo--vue-dark,
+html[data-theme='dark'] .studio-menu .home-framework__logo--vue-dark {
   display: block;
 }
 
@@ -611,6 +651,214 @@ html[data-theme='dark'] .studio-saved .home-framework__logo--vue-dark {
 /* in a narrow bar the name gives way, not the framework switch */
 .studio-bar > .studio-seg {
   flex: none;
+}
+
+/* the grid's name, with the "Your grids" menu attached (GridsMenu.tsx) */
+.studio-bar__name {
+  display: inline-flex;
+  align-items: stretch;
+  min-width: 0;
+}
+.studio-bar__name .studio-bar__title:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+/* the name's focus ring, whole: the button next to it would cover its edge */
+.studio-bar__name .studio-bar__title:focus {
+  position: relative;
+  z-index: 1;
+}
+.studio-bar .studio-bar__grids {
+  margin-left: -1px;
+  padding: 0 9px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  color: var(--muted);
+}
+.studio-bar__grids:hover,
+.studio-bar__grids[data-open] {
+  color: var(--heading);
+}
+
+/* Save, with "Save as…" behind the arrow and the name asked below it
+   (SaveControls.tsx) */
+.studio-save {
+  position: relative;
+  display: inline-flex;
+}
+.studio-save__main {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.studio-bar .studio-save__more {
+  margin-left: -1px;
+  padding: 0 8px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.studio-prompt {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.45);
+}
+.studio-prompt h3 {
+  margin: 0;
+  color: var(--heading);
+  font-size: 14px;
+}
+.studio-prompt p {
+  margin: 0;
+  font-size: 12px;
+}
+.studio-prompt__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Menus and the dialog are rendered outside .studio (Headless UI portals),
+   so they set their own text styles. */
+.studio-menu {
+  z-index: 60;
+  min-width: 200px;
+  /* Headless UI keeps the menu this far from the screen's edges */
+  --anchor-padding: 12px;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 13px/1.4 var(--font-sans);
+  box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.45);
+  outline: none;
+}
+.studio-menu--grids {
+  width: 320px;
+}
+.studio-menu__list {
+  max-height: min(50vh, 340px);
+  overflow-y: auto;
+}
+.studio-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--heading);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.studio-menu__item[data-focus] {
+  background: var(--raised);
+}
+/* from the keyboard, a ring: the tint alone is too faint to follow */
+[data-headlessui-focus-visible] .studio-menu__item[data-focus],
+.studio-menu__item[data-focus]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.studio-menu__item[aria-current='true'] {
+  color: var(--accent-text);
+}
+.studio-menu__item--muted {
+  color: var(--muted);
+}
+.studio-menu__check {
+  flex: none;
+  width: 14px;
+  color: var(--accent-text);
+  text-align: center;
+}
+.studio-menu__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio-menu__date {
+  flex: none;
+  color: var(--muted);
+  font: 400 11px/1 var(--font-mono);
+}
+.studio-menu__note {
+  margin: 0;
+  padding: 8px;
+  color: var(--muted);
+}
+.studio-menu__separator {
+  height: 1px;
+  margin: 6px 2px;
+  background: var(--line);
+}
+.studio-menu .home-framework__logo {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* above the site header (site-shell.css) */
+.studio-dialog {
+  position: relative;
+  z-index: 10010;
+}
+.studio-dialog__backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.45);
+}
+.studio-dialog__wrap {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.studio-dialog__panel {
+  width: min(440px, 100%);
+  padding: 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 14px/1.5 var(--font-sans);
+  box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.5);
+}
+.studio-dialog__title {
+  /* a long name with no spaces wraps */
+  overflow-wrap: anywhere;
+  margin: 0 0 8px;
+  color: var(--heading);
+  font-size: 16px;
+  font-weight: 600;
+}
+.studio-dialog__panel p {
+  margin: 0;
+}
+.studio-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
 }
 
 .studio-main {
@@ -1047,11 +1295,26 @@ html[data-theme='dark'] .studio-saved .home-framework__logo--vue-dark {
     flex-wrap: wrap;
     height: auto;
     padding: 8px 16px;
+    /* not sticky here, but still what the name panel is placed against */
+    position: relative;
+    top: auto;
+  }
+  /* the name panel under the whole bar, from its left edge: under the Save
+     button it would start off screen */
+  .studio-save {
     position: static;
+  }
+  .studio-prompt {
+    top: 100%;
+    right: auto;
+    left: 16px;
+  }
+  .studio-bar__name {
+    flex: 1 1 160px;
   }
   .studio-bar__title {
     width: auto;
-    flex: 1 1 160px;
+    flex: 1;
   }
   .studio-main,
   .studio-main--code {

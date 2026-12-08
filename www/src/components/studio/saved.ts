@@ -24,7 +24,10 @@ export type SavedGridSummary = {
 };
 
 export type SavedGrid = SavedGridSummary & {
+  /** the spec, with the saved name as its title */
   spec: GridSpec;
+  /** the title the spec was last saved with: it differs after a rename */
+  storedTitle: string;
   /** whether the visitor saved it (and can change it) */
   owned: boolean;
 };
@@ -68,7 +71,7 @@ export async function getGrid(
   id: string,
   account: Account | null,
 ): Promise<SavedGrid> {
-  const { grid } = await call<{ grid: SavedGrid }>(
+  const { grid } = await call<{ grid: Omit<SavedGrid, 'storedTitle'> }>(
     `/grids/${encodeURIComponent(id)}`,
     account,
   );
@@ -76,7 +79,13 @@ export async function getGrid(
   if (problems.length) {
     throw new Error(`This saved grid is invalid: ${problems.join(', ')}.`);
   }
-  return { ...grid, spec: normalizeSpec(grid.spec) };
+  // the saved name is the grid's title: a rename from the list of grids
+  // changes only the name
+  return {
+    ...grid,
+    storedTitle: grid.spec.title,
+    spec: normalizeSpec({ ...grid.spec, title: grid.name }),
+  };
 }
 
 export async function createGrid(
@@ -102,6 +111,11 @@ export async function updateGrid(
     { method: 'PUT', body: JSON.stringify(patch) },
   );
   return grid;
+}
+
+/** a new name; the grid itself is not touched */
+export function renameGrid(account: Account, id: string, name: string) {
+  return updateGrid(account, id, { name });
 }
 
 export function deleteGrid(account: Account, id: string) {
