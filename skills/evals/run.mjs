@@ -1,0 +1,177 @@
+// Gives a task to a coding agent in a fresh project, with or without the
+// skill, and checks the result (see README.md).
+//
+//   node skills/evals/run.mjs --out <folder> [--tasks setup-vue,grouping]
+//                             [--without-skill] [--model sonnet]
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+
+import { grade, printResults } from './grade.mjs';
+import { TASKS } from './tasks.mjs';
+import { createWorkspace } from './workspace.mjs';
+
+const { values: options } = parseArgs({
+  options: {
+    out: { type: 'string' },
+    tasks: { type: 'string', default: Object.keys(TASKS).join(',') },
+    'without-skill': { type: 'boolean', default: false },
+    model: { type: 'string', default: 'sonnet' },
+  },
+});
+const taskIds = options.tasks.split(',');
+const unknown = taskIds.filter((id) => !TASKS[id]);
+if (!options.out || unknown.length) {
+  console.error(
+    unknown.length
+      ? `Unknown tasks: ${unknown.join(', ')}. Known: ${Object.keys(TASKS).join(
+          ', ',
+        )}`
+      : 'Pass --out <folder>, outside of this repo: the agent would read our files.',
+  );
+  process.exit(2);
+}
+const out = path.resolve(options.out);
+
+// The agent runs its commands in a sandbox: it writes only in its project, and
+// it can't stop the processes of other projects on this machine.
+const settings = (npmCache) => ({
+  sandbox: {
+    enabled: true,
+    autoAllowBashIfSandboxed: true,
+    allowUnsandboxedCommands: false,
+    filesystem: { allowWrite: [npmCache] },
+    network: {
+      allowLocalBinding: true,
+      allowedDomains: [
+        'registry.npmjs.org',
+        'infinite-table.com',
+        '*.infinite-table.com',
+      ],
+    },
+  },
+  permissions: {
+    allow: [
+      'Read',
+      'Edit',
+      'Write',
+      'Glob',
+      'Grep',
+      'Skill',
+      'WebFetch',
+      'WebSearch',
+    ],
+  },
+});
+
+function runAgent(task, workspace, folder) {
+  const npmCache = path.join(out, 'npm-cache');
+  fs.mkdirSync(npmCache, { recursive: true });
+  // without the variables of a Claude Code session this may run in
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) => name === 'CLAUDE_CONFIG_DIR' || !/^CLAUDE/.test(name),
+    ),
+  );
+  const child = spawn(
+    'claude',
+    [
+      '--print',
+      task.prompt,
+      '--model',
+      options.model,
+      '--output-format',
+      'stream-json',
+      '--verbose',
+      '--permission-mode',
+      'acceptEdits',
+      '--settings',
+      JSON.stringify(settings(npmCache)),
+      // not the skills, instructions and servers of the person who runs this
+      '--setting-sources',
+      'project',
+      '--strict-mcp-config',
+      // no files of these sessions in that person's Claude folder
+      '--no-session-persistence',
+    ],
+    {
+      cwd: workspace,
+      env: { ...env, npm_config_cache: npmCache },
+      stdio: ['ignore', 'pipe', 'inherit'],
+    },
+  );
+  child.stdout.pipe(
+    fs.createWriteStream(path.join(folder, 'transcript.jsonl')),
+  );
+  return new Promise((resolve, reject) => {
+    child.on('error', reject);
+    child.on('close', resolve);
+  });
+}
+
+/** What the agent did, from its transcript. */
+function readTranscript(file) {
+  const events = fs
+    .readFileSync(file, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  const uses = events
+    .flatMap((event) => event.message?.content ?? [])
+    .filter((block) => block.type === 'tool_use');
+  const result = events.findLast((event) => event.type === 'result');
+  return {
+    usedSkill: uses.some(
+      ({ name, input }) => name === 'Skill' && input.skill === 'infinite-dev',
+    ),
+    turns: result?.num_turns,
+    minutes: result && Math.round(result.duration_ms / 6000) / 10,
+    cost: result && Math.round(result.total_cost_usd * 100) / 100,
+    answer: result?.result,
+  };
+}
+
+async function runTask(taskId) {
+  const task = TASKS[taskId];
+  const skill = !options['without-skill'];
+  const folder = path.join(
+    out,
+    `${taskId}-${skill ? 'with' : 'without'}-skill`,
+  );
+  const workspace = path.join(folder, 'orders-app');
+  createWorkspace(task, workspace, { skill });
+  await runAgent(task, workspace, folder);
+  const agent = readTranscript(path.join(folder, 'transcript.jsonl'));
+  const checks = await grade(taskId, workspace, {
+    screenshot: path.join(folder, 'screenshot.png'),
+  });
+  const result = {
+    task: taskId,
+    skill,
+    model: options.model,
+    ...agent,
+    checks,
+  };
+  fs.writeFileSync(
+    path.join(folder, 'result.json'),
+    `${JSON.stringify(result, null, 2)}\n`,
+  );
+  return result;
+}
+
+// the agents work at the same time: they wait mostly for the model
+const results = await Promise.all(taskIds.map(runTask));
+for (const result of results) {
+  const { task, skill, usedSkill, turns, minutes, cost, checks } = result;
+  const passed = checks.filter((check) => check.passed).length;
+  const how = !skill
+    ? 'without the skill'
+    : usedSkill
+    ? 'with the skill'
+    : "with the skill, which it didn't use";
+  console.log(
+    `\n${task} ${how}: ${passed} of ${checks.length} checks (${turns} turns, ${minutes} min, $${cost})`,
+  );
+  printResults(checks);
+}
