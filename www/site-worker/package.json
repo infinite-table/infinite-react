@@ -9,6 +9,7 @@
     "prepare-assets": "node prepare-assets.mjs",
     "dev": "npm run prepare-assets && wrangler dev",
     "deploy": "npm run prepare-assets && wrangler deploy",
+    "preview": "npm run prepare-assets && wrangler preview",
     "typecheck": "tsc --noEmit -p .",
     "test": "node --test \"test/*.test.mjs\""
   },

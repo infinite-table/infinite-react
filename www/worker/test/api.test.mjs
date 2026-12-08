@@ -192,16 +192,16 @@ test('CORS: allowed pages get the headers, other pages none', async () => {
   );
 
   const preview = await api('/health', {
-    origin: 'https://feat-accounts--infinite-table.netlify.app',
+    origin: 'https://feat-accounts.previews.infinite-table.com',
   });
   assert.equal(
     preview.headers.get('access-control-allow-origin'),
-    'https://feat-accounts--infinite-table.netlify.app',
+    'https://feat-accounts.previews.infinite-table.com',
   );
 
   for (const origin of [
     'https://evil.example',
-    'https://a.b--infinite-table.netlify.app',
+    'https://a.b.previews.infinite-table.com',
     'https://infinite-table.com.evil.example',
   ]) {
     const response = await api('/health', { origin });

@@ -26,6 +26,11 @@ jobs:
   publish-website:
     runs-on: ubuntu-latest
 
+    # GitHub links the address from the commit and from the pull request
+    environment:
+      name: ${{ github.ref_name == 'master' && 'website' || 'website-preview' }}
+      url: ${{ steps.deploy.outputs.url || steps.preview.outputs.url }}
+
     env:
       NEXT_PUBLIC_BASE_URL: https://data.infinite-table.com
       GITHUB_PAT: ${{ secrets.DEPLOY_GITHUB_TOKEN }}
@@ -90,7 +95,41 @@ jobs:
         run: |
           pnpm run build:all
 
-      - name: checkout infinite-www-dist repo
+      - name: Test the site Worker
+        working-directory: www/site-worker
+        run: pnpm test
+
+      # infinite-table.com
+      - name: Deploy to Cloudflare
+        id: deploy
+        if: github.ref_name == 'master'
+        working-directory: www/site-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm run deploy --message "$GITHUB_SHA"
+          echo "url=https://infinite-table.com" >> "$GITHUB_OUTPUT"
+
+      # <branch>.previews.infinite-table.com (see www/site-worker/README.md)
+      - name: Preview on Cloudflare
+        id: preview
+        if: github.ref_name != 'master'
+        working-directory: www/site-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm run prepare-assets
+          npx wrangler preview --name "$GITHUB_REF_NAME" --message "$GITHUB_SHA" --json > preview.json
+          url=$(jq -er '.preview.urls[0]' preview.json)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      # Netlify only runs the functions (www/functions) now. It also has the
+      # whole site, to go back to: it builds what master has in this repo.
+      - name: Checkout the repo that Netlify builds
+        if: github.ref_name == 'master'
         uses: actions/checkout@v5
         with:
           token: ${{ secrets.DEPLOY_GITHUB_TOKEN }}
@@ -98,36 +137,19 @@ jobs:
           path: infinite-www-dist
           ref: master
 
-      - name: Copy netlify.toml
-        run: cp ./netlify.toml ./infinite-www-dist
-
-      - name: Replace old www folder with new one
-        run: rm -fr ./infinite-www-dist/www && mv ./www ./infinite-www-dist
+      - name: Replace its www folder with the new one
+        if: github.ref_name == 'master'
+        run: |
+          cp ./netlify.toml ./infinite-www-dist
+          rm -fr ./infinite-www-dist/www
+          mv ./www ./infinite-www-dist
 
       - uses: './.github/actions/git-push-action'
-        name: Push changes
+        name: Push it
+        if: github.ref_name == 'master'
         with:
           github_token: ${{ secrets.DEPLOY_GITHUB_TOKEN }}
           directory: infinite-www-dist
           repository: infinite-table/infinite-www-dist
           commit_message: ${{ github.event.head_commit.message }}
-          branch: ${{github.ref_name}}
-          # the dist repo is always checked out at master and its contents fully
-          # replaced, so force-push to keep non-master preview branches in sync
-          # (a plain push would be rejected as non-fast-forward on the 2nd build)
-          force: true
-
-      # The same build on Cloudflare (www/site-worker, moved with `www`), for
-      # now at a test address: next.infinite-table.com. These steps come after
-      # the push, so a failure here doesn't keep the site from being published.
-      - name: Test the Cloudflare site Worker
-        working-directory: infinite-www-dist/www/site-worker
-        run: pnpm test
-
-      - name: Deploy to Cloudflare
-        if: github.ref_name == 'master'
-        working-directory: infinite-www-dist/www/site-worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm run deploy --message "$GITHUB_SHA"
+          branch: master
