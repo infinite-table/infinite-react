@@ -83,3 +83,5 @@ Using functions for the <PropLink name="columns.className">column.className</Pro
 
 ```tsx file="column-className-fn-example.demo.tsx" title="Using column.className as a function"
 ```
+
+Column styles - objects and functions, not class names - can be carried over to an Excel export: see [Export Styles](/docs/learn/exporting/export-styles).

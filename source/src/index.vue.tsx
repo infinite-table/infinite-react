@@ -101,3 +101,6 @@ export { GroupRowsState } from './components/DataSource/GroupRowsState';
 // React-only modules, so it must be fully erased from the Vue bundle
 export type * from './components/InfiniteTable/types';
 export type * from './components/DataSource/types';
+
+// Excel and CSV export
+export * from './components/InfiniteTable/export';

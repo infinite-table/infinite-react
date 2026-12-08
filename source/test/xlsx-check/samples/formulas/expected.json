@@ -1,0 +1,67 @@
+{
+  "file": "formulas.xlsx",
+  "sheets": [
+    {
+      "name": "Sheet1",
+      "cells": {
+        "A1": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B1": {
+          "type": "number",
+          "value": 2,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C1": {
+          "type": "number",
+          "value": 3,
+          "formula": "SUM(A1:B1)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D1": {
+          "type": "text",
+          "value": "yes",
+          "formula": "IF(A1>0,\"yes\",\"no\")",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E1": {
+          "type": "boolean",
+          "value": true,
+          "formula": "A1>0",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F1": {
+          "type": "date",
+          "value": 46023.5,
+          "date": "2026-01-01T12:00:00",
+          "formula": "NOW()",
+          "numFmtId": 22,
+          "numberFormat": "#22"
+        },
+        "G1": {
+          "type": "empty",
+          "value": null,
+          "formula": "A1&\"<b>\"",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        }
+      },
+      "merges": [],
+      "freeze": null,
+      "autoFilter": null,
+      "filterDatabase": null,
+      "outlineLevelRow": 0,
+      "summaryBelow": true,
+      "rows": {},
+      "columnWidths": {},
+      "hyperlinks": []
+    }
+  ]
+}

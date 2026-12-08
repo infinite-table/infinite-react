@@ -125,7 +125,7 @@ const columns: Record<string, InfiniteTableColumn<Developer>> = {
     render: () => <IdentifierCell />,
   },
   firstName: {
-    // valueFormatter: ({ value }) => `Name: ${value}`,
+    // valueFormat: ({ value }) => `Name: ${value}`,
     render: () => <FirstNameCell />,
     field: 'firstName',
     name: 'First Name',

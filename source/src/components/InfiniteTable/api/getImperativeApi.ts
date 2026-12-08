@@ -606,7 +606,7 @@ class InfiniteTableApiImpl<T> implements InfiniteTableApi<T> {
     const { rowIndex: index, primaryKey, columnId } = cellLocator;
 
     const { dataSourceApi, getState } = this.context;
-    const { computedColumnsMap } = this.getComputed();
+    const { computedColumnsMap, fieldsToColumn } = this.getComputed();
 
     const rowIndex = index ?? dataSourceApi.getIndexByPrimaryKey(primaryKey);
 
@@ -641,6 +641,7 @@ class InfiniteTableApiImpl<T> implements InfiniteTableApi<T> {
       column,
       rowInfo,
       columnsMap: computedColumnsMap,
+      fieldsToColumn,
       context: { ...this.context, api: self },
       rowDetailState,
     });
@@ -1250,6 +1251,13 @@ class InfiniteTableApiImpl<T> implements InfiniteTableApi<T> {
     return this.context.getComputed();
   };
   getDataSourceState = () => this.context.getDataSourceState();
+
+  /**
+   * Internal: the export functions read the grid through this. It is an own
+   * property (not on the prototype), so it survives a spread copy of the api
+   * and a Vue ref() around it. Not part of the public api.
+   */
+  __getContext = () => this.context;
 
   get scrollContainer() {
     return this.getState().scrollerDOMRef.current!;

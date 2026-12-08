@@ -396,6 +396,15 @@ export abstract class InfiniteTableInputs<T> {
   > = input<InfiniteTableInputsProps<T>['loadingText']>();
 
   /**
+   * The locale the grid formats values in (a BCP 47 tag, like 'en-GB' or
+   * 'de-DE'): the numbers and dates of columns with a `valueFormat` given as
+   * data, and `Date` values a column shows with no format. A `locale` in the
+   * `valueFormat` of a column wins over it. Defaults to the browser's locale.
+   */
+  readonly locale: InputSignal<InfiniteTableInputsProps<T>['locale']> =
+    input<InfiniteTableInputsProps<T>['locale']>();
+
+  /**
    * The area the menus are kept within. Defaults to the table element.
    *
    * A function is called every time a menu is shown; returning `null` falls
@@ -882,6 +891,7 @@ export const INFINITE_TABLE_PROPS_META: AngularPropsMeta = {
     'keyboardShortcuts',
     'licenseKey',
     'loadingText',
+    'locale',
     'menuConstrainTo',
     'menuPortalContainer',
     'multiRowSelectionWith',

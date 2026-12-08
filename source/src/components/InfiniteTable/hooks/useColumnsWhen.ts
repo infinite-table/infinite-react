@@ -115,11 +115,17 @@ function useColumnsWhenInlineGroupRenderStrategy<T>(
           field: groupByForColumn.groupBy?.field,
           valueGetter: groupByForColumn.groupBy?.valueGetter,
 
-          valueFormatter: ({ rowInfo }) => {
-            return rowInfo.isGroupRow
-              ? rowInfo.groupKeys?.[groupIndex]
-              : rowInfo.value;
-          },
+          // the column's own format, when it has one, replaces this
+          ...(column.valueFormat === undefined &&
+          column.valueFormatter === undefined
+            ? {
+                valueFormat: ({ rowInfo }) => {
+                  return rowInfo.isGroupRow
+                    ? rowInfo.groupKeys?.[groupIndex]
+                    : rowInfo.value;
+                },
+              }
+            : null),
           rowspan: ({ rowInfo, dataArray }) => {
             if (rowInfo.isTreeNode) {
               return 1;

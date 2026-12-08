@@ -1,0 +1,219 @@
+{
+  "file": "page-tree.xlsx",
+  "sheets": [
+    {
+      "name": "Sheet1",
+      "cells": {
+        "A1": {
+          "type": "text",
+          "value": "Name",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B1": {
+          "type": "text",
+          "value": "Type",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C1": {
+          "type": "text",
+          "value": "Size (KB)",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A2": {
+          "type": "text",
+          "value": "Documents",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B2": {
+          "type": "text",
+          "value": "folder",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A3": {
+          "type": "text",
+          "value": "report.doc",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B3": {
+          "type": "text",
+          "value": "file",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C3": {
+          "type": "number",
+          "value": 100,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A4": {
+          "type": "text",
+          "value": "pictures",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B4": {
+          "type": "text",
+          "value": "folder",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A5": {
+          "type": "text",
+          "value": "mountain.jpg",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B5": {
+          "type": "text",
+          "value": "file",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C5": {
+          "type": "number",
+          "value": 302,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A6": {
+          "type": "text",
+          "value": "raw",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B6": {
+          "type": "text",
+          "value": "folder",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A7": {
+          "type": "text",
+          "value": "beach.raw",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B7": {
+          "type": "text",
+          "value": "file",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C7": {
+          "type": "number",
+          "value": 2048,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A8": {
+          "type": "text",
+          "value": "last.txt",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B8": {
+          "type": "text",
+          "value": "file",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C8": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A9": {
+          "type": "text",
+          "value": "Music",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B9": {
+          "type": "text",
+          "value": "folder",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A10": {
+          "type": "text",
+          "value": "song.mp3",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B10": {
+          "type": "text",
+          "value": "file",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C10": {
+          "type": "number",
+          "value": 5000,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        }
+      },
+      "merges": [],
+      "freeze": {
+        "rows": 1,
+        "columns": 0,
+        "topLeftCell": "A2"
+      },
+      "autoFilter": null,
+      "filterDatabase": null,
+      "outlineLevelRow": 3,
+      "summaryBelow": false,
+      "rows": {
+        "3": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "4": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "5": {
+          "outlineLevel": 2,
+          "hidden": true,
+          "collapsed": false
+        },
+        "6": {
+          "outlineLevel": 2,
+          "hidden": true,
+          "collapsed": false
+        },
+        "7": {
+          "outlineLevel": 3,
+          "hidden": true,
+          "collapsed": false
+        },
+        "8": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "10": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        }
+      },
+      "columnWidths": {
+        "1": 31.42578125,
+        "2": 14.28515625,
+        "3": 14.28515625
+      },
+      "hyperlinks": []
+    }
+  ]
+}

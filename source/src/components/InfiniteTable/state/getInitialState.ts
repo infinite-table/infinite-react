@@ -296,6 +296,7 @@ export const forwardProps = <T>(
     columnDefaultFilterable: 1,
     columnDefaultGroupable: 1,
     columnDefaultSortable: 1,
+    locale: 1,
     keyboardShortcuts: 1,
 
     rowStyle: 1,

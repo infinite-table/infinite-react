@@ -181,6 +181,12 @@ export const TypeLink = (props: ReferenceLinkProps<string>) => (
 
 TypeLink.displayName = 'TypeLink';
 
+export const ExportLink = (props: ReferenceLinkProps<string>) => (
+  <ReferenceLink defaultPath="/docs/reference/export-functions" {...props} />
+);
+
+ExportLink.displayName = 'ExportLink';
+
 export const ApiLink = (
   props: ReferenceLinkProps<keyof DataSourceApi<any>>,
 ) => <ReferenceLink defaultPath="/docs/reference/api" {...props} />;

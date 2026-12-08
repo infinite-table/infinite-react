@@ -12,6 +12,7 @@ import {
   AggregationReducer,
   InfiniteTableRowInfoDataDiscriminator,
   InfiniteTablePropRepeatWrappedGroupRows,
+  PivotBy,
 } from '../../../utils/groupAndPivot';
 import {
   DataSourceApi,
@@ -99,6 +100,11 @@ export type InfiniteTableRowStylingFnParams<T> = {
   rowHasSelectedCells: boolean;
   visibleColumnIds: string[];
   allColumnIds: string[];
+  /**
+   * true when the function is called by an Excel export (with `styles: true`),
+   * false on screen.
+   */
+  inExport?: boolean;
 } & InfiniteTableRowInfoDataDiscriminator<T>;
 export type InfiniteTableRowStyleFn<T> = (
   params: InfiniteTableRowStylingFnParams<T>,
@@ -206,7 +212,14 @@ export type InfiniteTableColumnType<T> = {
   renderValue?: InfiniteTableColumn<T>['renderValue'];
   render?: InfiniteTableColumn<T>['render'];
   valueGetter?: InfiniteTableColumn<T>['valueGetter'];
+  valueFormat?: InfiniteTableColumn<T>['valueFormat'];
+  /**
+   * @deprecated Use `valueFormat`, which takes the same function.
+   */
   valueFormatter?: InfiniteTableColumn<T>['valueFormatter'];
+  exportValueFormat?: InfiniteTableColumn<T>['exportValueFormat'];
+  exportNumberFormat?: InfiniteTableColumn<T>['exportNumberFormat'];
+  exportStyle?: InfiniteTableColumn<T>['exportStyle'];
   getValueToEdit?: InfiniteTableColumn<T>['getValueToEdit'];
   getValueToPersist?: InfiniteTableColumn<T>['getValueToPersist'];
   shouldAcceptEdit?: InfiniteTableColumn<T>['shouldAcceptEdit'];
@@ -520,6 +533,13 @@ export type InfiniteTableComputedColumnGroup = InfiniteTableColumnGroup & {
   uniqueGroupId: string[];
   columns: string[];
   depth: number;
+  // set on a generated pivot group
+  pivotBy?: DataSourcePivotBy<any>[];
+  pivotTotalColumnGroup?: true;
+  pivotGroupKeys?: any[];
+  pivotByAtIndex?: PivotBy<any, any>;
+  pivotGroupKey?: any;
+  pivotIndex?: number;
 };
 
 export type InfiniteTableGroupColumnGetterOptions<T> = {
@@ -693,6 +713,14 @@ export interface InfiniteTableProps<T> {
   columnDefaultFilterable?: boolean;
   columnDefaultEditable?: boolean;
   columnDefaultGroupable?: boolean;
+
+  /**
+   * The locale the grid formats values in (a BCP 47 tag, like 'en-GB' or
+   * 'de-DE'): the numbers and dates of columns with a `valueFormat` given as
+   * data, and `Date` values a column shows with no format. A `locale` in the
+   * `valueFormat` of a column wins over it. Defaults to the browser's locale.
+   */
+  locale?: string;
 
   /**
    * Default behavior for column sorting. Defaults to true.

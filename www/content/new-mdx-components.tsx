@@ -43,6 +43,7 @@ import {
   PropLink,
   TreeApiLink,
   TypeLink,
+  ExportLink,
   KeyNavApiLink,
   ColumnApiLink,
   CellApiLink,
@@ -302,6 +303,7 @@ export function useMDXComponents(
     ),
     Prop: FrameworkProp,
     TypeLink: referenceLink(TypeLink, '/docs/reference/type-definitions'),
+    ExportLink: referenceLink(ExportLink, '/docs/reference/export-functions'),
     PropTable,
     KeyNavApiLink: referenceLink(
       KeyNavApiLink,

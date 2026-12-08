@@ -76,7 +76,7 @@ const columns: Record<string, any> = {
     },
   },
   name: {
-    valueFormatter: ({ value }: { value: any }) => `Name: ${value}`,
+    valueFormat: ({ value }: { value: any }) => `Name: ${value}`,
     field: 'firstName',
     name: 'First Name',
   },

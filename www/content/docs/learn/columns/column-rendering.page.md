@@ -99,6 +99,36 @@ The column value getter should not return a template, a component or other marku
 
 </FrameworkContent>
 
+## Format the value using `valueFormat`
+
+To change how a value reads - a number as currency, a date as a medium date, a code as a label - use the <PropLink name="columns.valueFormat" /> prop.
+
+For numbers and dates, give it as data: the options you'd pass to `Intl.NumberFormat` or `Intl.DateTimeFormat`.
+
+```ts file="column-rendering.snippet.tsx" region="value-format" neutral
+```
+
+- **Numbers and dates only:** a number format is applied to the numbers of the column, a date format to its dates. In a date column (<PropLink name="columns.type">type: 'date'</PropLink>), date strings and timestamps are read as dates. Other values are shown as they are.
+- **The locale** is the `locale` of the format, else the <PropLink name="locale" /> prop of the grid, else the browser's.
+- **It's data, so the grid can use it elsewhere:** the labels of the groups made of the column's values, the pivot columns that aggregate its field, and an [Excel export](/docs/learn/exporting/excel-export#number-formats), where the cells stay numbers and are shown with the same format.
+- **Column types** can hold it, for every column of a type. See [Column Types](./column-types).
+
+For anything else, give it as a function. It receives the value and the row, and returns what the cell shows:
+
+```ts file="column-rendering.snippet.tsx" region="value-format-function" neutral
+```
+
+```tsx file="/docs/reference/column-valueFormat-example.demo.tsx" title="Columns with a valueFormat"
+```
+
+<Note>
+
+`valueFormat` changes what a cell shows, not its value: sorting and filtering use the raw value, the one of the <PropLink name="columns.field">field</PropLink> or the <PropLink name="columns.valueGetter"/>.
+
+`valueFormatter`, the older name of the function form, is deprecated: rename it to `valueFormat`.
+
+</Note>
+
 ## Use <PropLink name="columns.renderValue">renderValue</PropLink> and <PropLink name="columns.render">render</PropLink> to display custom content
 
 The next step in customizing the rendering for a column is to use the <PropLink name="columns.renderValue" /> or the <PropLink name="columns.render"/> props. In those functions, you have access to more information than in the <PropLink name="columns.valueGetter"/> function. For example, you have access to the current value of `groupBy` and `pivotBy` props.
@@ -387,14 +417,14 @@ As already mentioned, the `value` defaults to the value of the column <PropLink 
 
 If the column is not bound to a field, you can define a <PropLink name="columns.valueGetter">valueGetter</PropLink>. The <PropLink name="columns.valueGetter">valueGetter</PropLink> only has access to `{data, field?}` in order to compute a value and return it.
 
-After the <PropLink name="columns.valueGetter">valueGetter</PropLink> is called, the <PropLink name="columns.valueFormatter">valueFormatter</PropLink> is next in the rendering pipeline.
+After the <PropLink name="columns.valueGetter">valueGetter</PropLink> is called, the <PropLink name="columns.valueFormat">valueFormat</PropLink> is next in the rendering pipeline: `Intl` options the grid formats the value with, or a function.
 
-This is called with more details about the current cell
+The function is called with more details about the current cell
 
 ```tsx file="column-rendering.snippet.tsx" region="rendering-pipeline-renderbag-value" neutral
 ```
 
-After <PropLink name="columns.valueGetter">valueGetter</PropLink> and <PropLink name="columns.valueFormatter">valueFormatter</PropLink> are called, the resulting value is the actual value used for the cell. This value will also be assigned to `renderBag.value`
+After <PropLink name="columns.valueGetter">valueGetter</PropLink> and <PropLink name="columns.valueFormat">valueFormat</PropLink> are applied, the resulting value is the actual value used for the cell. This value will also be assigned to `renderBag.value`
 
 When <PropLink name="columns.renderValue">renderValue</PropLink> and <PropLink name="columns.render">render</PropLink> are called by `InfiniteTable`, both `value` and `renderBag` will be available as properties to the arguments object.
 
@@ -439,7 +469,7 @@ Like with the previous properties of `renderBag`, you can customize the `selecti
 To recap, here is the full list of the functions in the rendering pipeline, in order of invocation:
 
 1. <PropLink name="columns.valueGetter" /> - doesn't have access to `renderBag`
-2. <PropLink name="columns.valueFormatter" /> - doesn't have access to `renderBag`
+2. <PropLink name="columns.valueFormat" /> - doesn't have access to `renderBag`
 3. <PropLink name="columns.renderGroupIcon" /> - can use all properties in `renderBag`
 4. <PropLink name="columns.renderSelectionCheckBox" /> - can use all properties in `renderBag`
 5. <PropLink name="columns.renderValue" /> - can use all properties in `renderBag`

@@ -115,6 +115,8 @@ For each <DPropLink name="aggregationReducers" nocode>aggregation reducer</DProp
 
 </Note>
 
+An [Excel export](/docs/learn/exporting/exporting-groups-and-pivots#pivoted-grids) of a pivoted grid writes the pivot column groups as merged header cells, with the total and grand-total columns where the grid has them.
+
 ## Server-side pivoting
 
 By default, pivoting is client side. However, if you specify <DataSourcePropLink name="lazyLoad" code>DataSource.lazyLoad</DataSourcePropLink> and provide a function that returns a promise for the <DataSourcePropLink name="data" code>DataSource.data</DataSourcePropLink> prop, the table will use server-pivoted data.

@@ -8,6 +8,7 @@ import {
   provide,
   ref,
   shallowRef,
+  toRaw,
   watchEffect,
 } from 'vue';
 import type { ShallowRef } from 'vue';
@@ -135,6 +136,7 @@ export const DATA_GRID_PROP_NAMES = [
   'columnCssEllipsis',
   'columnHeaderCssEllipsis',
   'columnDefaultSortable',
+  'locale',
   'columnDefaultDraggable',
   'columnDefaultEditable',
   'columnDefaultFilterable',
@@ -472,6 +474,7 @@ const InfiniteTableComponent = defineComponent({
       actions,
       dataSourceActions: dataSourceContext.dataSourceActions,
       dataSourceApi,
+      toRaw,
     });
 
     // the rendering context every cell receives (stable identity)

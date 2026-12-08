@@ -45,6 +45,11 @@ import type { InfiniteTableApi, InfiniteTableColumnGroup } from '.';
 import type { MenuIconProps } from '../components/icons/MenuIconTypes';
 import { NonUndefined } from '../../types/NonUndefined';
 import { GroupBy, ValueGetterParams } from '../../../utils/groupAndPivot/types';
+import type {
+  ExportCellStyle,
+  InfiniteTableColumnExportStyleFn,
+  InfiniteTableColumnExportValueFormatFn,
+} from '../export/types';
 
 export type { DiscriminatedUnion, RequireAtLeastOne };
 
@@ -372,9 +377,17 @@ export type InfiniteTableColumnWithRenderDescriptor<T> = RequireAtLeastOne<
     render?: InfiniteTableColumnRenderFunction<T>;
     renderValue?: InfiniteTableColumnRenderFunction<T>;
     valueGetter?: InfiniteTableColumnValueGetter<T>;
-    valueFormatter?: InfiniteTableColumnValueFormatter<T>;
+    valueFormat?:
+      | InfiniteTableColumnValueFormat
+      | InfiniteTableColumnValueFormatFn<T>;
+    valueFormatter?: InfiniteTableColumnValueFormatFn<T>;
   },
-  'render' | 'renderValue' | 'field' | 'valueGetter' | 'valueFormatter'
+  | 'render'
+  | 'renderValue'
+  | 'field'
+  | 'valueGetter'
+  | 'valueFormat'
+  | 'valueFormatter'
 >;
 
 export type InfiniteTableColumnStylingFnParams<T> = {
@@ -385,6 +398,12 @@ export type InfiniteTableColumnStylingFnParams<T> = {
   inEdit: boolean;
   rowHasSelectedCells: boolean;
   editError: InfiniteTableColumnRenderParamBase<T>['editError'];
+  /**
+   * true when the function is called by an Excel export (with `styles: true`),
+   * false on screen. Use it to leave screen-only styles (highlights, flashing)
+   * out of the file.
+   */
+  inExport?: boolean;
 } & InfiniteTableRowInfoDataDiscriminator<T>;
 
 export type InfiniteTableColumnStyleFn<T> = (
@@ -420,7 +439,11 @@ export type InfiniteTableColumnAlignFn<T> = (
 ) => InfiniteTableColumnAlignValues;
 
 export type InfiniteTableColumnAlignFnParams<T> = XOR<
-  { isHeader: true; column: InfiniteTableComputedColumn<T> },
+  {
+    isHeader: true;
+    column: InfiniteTableComputedColumn<T>;
+    inExport?: boolean;
+  },
   InfiniteTableColumnStylingFnParams<T> & { isHeader: false }
 >;
 
@@ -440,19 +463,57 @@ export type InfiniteTableColumnHeaderClassName<T> =
 
 export type InfiniteTableColumnValueGetterParams<T> = ValueGetterParams<T>;
 
-export type InfiniteTableColumnValueFormatterParams<T> =
+/**
+ * How the values of a column are shown, as data: `Intl` options for its
+ * numbers or for its dates. The grid formats the cells with them, and an
+ * Excel export turns them into the number format of the column.
+ *
+ * `locale` defaults to the `locale` prop of the grid, then to the browser's.
+ */
+export type InfiniteTableColumnValueFormat =
+  | {
+      number: Intl.NumberFormatOptions;
+      locale?: string;
+      /**
+       * Text written before the formatted number.
+       */
+      prefix?: string;
+      /**
+       * Text written after the formatted number.
+       */
+      suffix?: string;
+    }
+  | { date: Intl.DateTimeFormatOptions; locale?: string };
+
+export type InfiniteTableColumnValueFormatFnParams<T> =
   InfiniteTableRowInfoDataDiscriminator<T>;
+
+/**
+ * @deprecated Use `InfiniteTableColumnValueFormatFnParams`.
+ */
+export type InfiniteTableColumnValueFormatterParams<T> =
+  InfiniteTableColumnValueFormatFnParams<T>;
 
 export type InfiniteTableColumnValueGetter<
   T,
   VALUE_GETTER_TYPE = string | number | boolean | Date | null | undefined,
 > = (params: InfiniteTableColumnValueGetterParams<T>) => VALUE_GETTER_TYPE;
+
+/**
+ * The function form of `column.valueFormat`: returns what a cell shows.
+ */
+export type InfiniteTableColumnValueFormatFn<
+  T,
+  VALUE_FORMAT_TYPE = string | number | boolean | Date | null | undefined,
+> = (params: InfiniteTableColumnValueFormatFnParams<T>) => VALUE_FORMAT_TYPE;
+
+/**
+ * @deprecated Use `InfiniteTableColumnValueFormatFn`.
+ */
 export type InfiniteTableColumnValueFormatter<
   T,
   VALUE_FORMATTER_TYPE = string | number | boolean | Date | null | undefined,
-> = (
-  params: InfiniteTableColumnValueFormatterParams<T>,
-) => VALUE_FORMATTER_TYPE;
+> = InfiniteTableColumnValueFormatFn<T, VALUE_FORMATTER_TYPE>;
 
 export type InfiniteTableColumnRowspanFn<T> = (
   params: InfiniteTableColumnRowspanParam<T>,
@@ -552,7 +613,43 @@ export type InfiniteTableColumn<DATA_TYPE> = {
   renderGroupValue?: InfiniteTableColumnRenderFunctionForGroupRows<DATA_TYPE>;
   renderLeafValue?: InfiniteTableColumnRenderFunctionForNormalRows<DATA_TYPE>;
 
-  valueFormatter?: InfiniteTableColumnValueFormatter<DATA_TYPE, Renderable>;
+  /**
+   * How the values of this column are shown.
+   *
+   * As data - `{ number: Intl.NumberFormatOptions }` or
+   * `{ date: Intl.DateTimeFormatOptions }` - the grid formats the cells with
+   * it and an Excel export uses it as the number format of the column.
+   *
+   * As a function, it returns what a cell shows.
+   */
+  valueFormat?:
+    | InfiniteTableColumnValueFormat
+    | InfiniteTableColumnValueFormatFn<DATA_TYPE, Renderable>;
+
+  /**
+   * @deprecated Use `valueFormat`, which takes the same function.
+   */
+  valueFormatter?: InfiniteTableColumnValueFormatFn<DATA_TYPE, Renderable>;
+
+  /**
+   * The value of this column's cells in an exported file (`exportToExcel`,
+   * `exportToCsv`, `getExportData`). `false` exports the raw values and never
+   * the text of a `valueFormat` function.
+   */
+  exportValueFormat?: false | InfiniteTableColumnExportValueFormatFn<DATA_TYPE>;
+  /**
+   * Excel only. The number format of this column's number and date cells in
+   * an exported file: an Excel format code ('$#,##0.00', '0.0%',
+   * 'dd/mm/yyyy'), or `Intl` options, which are translated into such a code.
+   *
+   * When it is not set, a `valueFormat` given as data is used.
+   */
+  exportNumberFormat?: string | InfiniteTableColumnValueFormat;
+  /**
+   * The style of this column's cells in an exported Excel file. It applies
+   * with or without the `styles` export option.
+   */
+  exportStyle?: ExportCellStyle | InfiniteTableColumnExportStyleFn<DATA_TYPE>;
 
   defaultWidth?: number;
   defaultFlex?: number;
@@ -699,6 +796,12 @@ type InfiniteTableComputedColumnBase<T> = {
   computedLast: boolean;
   computedEditable: NonUndefined<InfiniteTableColumn<T>['defaultEditable']>;
   computedSortable: NonUndefined<InfiniteTableColumn<T>['defaultSortable']>;
+  /**
+   * The function that gives what a cell of this column shows: the function
+   * form of `valueFormat`, or one built from its data form. Not set when the
+   * column has no format.
+   */
+  computedValueFormatFn?: InfiniteTableColumnValueFormatFn<T, Renderable>;
   colType: InfiniteTableColumnType<T>;
   id: string;
 };

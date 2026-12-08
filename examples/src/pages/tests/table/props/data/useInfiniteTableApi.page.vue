@@ -131,7 +131,7 @@ const columns: Record<string, any> = {
     render: () => h(IdentifierCell),
   },
   firstName: {
-    // valueFormatter: ({ value }) => `Name: ${value}`,
+    // valueFormat: ({ value }) => `Name: ${value}`,
     render: () => h(FirstNameCell),
     field: 'firstName',
     name: 'First Name',

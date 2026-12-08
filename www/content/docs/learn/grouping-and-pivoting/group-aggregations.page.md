@@ -89,6 +89,8 @@ At run-time, you have access to the aggregation reducer results inside group row
 ```tsx file="aggregations-simple-example.demo.tsx" title="Sum and average aggregation example"
 ```
 
+In an [Excel export](/docs/learn/exporting/exporting-groups-and-pivots#aggregations-as-subtotal-formulas), the aggregated values of the group rows become `SUBTOTAL` formulas, when the export can tell which Excel function gives the reducer's values.
+
 ## Server-Side Aggregations
 
 Server-side aggregations are defined in the same way as client-side aggregations (except the `reducer` function is missing), but the aggregation values are computed by the server and returned as part of the data response.

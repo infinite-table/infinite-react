@@ -341,8 +341,8 @@ These are the type properties:
 - `data`: `DATA_TYPE` | `Partial<DATA_TYPE>` | `null` - the data object for the current row.
   Because the DataSource can be grouped, the `data` object can be either the original data object, or a partial data object (containing the aggregated values - in case of a group row), or null. You can use `isGroupRow` to discriminate between these cases. If `isGroupRow` is `false`, then `data` is of type `DATA_TYPE`.
 - `rowInfo`: <TypeLink name="InfiniteTableRowInfo" />. See that type for more details.
-- `rawValue`: `string` | `number` | other - the raw value for the cell - as computed from the <PropLink name="columns.field" code={false}>column field</PropLink> or <PropLink name="columns.valueGetter">valueGetter</PropLink> function.
-- `value`: `Renderable` - the current value to render for the cell. This is based on the `rawValue`, but if a <PropLink name="columns.valueFormatter" code={false}>column valueFormatter</PropLink> exists, it will be the result of that.
+- `rawValue`: `string` | `number` | other - the raw value for the cell - as computed from the <PropLink name="columns.field" code={false}>column field</PropLink> or <PropLink name="columns.valueGetter">valueGetter</PropLink> function. For a cell of a pivot column, it's the aggregated value of that cell.
+- `value`: `Renderable` - the current value to render for the cell. This is based on the `rawValue`, but if a <PropLink name="columns.valueFormat" code={false}>column valueFormat</PropLink> exists, it will be the result of that.
 - `column`: <TypeLink name="InfiniteTableComputedColumn" /> - the (computed) column definition for the current cell.
 - `columnsMap`: a map collection of <TypeLink name="InfiniteTableComputedColumn" /> objects, keyed by column id.
 - `fieldsToColumn`: a map collection of <TypeLink name="InfiniteTableComputedColumn" /> objects, keyed by the column field. If a column is not bound to a field, it will not be included in this map.
@@ -494,6 +494,7 @@ In addition to the properties already available via `InfiniteTable_Tree_RowInfoB
 - `isTreeNode` - `true`
 - `totalLeafNodesCount` - `number`
 - `collapsedLeafNodesCount` - `number`
+- `deepRowInfoArray` - an array of `rowInfo` objects: every node under this node, at any level of nesting - parent nodes and leaf nodes, also the ones inside collapsed nodes - in display order.
 
 ### InfiniteTable_Tree_RowInfoLeafNode
 
@@ -503,6 +504,244 @@ In addition to the properties already available via `InfiniteTable_Tree_RowInfoB
 
 - `isParentNode` - `false`
 - `isTreeNode` - `true`
+
+</Prop>
+
+<Prop name="InfiniteTableComputedColumnGroup">
+
+> A column group with the information computed for one header cell. The <ExportLink name="header" /> callback of the export functions receives it as `columnGroup`.
+
+It has the properties of the column group (`header`, `columnGroup` - the parent group's id - and `style`), and:
+
+- `id`: `string` - the id of the column group, its key in the [column groups](/docs/learn/columns/column-grouping) of the grid.
+- `depth`: `number` - the header row the cell is on, `0` for the top one.
+- `columns`: `string[]` - the ids of the columns the cell covers. A group whose columns aren't next to each other has a cell for each part.
+- `uniqueGroupId`: `string[]` - the group id followed by those column ids: it tells the cells of a split group apart.
+- `computedWidth`: `number` - the width of the cell, in pixels.
+- `groupOffset`: `number` - the horizontal offset of the cell, in pixels, from the start of its parent group's cell (or of the header, for a top-level group).
+
+A group the grid generates for pivoting also has `pivotBy`, `pivotGroupKeys` and, for a total, `pivotTotalColumnGroup: true`.
+
+</Prop>
+
+<Prop name="ExcelExportOptions" generic>
+
+> The options of <ExportLink name="exportToExcel" /> when it exports the grid.
+
+<TypeLink name="ExportOptions" /> and <TypeLink name="ExportFileOptions" />, plus <ExportLink name="sheetName" />, <ExportLink name="columnWidth" />, <ExportLink name="numberFormat" />, <ExportLink name="outline" /> (<TypeLink name="ExcelOutlineOption" />), <ExportLink name="aggregations" />, <ExportLink name="grandTotal" />, <ExportLink name="pivotTable" />, <ExportLink name="labels" /> (<TypeLink name="ExcelLabels" />), <ExportLink name="styles" /> and <ExportLink name="theme" />.
+
+</Prop>
+
+<Prop name="CsvExportOptions" generic>
+
+> The options of <ExportLink name="exportToCsv" /> when it exports the grid.
+
+<TypeLink name="ExportOptions" />, <TypeLink name="ExportFileOptions" /> and <TypeLink name="CsvFormatOptions" />.
+
+</Prop>
+
+<Prop name="ExportOptions" generic>
+
+> The options shared by the export functions, and the options of <ExportLink name="getExportData" />.
+
+<ExportLink name="rows" /> (<TypeLink name="ExportRowsOption" />), <ExportLink name="columns" /> (<TypeLink name="ExportColumnsOption" />), <ExportLink name="cells" /> (<TypeLink name="ExportCellsOption" />), <ExportLink name="headers" />, <ExportLink name="cell" />, <ExportLink name="header" />, <ExportLink name="signal" />, <ExportLink name="onWarnings" /> and <ExportLink name="onProgress" />.
+
+</Prop>
+
+<Prop name="ExportFileOptions">
+
+> The options of the export functions that write a file, with the grid or with sheet input.
+
+<ExportLink name="download" />, <ExportLink name="fileName" />, <ExportLink name="signal" />, <ExportLink name="onWarnings" /> and <ExportLink name="onProgress" />.
+
+</Prop>
+
+<Prop name="CsvFormatOptions">
+
+> The options of the CSV text format.
+
+<ExportLink name="separator" />, <ExportLink name="decimalSeparator" /> and <ExportLink name="escapeFormulas" />.
+
+</Prop>
+
+<Prop name="ExportRowsOption" generic>
+
+> The type of the <ExportLink name="rows" /> option: `'visible' | 'all' | 'selected' | ((rowInfo) => boolean) | T[]`.
+
+</Prop>
+
+<Prop name="ExportColumnsOption" generic>
+
+> The type of the <ExportLink name="columns" /> option: `'visible' | 'all' | string[] | ((column, { exportedByDefault }) => boolean)`.
+
+</Prop>
+
+<Prop name="ExportCellsOption" generic>
+
+> The type of the <ExportLink name="cells" /> option: `'selected' | ((rowInfo, column, { selected }) => boolean)`.
+
+</Prop>
+
+<Prop name="ExportCell">
+
+> A cell of an exported file: a `value`, and optionally a `numberFormat`, a `style` (<TypeLink name="ExportCellStyle" />), a `formula` and a `link`. See <ExportLink name="ExportCell" />.
+
+</Prop>
+
+<Prop name="ExportCellStyle">
+
+> The style of an exported cell: the CSS properties Excel can show (colours, fill, font weight, style, decoration and size, alignment, wrapping, borders), with CSS values. See <ExportLink name="ExportCellStyle" />.
+
+</Prop>
+
+<Prop name="ExcelOutlineOption" generic>
+
+> The type of the <ExportLink name="outline" /> option: `boolean`, or a function called with each group row (<TypeLink name="InfiniteTableRowInfo" nocode>InfiniteTable_HasGrouping_RowInfoGroup</TypeLink>) or tree parent node that returns `'expanded'` or `'collapsed'`.
+
+</Prop>
+
+<Prop name="ExcelAggregation">
+
+> An Excel function for the `SUBTOTAL` formulas of an export: `'sum' | 'average' | 'count' | 'countA' | 'min' | 'max'`. The values of the <ExportLink name="aggregations" /> option. See <ExportLink name="ExcelAggregation" />.
+
+</Prop>
+
+<Prop name="ExcelLabels">
+
+> The type of the <ExportLink name="labels" /> option: `grandTotal`, the label of the Grand Total row, and `rowLabels`, the header of a pivoted grid's group column. For a native PivotTable (<ExportLink name="pivotTable" />), they are captions of the table, with `columnLabels`, the caption above the column labels, and `dataSheet`, the name of the sheet with the rows.
+
+</Prop>
+
+<Prop name="ExportProgress">
+
+> What <ExportLink name="onProgress" /> receives: `done`, the rows written so far, and `total`, the rows to write. See <ExportLink name="ExportProgress" />.
+
+</Prop>
+
+<Prop name="ExportCellValue">
+
+> The value of an <TypeLink name="ExportCell" />: `string | number | boolean | Date | null`.
+
+</Prop>
+
+<Prop name="ExportCellParams" generic>
+
+> What the <ExportLink name="cell" /> callback receives. See <ExportLink name="ExportCellParams" />.
+
+</Prop>
+
+<Prop name="ExportHeaderParams" generic>
+
+> What the <ExportLink name="header" /> callback receives: the default `cell`, the `column` or the `columnGroup` (<TypeLink name="InfiniteTableComputedColumnGroup" />), the `depth` of the header row and the `colSpan`. See <ExportLink name="ExportHeaderParams" />.
+
+</Prop>
+
+<Prop name="ExportHeaderCell">
+
+> A cell of a header row: an <TypeLink name="ExportCell" /> with `colSpan`, `rowSpan` and `filler`, or `null` where a span covers it. See <ExportLink name="ExportHeaderCell" />.
+
+</Prop>
+
+<Prop name="ExcelIntlFormat">
+
+> A number format given as the options of `Intl.NumberFormat` (`{ number }`) or `Intl.DateTimeFormat` (`{ date }`), translated into an Excel format code. It's the same type as <TypeLink name="InfiniteTableColumnValueFormat" />. See <ExportLink name="ExcelIntlFormat" />.
+
+</Prop>
+
+<Prop name="InfiniteTableColumnValueFormat">
+
+> The data form of a column's <PropLink name="columns.valueFormat" />: the options the grid formats the values of the column with.
+
+- `{ number, locale?, prefix?, suffix? }` - `number` holds the options of `Intl.NumberFormat`; `prefix` and `suffix` are text written before and after the number.
+- `{ date, locale? }` - `date` holds the options of `Intl.DateTimeFormat`.
+
+`locale` defaults to the <PropLink name="locale" /> of the grid, then to the browser's.
+
+The function form of `valueFormat` has the type `InfiniteTableColumnValueFormatFn`, and its argument `InfiniteTableColumnValueFormatFnParams`.
+
+</Prop>
+
+<Prop name="ExportData">
+
+> What <ExportLink name="getExportData" /> returns: `columns` (<TypeLink name="ExportColumnInfo" />), `headerRows`, `freeze` and `rows` (<TypeLink name="ExportDataRow" />). See <ExportLink name="ExportData" />.
+
+</Prop>
+
+<Prop name="ExportColumnInfo">
+
+> A column of an <TypeLink name="ExportData" />: its `id`, its `header` text and its `width` in pixels.
+
+</Prop>
+
+<Prop name="ExportDataRow">
+
+> A row of an <TypeLink name="ExportData" />: an <TypeLink name="ExportRow" /> whose cells are <TypeLink name="ExportDataCell" />s.
+
+</Prop>
+
+<Prop name="ExportDataCell">
+
+> A cell of an <TypeLink name="ExportData" /> row: an <TypeLink name="ExportCell" /> with the cell's `rawValue` (`undefined` for a cell the `cells` option left out).
+
+</Prop>
+
+<Prop name="ExportRow">
+
+> A row of a sheet: `kind` (`'row'` or `'group'`), `level`, `collapsed`, `cells`, and `id` for a data row or `groupKeys` for a group row.
+
+</Prop>
+
+<Prop name="ExcelSheet">
+
+> A sheet you build yourself, for `exportToExcel({ sheets })` and `exportToCsv({ sheet })`. See <ExportLink name="ExcelSheet" />.
+
+</Prop>
+
+<Prop name="ExcelSheetColumn">
+
+> A column of an <TypeLink name="ExcelSheet" />: `id`, `header`, `width` in pixels and a default `numberFormat`.
+
+</Prop>
+
+<Prop name="ExcelSheetRowValue">
+
+> A value in a row of an <TypeLink name="ExcelSheet" /> given as an array of values: `string | number | boolean | Date | null`.
+
+</Prop>
+
+<Prop name="ExcelSheetsInput">
+
+> The sheet input of <ExportLink name="exportToExcel" />: `{ sheets: ExcelSheet[] }`.
+
+</Prop>
+
+<Prop name="CsvSheetInput">
+
+> The sheet input of <ExportLink name="exportToCsv" />: `{ sheet: ExcelSheet }`.
+
+</Prop>
+
+<Prop name="ExportWarning">
+
+> Something an export had to change to write the file: `code` (<TypeLink name="ExportWarningCode" />), `message`, `count`, `columnIds` and `columnGroupIds`. See <ExportLink name="ExportWarning" />.
+
+</Prop>
+
+<Prop name="ExportWarningCode">
+
+> The `code` of an <TypeLink name="ExportWarning" />. The codes are listed on the [Excel Export](/docs/learn/exporting/excel-export#warnings) page.
+
+</Prop>
+
+<Prop name="ExportError">
+
+> The error the export functions reject with: an `Error` with `name: 'InfiniteTableExportError'` and a `code` (<TypeLink name="ExportErrorCode" />). See <ExportLink name="ExportError" />.
+
+</Prop>
+
+<Prop name="ExportErrorCode">
+
+> The `code` of an <TypeLink name="ExportError" />: `'EXPORT001'` to `'EXPORT004'` and `'EXPORT006'` to `'EXPORT009'`, each described on the [Error Codes](/docs/reference/error-codes) page.
 
 </Prop>
 

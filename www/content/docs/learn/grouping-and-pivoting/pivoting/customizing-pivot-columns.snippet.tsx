@@ -7,6 +7,7 @@ import {
   type DataSourceProps,
   type InfiniteTableColumnAggregator,
   type InfiniteTablePropColumns,
+  type InfiniteTableProps,
 } from '@infinite-table/infinite-react';
 
 type Developer = {
@@ -152,4 +153,55 @@ export function inheritFromColumns() {
   };
   //#endregion
   return { columns, aggregationReducers };
+}
+
+export function pivotValueFormat() {
+  //#region pivot-value-format
+  const columns: InfiniteTablePropColumns<Developer> = {
+    salary: {
+      field: 'salary',
+      type: 'number',
+      valueFormat: { number: { style: 'currency', currency: 'USD' } },
+    },
+  };
+
+  const aggregationReducers: DataSourceProps<Developer>['aggregationReducers'] = {
+    // its pivot columns show $120,000.00
+    total: {
+      field: 'salary',
+      initialValue: 0,
+      reducer: (acc: number, value: number) => acc + value,
+    },
+    // a count is not an amount: its pivot columns show 12
+    count: {
+      field: 'salary',
+      initialValue: 0,
+      reducer: (acc: number) => acc + 1,
+      pivotColumn: { valueFormat: undefined },
+    },
+  };
+  //#endregion
+  return { columns, aggregationReducers };
+}
+
+export function pivotCellValue() {
+  //#region pivot-cell-value
+  const pivotColumn: InfiniteTableProps<Developer>['pivotColumn'] = {
+    // `value` is the value of the cell
+    valueFormat: ({ value }) =>
+      typeof value === 'number' ? `$${Math.round(value)}` : null,
+
+    // each cell as a share of its row
+    renderValue: ({ value, rawValue, rowInfo, column }) => {
+      if (!rowInfo.isGroupRow || typeof rawValue !== 'number') {
+        return null;
+      }
+      // the result of the cell's reducer for the whole row
+      const rowTotal = rowInfo.reducerResults?.[column.pivotAggregator!.id];
+
+      return `${value} (${Math.round((rawValue / Number(rowTotal)) * 100)}%)`;
+    },
+  };
+  //#endregion
+  return pivotColumn;
 }
