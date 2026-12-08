@@ -577,10 +577,27 @@ html[data-theme='dark'] .studio-framework .home-framework__logo--vue-dark {
   overflow: hidden;
   box-shadow: 0 10px 40px -20px rgb(0 0 0 / 0.35);
 }
-.studio-preview__note {
+/* the Vue and Angular previews: a page of their own (FramePreview.tsx) */
+.studio-frame {
+  position: relative;
+  background: var(--surface);
+}
+.studio-frame__page {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.studio-frame[data-status='starting'] .studio-frame__page {
+  visibility: hidden;
+}
+.studio-frame__status {
+  position: absolute;
+  inset: 0;
   margin: 0;
-  color: var(--muted);
-  font-size: 12px;
+  padding: 24px;
+  overflow: auto;
+  white-space: pre-wrap;
 }
 .studio-preview__loading {
   padding: 24px;
