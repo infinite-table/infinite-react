@@ -111,11 +111,28 @@
   content: '> ';
   color: var(--muted);
 }
+.home-hero__copy {
+  container-type: inline-size;
+}
+/* The framework name in the headline rolls between words of different widths
+   (FrameworkFlip.tsx), which must not change where the headline breaks: the
+   content below it would jump. So the lines are fixed, and the font shrinks
+   with the column until the longest first line, "The Angular DataGrid"
+   (9.3em wide), fits. */
 .home-hero h1 {
   font: 600 clamp(38px, 4.9vw, 68px) / 1.02 var(--font-sans);
+  font-size: min(clamp(38px, 4.9vw, 68px), 100cqi / 9.5);
   letter-spacing: -0.035em;
   color: var(--heading);
-  text-wrap: balance;
+}
+.home-headline__line {
+  display: block;
+}
+/* one column, wide enough for the whole headline on one line */
+@media (min-width: 681px) and (max-width: 1080px) {
+  .home-headline__line {
+    display: inline;
+  }
 }
 /* the framework name in the hero headline */
 .home-accent {

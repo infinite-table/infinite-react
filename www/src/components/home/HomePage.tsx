@@ -201,8 +201,13 @@ export function HomePage({ posts = [] }: { posts?: BlogPost[] }) {
             <div className="home-hero__copy">
               <p className="home-tagline">One Table — Infinite Applications</p>
               <h1>
-                The <FrameworkFlip /> DataGrid built for speed
-                <span className="home-cursor" aria-hidden="true" />
+                <span className="home-headline__line">
+                  The <FrameworkFlip /> DataGrid
+                </span>{' '}
+                <span className="home-headline__line">
+                  built for speed
+                  <span className="home-cursor" aria-hidden="true" />
+                </span>
               </h1>
               <p className="home-hero__sub">
                 A million rows, zero dependencies, fully declarative. Grouping,

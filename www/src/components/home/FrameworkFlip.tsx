@@ -20,20 +20,25 @@ export function FrameworkFlip() {
   const [animate, setAnimate] = React.useState(true);
   const [widths, setWidths] = React.useState<number[] | null>(null);
 
-  // Measure every word, so the slot can resize to the one in view.
+  // Measure every word, so the slot can resize to the one in view. In em, so
+  // the widths stay right when the headline's font size follows the window.
   React.useLayoutEffect(() => {
     const slot = slotRef.current;
     if (!slot) {
       return;
     }
     const measure = () => {
+      const fontSize = parseFloat(getComputedStyle(slot).fontSize);
       const words = slot.querySelectorAll<HTMLElement>('.home-flip__word');
-      setWidths(Array.from(words, (word) => word.scrollWidth));
+      setWidths(
+        Array.from(
+          words,
+          (word) => word.getBoundingClientRect().width / fontSize,
+        ),
+      );
     };
     measure();
     document.fonts?.ready.then(measure);
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
   }, []);
 
   React.useEffect(() => {
@@ -65,7 +70,7 @@ export function FrameworkFlip() {
         className="home-flip"
         aria-hidden="true"
         style={{
-          width: widths ? widths[index] : undefined,
+          width: widths ? `${widths[index]}em` : undefined,
           transition: animate ? undefined : 'none',
         }}
       >

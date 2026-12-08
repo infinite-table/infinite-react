@@ -124,9 +124,13 @@ export function FrameworkHomePage({
             <div className="home-hero__copy">
               <p className="home-tagline">{`Infinite Table for ${name}`}</p>
               <h1>
-                The <span className="home-accent">{name}</span> DataGrid built
-                for speed
-                <span className="home-cursor" aria-hidden="true" />
+                <span className="home-headline__line">
+                  The <span className="home-accent">{name}</span> DataGrid
+                </span>{' '}
+                <span className="home-headline__line">
+                  built for speed
+                  <span className="home-cursor" aria-hidden="true" />
+                </span>
               </h1>
               <p className="home-hero__sub">{home.heroSub}</p>
               <div className="home-actions">
