@@ -119,10 +119,11 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # what wrangler did, as one JSON object per line
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
         run: |
-          pnpm run prepare-assets
-          npx wrangler preview --name "$GITHUB_REF_NAME" --message "$GITHUB_SHA" --json > preview.json
-          url=$(jq -er '.preview.urls[0]' preview.json)
+          pnpm run preview --name "$GITHUB_REF_NAME" --message "$GITHUB_SHA"
+          url=$(jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH")
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
 
