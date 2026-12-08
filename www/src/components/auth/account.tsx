@@ -44,6 +44,8 @@ export type AccountControl = {
   phase: 'unknown' | 'idle' | 'loading' | 'ready';
   /** the visitor asked to sign in, and Clerk is loading for it */
   signInRequested: boolean;
+  /** Clerk didn't load in time (a blocked or failed download) */
+  failed: boolean;
   /** the browser has signs of a signed-in visitor, before Clerk confirms it */
   signedInHint: boolean;
   /** downloads the sign-in code without starting it (on hover) */
@@ -108,6 +110,11 @@ export function markSignedOut() {
  */
 export function markSignInStarted() {
   if (readMark() !== 'signed-in') writeMark(`pending:${Date.now()}`);
+}
+
+/** signing in didn't get anywhere: the next pages don't load Clerk for it */
+export function clearSignInStarted() {
+  if (readMark()?.startsWith('pending:')) writeMark(null);
 }
 
 /** the browser has signs of a signed-in visitor */

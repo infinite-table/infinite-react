@@ -24,6 +24,7 @@ import {
   AccountContext,
   type AccountControl,
   AccountControlContext,
+  clearSignInStarted,
   hasSignedInHint,
   markSignInStarted,
   onSignedInElsewhere,
@@ -49,6 +50,13 @@ function loadRuntime() {
 
 const noToken = () => Promise.resolve(null);
 
+/**
+ * How long Clerk gets to say who the visitor is. After that the visitor is
+ * taken as signed out and "Sign in" is a button again: a blocked or failed
+ * download must not leave the header without it.
+ */
+const LOAD_TIMEOUT_MS = 15_000;
+
 function LazyAuthProvider(props: {
   publishableKey: string;
   children: React.ReactNode;
@@ -60,6 +68,7 @@ function LazyAuthProvider(props: {
   const [reported, setReported] = React.useState<Account | null>(null);
   const [signInRequested, setSignInRequested] = React.useState(false);
   const [signedInHint, setSignedInHint] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
   const [userMenuSlot, setUserMenuSlot] = React.useState<HTMLElement | null>(
     null,
   );
@@ -70,24 +79,36 @@ function LazyAuthProvider(props: {
     return onSignedInElsewhere(() => setStarted(true));
   }, []);
 
+  /** Clerk didn't load: back to "Sign in", which tries again */
+  const giveUp = React.useCallback(() => {
+    clearSignInStarted();
+    setStarted(false);
+    setReported(null);
+    setSignInRequested(false);
+    setFailed(true);
+  }, []);
+
   React.useEffect(() => {
     if (!started) return;
     let cancelled = false;
     loadRuntime().then(
       (module) => !cancelled && setRuntime(module),
-      () => {
-        if (cancelled) return;
-        // back to "Sign in", which tries again
-        setStarted(false);
-        setSignInRequested(false);
-      },
+      () => !cancelled && giveUp(),
     );
     return () => {
       cancelled = true;
     };
-  }, [started]);
+  }, [started, giveUp]);
+
+  const loaded = !!reported?.isLoaded;
+  React.useEffect(() => {
+    if (!started || loaded) return;
+    const timer = window.setTimeout(giveUp, LOAD_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [started, loaded, giveUp]);
 
   const openSignIn = React.useCallback(() => {
+    setFailed(false);
     markSignInStarted();
     setSignInRequested(true);
     setStarted(true);
@@ -120,11 +141,12 @@ function LazyAuthProvider(props: {
           ? 'ready'
           : 'loading',
       signInRequested,
+      failed,
       signedInHint,
       preload: () => void loadRuntime().catch(() => {}),
       setUserMenuSlot,
     }),
-    [started, reported, signInRequested, signedInHint],
+    [started, reported, signInRequested, failed, signedInHint],
   );
 
   return (

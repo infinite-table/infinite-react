@@ -84,6 +84,12 @@ export function AccountButton() {
         className="site-signin"
         aria-label="Sign in"
         aria-busy={busy || undefined}
+        title={
+          control.failed
+            ? "Sign-in didn't load. Check your connection or content blocker, then try again."
+            : undefined
+        }
+        data-failed={control.failed || undefined}
         onPointerEnter={control.preload}
         onFocus={control.preload}
         onClick={busy ? undefined : account.openSignIn}
