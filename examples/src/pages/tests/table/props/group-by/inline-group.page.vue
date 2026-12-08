@@ -60,7 +60,7 @@ const columns = computed<Record<string, any>>(() => {
   return {
     department: {
       field: 'department',
-      valueFormatter:
+      valueFormat:
         groupRenderStrategy.value === 'inline'
           ? ({ rowInfo }: { rowInfo: any }) => {
               if (!rowInfo.isGroupRow) {

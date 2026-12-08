@@ -144,14 +144,6 @@ export function getPivotColumnsAndColumnGroups<
         pivotGroupKeys: [],
         pivotGroupKey: '',
         pivotIndex: -1,
-
-        valueFormatter: ({ rowInfo }) => {
-          // return rowInfo.reducerResults?.[reducer.id] as any as string;
-
-          return rowInfo.isGroupRow
-            ? (rowInfo.reducerResults?.[reducer.id] as any as string)
-            : null;
-        },
       });
     });
   });
@@ -215,14 +207,6 @@ export function getPivotColumnsAndColumnGroups<
           pivotByAtIndex: pivotByForColumn,
           columnGroup: parentColumnGroupId,
           header,
-          valueFormatter: ({ rowInfo }) => {
-            if (!rowInfo.isGroupRow) {
-              return null;
-            }
-            return rowInfo.pivotValuesMap?.get(keys)?.reducerResults[
-              reducer.id
-            ] as any as string;
-          },
         });
 
         const columnId = `${reducer.id}:${keys.join('/')}`;
@@ -313,14 +297,6 @@ export function getPivotColumnsAndColumnGroups<
             pivotByAtIndex: pivotByForColumn,
             pivotIndex: keys.length - 1,
             pivotBy,
-            valueFormatter: ({ rowInfo }) => {
-              if (!rowInfo.isGroupRow) {
-                return null;
-              }
-              return rowInfo.pivotValuesMap?.get(keys)?.reducerResults[
-                reducer.id
-              ] as any as string;
-            },
           });
           columns[`total:${reducer.id}:${keys.join('/')}`] =
             computedPivotColumn;

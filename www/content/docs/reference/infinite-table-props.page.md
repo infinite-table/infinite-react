@@ -589,7 +589,7 @@ The following properties are available:
 - <PropLink name="columns.type">type</PropLink>
 - <PropLink name="columns.header">header</PropLink>
 - <PropLink name="columns.valueGetter">valueGetter</PropLink>
-- <PropLink name="columns.valueFormatter">valueFormatter</PropLink>
+- <PropLink name="columns.valueFormat">valueFormat</PropLink>
 - ...etc
 
 ```tsx file="columns-example.demo.tsx"
@@ -978,7 +978,7 @@ The value for this property can be either a `boolean` or a function.
 
 If it is a function, it will be called when an edit is triggered on the column. The function will be called with a single object that contains the following properties:
 
-- `value` - the current value of the cell (the value currently displayed, so after <PropLink name="columns.valueFormatter" /> and <PropLink name="columns.renderValue" /> have been applied)
+- `value` - the current value of the cell (the value currently displayed, so after <PropLink name="columns.valueFormat" /> and <PropLink name="columns.renderValue" /> have been applied)
 - `rawValue` - the current value of the cell, but before any formatting and custom rendering has been applied. This is either the field value from the current data object, or the result of the column <PropLink name="columns.valueGetter">valueGetter</PropLink> function.
 - `data` - the data object (of type `DATA_TYPE`) for the current row
 - `rowInfo` - the row info object that underlies the row
@@ -1056,6 +1056,55 @@ See related <PropLink name="columns.defaultFlex" />
 
 </Prop>
 
+<Prop name="columns.exportNumberFormat" type="string | InfiniteTableColumnValueFormat">
+
+> The number format of this column's number and date cells in an exported Excel file.
+
+- A string is an Excel format code (`'"$"#,##0.00'`, `'0.0%'`, `'dd/mm/yyyy'`), written to the file as it is. An object is `Intl` options (<ExportLink name="ExcelIntlFormat" />, the shape a <PropLink name="columns.valueFormat" /> given as data has), translated into such a code.
+- When it's not set, the column's <PropLink name="columns.valueFormat" /> is used, if it's given as data: the file shows the numbers as the grid does. Set `exportNumberFormat` for another format in the file, or `'General'` for none.
+- The cells stay numbers and dates: the format only changes how Excel shows them. Text cells aren't formatted.
+- It reaches the column's cells on group rows and on the Grand Total row, and a group row's label when the grid is grouped by this column.
+- The <ExportLink name="numberFormat" /> option of an export wins over it, where it returns a format.
+- Only `exportToExcel` reads it: CSV ignores it, and `getExportData` returns it on the cell as it is.
+
+Also available on <PropLink name="columnTypes" />. See [Export settings on the column](/docs/learn/exporting/excel-export#export-settings-on-the-column).
+
+</Prop>
+
+<Prop name="columns.exportStyle" type="ExportCellStyle | (params: ExportCellParams) => ExportCellStyle | undefined">
+
+> The style of this column's cells in an exported Excel file.
+
+- An <ExportLink name="ExportCellStyle" /> object, or a function that receives <ExportLink name="ExportCellParams" /> and sees the cell's final value in `params.cell.value`.
+- It's merged over the default style of the cell, property by property, and applies with or without the <ExportLink name="styles" /> option.
+- A `style` returned from the column's <PropLink name="columns.exportValueFormat" /> or from the <ExportLink name="cell" /> callback wins over it.
+- It reaches the column's cells on group rows and on the Grand Total row. CSV ignores it.
+
+Also available on <PropLink name="columnTypes" />. See [A style on the column](/docs/learn/exporting/export-styles#a-style-on-the-column).
+
+</Prop>
+
+<Prop name="columns.exportValueFormat" type="false | (params: ExportCellParams) => ExportCellValue | ExportCell | undefined">
+
+> The value of this column's cells in an exported file. For `exportToExcel`, `exportToCsv` and `getExportData`.
+
+The function receives <ExportLink name="ExportCellParams" /> - `params.format` says which export is asking - and returns:
+
+- a string, a number, a boolean or a `Date`: the cell's value. The cell keeps its style, and a number or a date takes the column's number format.
+- `null` for an empty cell, `undefined` to keep the default cell.
+- an <ExportLink name="ExportCell" />, which replaces the default cell: spread `params.cell` and change what you need (`link`, `formula`, `numberFormat`, `style`).
+
+`false` exports the raw values, and never the text of a <PropLink name="columns.valueFormat" /> function.
+
+- With a function, a `valueFormat` function of the column isn't used for the file. It runs only if the function reads `params.formattedValue`.
+- It runs on group rows too (`params.isGroupRow`) and on the totals of the Grand Total row (`params.isGrandTotal`, with `rowInfo: null`). On a `SUBTOTAL` cell it can change the format and the style, empty the cell or return its own formula; a plain value is ignored there.
+- The <ExportLink name="cell" /> callback of an export runs after it, and has the last word.
+- It must be pure: it can run more than once per cell. It isn't called for a [native PivotTable](/docs/learn/exporting/exporting-groups-and-pivots#the-other-options).
+
+Also available on <PropLink name="columnTypes" />. See [Export settings on the column](/docs/learn/exporting/excel-export#export-settings-on-the-column).
+
+</Prop>
+
 <Prop name="columns.field" type="keyof DATA_TYPE">
 
 > Binds the column to the specified data field. It should be a keyof `DATA_TYPE`.
@@ -1111,7 +1160,7 @@ This means the sort order defined for `type="number"` will be used while display
 
 The function is called with an object that has the following properties:
 
-- `value` - the value of the cell (the value that is displayed in the cell before editing starts). This is the value resulting after <PropLink name="columns.valueFormatter" /> and <PropLink name="columns.renderValue" /> have been applied)
+- `value` - the value of the cell (the value that is displayed in the cell before editing starts). This is the value resulting after <PropLink name="columns.valueFormat" /> and <PropLink name="columns.renderValue" /> have been applied)
 - `rawValue` - the raw value of the cell, before any formatting and custom rendering has been applied. This is either the field value from the current data object, or the result of the column <PropLink name="columns.valueGetter">valueGetter</PropLink> function.
 - `data` - the current data object
 - `rowInfo` - the row info object that underlies the row
@@ -1146,7 +1195,7 @@ In this example, the `salary` for each row includes the currency string.
 
 The function is called with an object that has the following properties:
 
-- `initialValue` - the initial value of the cell (the value that was displayed in the cell before editing started). This is the value resulting after <PropLink name="columns.valueFormatter" /> and <PropLink name="columns.renderValue" /> have been applied)
+- `initialValue` - the initial value of the cell (the value that was displayed in the cell before editing started). This is the value resulting after <PropLink name="columns.valueFormat" /> and <PropLink name="columns.renderValue" /> have been applied)
 - `value` - the current value that was accepted as an edit and which came from the cell editor.
 - `rawValue` - the raw value of the cell, before any formatting and custom rendering has been applied. This is either the field value from the current data object, or the result of the column <PropLink name="columns.valueGetter">valueGetter</PropLink> function.
 - `data` - the current data object
@@ -1604,7 +1653,7 @@ This function is called when the user wants to finish an edit. The function is u
 The function is called with an object that has the following properties:
 
 - `value` - the value that the user wants to persist via the cell editor
-- `initialValue` - the initial value of the cell (the value that was displayed before editing started). This is the value resulting after <PropLink name="columns.valueFormatter" /> and <PropLink name="columns.renderValue" /> have been applied)
+- `initialValue` - the initial value of the cell (the value that was displayed before editing started). This is the value resulting after <PropLink name="columns.valueFormat" /> and <PropLink name="columns.renderValue" /> have been applied)
 - `rawValue` - the initial value of the cell, but before any formatting and custom rendering has been applied. This is either the field value from the current data object, or the result of the column <PropLink name="columns.valueGetter">valueGetter</PropLink> function.
 - `data` - the current data object
 - `rowInfo` - the row info object that underlies the row
@@ -1714,22 +1763,61 @@ See the example below - `id` and `age` columns are `type='number'`.
 ```
 </Prop>
 
-<Prop name="columns.valueFormatter" type="({ data?, isGroupRow, rowInfo, field?, rowSelected, rowActive, isGroupRow }) => Renderable">
+<Prop name="columns.valueFormat" type="InfiniteTableColumnValueFormat | (params) => Renderable">
 
-> Customizes the value that will be rendered
+> How the values of the column are shown: `Intl` options for its numbers or its dates, or a function that returns what a cell shows.
 
-The `valueFormatter` prop is the next function called after the <PropLink name="columns.valueGetter" /> during the [rendering pipeline](/docs/learn/columns/column-rendering#rendering-pipeline). Unlike <PropLink name="columns.valueGetter" />, <PropLink name="columns.valueFormatter" /> can return any renderable value, like `JSX.Element`s.
-
-<Note>
-
-Unlike `valueGetter`, it is being called with an object that has both the `data` item (might be null or partial for group rows) and the `rowInfo` object, and some extra flags regarding the row state (selection, active, etc). Use the TS `isGroupRow` flag as discriminator to decide if `data` is available.
-
-</Note>
-
-If you want to further customize what's being rendered, see related <PropLink name="columns.valueGetter" />, <PropLink name="columns.renderValue" />, <PropLink name="columns.render" />, <PropLink name="columns.renderGroupValue" />, <PropLink name="columns.renderLeafValue" /> and <PropLink name="columns.renderGroupIcon" />.
-
-```tsx file="column-valueFormatter-example.demo.tsx" title="Column with custom valueFormatter"
+```ts file="/docs/learn/columns/column-rendering.snippet.tsx" region="value-format" neutral
 ```
+
+**As data**, it's one of:
+
+- `{ number, locale?, prefix?, suffix? }` - `number` holds the options of [`Intl.NumberFormat`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/NumberFormat#options). `prefix` and `suffix` are text written before and after the number.
+- `{ date, locale? }` - `date` holds the options of [`Intl.DateTimeFormat`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/DateTimeFormat#options).
+
+What it formats:
+
+- A number format is applied to numbers and bigints. A date format is applied to `Date` values and, in a date column (<PropLink name="columns.type">type</PropLink> or <PropLink name="columns.dataType">dataType</PropLink> `'date'`), to `'YYYY-MM-DD'` strings, ISO date-time strings and timestamps in milliseconds.
+- Every other value is shown as it is: text in a number column stays that text. `null`, `undefined`, `NaN` and an invalid date show an empty cell.
+- `locale` defaults to the <PropLink name="locale" /> of the grid, then to the browser's.
+
+A format given as data is one the grid can read, so it travels:
+
+- **Group rows:** the aggregated values of the column are formatted too, and when the grid is grouped by the column, the labels of the groups follow its format.
+- **Pivot columns** take the format of the column bound to the aggregated field, with their other properties. For an aggregation that isn't in the unit of its field - a count, for example - remove it with `pivotColumn: { valueFormat: undefined }` on the <DPropLink name="aggregationReducers">reducer</DPropLink>.
+- **Excel export:** the format is the number format of the column in the file, so the cells stay numbers and dates and show as in the grid. A column's <PropLink name="columns.exportNumberFormat" /> wins over it. See [Number formats](/docs/learn/exporting/excel-export#number-formats).
+
+**As a function**, it's called after the <PropLink name="columns.valueGetter" /> in the [rendering pipeline](/docs/learn/columns/column-rendering#rendering-pipeline) and returns what the cell shows. It can return any renderable value, markup included.
+
+- It's called with an object that has the `value`, the `data` item (it might be `null` or partial for group rows), the `rowInfo` object and flags for the state of the row (`rowSelected`, `rowActive`). Use the TS `isGroupRow` flag as a discriminator to decide if `data` is available.
+- A function says nothing a file can use: an export writes its text only for the values that aren't numbers or dates. See [What is exported](/docs/learn/exporting/excel-export#what-is-exported).
+- Group labels and pivot columns don't take over the function of another column: it's written for the rows of its own column.
+
+What the format returns is the `value` the rest of the pipeline receives - <PropLink name="columns.renderValue" />, <PropLink name="columns.render" />, the style and className functions - while `rawValue` stays the value before the format. Sorting and filtering use the raw value.
+
+Also available on <PropLink name="columnTypes" />. A column takes the format of its type, unless it has its own; `valueFormat: undefined` on the column removes the one of the type.
+
+<DemoDescription>
+
+The salary and the age are formatted with `Intl` options, and follow the <PropLink name="locale" /> of the grid - change it to see them in another language. The "Can Design" column uses a function.
+
+</DemoDescription>
+
+```tsx file="column-valueFormat-example.demo.tsx" title="Columns with a valueFormat"
+```
+
+```tsx file="column-valueFormat-fn-example.demo.tsx" title="A valueFormat function that returns markup"
+```
+
+</Prop>
+
+<Prop name="columns.valueFormatter" type="(params) => Renderable" deprecated>
+
+> Deprecated: use <PropLink name="columns.valueFormat" />, which takes the same function.
+
+`valueFormatter` still works, and will be removed in the next major version. Rename it to `valueFormat` - nothing else changes.
+
+A column or a column type that has both uses `valueFormat`.
 
 </Prop>
 
@@ -1745,7 +1833,7 @@ Note that the `data` property is of type `DATA_TYPE | Partial<DATA_TYPE> | null`
 
 </Note>
 
-If you want to further customize what's being rendered, see related <PropLink name="columns.valueFormatter" />, <PropLink name="columns.renderValue" />, <PropLink name="columns.render" />, <PropLink name="columns.renderGroupValue" />, <PropLink name="columns.renderLeafValue" /> and <PropLink name="columns.renderGroupIcon" />.
+If you want to further customize what's being rendered, see related <PropLink name="columns.valueFormat" />, <PropLink name="columns.renderValue" />, <PropLink name="columns.render" />, <PropLink name="columns.renderGroupValue" />, <PropLink name="columns.renderLeafValue" /> and <PropLink name="columns.renderGroupIcon" />.
 
 ```tsx file="column-valueGetter-example.demo.tsx" title="Column with custom valueGetter"
 ```
@@ -1904,7 +1992,7 @@ The following properties are currently supported for defining a column type:
 - `shouldAcceptEdit` - See <PropLink name="columns.shouldAcceptEdit" />
 - `sortable` - See <PropLink name="columns.sortable" />
 - `style` - See <PropLink name="columns.style" />
-- `valueFormatter` - See <PropLink name="columns.valueFormatter" />
+- `valueFormat` - See <PropLink name="columns.valueFormat" />
 - `valueGetter` - See <PropLink name="columns.valueGetter" />
 - `verticalAlign` - See <PropLink name="columns.verticalAlign" />
 
@@ -2169,7 +2257,7 @@ This overrides both the global <PropLink name="columnDefaultEditable" /> prop an
 
 This function prop will be called when an edit is triggered on the column. The function will be called with a single object that contains the following properties:
 
-- `value` - the current value of the cell (the value currently displayed, so after <PropLink name="columns.valueFormatter" /> and <PropLink name="columns.renderValue" /> have been applied)
+- `value` - the current value of the cell (the value currently displayed, so after <PropLink name="columns.valueFormat" /> and <PropLink name="columns.renderValue" /> have been applied)
 - `rawValue` - the current value of the cell, but before any formatting and custom rendering has been applied. This is either the field value from the current data object, or the result of the column <PropLink name="columns.valueGetter">valueGetter</PropLink> function.
 - `data` - the data object (of type `DATA_TYPE`) for the current row
 - `rowInfo` - the row info object that underlies the row
@@ -2436,6 +2524,23 @@ For specifying the selection mode, use <DPropLink name="selectionMode" />
 > The text inside the load mask - displayed when <DataSourcePropLink name="loading">loading=true</DataSourcePropLink>.
 
 ```tsx file="loadingText-example.demo.tsx" title="Customized loading text"
+```
+
+</Prop>
+
+<Prop name="locale" type="string">
+
+> The locale the grid formats values in: a BCP 47 language tag, like `'en-GB'` or `'de-DE'`. Defaults to the browser's locale.
+
+It's used for:
+
+- the numbers and dates of the columns with a <PropLink name="columns.valueFormat" /> given as data, when the format names no `locale` of its own;
+- the `Date` values a column shows with no format (`toLocaleDateString`);
+- the `Intl` number formats of an [Excel export](/docs/learn/exporting/excel-export#number-formats) that name no `locale`: the side and the symbol of a currency, for example.
+
+It doesn't change what a `valueFormat` function returns, nor the order text is sorted in.
+
+```tsx file="column-valueFormat-example.demo.tsx" title="Formats that follow the locale of the grid"
 ```
 
 </Prop>
@@ -2791,7 +2896,7 @@ This allows edits that have been accepted (see <PropLink name="shouldAcceptEdit"
 This function is called with an object that has the following properties:
 
 - `value` - the value that was accepted for the edit operation.
-- `initialValue` - the initial value of the cell (the value that was displayed before editing started). This is the value resulting after <PropLink name="columns.valueFormatter" /> and <PropLink name="columns.renderValue" /> have been applied)
+- `initialValue` - the initial value of the cell (the value that was displayed before editing started). This is the value resulting after <PropLink name="columns.valueFormat" /> and <PropLink name="columns.renderValue" /> have been applied)
 - `rawValue` - the initial value of the cell, but before any formatting and custom rendering has been applied. This is either the field value from the current data object, or the result of the column <PropLink name="columns.valueGetter">valueGetter</PropLink> function.
 - `data` - the current data object
 - `rowInfo` - the row info object that underlies the row
@@ -3018,7 +3123,7 @@ This function is called when the user wants to finish an edit - it is used to de
 The function is called with an object that has the following properties:
 
 - `value` - the value that the user wants to persist via the cell editor
-- `initialValue` - the initial value of the cell (the value that was displayed before editing started). This is the value resulting after <PropLink name="columns.valueFormatter" /> and <PropLink name="columns.renderValue" /> have been applied)
+- `initialValue` - the initial value of the cell (the value that was displayed before editing started). This is the value resulting after <PropLink name="columns.valueFormat" /> and <PropLink name="columns.renderValue" /> have been applied)
 - `rawValue` - the initial value of the cell, but before any formatting and custom rendering has been applied. This is either the field value from the current data object, or the result of the column <PropLink name="columns.valueGetter">valueGetter</PropLink> function.
 - `data` - the current data object
 - `rowInfo` - the row info object that underlies the row

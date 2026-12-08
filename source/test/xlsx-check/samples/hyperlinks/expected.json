@@ -1,0 +1,76 @@
+{
+  "file": "hyperlinks.xlsx",
+  "sheets": [
+    {
+      "name": "Sheet1",
+      "cells": {
+        "A1": {
+          "type": "text",
+          "value": "one",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B1": {
+          "type": "text",
+          "value": "two",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A2": {
+          "type": "text",
+          "value": "https://example.com/ü space",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B2": {
+          "type": "text",
+          "value": "inside",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A3": {
+          "type": "text",
+          "value": "long",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B3": {
+          "type": "text",
+          "value": "percent",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        }
+      },
+      "merges": [],
+      "freeze": null,
+      "autoFilter": null,
+      "filterDatabase": null,
+      "outlineLevelRow": 0,
+      "summaryBelow": true,
+      "rows": {},
+      "columnWidths": {},
+      "hyperlinks": [
+        {
+          "ref": "A1",
+          "target": "https://example.com/a?b=1&c=2"
+        },
+        {
+          "ref": "B1",
+          "target": "https://example.com/a?b=1&c=2"
+        },
+        {
+          "ref": "A2",
+          "target": "https://example.com/%C3%BC%20space"
+        },
+        {
+          "ref": "B2",
+          "location": "'Other sheet'!A1"
+        },
+        {
+          "ref": "B3",
+          "target": "https://example.com/100%25/a%20b"
+        }
+      ]
+    }
+  ]
+}

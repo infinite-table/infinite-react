@@ -1,0 +1,223 @@
+{
+  "file": "page-column-groups.xlsx",
+  "sheets": [
+    {
+      "name": "Sheet1",
+      "cells": {
+        "A1": {
+          "type": "text",
+          "value": "Personal",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C1": {
+          "type": "text",
+          "value": "Personal",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E1": {
+          "type": "text",
+          "value": "Address",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A2": {
+          "type": "text",
+          "value": "Names",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C2": {
+          "type": "text",
+          "value": "Names",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E2": {
+          "type": "text",
+          "value": "Street",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E3": {
+          "type": "text",
+          "value": "Street detail",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A4": {
+          "type": "text",
+          "value": "First name",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B4": {
+          "type": "text",
+          "value": "Id",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C4": {
+          "type": "text",
+          "value": "Last name",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D4": {
+          "type": "text",
+          "value": "Age",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E4": {
+          "type": "text",
+          "value": "No",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F4": {
+          "type": "text",
+          "value": "Street name",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G4": {
+          "type": "text",
+          "value": "City",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H4": {
+          "type": "text",
+          "value": "Country",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A5": {
+          "type": "text",
+          "value": "Ana",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B5": {
+          "type": "number",
+          "value": 1,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C5": {
+          "type": "text",
+          "value": "Popescu",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D5": {
+          "type": "number",
+          "value": 31,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E5": {
+          "type": "number",
+          "value": 12,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F5": {
+          "type": "text",
+          "value": "Main St",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G5": {
+          "type": "text",
+          "value": "Cluj",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H5": {
+          "type": "text",
+          "value": "Romania",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A6": {
+          "type": "text",
+          "value": "Bob",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B6": {
+          "type": "number",
+          "value": 2,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C6": {
+          "type": "text",
+          "value": "Smith",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D6": {
+          "type": "number",
+          "value": 45,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "E6": {
+          "type": "number",
+          "value": 7,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "F6": {
+          "type": "text",
+          "value": "High St",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "G6": {
+          "type": "text",
+          "value": "Leeds",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "H6": {
+          "type": "text",
+          "value": "UK",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        }
+      },
+      "merges": [
+        "C1:D1",
+        "E1:H1",
+        "E2:F2",
+        "E3:F3"
+      ],
+      "freeze": {
+        "rows": 4,
+        "columns": 0,
+        "topLeftCell": "A5"
+      },
+      "autoFilter": "A4:H6",
+      "filterDatabase": "'Sheet1'!$A$4:$H$6",
+      "outlineLevelRow": 0,
+      "summaryBelow": true,
+      "rows": {},
+      "columnWidths": {
+        "1": 14.28515625,
+        "2": 14.28515625,
+        "3": 14.28515625,
+        "4": 14.28515625,
+        "5": 14.28515625,
+        "6": 14.28515625,
+        "7": 14.28515625,
+        "8": 14.28515625
+      },
+      "hyperlinks": []
+    }
+  ]
+}

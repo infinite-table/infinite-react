@@ -131,3 +131,7 @@ The `<DataSource />` component also exposes a [Cell Selection API](/docs/referen
 
 ```tsx file="/docs/reference/datasource-props/controlled-cell-selection-with-api-example.demo.tsx" title="Using the CellSelectionAPI to select a column" height="large"
 ```
+
+## Exporting the selected cells
+
+To export only the selected cells, or copy them to the clipboard, use `cells: 'selected'` with the [export functions](/docs/learn/exporting/excel-export#which-cells).

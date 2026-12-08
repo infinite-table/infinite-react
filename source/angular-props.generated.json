@@ -390,6 +390,12 @@
         "kind": "input"
       }
     ],
+    "locale": [
+      {
+        "angularName": "locale",
+        "kind": "input"
+      }
+    ],
     "menuConstrainTo": [
       {
         "angularName": "menuConstrainTo",

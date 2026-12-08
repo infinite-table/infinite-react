@@ -1,0 +1,53 @@
+{
+  "file": "header-user-styles.xlsx",
+  "sheets": [
+    {
+      "name": "S",
+      "cells": {
+        "A1": {
+          "type": "text",
+          "value": "red",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C1": {
+          "type": "text",
+          "value": "plain",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A2": {
+          "type": "text",
+          "value": "a",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B2": {
+          "type": "text",
+          "value": "b",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C2": {
+          "type": "text",
+          "value": "c",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        }
+      },
+      "merges": [],
+      "freeze": {
+        "rows": 2,
+        "columns": 0,
+        "topLeftCell": "A3"
+      },
+      "autoFilter": "A2:C2",
+      "filterDatabase": "'S'!$A$2:$C$2",
+      "outlineLevelRow": 0,
+      "summaryBelow": true,
+      "rows": {},
+      "columnWidths": {},
+      "hyperlinks": []
+    }
+  ]
+}

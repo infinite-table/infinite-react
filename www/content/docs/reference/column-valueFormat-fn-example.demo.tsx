@@ -27,7 +27,7 @@ const columns: InfiniteTablePropColumns<Developer> = {
   id: { field: 'id', defaultWidth: 80 },
   name: {
     header: 'Full Name',
-    valueFormatter: ({ data, isGroupRow, value }) => {
+    valueFormat: ({ data, isGroupRow, value }) => {
       if (isGroupRow) {
         return <b>{value}</b>;
       }
@@ -45,12 +45,12 @@ const columns: InfiniteTablePropColumns<Developer> = {
   stack: { field: 'stack' },
 };
 
-export default function ColumnValueFormatterExample() {
+export default function ColumnValueFormatFnExample() {
   return (
     <>
       <DataSource<Developer> primaryKey="id" data={dataSource}>
         <InfiniteTable<Developer>
-          debugId="column-valueFormatter-example"
+          debugId="column-valueFormat-fn-example"
           columns={columns}
           columnDefaultWidth={200}
         />

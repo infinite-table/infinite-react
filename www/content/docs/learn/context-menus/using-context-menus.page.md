@@ -75,3 +75,7 @@ Alternatively, you can use the object passed in as a parameter to the `item.onAc
 ```
 
 The third option is to use the <ApiLink name="hideContextMenu" /> function in the [API](/docs/reference/api).
+
+## Exporting from the Context Menu
+
+The context menu is a good place for export items: see [A menu for exporting](/docs/learn/exporting/excel-export#a-menu-for-exporting) for "Export to Excel" and "Export to CSV" items, and for copying the selected cells to the clipboard.

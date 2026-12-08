@@ -49,7 +49,7 @@ const columns: InfiniteTablePropColumns<Developer> = {
           }
         : { color: 'blue' };
     },
-    valueFormatter: ({ value }) => `$ ${value}`,
+    valueFormat: ({ value }) => `$ ${value}`,
     getValueToPersist: ({ value }) => {
       if (value === '234') {
       }

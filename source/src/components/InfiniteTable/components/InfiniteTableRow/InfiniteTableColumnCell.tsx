@@ -48,6 +48,7 @@ import {
 } from './InfiniteTableCellTypes';
 import { InfiniteTableColumnEditor } from './InfiniteTableColumnEditor';
 import { objectValuesExcept } from '../../utils/objectValuesExcept';
+import { formatDateValue } from '../../../../utils/valueFormat';
 import { useInfiniteTableSelector } from '../../hooks/useInfiniteTableSelector';
 
 export { styleForTreeColumn };
@@ -603,7 +604,7 @@ function InfiniteTableColumnCellFn<T>(props: InfiniteTableColumnCellProps<T>) {
 
       // add this in order to make date rendering work without any additional code
       if (valueToRender instanceof Date) {
-        valueToRender = valueToRender.toLocaleDateString();
+        valueToRender = formatDateValue(valueToRender, getState().locale);
       }
       const all = (
         <>

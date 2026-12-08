@@ -1,0 +1,292 @@
+{
+  "file": "page-pivot-small.xlsx",
+  "sheets": [
+    {
+      "name": "Sheet1",
+      "cells": {
+        "A1": {
+          "type": "text",
+          "value": "Group",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B1": {
+          "type": "text",
+          "value": "TypeScript",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C1": {
+          "type": "text",
+          "value": "Go",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D1": {
+          "type": "text",
+          "value": "Rust",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A2": {
+          "type": "text",
+          "value": "frontend",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B2": {
+          "type": "number",
+          "value": 290,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C2": {
+          "type": "number",
+          "value": 75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D2": {
+          "type": "number",
+          "value": 90,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A3": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B3": {
+          "type": "number",
+          "value": 230,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D3": {
+          "type": "number",
+          "value": 90,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A4": {
+          "type": "text",
+          "value": "Mexico",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B4": {
+          "type": "number",
+          "value": 60,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A5": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C5": {
+          "type": "number",
+          "value": 75,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A6": {
+          "type": "text",
+          "value": "backend",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B6": {
+          "type": "number",
+          "value": 95,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C6": {
+          "type": "number",
+          "value": 180,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D6": {
+          "type": "number",
+          "value": 50,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A7": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C7": {
+          "type": "number",
+          "value": 100,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D7": {
+          "type": "number",
+          "value": 50,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A8": {
+          "type": "text",
+          "value": "Mexico",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B8": {
+          "type": "number",
+          "value": 95,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C8": {
+          "type": "number",
+          "value": 80,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A9": {
+          "type": "text",
+          "value": "full-stack",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B9": {
+          "type": "number",
+          "value": 70.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C9": {
+          "type": "number",
+          "value": 40,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D9": {
+          "type": "number",
+          "value": 85,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A10": {
+          "type": "text",
+          "value": "USA",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B10": {
+          "type": "number",
+          "value": 70.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D10": {
+          "type": "number",
+          "value": 85,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A11": {
+          "type": "text",
+          "value": "Canada",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C11": {
+          "type": "number",
+          "value": 40,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "A12": {
+          "type": "text",
+          "value": "Grand Total",
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "B12": {
+          "type": "number",
+          "value": 455.5,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "C12": {
+          "type": "number",
+          "value": 295,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        },
+        "D12": {
+          "type": "number",
+          "value": 225,
+          "numFmtId": 0,
+          "numberFormat": "General"
+        }
+      },
+      "merges": [],
+      "freeze": {
+        "rows": 1,
+        "columns": 0,
+        "topLeftCell": "A2"
+      },
+      "autoFilter": null,
+      "filterDatabase": null,
+      "outlineLevelRow": 1,
+      "summaryBelow": false,
+      "rows": {
+        "3": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "4": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "5": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "7": {
+          "outlineLevel": 1,
+          "hidden": true,
+          "collapsed": false
+        },
+        "8": {
+          "outlineLevel": 1,
+          "hidden": true,
+          "collapsed": false
+        },
+        "10": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        },
+        "11": {
+          "outlineLevel": 1,
+          "hidden": false,
+          "collapsed": false
+        }
+      },
+      "columnWidths": {
+        "1": 28.5703125,
+        "2": 18.5703125,
+        "3": 18.5703125,
+        "4": 18.5703125
+      },
+      "hyperlinks": []
+    }
+  ]
+}

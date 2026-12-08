@@ -1,0 +1,11 @@
+const a = new Map();
+const b = `x${1}`;
+const c = { ...{ x: 1 } };
+let d = 1;
+console.log(d);
+enum E { A }
+class K { static s = 1; }
+const e = [f()];
+const ok = { a: [1, 'b', /x/g, -2], b: null };
+let later: number;
+function f() { return later; }
