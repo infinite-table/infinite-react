@@ -172,6 +172,8 @@ export function SaveControls(props: {
   onCancelName: () => void;
 }) {
   const { owned, foreign, changed, saving, prompt, onCancelName } = props;
+  // in the accent color while there is something to save, "Saved" is quiet
+  const accent = changed ? 'studio-button--primary' : '';
   const buttonRef = React.useRef<HTMLButtonElement>(null);
   const moreRef = React.useRef<HTMLButtonElement>(null);
 
@@ -197,7 +199,9 @@ export function SaveControls(props: {
       <button
         ref={buttonRef}
         type="button"
-        className={`studio-button ${owned ? 'studio-save__main' : ''}`}
+        className={`studio-button ${accent} ${
+          owned ? 'studio-save__main' : ''
+        }`}
         // an unchanged saved grid has nothing to save; while the name is
         // asked the button waits
         disabled={saving || !changed || !!prompt}
@@ -222,7 +226,7 @@ export function SaveControls(props: {
         <Menu>
           <MenuButton
             ref={moreRef}
-            className="studio-button studio-save__more"
+            className={`studio-button ${accent} studio-save__more`}
             aria-label="More ways to save"
             disabled={saving || !!prompt}
           >

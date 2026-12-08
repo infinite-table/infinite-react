@@ -607,15 +607,20 @@ html[data-theme='dark'] .studio-menu .home-framework__logo--vue-dark {
 
 /* ---- editor --------------------------------------------------------------- */
 
+/* with accounts, the bar has a line of text under the grid's name */
+.studio--accounts {
+  --studio-bar-h: 68px;
+}
 .studio-bar {
   position: sticky;
   top: var(--header-h);
   z-index: 30;
   display: flex;
-  align-items: center;
+  /* the controls stay on one line, whatever is under the name */
+  align-items: flex-start;
   gap: 12px;
   height: var(--studio-bar-h);
-  padding: 0 16px;
+  padding: 9px 16px 0;
   border-bottom: 1px solid var(--line);
   background: var(--header-bg);
   -webkit-backdrop-filter: blur(10px);
@@ -656,10 +661,29 @@ html[data-theme='dark'] .studio-menu .home-framework__logo--vue-dark {
 /* everything about the open grid, in one place: its name, the saved grids and
    Save */
 .studio-bar__grid {
-  display: inline-flex;
+  min-width: 0;
+}
+.studio-bar__row {
+  display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
+}
+.studio-bar__hint {
+  /* as wide as the controls above it: a longer text is cut, the bar doesn't
+     change width with the text */
+  width: 0;
+  min-width: 100%;
+  margin: 5px 0 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio-bar > .studio-kicker {
+  flex: none;
+  line-height: 32px;
 }
 /* the grid's name, with the "Your grids" menu attached (GridsMenu.tsx) */
 .studio-bar__name {
@@ -704,6 +728,10 @@ html[data-theme='dark'] .studio-menu .home-framework__logo--vue-dark {
 .studio-save__main {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
+}
+/* the line between Save and its arrow, when both are in the accent color */
+.studio-bar .studio-save__more.studio-button--primary {
+  border-left-color: color-mix(in srgb, var(--accent-fg) 40%, var(--accent));
 }
 .studio-bar .studio-save__more {
   margin-left: -1px;

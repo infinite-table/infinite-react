@@ -154,6 +154,16 @@ function useInitialSpec(account: Account | null) {
 }
 
 /**
+ * Whether the address is this grid's to write. Back can come between a save
+ * and the effect that keeps the address in step: it is another grid's by then,
+ * and writing over it would undo the Back.
+ */
+function addressIsFor(saved: Saved | null) {
+  const id = new URLSearchParams(window.location.search).get('g');
+  return !saved || !id || id === saved.id;
+}
+
+/**
  * Keeps the address in step with the grid, without adding history entries:
  * `?g=<id>` for a saved grid as saved, `?s=…` for anything else (with the
  * `g` of the saved grid it came from). With no spec (the start screen, or a
@@ -170,7 +180,7 @@ function useShareLink(spec: GridSpec | null, saved: Saved | null) {
     rowsOmitted: boolean;
   } | null>(null);
   React.useEffect(() => {
-    if (!spec) return;
+    if (!spec || !addressIsFor(saved)) return;
     const { pathname } = window.location;
     if (saved && !isChanged(spec, saved.spec)) {
       window.history.replaceState(null, '', `${pathname}?g=${saved.id}`);
@@ -180,7 +190,7 @@ function useShareLink(spec: GridSpec | null, saved: Saved | null) {
     let cancelled = false;
     const timer = window.setTimeout(() => {
       encodeSpec(spec).then((encoded) => {
-        if (cancelled) return;
+        if (cancelled || !addressIsFor(saved)) return;
         const query = `s=${encoded.value}`;
         window.history.replaceState(
           null,
@@ -345,6 +355,7 @@ export function Studio(props: {
   const [notice, setNotice] = React.useState<string | null>(null);
   const [saved, setSaved] = React.useState<Saved | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
+  const hintId = React.useId();
   const [saving, setSaving] = React.useState(false);
   // the name asked before a grid is saved for the first time, or "Save as"
   const [namePrompt, setNamePrompt] = React.useState<NamePromptState | null>(
@@ -697,42 +708,68 @@ export function Studio(props: {
       />
     );
 
+  // under the name: what can be done with the grid, as it is now
+  const hint =
+    !account || !SAVING_AVAILABLE || !account.isLoaded
+      ? null
+      : !signedIn
+      ? 'Sign in to save this grid and reopen it later'
+      : saved && !owned
+      ? 'A shared grid: save a copy to keep your changes'
+      : !saved
+      ? 'Name it and save it, or open another grid'
+      : changed
+      ? 'Unsaved changes: save, or save as a new grid'
+      : 'Rename it, switch grids, or save as a new one';
+
   return (
-    <div className="studio">
+    <div
+      className={`studio ${
+        account && SAVING_AVAILABLE ? 'studio--accounts' : ''
+      }`}
+    >
       <div className="studio-bar">
         <span className="studio-kicker">Studio</span>
         {/* the grid: its name, the saved ones, and saving it */}
         <div className="studio-bar__grid">
-          <span className="studio-bar__name">
-            <input
-              className="studio-input studio-bar__title"
-              value={spec.title}
-              aria-label="Grid name"
-              onChange={(event) =>
-                setSpec({ ...spec, title: event.target.value })
-              }
-            />
-            <GridsMenu
-              currentId={saved?.id ?? null}
-              onOpen={(id) => leave(() => openSaved(id))}
-              onNew={() => leave(openStart)}
-              onManage={() => leave(openStart)}
-            />
-          </span>
-          {account && SAVING_AVAILABLE ? (
-            <SaveControls
-              owned={owned}
-              foreign={!!saved && !owned}
-              changed={changed}
-              signedIn={signedIn}
-              saving={saving}
-              prompt={namePrompt}
-              promptError={promptError}
-              onSave={() => save()}
-              onSaveAs={() => save(true)}
-              onSubmitName={(name) => void persist(name, true)}
-              onCancelName={cancelNamePrompt}
-            />
+          <div className="studio-bar__row">
+            <span className="studio-bar__name">
+              <input
+                className="studio-input studio-bar__title"
+                value={spec.title}
+                aria-label="Grid name"
+                aria-describedby={hint ? hintId : undefined}
+                onChange={(event) =>
+                  setSpec({ ...spec, title: event.target.value })
+                }
+              />
+              <GridsMenu
+                currentId={saved?.id ?? null}
+                onOpen={(id) => leave(() => openSaved(id))}
+                onNew={() => leave(openStart)}
+                onManage={() => leave(openStart)}
+              />
+            </span>
+            {account && SAVING_AVAILABLE ? (
+              <SaveControls
+                owned={owned}
+                foreign={!!saved && !owned}
+                changed={changed}
+                signedIn={signedIn}
+                saving={saving}
+                prompt={namePrompt}
+                promptError={promptError}
+                onSave={() => save()}
+                onSaveAs={() => save(true)}
+                onSubmitName={(name) => void persist(name, true)}
+                onCancelName={cancelNamePrompt}
+              />
+            ) : null}
+          </div>
+          {hint ? (
+            <p id={hintId} className="studio-bar__hint" title={hint}>
+              {hint}
+            </p>
           ) : null}
         </div>
         <Segmented
@@ -764,24 +801,26 @@ export function Studio(props: {
           }
           label="Copy link"
         />
-        <button
-          type="button"
-          className="studio-button"
-          onClick={() => {
-            // a signed-in visitor is asked about unsaved changes instead
-            if (signedIn && SAVING_AVAILABLE) {
-              leave(openStart);
-            } else if (
-              window.confirm(
-                'Start a new grid? This one stays in your browser history.',
-              )
-            ) {
-              openStart();
-            }
-          }}
-        >
-          New
-        </button>
+        {/* signed in, New grid is in the menu next to the name */}
+        {account &&
+        SAVING_AVAILABLE &&
+        (signedIn || !account.isLoaded) ? null : (
+          <button
+            type="button"
+            className="studio-button"
+            onClick={() => {
+              if (
+                window.confirm(
+                  'Start a new grid? This one stays in your browser history.',
+                )
+              ) {
+                openStart();
+              }
+            }}
+          >
+            New
+          </button>
+        )}
       </div>
 
       <div className={`studio-main ${showCode ? 'studio-main--code' : ''}`}>
