@@ -18,8 +18,14 @@ const ROOT = path.dirname(import.meta.dirname);
 const WRANGLER = path.join(ROOT, 'node_modules/.bin/wrangler');
 const PAGE = 'http://localhost:3201';
 
-const keys = generateKeyPairSync('rsa', { modulusLength: 2048 });
-const otherKeys = generateKeyPairSync('rsa', { modulusLength: 2048 });
+// 3072 bits, like the key of a Clerk production instance: @clerk/backend's own
+// PEM reader only fits 2048-bit keys, which made the API refuse every real
+// sign-in. KEY_BITS=2048 and KEY_FORMAT=modulus run the same tests for the
+// other key shapes the Worker accepts.
+const KEY_BITS = Number(process.env.KEY_BITS || 3072);
+const KEY_FORMAT = process.env.KEY_FORMAT || 'pem';
+const keys = generateKeyPairSync('rsa', { modulusLength: KEY_BITS });
+const otherKeys = generateKeyPairSync('rsa', { modulusLength: KEY_BITS });
 
 function base64url(value) {
   return Buffer.from(value).toString('base64url');
@@ -82,12 +88,14 @@ before(async () => {
   assert.equal(migrate.status, 0, migrate.stderr || migrate.stdout);
 
   const pem = keys.publicKey.export({ type: 'spki', format: 'pem' });
+  const jwtKey =
+    KEY_FORMAT === 'modulus'
+      ? keys.publicKey.export({ format: 'jwk' }).n
+      : pem.trim().replace(/\n/g, '\\n');
   const envFile = path.join(dir, '.env');
   fs.writeFileSync(
     envFile,
-    `CLERK_JWT_KEY="${pem
-      .trim()
-      .replace(/\n/g, '\\n')}"\nMAX_GRIDS_PER_USER=3\n`,
+    `CLERK_JWT_KEY="${jwtKey}"\nMAX_GRIDS_PER_USER=3\n`,
   );
 
   const port = await freePort();

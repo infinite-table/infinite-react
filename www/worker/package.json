@@ -11,7 +11,7 @@
     "migrate": "wrangler d1 migrations apply DB --remote",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit -p .",
-    "test": "node --test \"test/*.test.mjs\""
+    "test": "node --test \"test/*.test.mjs\" && KEY_BITS=2048 node --test \"test/*.test.mjs\" && KEY_FORMAT=modulus node --test \"test/*.test.mjs\""
   },
   "dependencies": {
     "@clerk/backend": "3.33.1"

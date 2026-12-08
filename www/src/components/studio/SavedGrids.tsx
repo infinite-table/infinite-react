@@ -114,7 +114,10 @@ export function SavedGrids(props: { onOpen: (id: string) => void }) {
       <h2>Your grids</h2>
       {error ? <p className="studio-error">{error}</p> : null}
       {grids === null ? (
-        <p className="studio-muted">Loading…</p>
+        // the list didn't load: the message above says why
+        error ? null : (
+          <p className="studio-muted">Loading…</p>
+        )
       ) : grids.length === 0 ? (
         <p className="studio-muted">
           Nothing saved yet: grids you save from the editor show up here.
