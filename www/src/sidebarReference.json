@@ -47,8 +47,7 @@
   {
     "title": "Export Functions",
     "path": "/docs/reference/export-functions",
-    "badge": "new",
-    "draft": true
+    "badge": "new"
   },
   {
     "path": "/docs/reference/type-definitions",
