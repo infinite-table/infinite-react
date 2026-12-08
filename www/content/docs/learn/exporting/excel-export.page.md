@@ -21,7 +21,10 @@ They take the grid's api, the one <PropLink name="onReady" /> gives you. There's
 ```tsx file="excel-export.snippet.tsx" region="basic-calls" neutral
 ```
 
-Both file functions return a promise of the file as a `Blob`, and download it unless you pass `download: false` (see [Running an export without a click](#running-an-export-without-a-click)).
+Both file functions return a promise of the file as a `Blob`, and download it unless you pass `download: false` (see [Running an export without a click](#running-an-export-without-a-click)). To download that `Blob` as an Excel file yourself, give it a URL and click a link to it. The file name needs its `.xlsx` extension here:
+
+```tsx file="excel-export.snippet.tsx" region="save-blob" neutral
+```
 
 <DemoDescription>
 
@@ -337,10 +340,7 @@ A download that doesn't follow a click is an automatic download, which browsers 
 
 An export waits for the data updates the grid hasn't applied yet. In a background tab it doesn't wait for the tab to come back: it starts within the browser's timer delay for background tabs.
 
-To save a `Blob` yourself, do what the export does when it downloads:
-
-```tsx file="excel-export.snippet.tsx" region="save-blob" neutral
-```
+To save the file on a later click, keep the `Blob` and pass it to the `saveBlob` function shown at <ExportLink name="download" />.
 
 For CSV, let `exportToCsv` build the `Blob`: it starts it with the byte order mark Excel needs to read accents.
 

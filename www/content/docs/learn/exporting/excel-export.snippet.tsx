@@ -449,7 +449,7 @@ export function timedExport() {
   //#endregion
 }
 
-export function saveBlob() {
+export async function saveBlobYourself() {
   //#region save-blob
   // what the export does with download: true
   function saveBlob(blob: Blob, fileName: string) {
@@ -460,8 +460,10 @@ export function saveBlob() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 40_000);
   }
+
+  const blob = await exportToExcel(api, { download: false });
+  saveBlob(blob, 'developers.xlsx');
   //#endregion
-  return saveBlob;
 }
 
 export async function sheetsInput() {

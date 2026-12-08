@@ -196,6 +196,11 @@ The characters Excel doesn't allow (`\ / ? * [ ] :`) are removed, and the name i
 
 With `false`, nothing is downloaded and the promise resolves with the `Blob` only - for an upload, an attachment, a worker or a test. A download needs a page: without one, it fails with [`EXPORT006`](/docs/reference/error-codes#EXPORT006).
 
+To download the `Blob` yourself, later or under a name you choose then:
+
+```tsx file="/docs/learn/exporting/excel-export.snippet.tsx" region="save-blob" neutral
+```
+
 </Prop>
 
 <Prop name="signal" type="AbortSignal">
