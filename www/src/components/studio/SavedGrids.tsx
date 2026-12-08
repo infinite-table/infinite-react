@@ -35,11 +35,15 @@ export function SavedGrids(props: { onOpen: (id: string) => void }) {
   const [grids, setGrids] = React.useState<SavedGridSummary[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
+  // "Try again" after a list that didn't load
+  const [attempt, setAttempt] = React.useState(0);
 
   const signedIn = !!account?.isLoaded && account.isSignedIn;
   const userId = account?.userId;
 
   React.useEffect(() => {
+    // a message from before (another load, another account) is over
+    setError(null);
     if (!account || !signedIn) {
       setGrids(null);
       return;
@@ -54,7 +58,7 @@ export function SavedGrids(props: { onOpen: (id: string) => void }) {
     };
     // a new list per signed-in user, not per token refresh
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signedIn, userId]);
+  }, [signedIn, userId, attempt]);
 
   if (!account || !SAVING_AVAILABLE || !account.isLoaded) return null;
 
@@ -115,7 +119,15 @@ export function SavedGrids(props: { onOpen: (id: string) => void }) {
       {error ? <p className="studio-error">{error}</p> : null}
       {grids === null ? (
         // the list didn't load: the message above says why
-        error ? null : (
+        error ? (
+          <button
+            type="button"
+            className="studio-button"
+            onClick={() => setAttempt((count) => count + 1)}
+          >
+            Try again
+          </button>
+        ) : (
           <p className="studio-muted">Loading…</p>
         )
       ) : grids.length === 0 ? (

@@ -8,11 +8,24 @@
  */
 
 import { verifyToken } from '@clerk/backend';
-import { verifyJwt } from '@clerk/backend/jwt';
+import { decodeJwt, verifyJwt } from '@clerk/backend/jwt';
 
 import type { Env } from './env';
 import { HttpError } from './http';
 import { isAllowedOrigin, type Origins } from './origins';
+
+/**
+ * Whether the text is the modulus of a 2048, 3072 or 4096-bit RSA key. Other
+ * values (a PEM without its BEGIN / END lines, a whole JWK, another key) would
+ * also pass for a number, and then refuse every sign-in as expired.
+ */
+function isModulus(base64url: string) {
+  if (!/^[\w-]+$/.test(base64url)) return false;
+  const bytes = atob(base64url.replace(/-/g, '+').replace(/_/g, '/'));
+  return (
+    [256, 384, 512].includes(bytes.length) && (bytes.charCodeAt(0) & 0x80) !== 0
+  );
+}
 
 /**
  * CLERK_JWT_KEY as a JWK. The key is read here, not by @clerk/backend: its
@@ -27,12 +40,9 @@ import { isAllowedOrigin, type Origins } from './origins';
 async function readJwtKey(value: string): Promise<JsonWebKey> {
   const text = value.trim().replace(/\\n/g, '\n');
   if (!text.includes('-----BEGIN')) {
-    return {
-      kty: 'RSA',
-      alg: 'RS256',
-      e: 'AQAB',
-      n: text.replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'),
-    };
+    const n = text.replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+    if (!isModulus(n)) throw new Error('Neither a PEM nor an RSA modulus.');
+    return { kty: 'RSA', alg: 'RS256', e: 'AQAB', n };
   }
   const base64 = text.replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '');
   const der = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
@@ -60,6 +70,23 @@ function jwtKeyOf(value: string) {
     jwtKey = { value, key };
   }
   return jwtKey.key;
+}
+
+/** the category (`cat`) in the header of Clerk's session tokens */
+const SESSION_TOKEN = 'cl_B7d4PD111AAA';
+
+/**
+ * What @clerk/backend's `verifyToken` does, with a key of any size: the
+ * signature and the dates (verifyJwt), and first that this is a session
+ * token. The instance signs other tokens with the same key: an OIDC id_token,
+ * which an OAuth client gets, also names the user and has no category.
+ */
+async function verifySessionToken(token: string, key: JsonWebKey) {
+  const { header } = decodeJwt(token);
+  if ((header as { cat?: string }).cat !== SESSION_TOKEN) {
+    throw new Error('Not a session token.');
+  }
+  return verifyJwt(token, { key });
 }
 
 /** the Clerk user id of the caller, or null when the request has no token */
@@ -91,7 +118,7 @@ export async function userOf(
   let payload: Awaited<ReturnType<typeof verifyToken>>;
   try {
     payload = key
-      ? await verifyJwt(token, { key })
+      ? await verifySessionToken(token, key)
       : await verifyToken(token, { secretKey: env.CLERK_SECRET_KEY });
   } catch {
     throw new HttpError(401, 'The session has expired. Sign in again.');

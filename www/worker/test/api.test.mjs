@@ -34,16 +34,23 @@ function base64url(value) {
 /** a session token like Clerk's, signed with `key` */
 function token(
   user,
-  { key = keys.privateKey, azp = PAGE, expiresIn = 60, ...claims } = {},
+  {
+    key = keys.privateKey,
+    azp = PAGE,
+    expiresIn = 60,
+    header: headerFields = {},
+    ...claims
+  } = {},
 ) {
   const now = Math.floor(Date.now() / 1000);
-  // cat: the category Clerk gives session tokens (@clerk/backend checks it)
+  // cat: the category Clerk gives session tokens (the Worker checks it)
   const header = base64url(
     JSON.stringify({
       alg: 'RS256',
       typ: 'JWT',
       kid: 'test',
       cat: 'cl_B7d4PD111AAA',
+      ...headerFields,
     }),
   );
   const payload = base64url(
@@ -347,6 +354,23 @@ test('tokens: other keys, expired, other sites, pending sessions', async () => {
     }),
     'a pending session': token('user_ada', { sts: 'pending' }),
     'not a JWT': 'abc.def.ghi',
+    // other kinds of token, signed by the right key. An OIDC id_token has the
+    // user's id as `sub` and no category
+    'an id_token: no category, no azp': token('user_ada', {
+      azp: undefined,
+      aud: 'some-oauth-client',
+      header: { cat: undefined },
+    }),
+    'another category': token('user_ada', {
+      header: { cat: 'cl_B7d4PD333AAA' },
+    }),
+    'a machine token': token('mch_ada'),
+    'an OAuth access token': token('user_ada', { header: { typ: 'at+jwt' } }),
+    'unsigned (alg none)': token('user_ada', { header: { alg: 'none' } })
+      .split('.')
+      .slice(0, 2)
+      .concat('')
+      .join('.'),
   };
   for (const [name, value] of Object.entries(cases)) {
     const response = await api('/grids', { auth: `Bearer ${value}` });

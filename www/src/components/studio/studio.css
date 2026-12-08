@@ -608,6 +608,10 @@ html[data-theme='dark'] .studio-saved .home-framework__logo--vue-dark {
   padding-top: 0;
   padding-bottom: 0;
 }
+/* in a narrow bar the name gives way, not the framework switch */
+.studio-bar > .studio-seg {
+  flex: none;
+}
 
 .studio-main {
   display: grid;
