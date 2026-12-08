@@ -1,0 +1,51 @@
+# infinite-table.com API
+
+A Cloudflare Worker with a D1 database. For now it keeps the Studio grids
+that signed-in visitors save (`src/grids.ts`). The site calls it with the
+visitor's Clerk session token (`src/auth.ts`).
+
+| Request             | Who                | What                                |
+| ------------------- | ------------------ | ----------------------------------- |
+| `GET /grids`        | signed in          | the visitor's grids, newest first   |
+| `POST /grids`       | signed in          | save `{ name, spec }`               |
+| `GET /grids/:id`    | anyone with the id | one grid with its spec, and `owned` |
+| `PUT /grids/:id`    | the owner          | change `{ name?, spec? }`           |
+| `DELETE /grids/:id` | the owner          | delete it                           |
+
+The limits are 1 MB per grid (pasted rows are saved with it) and 100 grids
+per account (`MAX_GRIDS_PER_USER`).
+
+## Local
+
+```bash
+cp .dev.vars.example .dev.vars   # then put in CLERK_SECRET_KEY (it is in ../.env.local)
+pnpm dev                         # local D1 + the Worker on http://localhost:8787
+```
+
+The site finds the API through `NEXT_PUBLIC_SITE_API_URL=http://localhost:8787`
+in `www/.env.local`.
+
+`pnpm test` runs the API against `wrangler dev --local` with a fresh database,
+signing its own session tokens (no Clerk instance needed). `pnpm typecheck`
+checks the types.
+
+## Deploy
+
+The Worker is `infinite-table-api`, at `https://api.infinite-table.com`, with
+the D1 database `infinite-table-accounts`.
+
+```bash
+cp .env.example .env   # once: put in CLOUDFLARE_ACCOUNT_ID
+pnpm run migrate       # when there is a new file in migrations/
+pnpm run deploy
+```
+
+- The Cloudflare account is not in `wrangler.jsonc`: wrangler reads
+  `CLOUDFLARE_ACCOUNT_ID` from the untracked `.env`, so a deploy with the
+  wrong login fails instead of landing in another account.
+- The `workers.dev` address stays off (`workers_dev: false`).
+- The Worker verifies session tokens with one of two secrets
+  (`pnpm wrangler secret put <name>`): `CLERK_JWT_KEY`, the Clerk instance's
+  PEM public key, which needs no call to Clerk, or `CLERK_SECRET_KEY`.
+- The site finds the API through the `NEXT_PUBLIC_SITE_API_URL` secret of the
+  "Rebuild website" workflow.

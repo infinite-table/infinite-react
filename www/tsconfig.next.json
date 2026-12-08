@@ -32,6 +32,7 @@
   "exclude": [
     "node_modules",
     "out",
+    "worker",
     "content/docs",
     "content/blog",
     "content/home",

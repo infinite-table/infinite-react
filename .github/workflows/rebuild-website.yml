@@ -40,6 +40,10 @@ jobs:
       NEXT_PUBLIC_PADDLE_VOLUME_DISCOUNT_10_LINK: ${{ secrets.NEXT_PUBLIC_PADDLE_VOLUME_DISCOUNT_10_LINK }}
       NEXT_PUBLIC_ALGOLIA_API_KEY: ${{ secrets.NEXT_PUBLIC_ALGOLIA_API_KEY }}
       NEXT_PUBLIC_ALGOLIA_APP_ID: ${{ secrets.NEXT_PUBLIC_ALGOLIA_APP_ID }}
+      # Clerk (accounts): without it the site builds without sign-in
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+      # the site API (www/worker): without it Studio has no Save
+      NEXT_PUBLIC_SITE_API_URL: ${{ secrets.NEXT_PUBLIC_SITE_API_URL }}
       CONVERTKIT_FORM_ID: ${{ secrets.CONVERTKIT_FORM_ID }}
       CONVERTKIT_API_KEY: ${{ secrets.CONVERTKIT_API_KEY }}
       CONVERTKIT_TAG_ID: ${{ secrets.CONVERTKIT_TAG_ID }}

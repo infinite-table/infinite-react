@@ -122,6 +122,42 @@
   height: 16px;
 }
 
+/* the account control (auth/AccountButton.tsx); while Clerk loads, an
+   invisible stand-in of the same size keeps its place */
+.site-account {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 32px;
+}
+.site-account--loading {
+  visibility: hidden;
+}
+.site-account__avatar {
+  width: 28px;
+  height: 28px;
+}
+.site-signin {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--fg);
+  font: 500 12px/1 var(--font-mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.site-signin:hover {
+  color: var(--heading);
+  border-color: var(--muted);
+}
+.site-signin__icon {
+  display: none;
+}
+
 .site-menu-btn {
   display: none;
 }
@@ -297,6 +333,19 @@
   .site-header__switcher,
   .site-header__github {
     display: none;
+  }
+  /* "Sign in" becomes an icon, like the tools next to it */
+  .site-signin {
+    justify-content: center;
+    width: 32px;
+    padding: 0;
+    color: var(--muted);
+  }
+  .site-signin__text {
+    display: none;
+  }
+  .site-signin__icon {
+    display: block;
   }
   .site-search .DocSearch-Button-Keys.DocSearch-Button-Keys {
     display: none;

@@ -31,6 +31,7 @@ export const FOLDERS = [
   'examples',
   'www',
   'www/dataserver',
+  'www/worker',
   'devtools',
   'devtools-ui',
   'devtools-www',

@@ -5,11 +5,15 @@
  * configure the columns, the features and the theme on a live grid, and
  * export the code. The whole configuration is a GridSpec (spec.ts), kept in
  * the URL (share.ts) so any state can be shared as a link.
+ *
+ * Signed-in visitors can also save grids (saved.ts): a saved grid opens at
+ * `?g=<id>`, and `?g=<id>&s=…` while it has unsaved changes.
  */
 
 import { useFrameworkPreference } from '@thedatagrid/docs-kit/frameworks/react';
 import * as React from 'react';
 
+import { type Account, useAccount } from '@www/components/auth/account';
 import { useSiteMode } from '@www/components/home/demos/shared';
 import { FrameworkLogo } from '@www/components/home/FrameworkLogo';
 import { docsFrameworks } from '@www/utils/docsFrameworks';
@@ -21,6 +25,15 @@ import { type DataChoice, DataPicker } from './DataPicker';
 import { CodeView, ExportPanel } from './ExportPanel';
 import { FeaturesPanel } from './FeaturesPanel';
 import { GridPreview, useSpecRows } from './runtime';
+import {
+  createGrid,
+  getGrid,
+  isChanged,
+  SAVING_AVAILABLE,
+  savedGridUrl,
+  updateGrid,
+} from './saved';
+import { SavedGrids } from './SavedGrids';
 import { decodeSpec, encodeSpec } from './share';
 import { specFromDataset, specFromRows } from './sources';
 import {
@@ -51,34 +64,91 @@ function isFramework(value: unknown): value is Framework {
   return FRAMEWORKS.some((framework) => framework.id === value);
 }
 
-/** the spec in the URL (`?s=`), read once on load */
-function useInitialSpec() {
+/** the saved grid open in the editor */
+type Saved = {
+  id: string;
+  /** whether the visitor saved it: Save updates it, or saves a copy */
+  owned: boolean;
+  /** the spec as last saved */
+  spec: GridSpec;
+};
+
+type Located = { spec: GridSpec; saved: Saved | null; notice?: string };
+
+/** the grid the address points at: `?s=` (a share link), `?g=` (a saved grid) or both */
+async function readLocation(account: Account | null): Promise<Located | null> {
+  const params = new URLSearchParams(window.location.search);
+  const shared = params.get('s');
+  const savedId = params.get('g');
+  if (!shared && !savedId) return null;
+  if (!savedId) return { spec: await decodeSpec(shared!), saved: null };
+
+  let grid: Awaited<ReturnType<typeof getGrid>> | null = null;
+  let notice: string | undefined;
+  try {
+    grid = await getGrid(savedId, account);
+  } catch (error) {
+    // the unsaved changes in the link still open
+    if (!shared) throw error;
+    notice = `The saved grid didn't load (${
+      (error as Error).message
+    }); this is the link's copy.`;
+  }
+  const saved = grid
+    ? { id: grid.id, owned: grid.owned, spec: grid.spec }
+    : null;
+  let spec = shared ? await decodeSpec(shared) : grid!.spec;
+  // a link too long for its pasted rows left them out: the saved grid has them
+  if (
+    saved &&
+    spec.data.kind === 'inline' &&
+    spec.data.omitted &&
+    saved.spec.data.kind === 'inline'
+  ) {
+    spec = { ...spec, data: saved.spec.data };
+  }
+  return { spec, saved, notice };
+}
+
+/**
+ * The grid in the URL, read once on load. A saved grid waits for the account,
+ * which tells whether the visitor owns it.
+ */
+function useInitialSpec(account: Account | null) {
   const [state, setState] = React.useState<
     | { status: 'reading' }
     | { status: 'none' }
     | { status: 'error'; message: string }
-    | { status: 'ready'; spec: GridSpec }
+    | ({ status: 'ready' } & Located)
   >({ status: 'reading' });
+  const started = React.useRef(false);
+  const accountLoaded = !account || account.isLoaded;
   React.useEffect(() => {
-    const value = new URLSearchParams(window.location.search).get('s');
-    if (!value) {
-      setState({ status: 'none' });
-      return;
-    }
-    decodeSpec(value).then(
-      (spec) => setState({ status: 'ready', spec }),
+    if (started.current) return;
+    const needsAccount = new URLSearchParams(window.location.search).has('g');
+    if (needsAccount && !accountLoaded) return;
+    started.current = true;
+    readLocation(account).then(
+      (located) =>
+        setState(
+          located ? { status: 'ready', ...located } : { status: 'none' },
+        ),
       (error: Error) => setState({ status: 'error', message: error.message }),
     );
-  }, []);
+  }, [account, accountLoaded]);
   return state;
 }
 
 /**
- * Keeps `?s=` in step with the spec, without adding history entries. With no
- * spec (the start screen, or a link still being read) the address stays as
- * it is: New clears it itself.
+ * Keeps the address in step with the grid, without adding history entries:
+ * `?g=<id>` for a saved grid as saved, `?s=…` for anything else (with the
+ * `g` of the saved grid it came from). With no spec (the start screen, or a
+ * link still being read) the address stays as it is: New clears it itself.
+ *
+ * The link to share is the saved grid's short link while it is unchanged,
+ * otherwise the `?s=` link alone.
  */
-function useShareLink(spec: GridSpec | null) {
+function useShareLink(spec: GridSpec | null, saved: Saved | null) {
   const [link, setLink] = React.useState<{
     /** the spec the link is for */
     spec: GridSpec;
@@ -87,15 +157,25 @@ function useShareLink(spec: GridSpec | null) {
   } | null>(null);
   React.useEffect(() => {
     if (!spec) return;
+    const { pathname } = window.location;
+    if (saved && !isChanged(spec, saved.spec)) {
+      window.history.replaceState(null, '', `${pathname}?g=${saved.id}`);
+      setLink({ spec, url: savedGridUrl(saved.id), rowsOmitted: false });
+      return;
+    }
     let cancelled = false;
     const timer = window.setTimeout(() => {
       encodeSpec(spec).then((encoded) => {
         if (cancelled) return;
-        const url = `${window.location.pathname}?s=${encoded.value}`;
-        window.history.replaceState(null, '', url);
+        const query = `s=${encoded.value}`;
+        window.history.replaceState(
+          null,
+          '',
+          `${pathname}?${saved ? `g=${saved.id}&` : ''}${query}`,
+        );
         setLink({
           spec,
-          url: `${window.location.origin}${url}`,
+          url: `${window.location.origin}${pathname}?${query}`,
           rowsOmitted: encoded.rowsOmitted,
         });
       });
@@ -104,8 +184,70 @@ function useShareLink(spec: GridSpec | null) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [spec]);
+  }, [spec, saved]);
   return link;
+}
+
+/** Save: a new grid in the visitor's account, or the saved grid's update */
+function SaveButton(props: {
+  spec: GridSpec;
+  saved: Saved | null;
+  onSaved: (saved: Saved) => void;
+  onError: (message: string) => void;
+}) {
+  const account = useAccount();
+  const [saving, setSaving] = React.useState(false);
+  if (!account || !SAVING_AVAILABLE) return null;
+  const { spec, saved } = props;
+  const owned = !!saved?.owned;
+  const changed = !owned || isChanged(spec, saved!.spec);
+
+  const save = async () => {
+    if (!account.isLoaded) return;
+    if (!account.isSignedIn) {
+      account.openSignIn();
+      return;
+    }
+    setSaving(true);
+    try {
+      const name = spec.title.trim() || 'My grid';
+      if (owned) {
+        await updateGrid(account, saved!.id, { name, spec });
+        props.onSaved({ id: saved!.id, owned: true, spec });
+      } else {
+        const grid = await createGrid(account, name, spec);
+        props.onSaved({ id: grid.id, owned: true, spec });
+      }
+    } catch (error) {
+      props.onError((error as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      className="studio-button"
+      disabled={saving || !changed}
+      title={
+        !account.isSignedIn
+          ? 'Sign in to save this grid to your account'
+          : saved && !owned
+          ? 'Save a copy of this grid to your account'
+          : undefined
+      }
+      onClick={save}
+    >
+      {saving
+        ? 'Saving…'
+        : !changed
+        ? 'Saved'
+        : saved && !owned
+        ? 'Save a copy'
+        : 'Save'}
+    </button>
+  );
 }
 
 /** the link to a spec, for a copy made before useShareLink caught up */
@@ -118,6 +260,7 @@ function Start(props: {
   framework: Framework;
   onFramework: (framework: Framework) => void;
   onData: (choice: DataChoice) => void;
+  onOpenSaved: (id: string) => void;
   error?: string;
 }) {
   return (
@@ -132,6 +275,7 @@ function Start(props: {
         </p>
       </header>
       {props.error ? <p className="studio-error">{props.error}</p> : null}
+      <SavedGrids onOpen={props.onOpenSaved} />
       <ol className="studio-start__steps">
         <li>
           <h2>
@@ -228,7 +372,8 @@ function DataPanel(props: {
 }
 
 export function Studio() {
-  const initial = useInitialSpec();
+  const account = useAccount();
+  const initial = useInitialSpec(account);
   const siteMode = useSiteMode();
   const [preferredFramework] = useFrameworkPreference(docsFrameworks);
   const [framework, setFramework] = React.useState<Framework>('react');
@@ -238,18 +383,44 @@ export function Studio() {
   const [previewElement, setPreviewElement] =
     React.useState<HTMLElement | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
+  const [saved, setSaved] = React.useState<Saved | null>(null);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
 
   // a framework chosen in the docs is the default here
   React.useEffect(() => {
     if (isFramework(preferredFramework)) setFramework(preferredFramework);
   }, [preferredFramework]);
 
+  const show = React.useCallback((located: Located | null) => {
+    setSpecState(located?.spec ?? null);
+    setSaved(located?.saved ?? null);
+    setNotice(located?.notice ?? null);
+    if (located) setFramework(located.spec.framework);
+  }, []);
+
   React.useEffect(() => {
-    if (initial.status === 'ready') {
-      setSpecState(initial.spec);
-      setFramework(initial.spec.framework);
-    }
-  }, [initial]);
+    if (initial.status === 'ready') show(initial);
+  }, [initial, show]);
+
+  // signing in or out changes who owns the open saved grid
+  const userId = account?.userId;
+  const savedId = saved?.id;
+  React.useEffect(() => {
+    if (!savedId || !account?.isLoaded) return;
+    let cancelled = false;
+    getGrid(savedId, account).then(
+      (grid) =>
+        !cancelled &&
+        setSaved((current) =>
+          current?.id === grid.id ? { ...current, owned: grid.owned } : current,
+        ),
+      () => {},
+    );
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, savedId]);
 
   React.useEffect(() => {
     if (window.matchMedia('(max-width: 1180px)').matches) setShowCode(false);
@@ -259,34 +430,38 @@ export function Studio() {
     (next: GridSpec) => setSpecState(normalizeSpec(next)),
     [],
   );
-  const shareLink = useShareLink(spec);
+  const shareLink = useShareLink(spec, saved);
+
+  /**
+   * Shows the grid the address points at (after Back / Forward, or an Open).
+   * Only the latest one applies: an earlier, slower load would show a grid
+   * the address no longer points at.
+   */
+  const generation = React.useRef(0);
+  const followLocation = React.useCallback(() => {
+    const current = ++generation.current;
+    setLoadError(null);
+    readLocation(account).then(
+      (located) => current === generation.current && show(located),
+      (error: Error) => {
+        if (current !== generation.current) return;
+        show(null);
+        setLoadError(error.message);
+      },
+    );
+  }, [account, show]);
 
   // Back from a new grid returns to the previous one (New pushed a history
   // entry for it), Forward to the start screen again
   React.useEffect(() => {
-    // only the latest Back / Forward applies: an earlier, slower decode
-    // would show a grid the address no longer points at
-    let generation = 0;
-    const onPopState = () => {
-      const current = ++generation;
-      const value = new URLSearchParams(window.location.search).get('s');
-      setNotice(null);
-      if (!value) {
-        setSpecState(null);
-        return;
-      }
-      decodeSpec(value).then(
-        (decoded) => {
-          if (current !== generation) return;
-          setSpecState(decoded);
-          setFramework(decoded.framework);
-        },
-        () => current === generation && setSpecState(null),
-      );
-    };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+    window.addEventListener('popstate', followLocation);
+    return () => window.removeEventListener('popstate', followLocation);
+  }, [followLocation]);
+
+  const openSaved = (id: string) => {
+    window.history.pushState(null, '', `${window.location.pathname}?g=${id}`);
+    followLocation();
+  };
 
   React.useEffect(() => {
     document.title = spec
@@ -346,7 +521,11 @@ export function Studio() {
           framework={framework}
           onFramework={setFramework}
           onData={pickData}
-          error={initial.status === 'error' ? initial.message : undefined}
+          onOpenSaved={openSaved}
+          error={
+            loadError ??
+            (initial.status === 'error' ? initial.message : undefined)
+          }
         />
       </div>
     );
@@ -402,10 +581,20 @@ export function Studio() {
         >
           {'</>'} Code
         </button>
+        <SaveButton
+          spec={spec}
+          saved={saved}
+          onSaved={setSaved}
+          onError={setNotice}
+        />
         <CopyButton
           className="studio-button--primary"
           text={() =>
-            shareLink?.spec === spec ? shareLink.url : shareUrlOf(spec)
+            saved && !isChanged(spec, saved.spec)
+              ? savedGridUrl(saved.id)
+              : shareLink?.spec === spec
+              ? shareLink.url
+              : shareUrlOf(spec)
           }
           label="Copy link"
         />
@@ -419,8 +608,7 @@ export function Studio() {
               )
             ) {
               window.history.pushState(null, '', window.location.pathname);
-              setSpecState(null);
-              setNotice(null);
+              show(null);
             }
           }}
         >

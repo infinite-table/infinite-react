@@ -1,0 +1,24 @@
+{
+  "name": "infinite-table-site-worker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The infinite-table.com API: accounts' saved Studio grids (Cloudflare Worker + D1, Clerk sessions)",
+  "type": "module",
+  "scripts": {
+    "preinstall": "node -e \"try{require('../../scripts/only-pnpm.cjs')}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e}\"",
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "migrate:local": "wrangler d1 migrations apply DB --local",
+    "migrate": "wrangler d1 migrations apply DB --remote",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "dependencies": {
+    "@clerk/backend": "3.33.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261128.1",
+    "typescript": "5.7.2",
+    "wrangler": "4.169.0"
+  }
+}
