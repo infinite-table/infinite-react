@@ -18,8 +18,14 @@ const ROOT = path.dirname(import.meta.dirname);
 const WRANGLER = path.join(ROOT, 'node_modules/.bin/wrangler');
 const PAGE = 'http://localhost:3201';
 
-const keys = generateKeyPairSync('rsa', { modulusLength: 2048 });
-const otherKeys = generateKeyPairSync('rsa', { modulusLength: 2048 });
+// 3072 bits, like the key of a Clerk production instance: @clerk/backend's own
+// PEM reader only fits 2048-bit keys, which made the API refuse every real
+// sign-in. KEY_BITS=2048 and KEY_FORMAT=modulus run the same tests for the
+// other key shapes the Worker accepts.
+const KEY_BITS = Number(process.env.KEY_BITS || 3072);
+const KEY_FORMAT = process.env.KEY_FORMAT || 'pem';
+const keys = generateKeyPairSync('rsa', { modulusLength: KEY_BITS });
+const otherKeys = generateKeyPairSync('rsa', { modulusLength: KEY_BITS });
 
 function base64url(value) {
   return Buffer.from(value).toString('base64url');
@@ -28,16 +34,23 @@ function base64url(value) {
 /** a session token like Clerk's, signed with `key` */
 function token(
   user,
-  { key = keys.privateKey, azp = PAGE, expiresIn = 60, ...claims } = {},
+  {
+    key = keys.privateKey,
+    azp = PAGE,
+    expiresIn = 60,
+    header: headerFields = {},
+    ...claims
+  } = {},
 ) {
   const now = Math.floor(Date.now() / 1000);
-  // cat: the category Clerk gives session tokens (@clerk/backend checks it)
+  // cat: the category Clerk gives session tokens (the Worker checks it)
   const header = base64url(
     JSON.stringify({
       alg: 'RS256',
       typ: 'JWT',
       kid: 'test',
       cat: 'cl_B7d4PD111AAA',
+      ...headerFields,
     }),
   );
   const payload = base64url(
@@ -82,12 +95,14 @@ before(async () => {
   assert.equal(migrate.status, 0, migrate.stderr || migrate.stdout);
 
   const pem = keys.publicKey.export({ type: 'spki', format: 'pem' });
+  const jwtKey =
+    KEY_FORMAT === 'modulus'
+      ? keys.publicKey.export({ format: 'jwk' }).n
+      : pem.trim().replace(/\n/g, '\\n');
   const envFile = path.join(dir, '.env');
   fs.writeFileSync(
     envFile,
-    `CLERK_JWT_KEY="${pem
-      .trim()
-      .replace(/\n/g, '\\n')}"\nMAX_GRIDS_PER_USER=3\n`,
+    `CLERK_JWT_KEY="${jwtKey}"\nMAX_GRIDS_PER_USER=3\n`,
   );
 
   const port = await freePort();
@@ -339,6 +354,23 @@ test('tokens: other keys, expired, other sites, pending sessions', async () => {
     }),
     'a pending session': token('user_ada', { sts: 'pending' }),
     'not a JWT': 'abc.def.ghi',
+    // other kinds of token, signed by the right key. An OIDC id_token has the
+    // user's id as `sub` and no category
+    'an id_token: no category, no azp': token('user_ada', {
+      azp: undefined,
+      aud: 'some-oauth-client',
+      header: { cat: undefined },
+    }),
+    'another category': token('user_ada', {
+      header: { cat: 'cl_B7d4PD333AAA' },
+    }),
+    'a machine token': token('mch_ada'),
+    'an OAuth access token': token('user_ada', { header: { typ: 'at+jwt' } }),
+    'unsigned (alg none)': token('user_ada', { header: { alg: 'none' } })
+      .split('.')
+      .slice(0, 2)
+      .concat('')
+      .join('.'),
   };
   for (const [name, value] of Object.entries(cases)) {
     const response = await api('/grids', { auth: `Bearer ${value}` });

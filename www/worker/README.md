@@ -45,7 +45,14 @@ pnpm run deploy
   wrong login fails instead of landing in another account.
 - The `workers.dev` address stays off (`workers_dev: false`).
 - The Worker verifies session tokens with one of two secrets
-  (`pnpm wrangler secret put <name>`): `CLERK_JWT_KEY`, the Clerk instance's
-  PEM public key, which needs no call to Clerk, or `CLERK_SECRET_KEY`.
+  (`pnpm wrangler secret put <name>`):
+  - `CLERK_JWT_KEY`, the Clerk instance's public key, which needs no call to
+    Clerk. Take it from the instance's JWKS
+    (`https://<frontend api>/.well-known/jwks.json`): either the key as a PEM
+    (`-----BEGIN PUBLIC KEY-----`) or its modulus alone (the `n` value). The
+    Worker reads the key itself, for any RSA size: `@clerk/backend`'s own PEM
+    reader only fits 2048-bit keys, and the production instance signs with
+    3072 bits.
+  - or `CLERK_SECRET_KEY`.
 - The site finds the API through the `NEXT_PUBLIC_SITE_API_URL` secret of the
   "Rebuild website" workflow.

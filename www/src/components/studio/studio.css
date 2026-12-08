@@ -585,6 +585,33 @@ html[data-theme='dark'] .studio-saved .home-framework__logo--vue-dark {
   width: 240px;
   font-weight: 600;
 }
+/* one height for everything in the bar: the buttons differed (the small
+   "Copy link", the "</>" glyphs of Code making their line taller) */
+.studio-bar .studio-button,
+.studio-bar .studio-input,
+.studio-bar .studio-seg {
+  box-sizing: border-box;
+  height: 32px;
+}
+.studio-bar .studio-button {
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 12px;
+  padding-right: 12px;
+  font-size: 13px;
+}
+.studio-bar .studio-input {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.studio-bar .studio-seg button {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+/* in a narrow bar the name gives way, not the framework switch */
+.studio-bar > .studio-seg {
+  flex: none;
+}
 
 .studio-main {
   display: grid;

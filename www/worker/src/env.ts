@@ -2,7 +2,10 @@ export interface Env {
   DB: D1Database;
   /** see wrangler.jsonc */
   ALLOWED_ORIGINS: string;
-  /** the Clerk instance's PEM public key: verifies tokens without a network call */
+  /**
+   * the Clerk instance's public key (a PEM, or the modulus of its JWKS key):
+   * verifies tokens without a network call
+   */
   CLERK_JWT_KEY?: string;
   /** the Clerk secret key: verifies tokens with the instance's JWKS */
   CLERK_SECRET_KEY?: string;
