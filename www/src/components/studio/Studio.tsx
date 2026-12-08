@@ -357,6 +357,8 @@ export function Studio(props: {
   const afterSave = React.useRef<(() => void) | null>(null);
   // one save at a time; and a save only applies to the grid it started on
   const savingNow = React.useRef(false);
+  // the message of a failed save, taken down by the next one that works
+  const saveFailure = React.useRef<string | null>(null);
   const opening = React.useRef(0);
   // the name panel as it is now, for code that runs after an await
   const promptOpen = React.useRef(false);
@@ -509,6 +511,11 @@ export function Studio(props: {
       });
       baseline.current = next;
       setNamePrompt(null);
+      const failure = saveFailure.current;
+      saveFailure.current = null;
+      if (failure) {
+        setNotice((shown) => (shown === failure ? null : shown));
+      }
       const then = afterSave.current;
       afterSave.current = null;
       if (then) {
@@ -530,6 +537,7 @@ export function Studio(props: {
       } else {
         // above the preview; the visitor stays, so nothing is pending
         afterSave.current = null;
+        saveFailure.current = message;
         setNotice(message);
       }
     } finally {
@@ -693,22 +701,40 @@ export function Studio(props: {
     <div className="studio">
       <div className="studio-bar">
         <span className="studio-kicker">Studio</span>
-        <span className="studio-bar__name">
-          <input
-            className="studio-input studio-bar__title"
-            value={spec.title}
-            aria-label="Grid name"
-            onChange={(event) =>
-              setSpec({ ...spec, title: event.target.value })
-            }
-          />
-          <GridsMenu
-            currentId={saved?.id ?? null}
-            onOpen={(id) => leave(() => openSaved(id))}
-            onNew={() => leave(openStart)}
-            onManage={() => leave(openStart)}
-          />
-        </span>
+        {/* the grid: its name, the saved ones, and saving it */}
+        <div className="studio-bar__grid">
+          <span className="studio-bar__name">
+            <input
+              className="studio-input studio-bar__title"
+              value={spec.title}
+              aria-label="Grid name"
+              onChange={(event) =>
+                setSpec({ ...spec, title: event.target.value })
+              }
+            />
+            <GridsMenu
+              currentId={saved?.id ?? null}
+              onOpen={(id) => leave(() => openSaved(id))}
+              onNew={() => leave(openStart)}
+              onManage={() => leave(openStart)}
+            />
+          </span>
+          {account && SAVING_AVAILABLE ? (
+            <SaveControls
+              owned={owned}
+              foreign={!!saved && !owned}
+              changed={changed}
+              signedIn={signedIn}
+              saving={saving}
+              prompt={namePrompt}
+              promptError={promptError}
+              onSave={() => save()}
+              onSaveAs={() => save(true)}
+              onSubmitName={(name) => void persist(name, true)}
+              onCancelName={cancelNamePrompt}
+            />
+          ) : null}
+        </div>
         <Segmented
           label="Framework"
           value={spec.framework}
@@ -727,21 +753,6 @@ export function Studio(props: {
         >
           {'</>'} Code
         </button>
-        {account && SAVING_AVAILABLE ? (
-          <SaveControls
-            owned={owned}
-            foreign={!!saved && !owned}
-            changed={changed}
-            signedIn={signedIn}
-            saving={saving}
-            prompt={namePrompt}
-            promptError={promptError}
-            onSave={() => save()}
-            onSaveAs={() => save(true)}
-            onSubmitName={(name) => void persist(name, true)}
-            onCancelName={cancelNamePrompt}
-          />
-        ) : null}
         <CopyButton
           className="studio-button--primary"
           text={() =>

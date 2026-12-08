@@ -653,6 +653,14 @@ html[data-theme='dark'] .studio-menu .home-framework__logo--vue-dark {
   flex: none;
 }
 
+/* everything about the open grid, in one place: its name, the saved grids and
+   Save */
+.studio-bar__grid {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
 /* the grid's name, with the "Your grids" menu attached (GridsMenu.tsx) */
 .studio-bar__name {
   display: inline-flex;
@@ -685,6 +693,13 @@ html[data-theme='dark'] .studio-menu .home-framework__logo--vue-dark {
 .studio-save {
   position: relative;
   display: inline-flex;
+  flex: none;
+}
+/* Save, Saving… and Saved take the same width: what follows in the bar stays
+   in place while a grid is saved */
+.studio-save > .studio-button:first-child {
+  justify-content: center;
+  min-width: 80px;
 }
 .studio-save__main {
   border-top-right-radius: 0;
@@ -699,7 +714,7 @@ html[data-theme='dark'] .studio-menu .home-framework__logo--vue-dark {
 .studio-prompt {
   position: absolute;
   top: calc(100% + 8px);
-  right: 0;
+  left: 0;
   z-index: 60;
   display: flex;
   flex-direction: column;
@@ -1300,17 +1315,19 @@ html[data-theme='dark'] .studio-menu .home-framework__logo--vue-dark {
     top: auto;
   }
   /* the name panel under the whole bar, from its left edge: under the Save
-     button it would start off screen */
+     button it would end off screen */
   .studio-save {
     position: static;
   }
   .studio-prompt {
     top: 100%;
-    right: auto;
     left: 16px;
   }
+  .studio-bar__grid {
+    flex: 1 1 240px;
+  }
   .studio-bar__name {
-    flex: 1 1 160px;
+    flex: 1;
   }
   .studio-bar__title {
     width: auto;

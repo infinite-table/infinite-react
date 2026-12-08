@@ -1,7 +1,7 @@
 'use client';
 
 /*
- * Saving a grid from Studio's top bar:
+ * Saving a grid from Studio's top bar, next to its name:
  * - Save, which asks for a name the first time (NamePrompt) and then updates
  *   the saved grid;
  * - "Save as…", which stores the current state under a new name and keeps
@@ -238,7 +238,7 @@ export function SaveControls(props: {
             </svg>
           </MenuButton>
           <MenuItems
-            anchor={{ to: 'bottom end', gap: 6 }}
+            anchor={{ to: 'bottom start', gap: 6 }}
             className="studio-menu"
             modal={false}
           >
