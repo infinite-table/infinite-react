@@ -36,6 +36,8 @@ export function SavedGrids(props: { onOpen: (id: string) => void }) {
   const [grids, setGrids] = React.useState<SavedGridSummary[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
+  // "Try again" after a list that didn't load
+  const [attempt, setAttempt] = React.useState(0);
   // the grid being renamed, and the name typed so far
   const [renaming, setRenaming] = React.useState<{
     id: string;
@@ -62,6 +64,8 @@ export function SavedGrids(props: { onOpen: (id: string) => void }) {
   const userId = account?.userId;
 
   React.useEffect(() => {
+    // a message from before (another load, another account) is over
+    setError(null);
     if (!account || !signedIn) {
       setGrids(null);
       return;
@@ -76,7 +80,7 @@ export function SavedGrids(props: { onOpen: (id: string) => void }) {
     };
     // a new list per signed-in user, not per token refresh
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signedIn, userId]);
+  }, [signedIn, userId, attempt]);
 
   if (!account || !SAVING_AVAILABLE || !account.isLoaded) return null;
 
@@ -147,7 +151,18 @@ export function SavedGrids(props: { onOpen: (id: string) => void }) {
       <h2>Your grids</h2>
       {error ? <p className="studio-error">{error}</p> : null}
       {grids === null ? (
-        <p className="studio-muted">Loading…</p>
+        // the list didn't load: the message above says why
+        error ? (
+          <button
+            type="button"
+            className="studio-button"
+            onClick={() => setAttempt((count) => count + 1)}
+          >
+            Try again
+          </button>
+        ) : (
+          <p className="studio-muted">Loading…</p>
+        )
       ) : grids.length === 0 ? (
         <p className="studio-muted">
           Nothing saved yet: grids you save from the editor show up here.

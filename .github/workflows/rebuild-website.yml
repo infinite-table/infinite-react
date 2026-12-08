@@ -81,6 +81,11 @@ jobs:
       - name: Test the functions
         run: node --test www/functions/on-paddle-subscription/paddle-signature.test.js
 
+      # the site API (www/worker) against a local Worker: sign-ins are checked
+      # with keys of the sizes Clerk uses (a 3072-bit key was once refused)
+      - name: Test the site API
+        run: pnpm -C www/worker test
+
       - name: 'Building'
         run: |
           pnpm run build:all
