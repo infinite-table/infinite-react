@@ -267,6 +267,11 @@ function Start(props: {
   onOpenSaved: (id: string) => void;
   error?: string;
 }) {
+  const account = useAccount();
+  // under "Your grids", the steps get a heading of their own
+  const hasGrids =
+    SAVING_AVAILABLE && !!account?.isLoaded && account.isSignedIn;
+  const StepHeading = hasGrids ? 'h3' : 'h2';
   return (
     <div className="studio-start">
       <header className="studio-start__head">
@@ -280,11 +285,12 @@ function Start(props: {
       </header>
       {props.error ? <p className="studio-error">{props.error}</p> : null}
       <SavedGrids onOpen={props.onOpenSaved} />
+      {hasGrids ? <h2 className="studio-start__new">New grid</h2> : null}
       <ol className="studio-start__steps">
         <li>
-          <h2>
+          <StepHeading>
             <span>1</span> Framework
-          </h2>
+          </StepHeading>
           <div className="studio-frameworks">
             {FRAMEWORKS.map((framework) => (
               <button
@@ -301,9 +307,9 @@ function Start(props: {
           </div>
         </li>
         <li>
-          <h2>
+          <StepHeading>
             <span>2</span> Data
-          </h2>
+          </StepHeading>
           <DataPicker onPick={props.onData} />
         </li>
       </ol>

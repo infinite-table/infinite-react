@@ -4,13 +4,13 @@ A Cloudflare Worker with a D1 database. For now it keeps the Studio grids
 that signed-in visitors save (`src/grids.ts`). The site calls it with the
 visitor's Clerk session token (`src/auth.ts`).
 
-| Request             | Who                | What                                |
-| ------------------- | ------------------ | ----------------------------------- |
-| `GET /grids`        | signed in          | the visitor's grids, newest first   |
-| `POST /grids`       | signed in          | save `{ name, spec }`               |
-| `GET /grids/:id`    | anyone with the id | one grid with its spec, and `owned` |
-| `PUT /grids/:id`    | the owner          | change `{ name?, spec? }`           |
-| `DELETE /grids/:id` | the owner          | delete it                           |
+| Request             | Who                | What                                                        |
+| ------------------- | ------------------ | ----------------------------------------------------------- |
+| `GET /grids`        | signed in          | the visitor's grids, newest first, with a `preview` of each |
+| `POST /grids`       | signed in          | save `{ name, spec }`                                       |
+| `GET /grids/:id`    | anyone with the id | one grid with its spec, and `owned`                         |
+| `PUT /grids/:id`    | the owner          | change `{ name?, spec? }`                                   |
+| `DELETE /grids/:id` | the owner          | delete it                                                   |
 
 The limits are 1 MB per grid (pasted rows are saved with it) and 100 grids
 per account (`MAX_GRIDS_PER_USER`).
