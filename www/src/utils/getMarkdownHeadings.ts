@@ -104,8 +104,16 @@ export function getHashForText(mdxString: string | string[]): string {
   return str;
 }
 
+// a fenced code block: the opening fence, up to a closing fence of the same
+// characters at the same indent
+const CODE_FENCE = /^([ \t]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1\2[ \t]*$/gm;
+
+/** Without its fenced code blocks, where a `# comment` line is not a heading. */
+const removeCodeFences = (mdxString: string) =>
+  mdxString.replace(CODE_FENCE, '');
+
 export function getMarkdownHeadings(mdxString: string): TocHeading[] {
-  const headings = mdxString.match(/^#+\s.+$/gm);
+  const headings = removeCodeFences(mdxString).match(/^#+\s.+$/gm);
   const result = headings ? headings.map((heading) => heading.trim()) : [];
 
   const anchors = result
