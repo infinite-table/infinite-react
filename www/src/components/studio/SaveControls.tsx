@@ -24,8 +24,7 @@ import {
 } from '@headlessui/react';
 import * as React from 'react';
 
-/** the longest name the API takes (www/worker/src/grids.ts) */
-const MAX_NAME_LENGTH = 120;
+import { MAX_NAME_LENGTH } from './saved';
 
 export type NamePromptState = {
   /** why the name is asked: the heading and the button say it */

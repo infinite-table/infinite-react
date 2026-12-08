@@ -1,7 +1,8 @@
 /*
  * Saved Studio grids (migrations/0001_grids.sql).
  *
- *   GET    /grids      the caller's grids, newest first (no specs)
+ *   GET    /grids      the caller's grids, newest first: no specs, but a
+ *                      `preview` of each one, to draw it in the list
  *   POST   /grids      save a new grid: { name, spec }
  *   GET    /grids/:id  one grid, with its spec: anyone with the id can read it
  *   PUT    /grids/:id  change the caller's grid: { name?, spec? }
@@ -47,13 +48,82 @@ type GridRow = {
   updated_at: number;
 };
 
-function summary(row: Omit<GridRow, 'spec' | 'user_id'>) {
+/** a grid without its spec, and the parts of the spec its preview needs */
+type SummaryRow = Omit<GridRow, 'spec' | 'user_id'> & {
+  preview_parts: string;
+};
+
+/**
+ * The parts of a spec that previewOf() reads, as a JSON array. SQLite takes
+ * them out, so the pasted rows of a grid never leave the database for a list.
+ */
+const PREVIEW_PARTS = `json_extract(spec, '$.theme', '$.columns', '$.features.grouping') AS preview_parts`;
+const SUMMARY_COLUMNS = `id, name, framework, created_at, updated_at, ${PREVIEW_PARTS}`;
+
+const PREVIEW_COLUMNS = 5;
+const PREVIEW_VARS = 60;
+
+function record(value: unknown) {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function text(value: unknown, fallback = '') {
+  return typeof value === 'string' ? value.slice(0, 80) : fallback;
+}
+
+/**
+ * What a small drawing of the grid needs: its theme, its first columns and
+ * whether it is grouped. The spec is the visitor's, so nothing is taken from
+ * it unchecked.
+ */
+function previewOf(parts: string) {
+  const [themePart, columnsPart, groupingPart] = JSON.parse(parts) as unknown[];
+  const theme = record(themePart);
+  const grouping = record(groupingPart);
+  const groupBy = Array.isArray(grouping.groupBy) ? grouping.groupBy : [];
+  const columns = (Array.isArray(columnsPart) ? columnsPart : [])
+    .map(record)
+    .filter(
+      (column) =>
+        column.visible !== false &&
+        !(grouping.hideGroupedColumns && groupBy.includes(column.field)),
+    );
+  return {
+    theme: {
+      name: text(theme.name, 'default'),
+      mode: theme.mode === 'light' ? 'light' : 'dark',
+      vars: Object.fromEntries(
+        Object.entries(record(theme.vars))
+          .filter(
+            ([name, value]) =>
+              name.startsWith('--infinite-') &&
+              typeof value === 'string' &&
+              value.trim() !== '' &&
+              value.length <= 200,
+          )
+          .slice(0, PREVIEW_VARS),
+      ),
+    },
+    columns: columns.slice(0, PREVIEW_COLUMNS).map((column) => ({
+      header: text(column.header, text(column.field)),
+      type: text(column.type, 'string'),
+      align: text(column.align, 'start'),
+    })),
+    grouped: groupBy.length > 0,
+    collapsed: groupBy.length > 0 && grouping.collapsed === true,
+  };
+}
+
+function summary(row: SummaryRow) {
   return {
     id: row.id,
     name: row.name,
     framework: row.framework,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    preview: previewOf(row.preview_parts),
   };
 }
 
@@ -92,11 +162,11 @@ function readSpec(value: unknown) {
 
 export async function listGrids(env: Env, user: string) {
   const { results } = await env.DB.prepare(
-    `SELECT id, name, framework, created_at, updated_at FROM grids
+    `SELECT ${SUMMARY_COLUMNS} FROM grids
      WHERE user_id = ? ORDER BY updated_at DESC`,
   )
     .bind(user)
-    .all<Omit<GridRow, 'spec' | 'user_id'>>();
+    .all<SummaryRow>();
   return json({ grids: results.map(summary) });
 }
 
@@ -111,37 +181,29 @@ export async function createGrid(request: Request, env: Env, user: string) {
   const now = Date.now();
   const id = newId();
   // one statement, so two saves at once can't both pass the limit
-  const result = await env.DB.prepare(
+  const row = await env.DB.prepare(
     `INSERT INTO grids (id, user_id, name, framework, spec, created_at, updated_at)
      SELECT ?, ?, ?, ?, ?, ?, ?
-     WHERE (SELECT COUNT(*) FROM grids WHERE user_id = ?) < ?`,
+     WHERE (SELECT COUNT(*) FROM grids WHERE user_id = ?) < ?
+     RETURNING ${SUMMARY_COLUMNS}`,
   )
     .bind(id, user, name, spec.framework, spec.json, now, now, user, max)
-    .run();
-  if (!result.meta.changes) {
+    .first<SummaryRow>();
+  if (!row) {
     throw new HttpError(
       409,
       `An account can save ${max} grids. Delete one to save another.`,
     );
   }
-  return json(
-    {
-      grid: summary({
-        id,
-        name,
-        framework: spec.framework,
-        created_at: now,
-        updated_at: now,
-      }),
-    },
-    201,
-  );
+  return json({ grid: summary(row) }, 201);
 }
 
 export async function getGrid(env: Env, id: string, user: string | null) {
-  const row = await env.DB.prepare(`SELECT * FROM grids WHERE id = ?`)
+  const row = await env.DB.prepare(
+    `SELECT ${SUMMARY_COLUMNS}, user_id, spec FROM grids WHERE id = ?`,
+  )
     .bind(id)
-    .first<GridRow>();
+    .first<SummaryRow & Pick<GridRow, 'user_id' | 'spec'>>();
   if (!row) throw new HttpError(404, 'There is no saved grid at this link.');
   return json({
     grid: {
@@ -174,7 +236,7 @@ export async function updateGrid(
        spec = COALESCE(?, spec),
        updated_at = ?
      WHERE id = ? AND user_id = ?
-     RETURNING id, name, framework, created_at, updated_at`,
+     RETURNING ${SUMMARY_COLUMNS}`,
   )
     .bind(
       name,
@@ -184,7 +246,7 @@ export async function updateGrid(
       id,
       user,
     )
-    .first<Omit<GridRow, 'spec' | 'user_id'>>();
+    .first<SummaryRow>();
   // another account's grid answers like a missing one
   if (!row) throw new HttpError(404, 'You have no saved grid with this id.');
   return json({ grid: summary(row) });
