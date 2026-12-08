@@ -39,8 +39,8 @@ importers:
         specifier: ^5.90.2
         version: 5.90.2(react@19.2.0)
       '@thedatagrid/docs-kit':
-        specifier: ^0.9.0
-        version: 0.9.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/compiler@22.3.0)(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@vue/compiler-sfc@3.5.45)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(vue@3.5.45(typescript@5.7.2))
+        specifier: ^0.11.1
+        version: 0.11.1(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/compiler@22.3.0)(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@vue/compiler-sfc@3.5.45)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(vue@3.5.45(typescript@5.7.2))
       acord:
         specifier: ^1.0.0
         version: 1.0.0
@@ -2260,13 +2260,14 @@ packages:
   '@tanstack/virtual-core@3.13.12':
     resolution: {integrity: sha512-1YBOJfRHV4sXUmWsFSf5rQor4Ss82G8dQWLRbnk3GA4jeP8hQt1hxXh0tmflpC0dz3VgEv/1+qwPyLeWkQuPFA==}
 
-  '@thedatagrid/docs-kit@0.9.0':
-    resolution: {integrity: sha512-BxRza7t7p95bM2qe8Tg0MP93bJraxhnEiZj2I1LQkbW7wmcZWTa4U8E2mykn2HEibSbqjsIOGxWg+rIj3rSubQ==}
+  '@thedatagrid/docs-kit@0.11.1':
+    resolution: {integrity: sha512-uxQXNeyCD6YqvsAUKgYU32kK1cR8KLkF/oyZn7skZcVYR9w7rMaXEg1Lbnp0V3SI9IHK5NJROgn3Yu5pHc/HeQ==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
       '@angular/common': '>=22'
       '@angular/compiler': '>=22'
+      '@angular/compiler-cli': '>=22'
       '@angular/core': '>=22'
       '@angular/platform-browser': '>=22'
       '@vue/compiler-sfc': '>=3.4'
@@ -2277,6 +2278,8 @@ packages:
       '@angular/common':
         optional: true
       '@angular/compiler':
+        optional: true
+      '@angular/compiler-cli':
         optional: true
       '@angular/core':
         optional: true
@@ -9131,7 +9134,7 @@ snapshots:
 
   '@tanstack/virtual-core@3.13.12': {}
 
-  '@thedatagrid/docs-kit@0.9.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/compiler@22.3.0)(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@vue/compiler-sfc@3.5.45)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(vue@3.5.45(typescript@5.7.2))':
+  '@thedatagrid/docs-kit@0.11.1(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/compiler@22.3.0)(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@vue/compiler-sfc@3.5.45)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(vue@3.5.45(typescript@5.7.2))':
     dependencies:
       '@codemirror/autocomplete': 6.20.4
       '@codemirror/commands': 6.11.1
