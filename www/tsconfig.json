@@ -52,6 +52,7 @@
     "out",
     ".studio-check",
     "worker",
+    "site-worker",
     "content/docs",
     "content/blog",
     "content/home",

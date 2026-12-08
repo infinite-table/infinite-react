@@ -47,20 +47,35 @@ function hexOf(value: string) {
   return null;
 }
 
-/** the value a variable has in the preview grid (computed), to show as a placeholder */
+/**
+ * The value a variable has in the preview grid (computed), to show as a
+ * placeholder. `element` is the grid or an element around it; the grid may
+ * still be on its way (the rows are loading), so this waits for it.
+ */
 function useComputedVars(element: HTMLElement | null, deps: unknown[]) {
   const [values, setValues] = React.useState<Record<string, string>>({});
   React.useEffect(() => {
     if (!element) return;
-    const frame = requestAnimationFrame(() => {
-      const target = element.querySelector('.Infinite') ?? element;
+    const started = performance.now();
+    let frame = 0;
+    const read = () => {
+      const target = element.matches('.Infinite')
+        ? element
+        : element.querySelector('.Infinite');
+      if (!target) {
+        if (performance.now() - started < 10_000) {
+          frame = requestAnimationFrame(read);
+        }
+        return;
+      }
       const style = getComputedStyle(target);
       const next: Record<string, string> = {};
       for (const meta of EDITABLE_VARS) {
         next[meta.name] = style.getPropertyValue(meta.name).trim();
       }
       setValues(next);
-    });
+    };
+    frame = requestAnimationFrame(read);
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [element, ...deps]);

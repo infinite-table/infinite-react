@@ -33,6 +33,7 @@
     "node_modules",
     "out",
     "worker",
+    "site-worker",
     "content/docs",
     "content/blog",
     "content/home",

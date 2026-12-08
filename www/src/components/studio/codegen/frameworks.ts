@@ -69,6 +69,18 @@ const LICENSE_COMMENT = `// Without a licence key the grid shows a "Powered by I
 const VITE_LICENSE_KEY = `${LICENSE_COMMENT}
 const licenseKey = import.meta.env.VITE_INFINITE_LICENSE_KEY as string | undefined;`;
 
+/** what the preview and the sandbox forks need to know about a project */
+function projectInfo(
+  model: GridModel,
+  component: GeneratedProject['component'],
+): Pick<GeneratedProject, 'component' | 'packageName' | 'css'> {
+  return {
+    component,
+    packageName: model.packageName,
+    css: model.cssFiles.map((file) => `${model.packageName}/${file}`),
+  };
+}
+
 function installCommand(model: GridModel) {
   return `npm install ${model.packageName}`;
 }
@@ -144,6 +156,7 @@ ${reactProps(model.tableProps, 5)}
   files.push(...typesFile(model, 'src'));
   return {
     files,
+    ...projectInfo(model, { path: `src/${name}.tsx`, name }),
     install: installCommand(model),
     notes: [
       `Render <${name} /> anywhere in your app. The licence key is read from VITE_INFINITE_LICENSE_KEY (a Vite project); use your build tool's way of reading environment variables otherwise.`,
@@ -195,6 +208,7 @@ ${model.varsCss ? `\n<style>\n${model.varsCss}</style>\n` : ''}`;
       { path: `src/${name}.vue`, language: 'vue', code },
       ...typesFile(model, 'src'),
     ],
+    ...projectInfo(model, { path: `src/${name}.vue`, name }),
     install: installCommand(model),
     notes: [
       `Use <${name} /> in any component. The licence key is read from VITE_INFINITE_LICENSE_KEY.`,
@@ -280,6 +294,11 @@ ${fields.map((field) => `  protected readonly ${field} = ${field};`).join('\n')}
         code: `/* the grid's CSS, in your global stylesheet */\n${styles}\n`,
       },
     ],
+    ...projectInfo(model, {
+      path: `src/app/${fileName}.ts`,
+      name,
+      selector: `app-${fileName}`,
+    }),
     install: installCommand(model),
     notes: [
       `Add ${name} to the imports of the component that shows it, and the CSS to your global styles (src/styles.css, or the styles of angular.json).`,

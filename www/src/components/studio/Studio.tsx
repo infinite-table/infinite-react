@@ -24,6 +24,8 @@ import { CopyButton, Field, Section, Segmented, Select } from './controls';
 import { type DataChoice, DataPicker } from './DataPicker';
 import { CodeView, ExportPanel } from './ExportPanel';
 import { FeaturesPanel } from './FeaturesPanel';
+import { FramePreview, type FrameRuntimes } from './FramePreview';
+import type { SandboxVersions } from './sandbox';
 import { GridPreview, useSpecRows } from './runtime';
 import {
   createGrid,
@@ -371,7 +373,12 @@ function DataPanel(props: {
   );
 }
 
-export function Studio() {
+export function Studio(props: {
+  /** the preview pages of the frameworks that don't run in this one */
+  frames?: FrameRuntimes;
+  /** the published package versions, for the sandboxes Export opens */
+  sandboxVersions?: SandboxVersions;
+}) {
   const account = useAccount();
   const initial = useInitialSpec(account);
   const siteMode = useSiteMode();
@@ -380,8 +387,11 @@ export function Studio() {
   const [spec, setSpecState] = React.useState<GridSpec | null>(null);
   const [tab, setTab] = React.useState<Tab>('columns');
   const [showCode, setShowCode] = React.useState(true);
-  const [previewElement, setPreviewElement] =
-    React.useState<HTMLElement | null>(null);
+  const [frameElement, setFrameElement] = React.useState<HTMLElement | null>(
+    null,
+  );
+  // the grid inside the Vue or Angular preview page
+  const [frameGrid, setFrameGrid] = React.useState<HTMLElement | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [saved, setSaved] = React.useState<Saved | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -508,7 +518,11 @@ export function Studio() {
     () => (spec ? generateProject(spec) : null),
     [spec],
   );
-  const rows = useSpecRows(spec ?? PLACEHOLDER_SPEC);
+  // Vue and Angular run the generated code in a page of their own, which
+  // loads its data itself; React renders the spec here, from these rows
+  const frame = spec ? props.frames?.[spec.framework] : undefined;
+  const rows = useSpecRows(frame || !spec ? PLACEHOLDER_SPEC : spec);
+  const previewElement = frame ? frameGrid : frameElement;
 
   if (initial.status === 'reading') {
     return <div className="studio studio--loading" />;
@@ -550,6 +564,7 @@ export function Studio() {
         project={project}
         shareUrl={shareLink?.spec === spec ? shareLink.url : null}
         rowsOmitted={shareLink?.rowsOmitted ?? false}
+        sandboxVersions={props.sandboxVersions}
       />
     );
 
@@ -646,15 +661,17 @@ export function Studio() {
               </button>
             </p>
           ) : null}
-          {spec.framework !== 'react' ? (
-            <p className="studio-preview__note">
-              The preview runs the React build of the grid. The{' '}
-              {spec.framework === 'vue' ? 'Vue' : 'Angular'} grid renders the
-              same, from the same CSS.
-            </p>
-          ) : null}
-          <div className="studio-preview__frame" ref={setPreviewElement}>
-            {rows.status === 'ready' ? (
+          <div className="studio-preview__frame" ref={setFrameElement}>
+            {frame ? (
+              <FramePreview
+                key={spec.framework}
+                framework={spec.framework}
+                runtime={frame}
+                project={project}
+                mode={spec.theme.mode}
+                onGridElement={setFrameGrid}
+              />
+            ) : rows.status === 'ready' ? (
               <GridPreview spec={spec} rows={rows.rows} />
             ) : rows.status === 'error' ? (
               <p className="studio-error">{rows.message}</p>

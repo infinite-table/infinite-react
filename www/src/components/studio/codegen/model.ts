@@ -643,4 +643,14 @@ export type GeneratedProject = {
   files: GeneratedFile[];
   install: string;
   notes: string[];
+  /** the grid component: its file in `files`, and the name it is exported under */
+  component: {
+    path: string;
+    name: string;
+    /** Angular: the component's selector */
+    selector?: string;
+  };
+  packageName: string;
+  /** the CSS the grid needs, as import specifiers: the package's index.css, then the theme */
+  css: string[];
 };
