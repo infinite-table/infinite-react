@@ -102,6 +102,13 @@ export function muting() {
     intent.preventDefault();
   });
   //#endregion
+
+  //#region mute-dev-warnings
+  // no development warnings in the console
+  debug.onLogIntent('IT:*:DevWarning:*', (intent) => {
+    intent.preventDefault();
+  });
+  //#endregion
 }
 
 export function ownLoggers() {
