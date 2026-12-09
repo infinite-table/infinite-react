@@ -724,6 +724,43 @@ describe('DataSource reducer pipeline - a sort that only changes direction', () 
     );
   });
 
+  test('reuses the order for the sort of a group column whose groupBy has a valueGetter', () => {
+    const byCountry = jest.fn((a: string, b: string) => a.localeCompare(b));
+    const props: DataSourceProps<Developer> = {
+      primaryKey: 'id',
+      data: people,
+      sortTypes: { counted: byCountry },
+      groupBy: [
+        { field: 'country', valueGetter: ({ data }) => data.country[0] },
+      ],
+      defaultSortInfo: { id: 'group-by', type: 'counted', dir: 1 },
+    };
+    const leafIds = (state: any) =>
+      state.dataArray
+        .filter((ri: any) => !ri.isGroupRow)
+        .map((ri: any) => ri.id);
+
+    const harness = createDataSourceHarness<Developer>(props);
+    harness.setData(people);
+
+    byCountry.mockClear();
+    harness.setStateValue('sortInfo', [
+      { id: 'group-by', type: 'counted', dir: -1 },
+    ]);
+
+    expect(byCountry).toHaveBeenCalledTimes(people.length - 1);
+
+    const sortedFromScratch = createDataSourceHarness<Developer>({
+      ...props,
+      defaultSortInfo: { id: 'group-by', type: 'counted', dir: -1 },
+    });
+    sortedFromScratch.setData(people);
+
+    expect(leafIds(harness.getState())).toEqual(
+      leafIds(sortedFromScratch.getState()),
+    );
+  });
+
   test('a custom sortFunction is always called', () => {
     const sortFunction = jest.fn((sortInfo: any, arr: Developer[]) =>
       [...arr].sort((a, b) => sortInfo[0].dir * (a.age - b.age)),

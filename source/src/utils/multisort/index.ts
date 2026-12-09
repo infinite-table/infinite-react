@@ -95,6 +95,10 @@ export type MultisortOptions<T> = {
    * reused, with one comparison per item - see flipSortDirs. The result is
    * the same as without this option.
    *
+   * That the two arrays have the same items is not checked (it would take
+   * about as long as what this saves): with the sort of other items, the
+   * result has those items.
+   *
    * Not used together with `get`.
    */
   lastSort?: {
