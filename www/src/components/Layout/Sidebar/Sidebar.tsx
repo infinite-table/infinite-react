@@ -10,6 +10,8 @@ import { MobileNav } from '../Nav/MobileNav';
 import { useMediaQuery } from '../useMediaQuery';
 
 import { SidebarRouteTree } from './SidebarRouteTree';
+import { SidebarFilterContext, SidebarFilterEmpty } from './SidebarFilter';
+import { filterRouteTree } from './filterRouteTree';
 
 const SIDEBAR_BREAKPOINT = 1023;
 
@@ -18,6 +20,14 @@ export function Sidebar({ isMobileOnly }: { isMobileOnly?: boolean }) {
 
   const routeTree = React.useContext(SidebarContext);
   const isHidden = isMobileOnly && !isMobileSidebar;
+
+  // the filter under the tabs (Nav.tsx)
+  const { query } = React.useContext(SidebarFilterContext);
+  const filtering = !!query.trim();
+  const shownTree = React.useMemo(
+    () => filterRouteTree(routeTree, query),
+    [routeTree, query],
+  );
 
   // HACK. Fix up the data structures instead.
   // if ((routeTree as any).routes.length === 1 && !blog) {
@@ -50,7 +60,12 @@ export function Sidebar({ isMobileOnly }: { isMobileOnly?: boolean }) {
         {isMobileSidebar ? (
           <MobileNav routeTree={routeTree} />
         ) : (
-          <SidebarRouteTree routeTree={routeTree} />
+          <>
+            <SidebarRouteTree routeTree={shownTree} expandAll={filtering} />
+            {filtering && !shownTree.length ? (
+              <SidebarFilterEmpty query={query} />
+            ) : null}
+          </>
         )}
       </nav>
 

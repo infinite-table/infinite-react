@@ -5,6 +5,7 @@ import * as React from 'react';
 
 import { Nav } from './Nav';
 import { Sidebar } from './Sidebar';
+import { SidebarFilterContext } from './Sidebar/SidebarFilter';
 import { RouteItem, SidebarContext } from './useRouteMeta';
 interface PageProps {
   children: React.ReactNode;
@@ -16,9 +17,12 @@ export type { RouteItem };
 
 export function Page({ routeTree, children, blog }: PageProps) {
   // const { isOpen, toggleOpen } = React.useContext(MenuContext);
+  const [query, setQuery] = React.useState('');
+  const filter = React.useMemo(() => ({ query, setQuery }), [query]);
   return (
     <>
       <SidebarContext.Provider value={routeTree}>
+        <SidebarFilterContext.Provider value={filter}>
         <div className={`h-auto  flex flex-row`} data-pagefind-body>
           {' '}
           {/*lg:min-h-screen*/}
@@ -46,6 +50,7 @@ export function Page({ routeTree, children, blog }: PageProps) {
             </div>
           </div>
         </div>
+        </SidebarFilterContext.Provider>
       </SidebarContext.Provider>
     </>
   );

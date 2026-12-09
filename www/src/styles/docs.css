@@ -84,6 +84,78 @@
   padding: 0 20px 10px;
 }
 
+/* the filter of the tree (components/Layout/Sidebar/SidebarFilter.tsx) */
+.docs-side-filter {
+  position: relative;
+  align-items: center;
+  margin: 8px 0 10px;
+}
+.docs-side-filter--drawer {
+  display: flex;
+  margin: 0 20px 6px;
+}
+.docs-side-filter input {
+  width: 100%;
+  height: 34px;
+  padding: 0 30px 0 32px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: var(--bg);
+  color: var(--heading);
+  font: 500 12.5px/1 var(--font-mono);
+}
+/* 16px: iOS zooms the page on a smaller input */
+.docs-side-filter--drawer input {
+  height: 38px;
+  font-size: 16px;
+}
+.docs-side-filter input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.docs-side-filter input:hover {
+  border-color: var(--muted);
+}
+.docs-side-filter input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.docs-side-filter svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.docs-side-filter__icon {
+  position: absolute;
+  left: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.docs-side-filter__clear {
+  position: absolute;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 2px;
+  color: var(--muted);
+}
+.docs-side-filter__clear:hover,
+.docs-side-filter__clear:focus-visible {
+  color: var(--heading);
+  background: var(--raised);
+}
+.docs-side-filter-empty {
+  margin: 0;
+  padding: 14px 18px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
 /* the tree */
 .docs-side-tree[data-level='0'] {
   padding: 10px 0 24px;
