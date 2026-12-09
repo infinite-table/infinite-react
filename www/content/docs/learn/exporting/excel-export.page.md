@@ -109,7 +109,7 @@ The <ExportLink name="columns" /> option works the same way:
 ```
 
 - **`'visible'` (the default)** and **`'all'`** export the columns in their display order; `'all'` adds the hidden ones, where the column order puts them. Both leave out the columns that only render something.
-- **A list of ids** exports those columns, in that order. Ids that match no column are skipped, with a `columns-unknown` warning.
+- **A list of ids** exports those columns, in that order. Ids that match no column are skipped, with a `columns-unknown` warning. In place of an id, the list can hold a column definition with its `id`, for a column the grid doesn't have: it's computed like the grid's columns and exported in that place.
 - **A function** is called for every column, hidden and render-only ones included. Its second argument says what the default would do.
 
 The export never falls back to other columns: with no column to export, the file is empty and a `no-columns` warning is reported.

@@ -4,6 +4,7 @@ import type {
   InfiniteTable_Tree_RowInfoParentNode,
 } from '../../../utils/groupAndPivot';
 import type {
+  InfiniteTableColumn,
   InfiniteTableColumnValueFormat,
   InfiniteTableComputedColumn,
 } from '../types/InfiniteTableColumn';
@@ -241,10 +242,22 @@ export type ExportRowsOption<T> =
   | ((rowInfo: InfiniteTableRowInfo<T>) => boolean)
   | T[];
 
+/**
+ * A column the grid doesn't have, defined for the export only: a column
+ * definition, as in the `columns` prop, with its id. It goes in the list
+ * form of the `columns` option.
+ */
+export type ExportColumnDef<T> = InfiniteTableColumn<T> & { id: string };
+
 export type ExportColumnsOption<T> =
   | 'visible'
   | 'all'
-  | string[]
+  /**
+   * Grid column ids, in this order. In place of an id, a column definition
+   * with its `id` adds a column the grid doesn't have. An id the grid has
+   * always means the grid's column.
+   */
+  | (string | ExportColumnDef<T>)[]
   | ((
       column: InfiniteTableComputedColumn<T>,
       info: {
@@ -503,6 +516,8 @@ export type ExcelExportOptions<T> = ExportOptions<T> &
      * Write the grid theme's look (header and body fills, colours, the
      * odd-row fill, borders) instead of the default look, read from the
      * theme variables under `element` (default: the grid). Default false.
+     * With an `element`, the CSS colours of cell and header styles
+     * (`var()` included) are resolved under it too.
      */
     theme?: boolean | { element?: HTMLElement };
   };

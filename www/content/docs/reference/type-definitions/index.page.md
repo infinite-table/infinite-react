@@ -572,7 +572,13 @@ A group the grid generates for pivoting also has `pivotBy`, `pivotGroupKeys` and
 
 <Prop name="ExportColumnsOption" generic>
 
-> The type of the <ExportLink name="columns" /> option: `'visible' | 'all' | string[] | ((column, { exportedByDefault }) => boolean)`.
+> The type of the <ExportLink name="columns" /> option: `'visible' | 'all' | (string | ExportColumnDef<T>)[] | ((column, { exportedByDefault }) => boolean)`.
+
+</Prop>
+
+<Prop name="ExportColumnDef" generic>
+
+> A column the grid doesn't have, defined for an export: a column definition (<TypeLink name="InfiniteTableColumn" />) with its `id`, as an entry of the <ExportLink name="columns" /> list.
 
 </Prop>
 

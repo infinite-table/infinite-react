@@ -126,6 +126,72 @@ test.describe('Export: flat grid', () => {
     expect(sheet.pane).toMatchObject({ ySplit: '1', state: 'frozen' });
   });
 
+  test('with theme.element, the colours of cell styles resolve under that element', async ({
+    page,
+  }) => {
+    await page.waitForInfinite();
+
+    // one variable, red under the grid and blue under a separate element
+    const files: number[][] = await page.evaluate(async () => {
+      const x = (window as any).__EXPORT__;
+      const api = (window as any).INFINITE_GRID_API;
+      const grid = document.querySelector('.Infinite') as HTMLElement;
+      grid.style.setProperty('--export-spec-color', 'rgb(255, 0, 0)');
+      const element = document.createElement('div');
+      element.style.setProperty('--export-spec-color', 'rgb(0, 0, 255)');
+      document.body.appendChild(element);
+      const run = async (theme: unknown) =>
+        x.bytes(
+          await x.exportToExcel(api, {
+            download: false,
+            columns: ['name'],
+            theme,
+            cell: (params: any) => ({
+              ...params.cell,
+              style: { color: 'var(--export-spec-color)' },
+            }),
+          }),
+        );
+      try {
+        return [await run(undefined), await run(true), await run({ element })];
+      } finally {
+        element.remove();
+        grid.style.removeProperty('--export-spec-color');
+      }
+    });
+    const colors = files.map(
+      (bytes) =>
+        readBook(new Uint8Array(bytes)).sheets[0].cells.A2.style.font.color,
+    );
+    expect(colors).toEqual(['FFFF0000', 'FFFF0000', 'FF0000FF']);
+  });
+
+  test('a column definition in the columns list adds a column the grid does not have', async ({
+    page,
+  }) => {
+    await page.waitForInfinite();
+
+    const data = await getExportDataInPage(page, {
+      columns: [
+        'name',
+        { id: 'label', field: 'name', header: 'Label', defaultWidth: 150 },
+        { id: 'name', field: 'status', header: 'Not used' },
+      ],
+    });
+    expect(data.columns.map((c: any) => [c.id, c.header])).toEqual([
+      ['name', 'Name'],
+      ['label', 'Label'],
+    ]);
+    expect(data.columns[1].width).toBe(150);
+    expect(data.rows.map((r: any) => r.cells.map((c: any) => c.value))).toEqual(
+      [
+        ['Ana', 'Ana'],
+        ['Bob', 'Bob'],
+        ['00123', '00123'],
+      ],
+    );
+  });
+
   test('download: false returns the same file and downloads nothing', async ({
     page,
   }) => {

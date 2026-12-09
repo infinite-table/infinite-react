@@ -17,6 +17,8 @@ angular:
 - Fixed: an error thrown by a `debug.onLogIntent` listener reached the grid. It is now reported with `console.error`.
 - Fixed: every logger that was created added a `storage` listener on `window`.
 - `debug.enable` and `logger.enabled` can be set back to `undefined`.
+- The <ExportLink name="columns" /> list of the export functions can hold a column definition with its `id` in place of a column id: a column the grid doesn't have, defined for the export only (<TypeLink name="ExportColumnDef" />).
+- With `theme: { element }` in <ExportLink name="exportToExcel" />, the CSS colours of the exported cell and header styles are resolved under that element too, not under the grid. A `var()` colour then takes the value of the theme you pass.
 
 ## 12.0.0
 

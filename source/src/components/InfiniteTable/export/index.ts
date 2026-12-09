@@ -22,6 +22,7 @@ export type {
   ExportCellStyle,
   ExportCellValue,
   ExportCellsOption,
+  ExportColumnDef,
   ExportColumnInfo,
   ExportColumnsOption,
   ExportData,
