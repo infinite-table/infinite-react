@@ -1,5 +1,5 @@
 // The Worker on `wrangler dev --local`, with a server that stands in for
-// Airtable and ConvertKit. Needs the private license package (npm install).
+// Airtable and Resend. Needs the private license package (npm ci).
 
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -27,7 +27,7 @@ let folder;
 let services;
 let worker;
 let base;
-/** What Airtable and ConvertKit got */
+/** What Airtable and Resend got */
 let calls = [];
 /** What they answer: a status per service */
 let answers = {};
@@ -49,20 +49,23 @@ before(async () => {
   services = http.createServer(async (request, response) => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
-    const service = request.url.startsWith('/v0/') ? 'airtable' : 'convertkit';
+    const service = request.url.startsWith('/v0/') ? 'airtable' : 'resend';
     calls.push({
       service,
       url: request.url,
       authorization: request.headers.authorization,
+      idempotencyKey: request.headers['idempotency-key'],
       body: JSON.parse(Buffer.concat(chunks).toString()),
     });
     const status = answers[service] ?? 200;
     response.writeHead(status, { 'content-type': 'application/json' });
     response.end(
       JSON.stringify(
-        status === 200
-          ? { records: [{ id: 'rec1' }] }
-          : { error: { type: 'AUTHENTICATION_REQUIRED' } },
+        status !== 200
+          ? { statusCode: status, name: 'error', message: 'refused' }
+          : service === 'airtable'
+            ? { records: [{ id: 'rec1' }] }
+            : { id: `email-${calls.length}` },
       ),
     );
   });
@@ -73,10 +76,8 @@ before(async () => {
   const vars = {
     AIRTABLE_API_KEY: 'test-airtable-key',
     AIRTABLE_ENDPOINT: servicesUrl,
-    CONVERTKIT_API_KEY: 'test-convertkit-key',
-    CONVERTKIT_FORM_ID: '123',
-    CONVERTKIT_TAG_ID: '456',
-    CONVERTKIT_ENDPOINT: servicesUrl,
+    RESEND_API_KEY: 'test-resend-key',
+    RESEND_ENDPOINT: servicesUrl,
     NEXT_PUBLIC_SECURITY_CHECK: SECRET,
     PADDLE_PUBLIC_KEY: publicKey
       .replace(/-----[A-Z ]+-----/g, '')
@@ -142,6 +143,7 @@ function paddle(fields, { sign = true } = {}) {
 }
 
 const PAYMENT = {
+  alert_id: '987654',
   alert_name: 'subscription_payment_succeeded',
   email: 'buyer@example.com',
   passthrough: JSON.stringify({ owner: 'Zoë & Co', count: 3 }),
@@ -173,7 +175,7 @@ test('a payment: a license, saved and sent', async () => {
   assert.equal(response.headers.get('access-control-allow-origin'), '*');
   assert.equal((await response.json()).subscription_id, '1234567');
 
-  const [airtable, convertkit] = calls;
+  const [airtable, resend] = calls;
   assert.equal(calls.length, 2);
 
   assert.equal(airtable.service, 'airtable');
@@ -191,15 +193,38 @@ test('a payment: a license, saved and sent', async () => {
   );
   assert.match(decode(fields.LicenseKey), /owner: 'Zoë & Co'/);
 
-  assert.equal(convertkit.service, 'convertkit');
-  assert.equal(convertkit.url, '/v3/forms/123/subscribe');
-  assert.equal(convertkit.body.api_key, 'test-convertkit-key');
-  assert.equal(convertkit.body.email, 'buyer@example.com');
-  assert.deepEqual(convertkit.body.tags, ['456']);
-  assert.equal(convertkit.body.fields.license_key, fields.LicenseKey);
-  assert.equal(convertkit.body.fields.license_count, 3);
-  assert.equal(convertkit.body.fields.expiry_date, fields['End Date']);
+  assert.equal(resend.service, 'resend');
+  assert.equal(resend.url, '/emails');
+  assert.equal(resend.authorization, 'Bearer test-resend-key');
+  // Paddle sends an alert again when it got no answer: one email per alert
+  assert.equal(resend.idempotencyKey, 'paddle-alert-987654');
+  const email = resend.body;
+  assert.deepEqual(email.to, ['buyer@example.com']);
+  assert.equal(email.from, 'Infinite Table <licenses@mail.infinite-table.com>');
+  assert.equal(email.reply_to, 'admin@infinite-table.com');
+  assert.equal(email.subject, 'Your Infinite Table license key');
+  const escaped = fields.LicenseKey.replace(/&/g, '&amp;');
+  for (const [body, key] of [
+    [email.text, fields.LicenseKey],
+    [email.html, escaped],
+  ]) {
+    assert.ok(body.includes(key), 'the key');
+    assert.match(body, /3 developers/);
+    assert.ok(body.includes(longDate(fields['End Date'])), 'the end date');
+  }
+  assert.match(email.text, /for Zoë & Co,/);
+  // the owner is escaped in the HTML
+  assert.match(email.html, /<strong>Zoë &amp; Co<\/strong>/);
 });
+
+/** 2027-12-09 → 9 December 2027, as the email writes it */
+const longDate = (date) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 
 test('only what Paddle signed makes a license', async () => {
   const unsigned = await paddle(PAYMENT, { sign: false });
@@ -254,10 +279,23 @@ test('nothing is sent when Airtable refuses the license', async () => {
   );
 });
 
-test('a ConvertKit error is reported', async () => {
-  answers.convertkit = 500;
+test('Resend is tried 3 times when it fails, with one idempotency key', async () => {
+  answers.resend = 500;
   const response = await paddle(PAYMENT);
-  assert.match(await response.text(), /^ConvertKit error: .*500/);
+  assert.match(await response.text(), /^Email error: .*500/);
+  const sends = calls.filter((call) => call.service === 'resend');
+  assert.equal(sends.length, 3);
+  assert.deepEqual(
+    [...new Set(sends.map((call) => call.idempotencyKey))],
+    ['paddle-alert-987654'],
+  );
+});
+
+test('an email that Resend refuses is not tried again', async () => {
+  answers.resend = 422;
+  const response = await paddle(PAYMENT);
+  assert.match(await response.text(), /^Email error: .*422/);
+  assert.equal(calls.filter((call) => call.service === 'resend').length, 1);
 });
 
 test('a payment without a readable passthrough', async () => {
@@ -324,9 +362,12 @@ test('email-license saves a license, and sends it when there is an email', async
   );
   assert.deepEqual(
     calls.map((call) => call.service),
-    ['airtable', 'convertkit'],
+    ['airtable', 'resend'],
   );
-  assert.equal(calls[1].body.fields.expiry_date, '2027-01-01');
+  const email = calls[1].body;
+  assert.deepEqual(email.to, ['someone@example.com']);
+  assert.match(email.text, /for Some Company, for 5 developers, valid until 1 January 2027:/);
+  assert.ok(email.text.includes(calls[0].body.records[0].fields.LicenseKey));
 });
 
 test('email-license refuses what would make a broken license', async () => {

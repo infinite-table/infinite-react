@@ -10,11 +10,11 @@
  * those two paths on to it (a service binding).
  */
 
-import { sendLicense, type ConvertKitEnv } from './convertkit';
+import { sendLicense, type EmailEnv } from './send-license';
 import { isSignedByPaddle, type Fields } from './paddle-signature';
 import { licenseEndDate, makeLicense } from './license';
 
-interface Env extends ConvertKitEnv {
+interface Env extends EmailEnv {
   AIRTABLE_API_KEY?: string;
   /** the secret that email-license needs (the name it had on Netlify) */
   NEXT_PUBLIC_SECURITY_CHECK?: string;
@@ -77,7 +77,7 @@ async function onPaddleSubscription(request: Request, env: Env) {
     });
     return text('Unreadable passthrough', 400);
   }
-  const { email, subscription_id } = fields;
+  const { email, subscription_id, alert_id } = fields;
   console.log('payment', { subscription_id, owner, count });
 
   // Paddle gets a 200 also when something fails below, as it did from
@@ -90,14 +90,20 @@ async function onPaddleSubscription(request: Request, env: Env) {
     return text(`License generation error: ${error}`);
   }
 
+  let emailId: string;
   try {
-    await sendLicense(env, { email, key, count, endDate: licenseEndDate(key) });
+    // Paddle sends an alert again when it got no answer: one email per alert
+    emailId = await sendLicense(
+      env,
+      { email, owner, count: Number(count), key, endDate: licenseEndDate(key) },
+      alert_id ? `paddle-alert-${alert_id}` : undefined,
+    );
   } catch (error) {
     console.error('license not sent', { subscription_id, owner }, error);
-    return text(`ConvertKit error: ${error}`);
+    return text(`Email error: ${error}`);
   }
 
-  console.log('license sent', { subscription_id, owner, count });
+  console.log('license sent', { subscription_id, owner, count, emailId });
   return new Response(JSON.stringify(fields), {
     headers: { ...CORS, 'content-type': 'application/json' },
   });
@@ -136,13 +142,20 @@ async function emailLicense(request: Request, env: Env) {
   }
 
   const details = { owner, count, email, ref, date: licenseEndDate(key) };
+  let emailId: string;
   try {
-    await sendLicense(env, { email, key, count, endDate: details.date });
+    emailId = await sendLicense(env, {
+      email,
+      owner,
+      count: Number(count),
+      key,
+      endDate: details.date,
+    });
   } catch (error) {
     console.error('email-license: not sent', { owner }, error);
-    return text(`ConvertKit error: ${error}`);
+    return text(`Email error: ${error}`);
   }
-  console.log('email-license: sent', { owner, count });
+  console.log('email-license: sent', { owner, count, emailId });
   return text(`All good: ${JSON.stringify(details)}`);
 }
 

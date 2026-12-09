@@ -22,8 +22,13 @@
     "__filename": "\"/bundle/index.js\""
   },
   // see src/airtable.cjs
-  "alias": { "airtable": "./src/airtable.cjs" }
-  // Secrets (wrangler secret put): AIRTABLE_API_KEY, CONVERTKIT_API_KEY,
-  // CONVERTKIT_FORM_ID, CONVERTKIT_TAG_ID, NEXT_PUBLIC_SECURITY_CHECK,
-  // PADDLE_PUBLIC_KEY
+  "alias": { "airtable": "./src/airtable.cjs" },
+  // the license email (src/send-license.ts): Resend sends it from this
+  // domain, verified in Resend with DNS records in Cloudflare
+  "vars": {
+    "LICENSE_EMAIL_FROM": "Infinite Table <licenses@mail.infinite-table.com>",
+    "LICENSE_EMAIL_REPLY_TO": "admin@infinite-table.com"
+  }
+  // Secrets (wrangler secret put): AIRTABLE_API_KEY, NEXT_PUBLIC_SECURITY_CHECK,
+  // PADDLE_PUBLIC_KEY, RESEND_API_KEY
 }
