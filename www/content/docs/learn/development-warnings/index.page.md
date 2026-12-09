@@ -18,13 +18,20 @@ A warning is written once for each grid, data source or prop it is about, and at
 
 ## The warnings
 
+<FrameworkContent not="angular">
+
 - [`CSS001`](/docs/reference/error-codes#CSS001): the CSS file of the grid isn't loaded. Without it the grid renders all its rows, which can block the page.
 - [`LAYOUT001`](/docs/reference/error-codes#LAYOUT001): the grid has no height, so most of its rows don't fit.
 - [`DS002`](/docs/reference/error-codes#DS002): two rows have the same primary key, or the rows have none.
-
-<FrameworkContent not="angular">
-
 - [`PROP001`](/docs/reference/error-codes#PROP001): a prop of `<DataSource />` is on `<InfiniteTable />`, or the other way around.
+
+</FrameworkContent>
+
+<FrameworkContent framework="angular">
+
+- [`CSS001`](/docs/reference/error-codes#CSS001): the CSS file of the grid isn't loaded. Without it the grid renders all its rows, which can block the page.
+- [`LAYOUT001`](/docs/reference/error-codes#LAYOUT001): the grid has no height, so most of its rows don't fit.
+- [`DS002`](/docs/reference/error-codes#DS002): two rows have the same primary key, or the rows have none.
 
 </FrameworkContent>
 

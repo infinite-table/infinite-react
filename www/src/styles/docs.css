@@ -300,6 +300,19 @@ a > .docs-code-inline {
   color: var(--accent-text) !important;
   border-color: var(--accent-line);
 }
+/* a markdown link on inline code ([`CSS001`](…)): the background of the code
+   covers the border-bottom of the link, so it goes a little lower */
+.docs-article
+  :where(p a, li a, [role='paragraph'] a):where(:not(.dk-demo *)):has(
+    > code:not(.docs-code-inline)
+  ) {
+  padding-bottom: 3px;
+}
+.docs-article
+  :where(p a, li a, [role='paragraph'] a):where(:not(.dk-demo *))
+  > code:not(.docs-code-inline) {
+  color: var(--accent-text);
+}
 
 /* code blocks (components/CodeBlock) */
 .docs-code-block {
