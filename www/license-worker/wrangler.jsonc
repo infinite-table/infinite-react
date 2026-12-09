@@ -1,0 +1,29 @@
+// Makes Infinite Table licenses (src/index.ts). infinite-table.com's Worker
+// (../site-worker) passes it the two license paths, through a service binding.
+//
+// Deployed by hand: `npm run deploy` (see README.md).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "infinite-table-license",
+  // the account is not in this file: wrangler reads CLOUDFLARE_ACCOUNT_ID
+  // from .env (see .env.example), and the deploy fails when it is logged in
+  // to another account
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-27",
+  // the license package is written for Node
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // no address of its own: only the site's Worker can call it
+  "workers_dev": false,
+  "preview_urls": false,
+  // the license package uses yargs, which reads __dirname when it loads
+  "define": {
+    "__dirname": "\"/bundle\"",
+    "__filename": "\"/bundle/index.js\""
+  },
+  // see src/airtable.cjs
+  "alias": { "airtable": "./src/airtable.cjs" }
+  // Secrets (wrangler secret put): AIRTABLE_API_KEY, CONVERTKIT_API_KEY,
+  // CONVERTKIT_FORM_ID, CONVERTKIT_TAG_ID, NEXT_PUBLIC_SECURITY_CHECK,
+  // PADDLE_PUBLIC_KEY
+}

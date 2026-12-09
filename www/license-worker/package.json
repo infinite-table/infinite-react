@@ -1,0 +1,21 @@
+{
+  "name": "infinite-table-license",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Makes Infinite Table licenses: the Paddle webhook, and licenses sent by hand",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "dependencies": {
+    "@adaptabletools/infinite-license": "4.0.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261128.1",
+    "typescript": "5.7.2",
+    "wrangler": "4.169.0"
+  }
+}

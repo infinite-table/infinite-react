@@ -6,7 +6,10 @@ Cloudflare answers with the files and the redirects by itself. The code in
 
 - a docs page without a Vue or Angular version goes to the React one;
 - a URL with capitals goes to the lowercase page, as on Netlify;
-- `/.netlify/functions/*` is passed on to Netlify, where `../functions` runs;
+- `/.netlify/functions/*`, the paths the functions had on Netlify:
+  `json-server` (the demo data) goes to the data server,
+  `data.infinite-table.com`, and `on-paddle-subscription` and `email-license`
+  to the license Worker (`../license-worker`);
 - everything else gets the 404 page.
 
 `prepare-assets.mjs` copies `../out` to `./dist` and writes Cloudflare's
@@ -33,7 +36,8 @@ master, and makes a preview of every other branch:
 - The next push to the branch updates it.
 - Nobody has to delete previews: over Cloudflare's limit, the one with the
   oldest deploy goes.
-- A preview calls the functions of the live site.
+- A preview gets its demo data and licenses from the same places as the live
+  site.
 - The address is a custom domain of this Worker that is only for previews.
   Wrangler replaces the Worker's domains on every deploy, so it has to stay in
   `wrangler.jsonc`.
