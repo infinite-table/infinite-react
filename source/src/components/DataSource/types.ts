@@ -402,6 +402,16 @@ export interface DataSourceSetupState<T> {
   originalDataArray: T[];
   lastFilterDataArray?: T[];
   lastSortDataArray?: T[];
+  /**
+   * What lastSortDataArray was computed from, when it is the result of the
+   * built-in sort of a flat array. With it, a sort that only changes
+   * directions can reuse the order of lastSortDataArray.
+   */
+  lastSortParams?: {
+    sortInfo: DataSourceSingleSortInfo<T>[];
+    sortTypes: DataSourceState<T>['sortTypes'];
+    dataArray: T[];
+  };
   lastGroupDataArray?: InfiniteTableRowInfo<T>[];
   lastTreeDataArray?: InfiniteTableRowInfo<T>[];
   dataArray: InfiniteTableRowInfo<T>[];

@@ -1,5 +1,6 @@
 import type { PerfMarker } from '../devTools/PerfMarker';
 import { treeTraverse } from '../groupAndPivot/treeUtils';
+import { flipSortDirs } from './flipSortDirs';
 import { sortByNumber, SORT_BY_NUMBER_MIN_LENGTH } from './sortByNumber';
 import TYPES, { numberComparator } from './sortTypes';
 
@@ -80,16 +81,38 @@ function toPlainSortInfo<T>(
   return plainSortInfo;
 }
 
+export type MultisortOptions<T> = {
+  marker?: PerfMarker;
+  get?: (item: any) => T;
+  /**
+   * The last sort of the same items (in the same order as in `array`): the
+   * sort info it was done with and the array it gave.
+   *
+   * When `sortInfo` only differs from the sort info of the last sort in the
+   * direction of some of the sorts (the same fields, types and functions, in
+   * the same order - the usual case being a click on the header of a sorted
+   * column), the items are not sorted again: the order of the last sort is
+   * reused, with one comparison per item - see flipSortDirs. The result is
+   * the same as without this option.
+   *
+   * Not used together with `get`.
+   */
+  lastSort?: {
+    sortInfo: MultisortInfoAllowMultipleFields<T>[];
+    array: T[];
+  };
+};
+
 export const multisort = <T>(
   sortInfo: MultisortInfoAllowMultipleFields<T>[],
   array: T[],
-  options?:
-    | { marker?: PerfMarker; get?: (item: any) => T }
-    | ((item: any) => T),
+  options?: MultisortOptions<T> | ((item: any) => T),
 ): T[] => {
   const get = typeof options === 'function' ? options : options?.get;
-  const marker =
-    options && typeof options === 'object' ? options.marker : undefined;
+  const { marker, lastSort } =
+    options && typeof options === 'object'
+      ? options
+      : ({} as MultisortOptions<T>);
 
   if (marker) {
     marker.start();
@@ -97,7 +120,12 @@ export const multisort = <T>(
 
   const plainSortInfo = toPlainSortInfo(sortInfo);
 
-  if (!sortByNumberIfPossible(plainSortInfo, array, get)) {
+  // a big array sorted by a number column is sorted without a comparator,
+  // which is even faster than reusing the order of the last sort
+  if (
+    !sortByNumberIfPossible(plainSortInfo, array, get) &&
+    !(lastSort && !get && sortFromLastSort(plainSortInfo, array, lastSort))
+  ) {
     array.sort(getMultisortFunction<T>(plainSortInfo, get));
   }
 
@@ -107,6 +135,59 @@ export const multisort = <T>(
 
   return array;
 };
+
+/**
+ * Puts in `array` the items of the last sort, in the order of `sortInfo` -
+ * see the `lastSort` option of multisort.
+ *
+ * Returns false, with `array` untouched, when the order of the last sort
+ * cannot be reused.
+ */
+function sortFromLastSort<T>(
+  sortInfo: MultisortInfo<T>[],
+  array: T[],
+  lastSort: NonNullable<MultisortOptions<T>['lastSort']>,
+): boolean {
+  const lastSortInfo = toPlainSortInfo(lastSort.sortInfo);
+
+  if (!sortInfo.length || sortInfo.length !== lastSortInfo.length) {
+    return false;
+  }
+
+  const flipped: boolean[] = [];
+
+  for (let i = 0; i < sortInfo.length; i++) {
+    const last = lastSortInfo[i];
+    const current = sortInfo[i];
+    const lastDir = Math.sign(last.dir);
+    const dir = Math.sign(current.dir);
+
+    if (
+      !lastDir ||
+      !dir ||
+      last.field !== current.field ||
+      last.valueGetter !== current.valueGetter ||
+      last.fn !== current.fn ||
+      getSortType(last) !== getSortType(current)
+    ) {
+      return false;
+    }
+
+    flipped.push(lastDir !== dir);
+  }
+
+  // no direction is 0, so there is a function for every sort
+  const compareFns = getSortFunctions(lastSortInfo) as ((
+    first: T,
+    second: T,
+  ) => number)[];
+
+  return flipSortDirs(lastSort.array, compareFns, flipped, array);
+}
+
+function getSortType<T>(info: MultisortInfo<T>) {
+  return Array.isArray(info.type) ? info.type[0] : info.type;
+}
 
 export type NestedMultiSortOptions<T> = {
   get?: (item: any) => T;
