@@ -6,9 +6,9 @@ Netlify:
 - `/.netlify/functions/on-paddle-subscription` is Paddle's webhook. A
   `subscription_payment_succeeded` alert that Paddle signed makes a license
   for the owner and the number of developers that the checkout passed on
-  (`passthrough`). The license is saved to Airtable and sent to the buyer
-  through ConvertKit. Other alerts get a 200 and make nothing, and anything
-  without Paddle's signature gets a 403.
+  (`passthrough`). The license is saved to Airtable and emailed to the
+  buyer. Other alerts get a 200 and make nothing, and anything without
+  Paddle's signature gets a 403.
 - `/.netlify/functions/email-license` makes a license by hand. It needs the
   shared secret. With `action: 'save'`, or without an email address, the
   license is only saved.
@@ -31,7 +31,7 @@ npm, not pnpm, so that installing the repo doesn't need that token.
 ```bash
 npm ci
 npm run typecheck
-npm test          # the Worker on wrangler, with Airtable and ConvertKit faked
+npm test          # the Worker on wrangler, with Airtable and Resend faked
 npm run deploy
 ```
 
@@ -50,8 +50,24 @@ Secrets, set with `npx wrangler secret put <name>`:
 | --- | --- |
 | `PADDLE_PUBLIC_KEY` | Paddle's public key (Developer Tools > Public Key): the PEM, or only its base64 |
 | `AIRTABLE_API_KEY` | where the licenses are saved |
-| `CONVERTKIT_API_KEY`, `CONVERTKIT_FORM_ID`, `CONVERTKIT_TAG_ID` | the email to the buyer |
+| `RESEND_API_KEY` | a Resend key that can only send, from `mail.infinite-table.com` |
 | `NEXT_PUBLIC_SECURITY_CHECK` | the secret that `email-license` needs |
+
+## The license email
+
+`src/license-email.ts` has the email: the subject, an HTML and a text
+version, with the key, the number of developers, the end date and how to use
+the key. Change the wording there, run `npm test`, and deploy.
+
+Resend (resend.com) sends it from `licenses@mail.infinite-table.com`
+(`LICENSE_EMAIL_FROM` in `wrangler.jsonc`); replies go to
+`admin@infinite-table.com` (`LICENSE_EMAIL_REPLY_TO`). The domain is verified
+in Resend with four DNS records under `mail.infinite-table.com`, in
+Cloudflare: don't remove them. Resend > Emails shows every email and whether
+it was delivered; the Worker logs its id.
+
+A failed send is tried 3 times. Paddle's alert id is the idempotency key, so
+an alert that Paddle sends again doesn't email the buyer twice.
 
 ## Checking the live webhook
 
