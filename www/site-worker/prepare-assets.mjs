@@ -1,7 +1,7 @@
 /*
  * Copies the static export (../out) to ./dist, the folder that wrangler
- * uploads, with Cloudflare's version of the two files that Netlify reads:
- * `_redirects` (converted) and `_headers` (netlify.toml has Netlify's).
+ * uploads, with the `_redirects` that Cloudflare reads (converted from
+ * `../public/_redirects`, written for Netlify) and the `_headers` below.
  *
  *   node prepare-assets.mjs [--from <export folder>] [--to <folder>]
  */

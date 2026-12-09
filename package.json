@@ -71,7 +71,6 @@
     "release:nobump": "pnpm -C source run release:nobump",
     "doctoc": "doctoc README.md && doctoc source/LICENSE.md",
     "generate-theme-vars": "node scripts/generate-theme-vars.cjs",
-    "serve:functions": "npx netlify functions:serve",
     "worktree": "node scripts/worktree.mjs"
   },
   "repository": {
