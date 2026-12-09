@@ -93,6 +93,23 @@ export function listen() {
   //#endregion
 }
 
+export function muting() {
+  //#region prevent-default
+  // keep the CSS variable messages out of the console,
+  // also when localStorage.debug turns them on
+  debug.onLogIntent('IT:CSSVariableWatch:*', (intent) => {
+    intent.preventDefault();
+  });
+  //#endregion
+
+  //#region mute-dev-warnings
+  // no development warnings in the console
+  debug.onLogIntent('IT:*:DevWarning:*', (intent) => {
+    intent.preventDefault();
+  });
+  //#endregion
+}
+
 export function ownLoggers() {
   //#region own-logger
   const log = debug('app:orders');

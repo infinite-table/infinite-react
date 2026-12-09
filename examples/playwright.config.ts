@@ -3,9 +3,11 @@ import { PlaywrightTestConfig, devices } from '@playwright/test';
 
 declare global {
   var __DEV__: boolean;
+  var __DEV_CHECKS__: boolean;
 }
 // Define __DEV__ globally for the test environment
 global.__DEV__ = !process.env.CI;
+global.__DEV_CHECKS__ = global.__DEV__;
 
 // where this checkout's test apps run: 5555 / 5556, or other ports when
 // those were taken by another checkout

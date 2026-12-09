@@ -1,5 +1,10 @@
 import { type DebugLogger } from '../../../utils/debugPackage';
-import { warnOnce } from '../../../utils/logger';
+import { devWarning } from '../../../devChecks/devWarning';
+import {
+  checkDuplicateKey,
+  startDuplicateKeyCheck,
+  warnAboutDuplicateNodePath,
+} from '../../../devChecks/duplicateKeys';
 import type {
   DataSourceComponentActions,
   DataSourceDataParams,
@@ -301,9 +306,19 @@ export const forwardProps = <T>(
       const idToIndexReducer: DataSourceRowInfoReducer<T> = {
         initialValue: () => {
           state.idToIndexMap.clear();
+          if (__DEV_CHECKS__ && !props.nodesKey) {
+            startDuplicateKeyCheck(state.idToIndexMap);
+          }
         },
         reducer: (_, rowInfo) => {
-          if (
+          if (__DEV_CHECKS__) {
+            checkDuplicateKey(
+              state.idToIndexMap,
+              rowInfo,
+              props.primaryKey,
+              props.debugId,
+            );
+          } else if (
             props.debugId &&
             !props.nodesKey &&
             state.idToIndexMap.has(rowInfo.id)
@@ -332,7 +347,18 @@ export const forwardProps = <T>(
           reducer: (_, rowInfo) => {
             if (rowInfo.isTreeNode) {
               state.idToPathMap.set(rowInfo.id, rowInfo.nodePath);
-              if (props.debugId && state.pathToIndexMap.has(rowInfo.nodePath)) {
+              if (__DEV_CHECKS__) {
+                if (state.pathToIndexMap.has(rowInfo.nodePath)) {
+                  warnAboutDuplicateNodePath(
+                    state.idToIndexMap,
+                    rowInfo.nodePath,
+                    props.debugId,
+                  );
+                }
+              } else if (
+                props.debugId &&
+                state.pathToIndexMap.has(rowInfo.nodePath)
+              ) {
                 console.warn(
                   `Duplicate node path found in data source (debugId: ${
                     props.debugId || 'none'
@@ -724,7 +750,7 @@ export function deriveStateFromProps<T extends any>(params: {
       : 'local';
 
   if (
-    __DEV__ &&
+    __DEV_CHECKS__ &&
     typeof props.data === 'function' &&
     props.shouldReloadData === undefined &&
     !props.lazyLoad &&
@@ -733,11 +759,15 @@ export function deriveStateFromProps<T extends any>(params: {
     (oldState.sortInfo !== state.sortInfo ||
       oldState.filterValue !== state.filterValue)
   ) {
-    warnOnce(
-      `The <DataSource /> "data" function is not called again when sorting or filtering changes - sorting and filtering happen in the browser. If your server should sort or filter, set "shouldReloadData" (eg: shouldReloadData={{ sortInfo: true, filterValue: true }}).`,
-      'data function without shouldReloadData',
-      state.logger,
-    );
+    // quiet: sorting and filtering in the browser is often what is wanted
+    devWarning({
+      code: 'DS010',
+      message: `the "data" function of the DataSource is not called again when sorting or filtering changes: the rows it returned are sorted and filtered in the browser.
+If your server should sort or filter, set "shouldReloadData" to { sortInfo: true, filterValue: true }.`,
+      about: 'shouldReloadData',
+      quiet: true,
+      debugId: props.debugId,
+    });
   }
 
   const rowDisabledState = state.rowDisabledState;

@@ -59,7 +59,7 @@ export function getRowHeightFromCSSValue(
 const CSS_LOADED_VAR_NAME = toCSSVarName('loaded');
 
 // the default theme (included in the main CSS file) declares this var on :root
-function isThemeCSSLoaded() {
+export function isThemeCSSLoaded() {
   if (
     typeof document === 'undefined' ||
     typeof getComputedStyle !== 'function'

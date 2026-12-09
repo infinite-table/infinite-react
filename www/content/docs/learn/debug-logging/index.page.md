@@ -5,7 +5,7 @@ vue: true
 angular: true
 ---
 
-Infinite Table logs some of what it does: which data parameters changed, which CSS variables it read, and more. Nothing is printed until you ask for it. The logging code is part of the production build, so you can turn the output on in any app that uses the grid, a deployed one included, straight from the browser console. You don't have to change the code of the app.
+Infinite Table logs some of what it does: which data parameters changed, which CSS variables it read, and more. Nothing is printed until you ask for it, except the [development warnings](#the-development-warnings). The logging code is part of the production build, so you can turn the output on in any app that uses the grid, a deployed one included, straight from the browser console. You don't have to change the code of the app.
 
 Every message is sent on a **channel**. A channel has a name made of parts joined with `:`, like `IT:CSSVariableWatch:TYPE=debug`. You choose what gets printed with a pattern that matches channel names.
 
@@ -39,6 +39,7 @@ These channels log in the published packages:
 | --- | --- |
 | `IT:DebugID=<debugId>:DataSource:dataParams:TYPE=debug` | which data parameters changed (sorting, grouping, filtering and so on) and made the data source process or load the data again |
 | `IT:CSSVariableWatch:TYPE=debug` | the value of a CSS variable the grid depends on, such as the row height, when the grid reads it |
+| `IT:DebugID=<debugId>:DevWarning:<code>` | the [development warnings](/docs/learn/development-warnings), like `LAYOUT001` for a grid with no height. In development builds only, and printed with `console.warn` whatever the pattern |
 
 <FrameworkContent framework="react">
 
@@ -58,6 +59,8 @@ Channels that end in `TYPE=debug` print with `console.log`, the ones that end in
 <Note>
 
 Channel names are not part of the public API and can change between versions. `IT:*` is the pattern to rely on. To see the names your version uses, print everything with `IT:*`.
+
+The channels of the development warnings are the exception: `IT:*:DevWarning:<code>` stays, so you can [mute a warning](#the-development-warnings).
 
 </Note>
 
@@ -134,6 +137,8 @@ The listener receives an object with:
 - `args` - the values that were logged, as they were passed to the logger
 - `timestamp` - the time of the message, as returned by `Date.now()`
 - `color` - the color the channel is printed with
+- `preventDefault()` - keeps the message out of the console: see [Muting messages](#muting-messages)
+- `defaultPrevented` - `true` once a listener has called `preventDefault()`
 
 `onLogIntent` returns a function that removes the listener.
 
@@ -150,13 +155,33 @@ An error thrown by a listener doesn't reach the grid: it is reported with `conso
 ```tsx file="debug-logging-listener-example.demo.tsx" title="The messages of a grid, received by a listener"
 ```
 
-The [DevTools extension](/docs/devtools) receives the messages of the grid in the same way.
+The [DevTools extension](/docs/devtools) receives the messages in the same way, and lists the ones of each grid that has a <PropLink name="debugId" />, whether they are printed or not.
+
+## Muting messages
+
+A listener can keep a message out of the console with `preventDefault()`, also when its channel is turned on:
+
+```ts file="index.snippet.tsx" region="prevent-default"
+```
+
+- All the listeners get the message, in the order they were added, also after one of them has called `preventDefault()`. A later listener can tell from `defaultPrevented`.
+- `preventDefault()` can't be undone.
+- The call to the logger returns `false` when a listener called `preventDefault()`, and `true` otherwise.
+
+### The development warnings
+
+In development builds, the grid warns about likely mistakes, like a grid with no height: see [Development Warnings](/docs/learn/development-warnings). The warnings are messages on the channels `IT:DebugID=<debugId>:DevWarning:<code>`, but unlike the other channels they are printed, with `console.warn`, whatever `localStorage.debug` and `debug.enable` say. A listener is the way to keep them out of the console:
+
+```ts file="index.snippet.tsx" region="mute-dev-warnings"
+```
+
+`IT:*:DevWarning:LAYOUT001` mutes one of them. The listener gets the text of the warning in `args[0]`; the element of the grid or the rows that the console shows after it aren't passed to listeners. See [Muting the warnings](/docs/learn/development-warnings#muting-the-warnings-or-sending-them-elsewhere) for more examples.
 
 ## Your own loggers
 
 The package exports `debug`, the function Infinite Table creates its own loggers with. You can use it for the messages of your app.
 
-Call `debug` with a channel name to get a logger: a function you call like `console.log`. Calling `debug` again with the same name gives you the same logger. `logger.extend(name)` returns the logger of a channel below it.
+Call `debug` with a channel name to get a logger: a function you call like `console.log`. It returns `false` when a listener [muted the message](#muting-messages), and `true` otherwise. Calling `debug` again with the same name gives you the same logger. `logger.extend(name)` returns the logger of a channel below it.
 
 ```ts file="index.snippet.tsx" region="own-logger"
 ```

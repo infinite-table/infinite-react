@@ -43,6 +43,7 @@ module.exports = (phase) => {
     webpack: (config) => {
       const definePlugin = new webpack.DefinePlugin({
         __DEV__: JSON.stringify(!isGridBenchmark),
+        __DEV_CHECKS__: JSON.stringify(!isGridBenchmark),
         // only used by the grid benchmark pages, for reporting
         __AG_GRID_VERSION__: JSON.stringify(
           readPackageVersion('ag-grid-community'),

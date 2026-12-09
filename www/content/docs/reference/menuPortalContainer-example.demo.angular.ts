@@ -45,6 +45,7 @@ const columns: InfiniteTablePropColumns<Developer> = {
             [columns]="columns"
             [menuPortalContainer]="menuPortalContainer"
             [menuConstrainTo]="menuConstrainTo"
+            style="height: 100%"
           />
         </infinite-data-source>
       </div>

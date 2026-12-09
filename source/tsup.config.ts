@@ -13,18 +13,15 @@ Object.freeze(packageJSON);
 
 import { vanillaConfig } from './tsup-vanilla-extract-config';
 import { frameworkResolvePlugin } from './framework-resolve-plugin';
-
-// CHANGE HERE TO ADD ESM AS WELL
-// the build time - used both as the publishedAt of the generated package.json
-// and as __VERSION_TIMESTAMP__ in the bundle, which the license check
-// compares with the end date of the license (expired licenses)
-const PUBLISHED_AT = Date.now();
+import { packageEntryPoints, PUBLISHED_AT } from './build/package-manifest';
 
 const FORMATS: Format[] = ['cjs', 'esm'];
 
-const MINIFY = true;
-
-export const tsupConfig: Options = {
+/**
+ * The React package: the production build (this file), or the development
+ * build (dev-bundle.tsup.config.ts). See build/package-manifest.ts.
+ */
+export const createTsupConfig = (development: boolean): Options => ({
   entry: ['./src/index.tsx'],
 
   tsconfig: './tsconfig.build.json',
@@ -32,9 +29,17 @@ export const tsupConfig: Options = {
   splitting: false,
   sourcemap: false,
   format: FORMATS,
-  minify: MINIFY,
+  // the development build is readable, and an app's own build minifies it
+  minify: !development,
   bundle: true,
   clean: false,
+  ...(development
+    ? {
+        outExtension: ({ format }) => ({
+          js: format === 'cjs' ? '.dev.js' : '.dev.mjs',
+        }),
+      }
+    : null),
   external: ['react', 'react-dom'],
   /**
    * tsup is a LOT more aggresive than esbuild in terms of externalizing dependencies.
@@ -60,39 +65,27 @@ export const tsupConfig: Options = {
     ];
     toDelete.forEach((key) => delete json[key]);
 
-    ['main', 'module', 'typings'].forEach((key) => {
-      let value = json[key];
-
-      value = value.split('/');
-      if (value[0] === 'dist') {
-        value = value.splice(1).join('/');
-      }
-
-      json[key] = value.join('/');
-    });
-
+    Object.assign(json, packageEntryPoints);
     json.publishedAt = PUBLISHED_AT;
     const content = JSON.stringify(json, null, 2);
 
-    const path = resolve(__dirname, config.outdir, 'package.json');
-    fs.writeFile(path, content, 'utf8', (err) => {
-      if (err) {
-        console.error(err);
-        throw err;
-      } else {
-        console.log('DONE building package.json with version ', json.version);
-      }
-    });
+    fs.writeFileSync(
+      resolve(__dirname, config.outdir, 'package.json'),
+      content,
+      'utf8',
+    );
+    console.log('DONE building package.json with version ', json.version);
   },
 
   esbuildOptions: (options) => {
     options.define = {
       __DEV__: JSON.stringify(false),
+      __DEV_CHECKS__: JSON.stringify(development),
       __VERSION__: JSON.stringify(require('./package.json').version),
       __VERSION_TIMESTAMP__: JSON.stringify(PUBLISHED_AT),
     };
   },
   esbuildPlugins: [frameworkResolvePlugin('react'), vanillaConfig],
-};
+});
 
-export default defineConfig(tsupConfig);
+export default defineConfig(createTsupConfig(false));

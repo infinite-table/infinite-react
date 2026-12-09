@@ -41,7 +41,6 @@ import { getTreeSelectionState } from './getInitialState';
 import { enrichSortInfoFromGroupBy } from './enrichSortInfoFromGroupBy';
 import { sortGroupedRowInfosByPivotColumns } from './sortGroupedRowInfosByPivotColumns';
 
-import { once } from '../../../utils/DeepMap/once';
 import {
   DevToolsMarker,
   getMarker,
@@ -55,7 +54,7 @@ import {
   getDefaultFilterFunctionCalls,
   matchesActiveFilters,
 } from '../defaultFilterFunction';
-import { warnOnce } from '../../../utils/logger';
+import { devWarning } from '../../../devChecks/devWarning';
 
 export { cleanupEmptyFilterValues };
 
@@ -162,21 +161,20 @@ function toRowInfo<T>(
   return rowInfo;
 }
 
-const warnIncorrectTreeFilterOnce = once(() => {
-  console.warn(`Your "treeFilterFunction" should NOT MUTATE the data object. You're probably mutating the node children.
+/** only called behind `__DEV_CHECKS__`, so production bundles drop it */
+function warnAboutMutatingTreeFilter() {
+  devWarning({
+    code: 'DS012',
+    message: `the "treeFilterFunction" of the DataSource changed the children of a node instead of returning a new node. The node keeps the children it had, and the tree shows the wrong ones.
+Return a copy with the filtered children instead:
 
-Your filtering function probably looks like this:
-
-function treeFilterFunction({ data }) {
-  data.children = data.children.filter(...) // <-- THIS MUTATION IS NOT SUPPORTED (data.children = ...)!
-  
-  return data
+  treeFilterFunction: ({ data, filterTreeNode }) => {
+    // not: data.children = data.children.filter(...)
+    return filterTreeNode(data);
+  }`,
+    about: 'treeFilterFunction',
+  });
 }
-
-Make sure you avoid mutations.
-
-`);
-});
 
 function filterTreeDataSource<T>(params: {
   dataArray: T[];
@@ -244,8 +242,12 @@ function filterTreeDataSource<T>(params: {
     if (res === true) {
       res = data;
     } else if (typeof res === 'object') {
-      if (res === data && initialChildren !== getNodeChildren!(res)) {
-        warnIncorrectTreeFilterOnce();
+      if (
+        __DEV_CHECKS__ &&
+        res === data &&
+        initialChildren !== getNodeChildren!(res)
+      ) {
+        warnAboutMutatingTreeFilter();
       }
     }
 
@@ -299,7 +301,9 @@ export function filterDataArray<T>(params: FilterDataSourceParams<T>) {
   });
 
   const isTree = !!nodesKey && !!getNodeChildren && !!isLeafNode;
-  const defaultCallsBefore = __DEV__ ? getDefaultFilterFunctionCalls() : 0;
+  const defaultCallsBefore = __DEV_CHECKS__
+    ? getDefaultFilterFunctionCalls()
+    : 0;
 
   if (isTree) {
     const userFilterFunction = filterFunction;
@@ -348,18 +352,25 @@ export function filterDataArray<T>(params: FilterDataSourceParams<T>) {
   }
 
   if (
-    __DEV__ &&
+    __DEV_CHECKS__ &&
     (filterFunction || treeFilterFunction) &&
     params.dataArray.length &&
+    // rows got through, and none of them through the column filters. With
+    // no rows left, the function may have stopped before it got to them
+    // (`isActive(data) && defaultFilterFunction(...)`)
+    dataArray.length &&
     getDefaultFilterFunctionCalls() === defaultCallsBefore &&
     getActiveFilters(filterValue, filterTypes).length
   ) {
-    warnOnce(
-      `The <DataSource /> has a "${
-        treeFilterFunction ? 'treeFilterFunction' : 'filterFunction'
-      }" and active column filters ("filterValue"), but the column filters are not applied: a filter function replaces the built-in column filtering. Call "defaultFilterFunction" from your filter function to keep them.`,
-      'filterFunction replaces column filters',
-    );
+    const functionName = treeFilterFunction
+      ? 'treeFilterFunction'
+      : 'filterFunction';
+    devWarning({
+      code: 'DS011',
+      message: `the DataSource has a "${functionName}" and active column filters ("filterValue"), but the column filters are not applied: a filter function replaces the built-in column filtering.
+Call "defaultFilterFunction" from your "${functionName}" to apply them too.`,
+      about: functionName,
+    });
   }
 
   marker?.end({

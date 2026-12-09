@@ -120,6 +120,13 @@ export const tsupAngularConfig: Options = {
       // the published package is a prod build; the examples/Playwright flow
       // uses the dev build (INFINITE_DEV=true), see tsup.vue.config.ts
       __DEV__: JSON.stringify(process.env.INFINITE_DEV === 'true'),
+      // Angular's own flag: the Angular CLI (and the other Angular builds)
+      // define it as false in an optimized build, and their minifier removes
+      // the code. It has to be replaced at every use, as here: read through a
+      // constant or a function, the code would stay in the app's bundle.
+      // It is set by @angular/core, which this file imports.
+      __DEV_CHECKS__:
+        process.env.INFINITE_DEV === 'true' ? 'true' : 'ngDevMode',
       __VERSION__: JSON.stringify(require('./package.json').version),
       __VERSION_TIMESTAMP__: JSON.stringify(PUBLISHED_AT),
     };

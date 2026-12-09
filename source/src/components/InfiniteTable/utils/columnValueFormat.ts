@@ -1,4 +1,4 @@
-import { warnOnce } from '../../../utils/logger';
+import { devWarning } from '../../../devChecks/devWarning';
 import {
   getValueFormatFn,
   isValueFormatData,
@@ -17,20 +17,17 @@ type WithValueFormat<T> = {
   valueFormatter?: InfiniteTableColumn<T>['valueFormatter'];
 };
 
+/** only called behind `__DEV_CHECKS__`, so production bundles drop it */
 function warnAboutValueFormatter(both: boolean, where: string) {
-  if (!__DEV__) {
-    return;
-  }
-  if (both) {
-    const message = `InfiniteTable: ${where} has both "valueFormat" and "valueFormatter": "valueFormat" is used. Remove "valueFormatter", it is deprecated.`;
-    warnOnce(message, message, console.warn);
-    return;
-  }
-  warnOnce(
-    `InfiniteTable: the "valueFormatter" column prop is deprecated and will be removed in the next major version. Use "valueFormat", which takes the same function.`,
-    'valueFormatter deprecated',
-    console.warn,
-  );
+  devWarning({
+    code: 'DEPR001',
+    message: both
+      ? `${where} has both "valueFormat" and "valueFormatter": "valueFormat" is used. Remove "valueFormatter", it is deprecated.`
+      : `the "valueFormatter" column prop is deprecated and will be removed in the next major version (${
+          where.charAt(0).toLowerCase() + where.slice(1)
+        } has it). Use "valueFormat", which takes the same function.`,
+    about: both ? `both:${where}` : 'valueFormatter',
+  });
 }
 
 /**
@@ -42,7 +39,7 @@ function getOwnValueFormat<T>(
   where: () => string,
 ): ValueFormat<T> {
   const { valueFormat, valueFormatter } = level;
-  if (valueFormatter !== undefined) {
+  if (__DEV_CHECKS__ && valueFormatter !== undefined) {
     warnAboutValueFormatter(valueFormat !== undefined, where());
   }
   return valueFormat !== undefined ? valueFormat : valueFormatter;

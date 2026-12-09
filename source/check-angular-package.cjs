@@ -12,12 +12,21 @@
  *   the app's compiler reads to type-check templates, and no React or Vue
  * - a small Angular consumer (angular-types-check/) compiles in full AOT mode
  *   with strict templates against the built package
+ * - the development-only messages (`__DEV_CHECKS__`, which is `ngDevMode`
+ *   here) are in the file, and gone once an app's optimized build has defined
+ *   `ngDevMode` as false: that only works when the flag is replaced at every
+ *   use
  *
  * Runs as the last step of `npm run build:angular`.
  */
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const esbuild = require('esbuild');
+
+const devOnlyStrings = require('./build/dev-only-strings.cjs')({
+  angular: true,
+});
 
 const outFolder = path.resolve(
   __dirname,
@@ -73,6 +82,33 @@ if (badImports.length) {
   problems.push(
     `the FESM imports packages that are not peer dependencies: ${badImports.join(', ')}`,
   );
+}
+
+if (/__DEV(_CHECKS)?__/.test(fesm)) {
+  problems.push('the FESM still has a build flag (__DEV__ or __DEV_CHECKS__)');
+}
+// what the Angular CLI does with a library: esbuild, `ngDevMode` defined as
+// false in an optimized build
+for (const development of [true, false]) {
+  const { outputFiles } = esbuild.buildSync({
+    entryPoints: [fesmFile],
+    bundle: true,
+    write: false,
+    format: 'esm',
+    minify: true,
+    logLevel: 'error',
+    external: ['@angular/*', 'rxjs', 'rxjs/*'],
+    define: development ? {} : { ngDevMode: 'false' },
+  });
+  for (const text of devOnlyStrings) {
+    if (outputFiles[0].text.includes(text) !== development) {
+      problems.push(
+        development
+          ? `the FESM doesn't have "${text}": is it still in the source? (build/dev-only-strings.cjs)`
+          : `an optimized app would have the development-only message "${text}" in its bundle`,
+      );
+    }
+  }
 }
 
 const dts = fs.readFileSync(dtsFile, 'utf8');

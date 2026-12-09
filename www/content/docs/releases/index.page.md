@@ -9,6 +9,12 @@ angular:
 
 ## 12.1.0
 
+- [Development warnings](/docs/learn/development-warnings) about likely mistakes, each with a code and an entry on [Error Codes](/docs/reference/error-codes). New checks: `CSS001` (the CSS file isn't loaded), `LAYOUT001` (the grid has no height), `DS002` (two rows with the same primary key, or none), `COL001` (a misspelled column `field`), `COL003` (a column with nothing to show), `PROP003` (a prop and its default, both passed) and, in React and Vue, `PROP001` (a prop on the wrong component), `PROP002` (a change of a controlled prop that nothing listens to) and `COL002` (new `columns` on almost every render).
+- The warnings that existed have a code and a docs entry now, and print in development: `DS001`, `DS011`, `DS012`, `DS013`, `SORT001`, `COL010`, `COL011`, `DEPR001`, `EDIT001` and `API001`-`API004`. `DS010` is printed only when its debug channel is turned on.
+- Changed: `DS012`, `SORT001`, `EDIT001` and the `API` warnings are no longer printed in production builds. The failure of a `data` function still is.
+- The React and Vue packages have a development build, which Vite, webpack, Next.js, Nuxt and the other bundlers that set the `development` condition load while you develop. The warnings are only in that build, so production bundles don't grow. In Angular they are removed from optimized builds, like Angular's own checks.
+- A `debug.onLogIntent` listener can keep a message out of the console with `preventDefault()`, and tell from `defaultPrevented` that an earlier listener did. The development warnings are sent on the channels `IT:DebugID=<debugId>:DevWarning:<code>`, so they can be muted or sent elsewhere: see [Muting the warnings](/docs/learn/development-warnings#muting-the-warnings-or-sending-them-elsewhere).
+- Fixed: the Logs of the [DevTools extension](/docs/devtools) stayed empty since 7.2.3. The warnings about a grid with a <PropLink name="debugId" /> also show in its Warnings section.
 - New docs page: [Debug Logging](/docs/learn/debug-logging). Set `localStorage.debug = 'IT:*'` in the browser console to see what the grid logs, listen to the messages with `debug.onLogIntent`, or create loggers for your own app with the exported `debug` function.
 - In a debug pattern, `**` stands for zero or more parts of a channel name: `app:**` is `app` and everything below it. A pattern can have more than one wildcard, and spaces around its tokens are ignored.
 - Changed: `*` in the middle of a debug pattern stands for one or more whole parts. `app:*:save` no longer matches `app:save` or `app:orders:autosave` - use `app:**:save` for the first.
@@ -16,6 +22,7 @@ angular:
 - Fixed: logging `null` or `undefined` on a channel that is turned on threw an error.
 - Fixed: an error thrown by a `debug.onLogIntent` listener reached the grid. It is now reported with `console.error`.
 - Fixed: every logger that was created added a `storage` listener on `window`.
+- Fixed: importing the grid threw where reading `localStorage` isn't allowed: in a sandboxed iframe without `allow-same-origin`, or when the browser blocks the storage of the site.
 - `debug.enable` and `logger.enabled` can be set back to `undefined`.
 
 ## 12.0.0

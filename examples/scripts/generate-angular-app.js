@@ -16,7 +16,7 @@
  * - env.generated.ts: `process.env.NEXT_PUBLIC_*` for the pages (the test
  *   pages read them as the React ones do), from the same .env files Next.js
  *   reads, plus this checkout's ports (scripts/dev-ports.cjs), and the
- *   `__DEV__` / `__VERSION__` / `__VERSION_TIMESTAMP__` globals that the
+ *   `__DEV__` / `__DEV_CHECKS__` / `__VERSION__` / `__VERSION_TIMESTAMP__` globals that the
  *   library sources imported through `@src/*` read. It contains the license
  *   key: never commit it.
  *
@@ -230,6 +230,7 @@ g.process.env = Object.assign(g.process.env || {}, env);
 // read by the library sources that pages import through @src/* (the
 // library's own dev build has them compiled in)
 g.__DEV__ = true;
+g.__DEV_CHECKS__ = true;
 g.__VERSION__ = ${JSON.stringify(require('../../package.json').version)};
 // as if the source was published now (like the Vue app's vite.config.ts)
 g.__VERSION_TIMESTAMP__ = ${Date.now()};

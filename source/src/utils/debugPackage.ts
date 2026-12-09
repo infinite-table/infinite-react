@@ -85,12 +85,26 @@ const COLORS = [
 const COLOR_SYMBOL = Symbol('color');
 const USED_COLORS_MAP = new WeakMap<string[], number[]>();
 
-const GLOBAL_LOG_INTENT = buildSubscriptionCallback<{
+/**
+ * What the listeners of `debug.onLogIntent` get: one object for each message,
+ * the same one for all the listeners.
+ */
+export type DebugLogIntent = {
   channel: string;
+  /** what was passed to the logger */
   args: any[];
   color: string;
   timestamp: number;
-}>();
+  /**
+   * The message isn't printed. The listeners after this one still get it,
+   * with `defaultPrevented` set. It can't be undone.
+   */
+  preventDefault: () => void;
+  /** a listener called `preventDefault()` */
+  readonly defaultPrevented: boolean;
+};
+
+const GLOBAL_LOG_INTENT = buildSubscriptionCallback<DebugLogIntent>();
 
 function initUsedColors(colors = COLORS) {
   USED_COLORS_MAP.set(
@@ -126,7 +140,12 @@ const getNextColor = (colors = COLORS) => {
 };
 
 export type DebugLogger = {
-  (...args: any[]): void;
+  /**
+   * Logs the message, if the channel is turned on. Returns false when a
+   * listener of `debug.onLogIntent` called `preventDefault()`: the code that
+   * logs can then skip what it does besides logging.
+   */
+  (...args: any[]): boolean;
   extend: (channelName: string) => DebugLogger;
   color: (colorName: string, ...message: string[]) => [string, string];
   /**
@@ -282,15 +301,24 @@ export function isChannelEnabled(
   return enabled;
 }
 
-const getStorageKeyValue = () =>
-  debug.enable ??
-  (getGlobal() && getGlobal().localStorage?.getItem(STORAGE_KEY)) ??
-  '';
+/**
+ * `localStorage.getItem(key)`, or null where there's no storage. Reading
+ * `localStorage` throws in a sandboxed iframe without `allow-same-origin`, and
+ * where the browser blocks the storage of the site - this runs when the
+ * package is imported, so it must not throw there.
+ */
+function readStorage(key: string): string | null {
+  try {
+    return getGlobal()?.localStorage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const getStorageKeyValue = () => debug.enable ?? readStorage(STORAGE_KEY) ?? '';
 
 const getDiffStorageKeyValue = () =>
-  debug.diffenable ??
-  (getGlobal() && getGlobal().localStorage?.getItem(STORAGE_DIFF_KEY)) ??
-  `${DEFAULT_LOG_DIFF}`;
+  debug.diffenable ?? readStorage(STORAGE_DIFF_KEY) ?? `${DEFAULT_LOG_DIFF}`;
 
 let storageKeyValue = '';
 let logDiffs = DEFAULT_LOG_DIFF;
@@ -362,12 +390,21 @@ function debugPackage(channelName: string): any {
         if (intentListenersCount > 0) {
           now = now ?? Date.now();
 
-          GLOBAL_LOG_INTENT({
+          const intent: DebugLogIntent = {
             color,
             channel,
             args,
             timestamp: now,
-          });
+            defaultPrevented: false,
+            preventDefault: () => {
+              (intent as { defaultPrevented: boolean }).defaultPrevented = true;
+            },
+          };
+          GLOBAL_LOG_INTENT(intent);
+
+          if (intent.defaultPrevented) {
+            return false;
+          }
         }
         if (isEnabled()) {
           now = now ?? Date.now();
@@ -414,6 +451,7 @@ function debugPackage(channelName: string): any {
             logFn(`%c[${channel}]%c %s`, `color: ${color}`, '', ...args);
           }
         }
+        return true;
       },
       {
         channel: {
@@ -493,14 +531,14 @@ const debug = debugPackage as {
   logFn: DebugLogger['logFn'];
   destroyAll: () => void;
   isChannelEnabled: typeof isChannelEnabled;
+  /**
+   * Calls `fn` for every message on a channel that matches `channel`, printed
+   * or not: before it is printed, in the order the listeners were added.
+   * Returns the function that removes the listener.
+   */
   onLogIntent: (
     channel: string,
-    fn: (options: {
-      timestamp: number;
-      channel: string;
-      color: string;
-      args: any[];
-    }) => void,
+    fn: (intent: DebugLogIntent) => void,
   ) => VoidFunction;
 };
 
@@ -509,27 +547,18 @@ debug.logFn = defaultLogger;
 
 const onLogIntentGlobal: (typeof debug)['onLogIntent'] = (
   intentChannel,
-  fn: (options: {
-    timestamp: number;
-    channel: string;
-    color: string;
-    args: any[];
-  }) => void,
+  fn,
 ) => {
-  return GLOBAL_LOG_INTENT.onChange((options) => {
-    if (!options) {
+  return GLOBAL_LOG_INTENT.onChange((intent) => {
+    if (!intent) {
       return;
     }
-    const { channel, args, color, timestamp } = options;
+    const { channel } = intent;
 
     if (isChannelTargeted(channel, intentChannel)) {
       try {
-        fn({
-          channel,
-          color,
-          args,
-          timestamp,
-        });
+        // the same object for all the listeners, so they see `preventDefault()`
+        fn(intent);
       } catch (error) {
         // an error in a listener must not reach the code that logged
         // nor stop the other listeners or the printing of the message

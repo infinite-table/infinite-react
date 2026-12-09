@@ -14,6 +14,7 @@ import {
   GetRowSelectionStateConfig,
   RowSelectionStateObject,
 } from '../../DataSource/RowSelectionState';
+import { devWarning } from '../../../devChecks/devWarning';
 
 type ArrayOfIds = Pick<InfiniteTable_RowInfoBase<any>, 'id'>[];
 
@@ -363,10 +364,13 @@ export function getRowSelectionApi<T>(
 
       const selected: (string | number)[] = [];
 
-      if (state.lazyLoad) {
-        console.error(
-          `getSelectedPrimaryKeys should not be called for lazy-loaded datasources as it wont return reliable results`,
-        );
+      if (__DEV_CHECKS__ && state.lazyLoad) {
+        devWarning({
+          code: 'API002',
+          message: `"getSelectedPrimaryKeys" was called for a lazy-loaded DataSource: it can only return the keys of the rows that are loaded, which aren't all of them.
+Read the row selection itself instead ("rowSelection", or "getState().rowSelection" of the DataSource api): it has the selected and deselected keys and groups.`,
+          about: 'getSelectedPrimaryKeys',
+        });
       }
 
       // we can't iterate over state.dataArray as that has collapsed rows

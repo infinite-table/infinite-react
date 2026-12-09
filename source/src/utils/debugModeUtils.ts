@@ -5,7 +5,6 @@ import type {
   DevToolsHookFn,
   DevToolsHookFnOptions,
   DevToolsInfiniteOverrides,
-  ErrorCodeKey,
   InfiniteTableDebugWarningKey,
 } from '../components/InfiniteTable/types/DevTools';
 
@@ -114,7 +113,7 @@ Component DEBUG_ID = "${error.debugId}"`;
 
 export const logDevToolsWarning = (options: {
   debugId?: string;
-  key: ErrorCodeKey;
+  key: keyof typeof ERROR_CODES;
 }) => {
   const { debugId, key } = options;
   const knownError = ERROR_CODES[key];

@@ -1,5 +1,6 @@
 import type { InfiniteTablePropColumnGroups } from '../types/InfiniteTableProps';
 import type { InfiniteTableColumnGroupsDepthsMap } from '../types/InfiniteTableState';
+import { devWarning } from '../../../devChecks/devWarning';
 
 export function computeColumnGroupsDepths(
   columnGroups: InfiniteTablePropColumnGroups,
@@ -24,8 +25,13 @@ export function computeColumnGroupsDepths(
       const parent = columnGroups[parentGroupId];
 
       if (!parent) {
-        if (__DEV__) {
-          console.warn(`Cannot find column group ${parentGroupId}`);
+        if (__DEV_CHECKS__) {
+          devWarning({
+            code: 'COL011',
+            message: `the column group "${colGroupId}" is in the column group "${parentGroupId}", which isn't in "columnGroups": it is shown at the top level.
+Add "${parentGroupId}" to "columnGroups", or check the spelling of its "columnGroup".`,
+            about: `${colGroupId}:${parentGroupId}`,
+          });
         }
         break;
       }

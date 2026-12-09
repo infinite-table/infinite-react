@@ -79,7 +79,11 @@ export {
 
 export { group, flatten } from './utils/groupAndPivot';
 export { DeepMap } from './utils/DeepMap';
-export { debug, type DebugLogger } from './utils/debugPackage';
+export {
+  debug,
+  type DebugLogger,
+  type DebugLogIntent,
+} from './utils/debugPackage';
 
 export { keyboardShortcuts } from './components/InfiniteTable/eventHandlers/keyboardShortcuts';
 export { defaultFilterTypes } from './components/DataSource/defaultFilterTypes';

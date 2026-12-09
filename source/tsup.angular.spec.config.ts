@@ -49,6 +49,7 @@ export default defineConfig({
     options.charset = 'utf8';
     options.define = {
       __DEV__: JSON.stringify(true),
+      __DEV_CHECKS__: JSON.stringify(true),
       __VERSION__: JSON.stringify(require('./package.json').version),
       __VERSION_TIMESTAMP__: JSON.stringify(Date.now()),
     };

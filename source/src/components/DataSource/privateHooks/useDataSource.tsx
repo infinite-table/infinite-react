@@ -21,6 +21,7 @@ import {
 import { createDataSourceStore } from '../DataSourceStore';
 import { getDataSourceApi } from '../getDataSourceApi';
 import { useLoadData } from './useLoadData';
+import { checkMisplacedProps } from '../../../devChecks/misplacedProps';
 import {
   useMasterRowInfo,
   useGetMasterDetailContext,
@@ -29,6 +30,13 @@ import {
 export function useDataSourceInternal<T, PROPS_TYPE = DataSourceProps<T>>(
   props: Omit<PROPS_TYPE, 'children'>,
 ) {
+  if (__DEV_CHECKS__) {
+    checkMisplacedProps(
+      'DataSource',
+      props,
+      (props as { debugId?: string }).debugId,
+    );
+  }
   const masterRowInfo = useMasterRowInfo<T>();
   const getDataSourceMasterContext = useGetMasterDetailContext<T>();
 

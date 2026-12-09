@@ -18,6 +18,7 @@ const withApp = (nextConfig = {}) => {
     webpack(config, options) {
       const definePlugin = new webpack.DefinePlugin({
         __DEV__: JSON.stringify(true),
+        __DEV_CHECKS__: JSON.stringify(true),
         __VERSION__: JSON.stringify(require('../package.json').version),
         // as if the source was published now (like the source build does) -
         // so licenses that ended before today are expired

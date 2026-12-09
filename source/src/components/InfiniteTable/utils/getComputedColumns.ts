@@ -35,6 +35,7 @@ import type {
 
 import { adjustColumnOrderForPinning } from './adjustColumnOrderForPinning';
 import { assignNonNull } from './assignFiltered';
+import { checkColumnsHaveContent } from '../../../devChecks/columnChecks';
 import { getColumnComputedType } from './getColumnComputedType';
 import {
   getColumnValueFormatFn,
@@ -935,6 +936,10 @@ export const getComputedColumns = <T extends unknown>({
     ),
     fieldsToColumn,
   };
+
+  if (__DEV_CHECKS__) {
+    checkColumnsHaveContent(columns, computedColumnsMap, undefined);
+  }
 
   return result;
 };

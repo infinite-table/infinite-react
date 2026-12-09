@@ -3,6 +3,7 @@ import { treeTraverse } from '../groupAndPivot/treeUtils';
 import { flipSortDirs } from './flipSortDirs';
 import { sortByNumber, SORT_BY_NUMBER_MIN_LENGTH } from './sortByNumber';
 import TYPES, { numberComparator } from './sortTypes';
+import { devWarning } from '../../devChecks/devWarning';
 
 export type SortDir = 1 | -1;
 
@@ -346,12 +347,17 @@ const getSingleSortFunction = <T>(info: MultisortInfo<T>) => {
   if (!fn && info.type) {
     const type = Array.isArray(info.type) ? info.type[0] : info.type;
     fn = multisort.knownTypes[type];
-    if (!fn) {
-      console.warn(
-        `Unknown sort type "${info.type}" - please pass one of ${Object.keys(
-          multisort.knownTypes,
-        ).join(', ')}`,
-      );
+    if (__DEV_CHECKS__ && !fn) {
+      devWarning({
+        code: 'SORT001',
+        message: `unknown sort type "${type}": the values are sorted as text.
+Use one of ${Object.keys(multisort.knownTypes)
+          .map((name) => `"${name}"`)
+          .join(
+            ', ',
+          )}, or add "${type}" to the "sortTypes" of the DataSource, with the function that compares two values.`,
+        about: String(type),
+      });
     }
   }
 

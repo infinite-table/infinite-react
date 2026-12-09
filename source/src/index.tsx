@@ -46,7 +46,11 @@ export { interceptMap } from './components/hooks/useInterceptedMap';
 export { DeepMap } from './utils/DeepMap';
 export { FixedSizeSet } from './utils/FixedSizeSet';
 export { WeakFixedSizeSet } from './utils/WeakFixedSizeSet';
-export { debug, type DebugLogger } from './utils/debugPackage';
+export {
+  debug,
+  type DebugLogger,
+  type DebugLogIntent,
+} from './utils/debugPackage';
 
 export { useEffectWithChanges } from './components/hooks/useEffectWithChanges';
 

@@ -169,6 +169,16 @@ export function useMDXComponents(
   // show the names of the page's framework, and can be linked with those too
   const propsComponent = PROPS_PAGES[fileInfo.routePath.replace(/\/$/, '')];
   const FrameworkProp = (props: React.ComponentProps<typeof Prop>) => {
+    // The `> quote` an entry starts with is the summary on its card. It is
+    // taken out here, on the server: <Prop> is a client component, which gets
+    // the quote already rendered and can't tell it apart.
+    const [first, ...rest] = React.Children.toArray(props.children);
+    const summary =
+      props.excerpt === undefined &&
+      React.isValidElement<{ children?: React.ReactNode }>(first) &&
+      first.type === Blockquote
+        ? first.props.children
+        : undefined;
     const framed = propsComponent
       ? docsPropName(framework, propsComponent, props.name)
       : null;
@@ -183,8 +193,11 @@ export function useMDXComponents(
           chip: framed?.chip,
           more: framed?.more,
           anchors: anchors.length ? anchors : undefined,
+          excerpt: summary,
         })}
-      />
+      >
+        {summary === undefined ? props.children : rest}
+      </Prop>
     );
   };
 

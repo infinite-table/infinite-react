@@ -2,6 +2,16 @@ import { DataSourceApi } from '../../DataSource';
 import { RowDetailState } from '../../DataSource/RowDetailState';
 import { InfiniteTableState } from '../types';
 import { InfiniteTableActions } from '../types/InfiniteTableState';
+import { devWarning } from '../../../devChecks/devWarning';
+
+/** only called behind `__DEV_CHECKS__`, so production bundles drop it */
+function warnAboutMissingRowDetailState(method: string) {
+  devWarning({
+    code: 'API003',
+    message: `"${method}" did nothing: the grid has no row detail state. Pass "rowDetailState" or "defaultRowDetailState" to the grid, with the rows that start expanded, if any.`,
+    about: method,
+  });
+}
 
 export type InfiniteTableRowDetailApi = {
   isRowDetailExpanded(pk: any): boolean;
@@ -86,9 +96,9 @@ export function getRowDetailApi<T>(
       const componentState = getState();
       const currentState = componentState.rowDetailState;
       if (!currentState) {
-        console.error(
-          `Cannot collapse row details via rowDetailState, as no props.rowDetailState is provided.`,
-        );
+        if (__DEV_CHECKS__) {
+          warnAboutMissingRowDetailState('collapseRowDetail');
+        }
         return;
       }
       const state = new RowDetailState<T>(currentState);
@@ -101,9 +111,9 @@ export function getRowDetailApi<T>(
       const componentState = getState();
       const currentState = componentState.rowDetailState;
       if (!currentState) {
-        console.error(
-          `Cannot expand row details via rowDetailState, as no props.rowDetailState is provided.`,
-        );
+        if (__DEV_CHECKS__) {
+          warnAboutMissingRowDetailState('expandRowDetail');
+        }
         return;
       }
       const state = new RowDetailState<T>(currentState);

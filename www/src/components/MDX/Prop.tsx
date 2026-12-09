@@ -20,11 +20,10 @@ import Link from './Link';
 import { newvars } from '@www/styles/www-utils';
 
 import debounce from 'debounce';
-import { Blockquote } from './Blockquote';
 import { usePathname } from 'next/navigation';
 
 interface PropProps {
-  children: React.JSX.Element;
+  children?: React.ReactNode;
   name: string;
   type?: string;
   returnType?: React.ReactNode;
@@ -35,6 +34,8 @@ interface PropProps {
   deprecated?: boolean;
   hidden?: boolean;
   highlight?: boolean;
+  /** set by the PropTable: the entry opens when the page is opened on it */
+  openWhenLinked?: boolean;
   defaultValue?: string | number | boolean | null | undefined;
   onPropExpand?: (name: string, hash: string) => void;
 
@@ -242,6 +243,7 @@ export function Prop({
   generic,
   hidden,
   highlight,
+  openWhenLinked,
   excerpt,
   onPropExpand,
   type,
@@ -255,20 +257,19 @@ export function Prop({
 }: PropProps) {
   const [isExpanded, setIsExpanded] = React.useState(false);
 
+  React.useEffect(() => {
+    if (highlight && openWhenLinked) {
+      setIsExpanded(true);
+    }
+  }, [highlight, openWhenLinked]);
+
   if (hidden) {
     return null;
   }
 
-  const [first, ...rest] = React.Children.toArray(children);
-  const inlineExcerpt =
-    React.isValidElement(first) && first.type === Blockquote;
-
-  if (inlineExcerpt) {
-    //@ts-ignore
-    excerpt = first.props.children;
-  }
-
-  const content = React.Children.toArray(inlineExcerpt ? rest : children);
+  // the `> quote` an entry starts with comes as `excerpt`: see FrameworkProp
+  // in content/new-mdx-components.tsx
+  const content = React.Children.toArray(children);
   const hasDetails = !!content.length;
 
   const expanded = isExpanded && hasDetails;
@@ -306,9 +307,7 @@ export function Prop({
                 <span className="italic opacity-40">{` <T>`}</span>
               ) : null}
               {deprecated ? (
-                <span className="docs-prop__deprecated">
-                  deprecated
-                </span>
+                <span className="docs-prop__deprecated">deprecated</span>
               ) : null}
             </H4>
 
@@ -390,11 +389,7 @@ export function Prop({
           ) : null}
         </div>
       </div>
-      {expanded ? (
-        <div className="docs-prop__details">
-          {content}
-        </div>
-      ) : null}
+      {expanded ? <div className="docs-prop__details">{content}</div> : null}
     </div>
   );
 }
@@ -403,6 +398,11 @@ type PropTableProps = {
   children: React.ReactNode;
   sort?: boolean;
   searchPlaceholder?: string;
+  /**
+   * the entry of the link the page is opened with starts with its details
+   * shown: for the error codes, which the messages in the console link to
+   */
+  openLinked?: boolean;
 };
 
 const initialFilterText = '';
@@ -412,6 +412,7 @@ export function PropTable({
   children,
   sort,
   searchPlaceholder,
+  openLinked,
 }: PropTableProps) {
   const [filterText, doSetFilterText] = React.useState(initialFilterText);
   const [hash, setHash] = React.useState(initialFilterText);
@@ -540,6 +541,7 @@ export function PropTable({
         //@ts-ignore
         hidden,
         highlight,
+        openWhenLinked: openLinked,
         onPropExpand: (_name: string, hash: string) => {
           setHash(hash);
         },

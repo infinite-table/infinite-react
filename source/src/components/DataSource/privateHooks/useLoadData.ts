@@ -18,6 +18,7 @@ import { useGetMasterDetailContext } from '../publicHooks/useDataSourceMasterDet
 import { DataSourceState } from '../types';
 
 import { logDevToolsWarning } from '../../../utils/debugModeUtils';
+import { warnAboutDataChurn } from '../../../devChecks/dataChecks';
 import { DevToolsMarker, getMarker } from '../../../utils/devTools';
 import {
   buildDataSourceDataParams,
@@ -214,6 +215,15 @@ export function useLoadData<T>(options: LoadDataOptions<T>) {
           debugId: componentState.debugId,
           key: 'DS001',
         });
+        if (__DEV_CHECKS__) {
+          warnAboutDataChurn({
+            dataSource: componentState.idToIndexMap,
+            data: componentState.data,
+            count: timestamps.length,
+            time: timeDiff,
+            debugId: componentState.debugId,
+          });
+        }
       }
 
       if (typeof componentState.data !== 'function') {

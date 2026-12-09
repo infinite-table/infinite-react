@@ -1,3 +1,4 @@
+import { checkColumnFields } from '../../../devChecks/columnChecks';
 import { useEffect, useRef } from 'react';
 
 import type { DevToolsHookFn } from '../types/DevTools';
@@ -102,6 +103,20 @@ export function useDevTools() {
 
   // also call it after any render
   useEffect(() => {
+    if (__DEV_CHECKS__) {
+      // COL001, in an effect that runs after every render anyway, so both
+      // builds have the same hooks (Vue and Angular: controller/rootEffects.ts)
+      const { columns, debugId } = getState();
+      const { originalDataArray, nodesKey, lazyLoad } = getDataSourceState();
+      checkColumnFields({
+        columns,
+        computedColumns: getComputed().computedColumnsMap,
+        data: originalDataArray,
+        nodesKey: nodesKey as string | undefined,
+        lazyLoad,
+        debugId,
+      });
+    }
     const debugId = debugIdRef.current;
     if (!debugId) {
       return;

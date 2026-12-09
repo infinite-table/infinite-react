@@ -47,6 +47,7 @@ import {
   updateDevToolsForInstance,
 } from '../../../utils/debugModeUtils';
 import { readThemeVars } from '../../../utils/themeVarsUtils';
+import type { DevWarningCode } from '../../../devChecks/devWarning';
 import {
   DevToolsOverlay,
   DevToolsOverlayBg,
@@ -54,6 +55,48 @@ import {
 } from '../hooks/debugModeDevToolsOverlay.css';
 
 const cssFileLoadedVarName = stripVar(ThemeVars.loaded);
+
+/**
+ * The development warnings about grids with a `debugId`, by `debugId`, for
+ * the Warnings section of the grid in the extension. Kept from the start of
+ * the page, so a grid shows the ones from before the extension connected.
+ */
+const DEV_WARNINGS_FOR_DEVTOOLS = /* @__PURE__ */ new Map<
+  string,
+  Map<DevWarningCode, DebugWarningPayload>
+>();
+
+if (__DEV_CHECKS__) {
+  // devChecks/devWarning.ts: IT:DebugID=<debugId>:DevWarning:<code>
+  debug.onLogIntent('IT:*:DevWarning:*', (intent) => {
+    const parts = intent.channel.split(':');
+    const debugId = parts
+      .find((part) => part.startsWith('DebugID='))
+      ?.slice('DebugID='.length);
+    if (!debugId || debugId === 'undefined') {
+      return;
+    }
+    const code = parts[parts.length - 1] as DevWarningCode;
+    let warnings = DEV_WARNINGS_FOR_DEVTOOLS.get(debugId);
+    if (!warnings) {
+      warnings = new Map();
+      DEV_WARNINGS_FOR_DEVTOOLS.set(debugId, warnings);
+    }
+    warnings.set(code, {
+      code,
+      message: intent.args[0],
+      // a failure, not a mistake
+      type: code === 'DS013' ? 'error' : 'warning',
+      status: 'new',
+      debugId,
+    });
+    // a grid that isn't connected yet sends them when it connects
+    if (INSTANCES.has(debugId)) {
+      // some warnings are found while a component renders: update after it
+      queueMicrotask(() => updateDevToolsForInstance(debugId));
+    }
+  });
+}
 const messageBase = {
   source: 'infinite-table-page',
   target: 'infinite-table-devtools-background',
@@ -135,6 +178,9 @@ function buildMessageForExtension(
           ErrorCodeKey,
           DebugWarningPayload
         >),
+        ...(__DEV_CHECKS__
+          ? Object.fromEntries(DEV_WARNINGS_FOR_DEVTOOLS.get(debugId) ?? [])
+          : null),
       },
       themeVars: readThemeVars(state.domRef.current),
       themeVarOverrides: {
@@ -196,7 +242,7 @@ const setupHook = once<any, DevToolsHookFn>(() => {
       type: 'log',
       payload: {
         debugId: undefined,
-        channel: options.channel,
+        channel: moveDebugIdFirst(options.channel),
         color: options.color,
         args: options.args.map((arg) => {
           if (typeof arg === 'object' && arg !== null) {
@@ -220,6 +266,21 @@ const setupHook = once<any, DevToolsHookFn>(() => {
 
   return hookFn;
 });
+/**
+ * The extension finds the grid of a message by the "DebugID=<id>" its channel
+ * starts with, and drops the messages without one. In the channels of Infinite
+ * Table it comes after "IT:" (`IT:DebugID=<id>:DataSource`, since 7.2.3), so
+ * it is moved to the front.
+ */
+function moveDebugIdFirst(channel: string) {
+  const parts = channel.split(':');
+  const index = parts.findIndex((part) => part.startsWith('DebugID='));
+  if (index > 0) {
+    parts.unshift(...parts.splice(index, 1));
+  }
+  return parts.join(':');
+}
+
 const HOOK_FN_SETUP_CALLBACK = buildSubscriptionCallback<DevToolsHookFn>();
 
 const DEVTOOLS_MESSAGES = {
@@ -313,6 +374,16 @@ const DEVTOOLS_MESSAGES = {
   discardWarning: (payload: { warning: ErrorCodeKey; debugId: string }) => {
     const instance = INSTANCES.get(payload.debugId);
 
+    if (
+      __DEV_CHECKS__ &&
+      instance &&
+      DEV_WARNINGS_FOR_DEVTOOLS.get(payload.debugId)?.delete(
+        payload.warning as DevWarningCode,
+      )
+    ) {
+      updateDevToolsForInstance(payload.debugId);
+    }
+
     if (instance) {
       const dsWarningKey = payload.warning as DataSourceDebugWarningKey;
 
@@ -338,6 +409,9 @@ const DEVTOOLS_MESSAGES = {
   discardAllWarnings: (payload: { debugId: string }) => {
     const instance = INSTANCES.get(payload.debugId);
     if (instance) {
+      if (__DEV_CHECKS__) {
+        DEV_WARNINGS_FOR_DEVTOOLS.delete(payload.debugId);
+      }
       instance.getDataSourceState().debugWarnings.clear();
       instance.getState().debugWarnings.clear();
       updateDevToolsForInstance(payload.debugId);
@@ -547,7 +621,7 @@ export function warnIfDevToolsCssNotLoaded(
   if (value !== `${CSS_LOADED_VALUE}`) {
     logDevToolsWarning({
       debugId,
-      key: 'CSS001_CSS',
+      key: 'CSS001',
     });
   }
 }

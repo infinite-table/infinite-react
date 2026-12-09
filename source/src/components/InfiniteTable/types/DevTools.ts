@@ -16,6 +16,7 @@ import {
   ERROR_CODES,
   INFINITE_ERROR_CODES,
 } from '../errorCodes';
+import type { DevWarningCode } from '../../../devChecks/devWarning';
 
 export type DevToolsMessageAddress =
   | 'infinite-table-devtools-contentscript'
@@ -30,7 +31,8 @@ export type DevToolsGenericMessage = {
   type: string;
 };
 
-export type ErrorCodeKey = keyof typeof ERROR_CODES;
+/** the codes the devtools extension shows: the development warnings too */
+export type ErrorCodeKey = keyof typeof ERROR_CODES | DevWarningCode;
 export type DataSourceDebugWarningKey = keyof typeof DS_ERROR_CODES;
 export type InfiniteTableDebugWarningKey = keyof typeof INFINITE_ERROR_CODES;
 

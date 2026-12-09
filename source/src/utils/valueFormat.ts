@@ -4,8 +4,8 @@
 // format and locale and shared by every column and grid.
 
 import type { InfiniteTableColumnValueFormat } from '../components/InfiniteTable/types/InfiniteTableColumn';
-import { warnOnce } from './logger';
 import { toDateValue } from './toDateValue';
+import { devWarning } from '../devChecks/devWarning';
 
 export type ValueFormatFn = (value: unknown) => unknown;
 
@@ -66,14 +66,17 @@ function getIntlFormatter(
             );
     } catch (error) {
       formatter = null;
-      if (__DEV__) {
-        warnOnce(
-          `InfiniteTable: a column "valueFormat" was refused by Intl, so its values are shown as they are. ${
+      if (__DEV_CHECKS__) {
+        devWarning({
+          code: 'COL010',
+          message: `the "valueFormat" of a column was refused by Intl, so its values are shown as they are: ${
             (error as Error)?.message ?? error
-          }`,
-          `valueFormat:${key}`,
-          console.warn,
-        );
+          }
+Check the options against Intl.${
+            kind === 'number' ? 'NumberFormat' : 'DateTimeFormat'
+          }, and the "locale" of the grid.`,
+          about: key,
+        });
       }
     }
     intlCache.set(key, formatter);

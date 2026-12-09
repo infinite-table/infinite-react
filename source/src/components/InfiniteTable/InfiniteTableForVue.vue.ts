@@ -9,6 +9,7 @@ import {
   ref,
   shallowRef,
   toRaw,
+  watch,
   watchEffect,
 } from 'vue';
 import type { ShallowRef } from 'vue';
@@ -58,6 +59,8 @@ import { InfiniteTableLicenseFooter } from './components/InfiniteTableLicenseFoo
 import { getLicenseStatus } from './hooks/useLicense/getLicenseStatus';
 
 import { rafFn } from './utils/rafFn';
+import { checkMisplacedProps } from '../../devChecks/misplacedProps';
+import { checkColumnsChurn } from '../../devChecks/columnChecks';
 import {
   InfiniteCls,
   InfiniteClsHasPinnedEnd,
@@ -303,6 +306,17 @@ const InfiniteTableComponent = defineComponent({
   name: 'InfiniteTable',
   props: [...DATA_GRID_PROP_NAMES],
   setup(props, { attrs }) {
+    if (__DEV_CHECKS__) {
+      checkMisplacedProps('InfiniteTable', attrs, props.debugId as string);
+      // an object that stands for this grid
+      const grid = {};
+      watch(
+        () => props.columns,
+        (columns) =>
+          checkColumnsChurn(grid, columns as object, props.debugId as string),
+        { immediate: true },
+      );
+    }
     const dataSourceContext = useDataSourceContext();
 
     // detail grids are covered by the license of the master grid

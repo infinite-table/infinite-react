@@ -1,7 +1,8 @@
 import { debug } from './debugPackage';
 
 export interface LogFn {
-  (...args: any[]): void;
+  /** false when a listener of `debug.onLogIntent` prevented the message */
+  (...args: any[]): boolean;
   extend: (channelName: string) => LogFn;
 }
 export const dbg = (channelName?: string) => {
@@ -24,7 +25,7 @@ export const err = (channelName?: string) => {
   return result;
 };
 
-const emptyLogFn = () => emptyLogFn;
+const emptyLogFn = () => true;
 emptyLogFn.extend = () => emptyLogFn;
 
 export class Logger {
