@@ -33,9 +33,9 @@ grep -nE "^(type|interface) (DataSourceProps|InfiniteTableProps|InfiniteTableCol
 **For behavior and examples, read the docs.** Every page is also a Markdown file with the code of its demos. Download pages with `curl`: a fetch tool that summarizes loses the code.
 
 ```bash
-curl -sL https://infinite-table.com/llms.txt          # index of the React docs
-curl -sL https://infinite-table.com/vue/llms.txt      # Vue
-curl -sL https://infinite-table.com/angular/llms.txt  # Angular
+curl -sL https://infinite-table.com/react/llms.md    # index of the React docs
+curl -sL https://infinite-table.com/vue/llms.md      # Vue
+curl -sL https://infinite-table.com/angular/llms.md  # Angular
 ```
 
 | Task | Page, under `https://infinite-table.com/docs/learn/` |

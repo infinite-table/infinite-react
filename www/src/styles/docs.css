@@ -389,6 +389,145 @@ a > .docs-code-inline {
   font-size: 15px;
 }
 
+/* ---- the coding agent panel (components/MDX/AgentSetup.tsx) -------------- */
+
+.docs-agent {
+  position: relative;
+  margin: 28px 0 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: var(--surface);
+}
+/* the accent line of a note, on top */
+.docs-agent::before {
+  content: '';
+  position: absolute;
+  inset: -1px -1px auto;
+  height: 2px;
+  background: var(--accent);
+}
+.docs-agent__main {
+  padding: 22px 24px 24px;
+}
+.docs-agent__eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  font: 600 11px/1.6 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.docs-agent__agents {
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.docs-agent__title {
+  margin-top: 10px;
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--heading);
+}
+.docs-agent__text {
+  max-width: 64ch;
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.docs-agent__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+/* "Copy AI prompt" and "Copied" in one cell: the button keeps its width */
+.docs-agent__swap {
+  display: inline-grid;
+}
+.docs-agent__swap > * {
+  grid-area: 1 / 1;
+}
+.docs-agent__swap > [aria-hidden='true'] {
+  visibility: hidden;
+}
+.docs-agent__prompt {
+  max-height: 360px;
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 12.5px/1.7 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.docs-agent__rows {
+  margin: 0;
+  border-top: 1px solid var(--line-strong);
+}
+.docs-agent__row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 24px;
+}
+.docs-agent__row + .docs-agent__row {
+  border-top: 1px solid var(--line);
+}
+.docs-agent__row dt {
+  font: 600 11px/1.6 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.docs-agent__row dd {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--heading);
+  font: 13px/1.6 var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docs-agent__dollar {
+  margin-right: 0.6em;
+  color: var(--muted);
+  user-select: none;
+}
+.docs-agent__note {
+  margin-left: 1.2em;
+  color: var(--muted);
+  font-family: var(--font-sans);
+}
+@media (max-width: 640px) {
+  .docs-agent__main {
+    padding: 18px 16px 20px;
+  }
+  .docs-agent__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 10px 16px;
+  }
+  .docs-agent__row dt {
+    grid-column: 1 / -1;
+  }
+  /* the whole command and address, on as many lines as they need */
+  .docs-agent__row dd {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .docs-agent__note {
+    display: none;
+  }
+}
+
 /* ---- TOC (components/Layout/Toc.tsx) ------------------------------------ */
 
 .docs-toc {

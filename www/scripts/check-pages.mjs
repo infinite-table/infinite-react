@@ -112,8 +112,7 @@ for (const route of routes) {
   });
   page.on('response', (response) => {
     const url = response.url();
-    // (the footer's /llms.txt link is prefetched as a page, which a static server can't answer)
-    if (response.status() >= 400 && url.startsWith(origin) && !url.includes('/llms.txt.txt')) {
+    if (response.status() >= 400 && url.startsWith(origin)) {
       problems.push(`HTTP ${response.status()}: ${url}`);
     }
   });

@@ -28,6 +28,20 @@
 /comparison /compare 301
 /comparison/* /compare 301
 
+# the Coding Agents page is a section of Getting Started
+/docs/learn/getting-started/coding-agents /docs/learn/getting-started#build-with-a-coding-agent 301
+/vue/docs/learn/getting-started/coding-agents /vue/docs/learn/getting-started#build-with-a-coding-agent 301
+/angular/docs/learn/getting-started/coding-agents /angular/docs/learn/getting-started#build-with-a-coding-agent 301
+/docs/learn/getting-started/coding-agents.md /docs/learn/getting-started.md 301
+/vue/docs/learn/getting-started/coding-agents.md /vue/docs/learn/getting-started.md 301
+/angular/docs/learn/getting-started/coding-agents.md /angular/docs/learn/getting-started.md 301
+
+# the indexes of the docs as Markdown, without the extension
+/llms /llms.md 301
+/react/llms /react/llms.md 301
+/vue/llms /vue/llms.md 301
+/angular/llms /angular/llms.md 301
+
 # Per framework (www/frameworks.json), the next lines: React docs have no
 # prefix (/docs/...), the docs of every other framework are under its prefix
 # (/vue/docs/...) and need a 302 line like Vue's
