@@ -14,6 +14,7 @@ import {
 import { buildNativePivot } from './pivotTable';
 import { createProgress, withProgress } from './progress';
 import { isSheetsInput, snapshotForExport, throwIfAborted } from './run';
+import { getThemeElement } from './gridStyles';
 import { createStyleResolver, type StyleResolver } from './styleResolver';
 import { prepareSheet } from './sheetInput';
 import type { ExportSnapshot } from './snapshot';
@@ -254,7 +255,10 @@ export function snapshotToXlsx<T>(
     );
   }
 
-  const resolveStyle = createStyleResolver(snapshot.gridElement, warnings);
+  const resolveStyle = createStyleResolver(
+    getThemeElement(options.theme, snapshot.gridElement),
+    warnings,
+  );
   const model = buildExportModel(snapshot, options, 'excel', warnings);
   const sheet = modelToSheet(model, options, resolveFormat, resolveStyle);
   const progress = createProgress(

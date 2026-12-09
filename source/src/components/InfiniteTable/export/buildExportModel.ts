@@ -26,6 +26,7 @@ import {
   getGridCellStyle,
   getGridGroupStyle,
   getGridHeaderStyle,
+  getThemeElement,
   readThemeLook,
   type ThemeLook,
 } from './gridStyles';
@@ -554,6 +555,7 @@ export function buildExportModel<T>(
       snapshot,
       isVisible,
       warnings,
+      allowDefinitions: true,
     });
     hiddenByGrouping.forEach((id) =>
       warnings.add('columns-hidden', { columnId: id }),
@@ -568,6 +570,8 @@ export function buildExportModel<T>(
     snapshot,
     isVisible,
     warnings,
+    // the fixed layout of a pivot has only the grid's own columns
+    allowDefinitions: !isPivot,
   });
   return finishModel(entries);
 
@@ -589,11 +593,18 @@ export function buildExportModel<T>(
       synthetic.set(source.data[i], i);
       return synthetic.rowInfo;
     };
+    // a column defined for the export has no cell the user could select
+    const definitionIds = new Set<string>();
+    for (const entry of entriesList) {
+      if (entry.definition) {
+        definitionIds.add(entry.id);
+      }
+    }
     const isSelectedCell = (
       rowInfo: InfiniteTableRowInfo<T>,
       columnId: string,
     ) => {
-      if (Array.isArray(rowsOption)) {
+      if (Array.isArray(rowsOption) || definitionIds.has(columnId)) {
         return false;
       }
       const selection = snapshot.cellSelection;
@@ -772,11 +783,9 @@ export function buildExportModel<T>(
     const stylesOn = format === 'excel' && options.styles === true;
     let themeLook: ThemeLook | undefined;
     if (format === 'excel' && options.theme) {
-      const element =
-        typeof options.theme === 'object' && options.theme.element
-          ? options.theme.element
-          : snapshot.gridElement;
-      themeLook = readThemeLook(element);
+      themeLook = readThemeLook(
+        getThemeElement(options.theme, snapshot.gridElement),
+      );
       if (!themeLook) {
         warnings.add('styles-dropped', { count: 1 });
       }

@@ -129,6 +129,18 @@ export function columnsOption() {
   exportToExcel(api, { columns: 'all' });
   // these columns, in this order
   exportToExcel(api, { columns: ['firstName', 'lastName', 'salary'] });
+  // and a column the grid doesn't have, defined for the export
+  exportToExcel(api, {
+    columns: [
+      'firstName',
+      'lastName',
+      {
+        id: 'fullName',
+        header: 'Full name',
+        valueGetter: ({ data }) => `${data.firstName} ${data.lastName}`,
+      },
+    ],
+  });
   // the default columns, without one of them
   exportToExcel(api, {
     columns: (column, { exportedByDefault }) =>

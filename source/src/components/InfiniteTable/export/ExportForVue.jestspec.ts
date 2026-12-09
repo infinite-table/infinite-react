@@ -133,6 +133,37 @@ describe('export from the Vue entry', () => {
     expect(rows[0].cells[2].rawValue).toBe('1990-05-01');
   });
 
+  test('a column definition in the columns list is computed like a grid column', async () => {
+    const apiRef = await mount();
+    const data = getExportData<Person>(apiRef.value, {
+      columns: [
+        'name',
+        {
+          id: 'older',
+          header: 'In 10 years',
+          type: 'number',
+          defaultWidth: 150,
+          valueGetter: ({ data }) => data.age + 10,
+        },
+        { id: 'label', field: 'name', defaultFlex: 1 },
+      ],
+    });
+    expect(data.columns.map((c) => [c.id, c.header])).toEqual([
+      ['name', 'Name'],
+      ['older', 'In 10 years'],
+      // no header: the field's name, as in the grid
+      ['label', 'name'],
+    ]);
+    // a flex definition takes columnDefaultWidth, never a share of the grid
+    expect(data.columns.slice(1).map((c) => c.width)).toEqual([150, 200]);
+    const rows = Array.from(data.rows);
+    expect(rows.map((r) => r.cells.map((c) => c.value))).toEqual([
+      ['Ana', 40, 'Ana'],
+      ['Bob', 50, 'Bob'],
+      ['Cid', 60, 'Cid'],
+    ]);
+  });
+
   test('a destroyed grid fails with EXPORT007', async () => {
     const apiRef = await mount();
     const api = apiRef.value;

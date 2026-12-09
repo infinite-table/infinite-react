@@ -1,5 +1,8 @@
 import { isValueFormatData } from '../../../utils/valueFormat';
-import type { InfiniteTableComputedColumn } from '../types/InfiniteTableColumn';
+import type {
+  InfiniteTableColumn,
+  InfiniteTableComputedColumn,
+} from '../types/InfiniteTableColumn';
 import { getComputedPinned } from '../utils/getComputedColumns';
 import type { ExportSnapshot } from './snapshot';
 import type { ExportColumnsOption } from './types';
@@ -9,6 +12,10 @@ export type ExportColumnEntry<T> = {
   id: string;
   column: InfiniteTableComputedColumn<T>;
   pinned: 'start' | 'end' | false;
+  /**
+   * A column definition from the `columns` option, not a grid column.
+   */
+  definition?: true;
 };
 
 /**
@@ -92,7 +99,55 @@ type SelectColumnsParams<T> = {
    */
   isVisible: (column: InfiniteTableComputedColumn<T>) => boolean;
   warnings: WarningCollector;
+  /**
+   * Whether the list form may define columns the grid doesn't have. When
+   * false, a definition whose id isn't in `map` is reported as unknown.
+   */
+  allowDefinitions: boolean;
 };
+
+/**
+ * The id of an entry of the `columns` list: a column id, or a column
+ * definition's `id`. Undefined for an entry that is neither.
+ */
+function getEntryId(entry: unknown): string | undefined {
+  if (typeof entry === 'string') {
+    return entry;
+  }
+  if (entry && typeof entry === 'object') {
+    const id = (entry as { id?: unknown }).id;
+    return typeof id === 'string' && id ? id : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * The column definitions of a `columns` list whose ids `map` doesn't
+ * have, by id, the first one for an id that repeats.
+ */
+function getColumnDefinitions<T>(
+  option: ExportColumnsOption<T> | undefined,
+  map: Map<string, InfiniteTableComputedColumn<T>>,
+): Record<string, InfiniteTableColumn<T>> | undefined {
+  if (!Array.isArray(option)) {
+    return undefined;
+  }
+  let definitions: Record<string, InfiniteTableColumn<T>> | undefined;
+  for (const entry of option) {
+    if (typeof entry !== 'object' || !entry) {
+      continue;
+    }
+    const id = getEntryId(entry);
+    if (id === undefined || map.has(id)) {
+      continue;
+    }
+    definitions = definitions ?? {};
+    if (!(id in definitions)) {
+      definitions[id] = entry;
+    }
+  }
+  return definitions;
+}
 
 /**
  * The `columns` option: which columns, in which order.
@@ -106,41 +161,78 @@ export function selectColumns<T>(
   const exportedByDefault = (column: InfiniteTableComputedColumn<T>) =>
     isVisible(column) && !isRenderOnlyColumn(column);
 
-  let ids: string[];
-  if (option === undefined || option === 'visible') {
-    ids = allIds.filter((id) => exportedByDefault(map.get(id)!));
-  } else if (option === 'all') {
-    ids = allIds.filter((id) => !isRenderOnlyColumn(map.get(id)!));
-  } else if (Array.isArray(option)) {
-    ids = [];
-    const seen = new Set<string>();
-    for (const id of option) {
-      if (!map.has(id)) {
-        warnings.add('columns-unknown', { columnId: id });
-        continue;
-      }
-      if (!seen.has(id)) {
-        seen.add(id);
-        ids.push(id);
-      }
-    }
-  } else {
-    const info = { exportedByDefault: false };
-    ids = allIds.filter((id) => {
-      const column = map.get(id)!;
-      info.exportedByDefault = exportedByDefault(column);
-      return option(column, info);
-    });
-  }
-
   // the pinned value comes from the pinning state, since a hidden column's
-  // computedPinned is always false. A pinned column outside its leading /
-  // trailing run counts as unpinned.
-  const entries: ExportColumnEntry<T>[] = ids.map((id) => ({
+  // computedPinned is always false
+  const toEntry = (id: string): ExportColumnEntry<T> => ({
     id,
     column: map.get(id)!,
     pinned: getComputedPinned(id, snapshot.columnPinning),
-  }));
+  });
+
+  let entries: ExportColumnEntry<T>[];
+  if (option === undefined || option === 'visible') {
+    entries = allIds
+      .filter((id) => exportedByDefault(map.get(id)!))
+      .map(toEntry);
+  } else if (option === 'all') {
+    entries = allIds
+      .filter((id) => !isRenderOnlyColumn(map.get(id)!))
+      .map(toEntry);
+  } else if (Array.isArray(option)) {
+    const definitionsInput = params.allowDefinitions
+      ? getColumnDefinitions(option, map)
+      : undefined;
+    const definitions = definitionsInput
+      ? snapshot.computeColumnDefinitions(definitionsInput)
+      : undefined;
+    entries = [];
+    const seen = new Set<string>();
+    for (const item of option) {
+      const id = getEntryId(item);
+      if (id !== undefined && seen.has(id)) {
+        continue;
+      }
+      if (id !== undefined && map.has(id)) {
+        seen.add(id);
+        entries.push(toEntry(id));
+        continue;
+      }
+      const definition =
+        id !== undefined && typeof item === 'object'
+          ? definitions?.get(id)
+          : undefined;
+      if (!definition) {
+        warnings.add('columns-unknown', {
+          columnId:
+            id ??
+            String(
+              item && typeof item === 'object'
+                ? (item as { id?: unknown }).id
+                : item,
+            ),
+        });
+        continue;
+      }
+      seen.add(id!);
+      entries.push({
+        id: id!,
+        column: definition,
+        pinned: false,
+        definition: true,
+      });
+    }
+  } else {
+    const info = { exportedByDefault: false };
+    entries = allIds
+      .filter((id) => {
+        const column = map.get(id)!;
+        info.exportedByDefault = exportedByDefault(column);
+        return option(column, info);
+      })
+      .map(toEntry);
+  }
+
+  // a pinned column outside its leading / trailing run counts as unpinned
   normalizePinnedRuns(entries);
   return entries;
 }

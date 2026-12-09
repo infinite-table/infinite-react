@@ -90,6 +90,16 @@ export type ExportSnapshot<T> = {
     map: Map<string, InfiniteTableComputedColumn<T>>;
     order: string[];
   };
+
+  /**
+   * The column definitions of the `columns` option as computed columns, the
+   * same way as the user's own columns. They are hidden, unpinned and have
+   * no sizing state, so a width comes from the definition, its column type
+   * or `columnDefaultWidth`, never from flex.
+   */
+  computeColumnDefinitions: (
+    columns: Record<string, InfiniteTableColumn<T>>,
+  ) => Map<string, InfiniteTableComputedColumn<T>>;
 };
 
 type UserColumnsInput<T> = {
@@ -98,19 +108,32 @@ type UserColumnsInput<T> = {
   dataSourceState: DataSourceState<T>;
 };
 
-function computeUserColumns<T>(
-  input: UserColumnsInput<T>,
-  computedFallback: InfiniteTableComputedValues<T>,
-) {
+/**
+ * Computes the given columns like the grid computes its own. With
+ * `definitions`, the columns are columns the grid doesn't have: none of the
+ * grid's order, visibility, pinning or sizing state applies to them.
+ */
+function computeColumns<T>(input: UserColumnsInput<T>, definitions?: true) {
   const { columns, state, dataSourceState } = input;
 
   // drop the ids the user's columns don't have, so the column computation
   // doesn't log them as unknown
-  const columnOrder = Array.isArray(state.columnOrder)
+  const columnOrder = definitions
+    ? true
+    : Array.isArray(state.columnOrder)
     ? state.columnOrder.filter((id) => columns[id] !== undefined)
     : state.columnOrder;
 
-  const result = getComputedColumns<T>({
+  let columnVisibility = state.columnVisibility;
+  if (definitions) {
+    // hidden: a hidden column's width comes from its own sizing alone
+    columnVisibility = {};
+    for (const id in columns) {
+      columnVisibility[id] = false;
+    }
+  }
+
+  return getComputedColumns<T>({
     columns,
     userColumns: columns,
     bodySize: state.bodySize,
@@ -133,19 +156,26 @@ function computeUserColumns<T>(
     draggableColumns: state.draggableColumns,
     columnDefaultDraggable: state.columnDefaultDraggable,
     columnOrder,
-    columnPinning: state.columnPinning,
+    columnPinning: definitions ? {} : state.columnPinning,
     columnDefaultEditable: state.columnDefaultEditable,
     columnDefaultFilterable: state.columnDefaultFilterable,
     columnDefaultGroupable: state.columnDefaultGroupable,
     columnDefaultSortable: state.columnDefaultSortable,
     locale: state.locale,
     editable: state.editable,
-    columnSizing: state.columnSizing,
+    columnSizing: definitions ? {} : state.columnSizing,
     columnTypes: state.columnTypes,
-    columnVisibility: state.columnVisibility,
+    columnVisibility,
     columnVisibilityAssumeVisible: true,
     groupBy: [],
   } as any);
+}
+
+function computeUserColumns<T>(
+  input: UserColumnsInput<T>,
+  computedFallback: InfiniteTableComputedValues<T>,
+) {
+  const result = computeColumns(input);
 
   if (!result) {
     return {
@@ -235,5 +265,9 @@ export function takeSnapshot<T>(context: ExportContext<T>): ExportSnapshot<T> {
       }
       return userColumns;
     },
+
+    computeColumnDefinitions: (columns) =>
+      computeColumns({ ...userColumnsInput, columns }, true)
+        ?.computedColumnsMap ?? new Map(),
   };
 }

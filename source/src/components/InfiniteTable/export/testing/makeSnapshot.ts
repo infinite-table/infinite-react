@@ -250,5 +250,28 @@ export function makeSnapshot<T>(
       params.columns.forEach((c, i) => map.set(c.id, makeColumn(c, i)));
       return { map, order: params.columns.map((c) => c.id) };
     },
+    // as the grid's snapshot computes them: hidden, the width from the
+    // definition alone
+    computeColumnDefinitions: (definitions) => {
+      const map = new Map<string, InfiniteTableComputedColumn<T>>();
+      Object.keys(definitions).forEach((id) => {
+        const definition = definitions[id] as TestColumn<T>;
+        map.set(
+          id,
+          makeColumn(
+            {
+              computedDataType: (definition.dataType ?? 'string') as any,
+              ...definition,
+              id,
+              computedVisible: false,
+              computedVisibleIndex: -1,
+              computedWidth: definition.defaultWidth ?? 0,
+            },
+            -1,
+          ),
+        );
+      });
+      return map;
+    },
   };
 }

@@ -275,6 +275,19 @@ function firstGradientColor(value: string): string | undefined {
 }
 
 /**
+ * Where the theme is read, and where the colours of the exported styles are
+ * resolved: the `theme` option's element, else the grid.
+ */
+export function getThemeElement(
+  theme: boolean | { element?: HTMLElement } | undefined,
+  gridElement: HTMLElement | null,
+): HTMLElement | null {
+  return typeof theme === 'object' && theme && theme.element
+    ? theme.element
+    : gridElement;
+}
+
+/**
  * The grid theme's look, read from the theme variables under `element`:
  * header fill, colour and borders; body fill and colour, the odd-row fill and
  * the cell borders. Undefined when there is no DOM.

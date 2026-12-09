@@ -95,8 +95,9 @@ export type StyleResolver = {
 
 /**
  * @param gridElement where the probe goes, so theme variables and inherited
- * values resolve as in the grid. Without it (no DOM, or a detached grid) the
- * values are passed on as given and the writer drops the forms it can't read.
+ * values resolve as in the grid (or under the `theme` option's element).
+ * Without it (no DOM, or a detached element) the values are passed on as
+ * given and the writer drops the forms it can't read.
  */
 export function createStyleResolver(
   gridElement: HTMLElement | null,

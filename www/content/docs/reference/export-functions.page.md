@@ -85,7 +85,7 @@ The export functions are named exports of the package, the same in React, Vue an
 
 </Prop>
 
-<Prop name="columns" type="'visible' | 'all' | string[] | (column, { exportedByDefault }) => boolean" defaultValue="'visible'">
+<Prop name="columns" type="'visible' | 'all' | (string | ExportColumnDef)[] | (column, { exportedByDefault }) => boolean" defaultValue="'visible'">
 
 > Which columns to export, and in which order. For `exportToExcel`, `exportToCsv` and `getExportData`.
 
@@ -94,6 +94,7 @@ The export functions are named exports of the package, the same in React, Vue an
 
 - `'visible'` and `'all'` (hidden columns too): in display order, without the columns that only render something (no `field`, no `valueGetter` and no `valueFormat` function).
 - A list of ids: those columns, in that order. Unknown ids are skipped and reported as `columns-unknown`.
+- In the list, a column definition with its `id` (<TypeLink name="ExportColumnDef" />) adds a column the grid doesn't have, for the export only. It's computed like a column of the grid (`field`, `valueGetter`, `valueFormat`, `type`, `dataType`...), and its width is <ExportLink name="columnWidth" />, else its `defaultWidth`, else `columnDefaultWidth`. On a group row it shows the result of the reducer for its `field`. An id the grid has always means the grid's column. It holds no selected cell, so `cells: 'selected'` leaves it out. In the fixed layout of a pivot it's skipped (`columns-unknown`); on the Data sheet of a native PivotTable it's written.
 - A function: called for every column, hidden and render-only ones included. `exportedByDefault` is what `'visible'` would decide.
 - With no column to export, the file is empty (`no-columns`): the export never falls back to other columns.
 - With a native PivotTable (<ExportLink name="pivotTable" />), it picks the grid's own columns on [the Data sheet](/docs/learn/exporting/exporting-groups-and-pivots#the-data-sheet); the key columns and the fields the table needs are always written.
@@ -338,7 +339,7 @@ See [Export Styles](/docs/learn/exporting/export-styles#the-grids-styles).
 ```
 
 - The header's fill, text colour and borders, the rows' fill and text colour, the odd rows' fill and the cell borders, read from the theme's CSS variables as they apply to the grid. With `styles: true` too, the grid's styles go on top.
-- `element`: read the variables under that element of the page instead of the grid's.
+- `element`: read the variables under that element of the page instead of the grid's. The CSS colours of the cell and header styles (from <ExportLink name="styles" />, <ExportLink name="cell" />, <ExportLink name="header" /> or `exportStyle`), `var()` included, are resolved under it too. To export a light look from a dark page, pass an element that carries the light theme's variables.
 - With no page to read from, the default look is written, reported as `styles-dropped`.
 - Ignored for a [native PivotTable](/docs/learn/exporting/exporting-groups-and-pivots#the-other-options), like <ExportLink name="styles" />.
 
