@@ -20,11 +20,10 @@ import Link from './Link';
 import { newvars } from '@www/styles/www-utils';
 
 import debounce from 'debounce';
-import { Blockquote } from './Blockquote';
 import { usePathname } from 'next/navigation';
 
 interface PropProps {
-  children: React.JSX.Element;
+  children?: React.ReactNode;
   name: string;
   type?: string;
   returnType?: React.ReactNode;
@@ -268,16 +267,9 @@ export function Prop({
     return null;
   }
 
-  const [first, ...rest] = React.Children.toArray(children);
-  const inlineExcerpt =
-    React.isValidElement(first) && first.type === Blockquote;
-
-  if (inlineExcerpt) {
-    //@ts-ignore
-    excerpt = first.props.children;
-  }
-
-  const content = React.Children.toArray(inlineExcerpt ? rest : children);
+  // the `> quote` an entry starts with comes as `excerpt`: see FrameworkProp
+  // in content/new-mdx-components.tsx
+  const content = React.Children.toArray(children);
   const hasDetails = !!content.length;
 
   const expanded = isExpanded && hasDetails;
@@ -315,9 +307,7 @@ export function Prop({
                 <span className="italic opacity-40">{` <T>`}</span>
               ) : null}
               {deprecated ? (
-                <span className="docs-prop__deprecated">
-                  deprecated
-                </span>
+                <span className="docs-prop__deprecated">deprecated</span>
               ) : null}
             </H4>
 
@@ -399,11 +389,7 @@ export function Prop({
           ) : null}
         </div>
       </div>
-      {expanded ? (
-        <div className="docs-prop__details">
-          {content}
-        </div>
-      ) : null}
+      {expanded ? <div className="docs-prop__details">{content}</div> : null}
     </div>
   );
 }

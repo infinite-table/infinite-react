@@ -332,7 +332,7 @@ a > .docs-code-inline {
   text-align: left;
 }
 
-/* blockquotes (components/Blockquote.tsx, MDX/Blockquote.tsx) */
+/* blockquotes (components/Blockquote.tsx) */
 .docs-article :where(blockquote:not(.dk-demo *), .mdx-blockquote) {
   border: 1px solid var(--line-strong);
   border-left: 2px solid var(--muted);
