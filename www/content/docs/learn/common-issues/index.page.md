@@ -45,11 +45,11 @@ Instead, keep the value in a signal, or build it in a `computed`, so the same re
 
 <Note>
 
-When in dev mode, you can set `localStorage.debug = "*"` in your localstorage to see potential issues logged to the console.
+To see which props are new, set `localStorage.debug = "IT:*"` in the browser console and reload the page. The grid then logs the props that have new values - see [Debug Logging](/docs/learn/debug-logging).
 
 For example, you might see:
 
-`InfiniteTable:rerender Triggered by new values for the following props +1s columns`
+`[IT:DebugID=my-grid:InfiniteTable:rerender:TYPE=debug] Triggered by new values for the following props columns`
 
 </Note>
 

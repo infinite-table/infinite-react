@@ -339,9 +339,19 @@
     ]
   },
   {
-    "title": "DevTools",
+    "title": "Debugging and Developer Tools",
     "path": "/docs/devtools",
-    "badge": "new"
+    "routes": [
+      {
+        "title": "DevTools",
+        "path": "/docs/devtools",
+        "badge": "new"
+      },
+      {
+        "title": "Debug Logging",
+        "path": "/docs/learn/debug-logging"
+      }
+    ]
   },
   {
     "title": "Theming",
