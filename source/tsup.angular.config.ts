@@ -62,7 +62,8 @@ export const tsupAngularConfig: Options = {
 
     const json: any = {
       name: '@infinite-table/infinite-angular',
-      description: 'Infinite Table for Angular',
+      description:
+        'Infinite Table: a virtualized DataGrid for Angular with sorting, filtering, row grouping, pivoting, aggregations, tree data, master-detail, lazy loading and Excel export. Every feature is free with a "Powered by" footer link.',
       homepage: 'https://infinite-table.com/angular',
       keywords: [
         'angular',
@@ -72,7 +73,12 @@ export const tsupAngularConfig: Options = {
         'datagrid',
         'data-grid',
         'pivot',
+        'pivot-table',
         'tree-grid',
+        'grouping',
+        'virtualized',
+        'excel-export',
+        'angular-datagrid',
       ],
       author: packageJSON.author,
       repository: packageJSON.repository,

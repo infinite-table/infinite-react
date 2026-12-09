@@ -67,6 +67,8 @@
 
 <!-- * [🗃 filtering](https://infinite-table.com/docs/learn/filtering) -->
 
+Every feature is free to use, in any product and in production: without a license key, the grid shows a "Powered by Infinite Table" link in its footer. A [commercial license](https://infinite-table.com/pricing) removes the footer and includes support - see [License](#-license).
+
 
 ## 📦 Installation
 

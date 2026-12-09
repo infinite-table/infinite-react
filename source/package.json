@@ -1,6 +1,6 @@
 {
   "name": "@infinite-table/infinite-react",
-  "description": "Infinite Table for React",
+  "description": "Infinite Table: a virtualized DataGrid for React with sorting, filtering, row grouping, pivoting, aggregations, tree data, master-detail, lazy loading and Excel export. Every feature is free with a \"Powered by\" footer link.",
   "homepage": "https://infinite-table.com",
   "keywords": [
     "react",
@@ -10,7 +10,11 @@
     "datagrid",
     "data-grid",
     "pivot",
+    "pivot-table",
     "tree-grid",
+    "grouping",
+    "virtualized",
+    "excel-export",
     "react-datagrid",
     "react-infinite"
   ],
@@ -168,7 +172,7 @@
   "dependencies": {
     "binary-search": "^1.3.6"
   },
-  "license": "Commercial & Open Source",
+  "license": "SEE LICENSE IN LICENSE.md",
   "//": "will be updated at build time",
   "publishedAt": 1624970570587
 }

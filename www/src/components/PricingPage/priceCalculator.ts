@@ -2,6 +2,9 @@ export const BASE_PRICE = Number(
   process.env.NEXT_PUBLIC_LICENSE_PRICE || '395',
 );
 
+/** The description of the pricing page, for search engines and link previews. */
+export const PRICING_DESCRIPTION = `Infinite Table pricing: every feature is free to use with a "Powered by" footer link. A license removes the footer and adds support: $${BASE_PRICE} per developer per year for React, Vue and Angular, with no deployment or application licenses.`;
+
 export const LICENSE_MAX = 19;
 export const discounts = [
   {
