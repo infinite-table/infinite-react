@@ -14,24 +14,88 @@ Give it a height, for example: ...
 More about it: https://infinite-table.com/docs/reference/error-codes#LAYOUT001
 ```
 
-A warning is written once for each grid, data source or prop it is about, and at most five times for each code.
+A warning is written once for each grid, data source, column or prop it is about, and at most five times for each code.
 
 ## The warnings
 
 <FrameworkContent not="angular">
+
+### The grid looks broken
 
 - [`CSS001`](/docs/reference/error-codes#CSS001): the CSS file of the grid isn't loaded. Without it the grid renders all its rows, which can block the page.
 - [`LAYOUT001`](/docs/reference/error-codes#LAYOUT001): the grid has no height, so most of its rows don't fit.
 - [`DS002`](/docs/reference/error-codes#DS002): two rows have the same primary key, or the rows have none.
 - [`PROP001`](/docs/reference/error-codes#PROP001): a prop of `<DataSource />` is on `<InfiniteTable />`, or the other way around.
 
+### The data
+
+- [`DS001`](/docs/reference/error-codes#DS001): the `data` is a new array or function on almost every render.
+- [`DS010`](/docs/reference/error-codes#DS010): the `data` function isn't called again when sorting or filtering changes. Not printed by default.
+- [`DS011`](/docs/reference/error-codes#DS011): a filter function replaces the column filters.
+- [`DS012`](/docs/reference/error-codes#DS012): a `treeFilterFunction` changed the children of a node.
+- [`DS013`](/docs/reference/error-codes#DS013): the `data` function failed. Logged with `console.error`, every time.
+- [`SORT001`](/docs/reference/error-codes#SORT001): the sort type isn't known.
+
+### The columns
+
+- [`COL001`](/docs/reference/error-codes#COL001): the `field` of a column looks like a misspelled property of the rows.
+- [`COL002`](/docs/reference/error-codes#COL002): `columns` is a new object on almost every render.
+- [`COL003`](/docs/reference/error-codes#COL003): a column has nothing to show.
+- [`COL010`](/docs/reference/error-codes#COL010): the `valueFormat` of a column was refused by `Intl`.
+- [`COL011`](/docs/reference/error-codes#COL011): a column group is in a group that doesn't exist.
+- [`DEPR001`](/docs/reference/error-codes#DEPR001): `valueFormatter` is deprecated.
+
+### Props
+
+- [`PROP002`](/docs/reference/error-codes#PROP002): a change of a controlled prop was dropped, because nothing listens to it.
+- [`PROP003`](/docs/reference/error-codes#PROP003): a prop and its default are both passed.
+
+### Editing and the api
+
+- [`EDIT001`](/docs/reference/error-codes#EDIT001): the edited row is no longer in the data.
+- [`API001`](/docs/reference/error-codes#API001): `getCellValues` found no column or row.
+- [`API002`](/docs/reference/error-codes#API002): `getSelectedPrimaryKeys` was called for a lazy-loaded DataSource.
+- [`API003`](/docs/reference/error-codes#API003): a method of the row detail api did nothing: the grid has no row detail state.
+- [`API004`](/docs/reference/error-codes#API004): a method of the keyboard navigation api for rows was called while the grid navigates cells.
+
 </FrameworkContent>
 
 <FrameworkContent framework="angular">
 
+### The grid looks broken
+
 - [`CSS001`](/docs/reference/error-codes#CSS001): the CSS file of the grid isn't loaded. Without it the grid renders all its rows, which can block the page.
 - [`LAYOUT001`](/docs/reference/error-codes#LAYOUT001): the grid has no height, so most of its rows don't fit.
 - [`DS002`](/docs/reference/error-codes#DS002): two rows have the same primary key, or the rows have none.
+
+### The data
+
+- [`DS001`](/docs/reference/error-codes#DS001): the `data` is a new array or function on almost every render.
+- [`DS010`](/docs/reference/error-codes#DS010): the `data` function isn't called again when sorting or filtering changes. Not printed by default.
+- [`DS011`](/docs/reference/error-codes#DS011): a filter function replaces the column filters.
+- [`DS012`](/docs/reference/error-codes#DS012): a `treeFilterFunction` changed the children of a node.
+- [`DS013`](/docs/reference/error-codes#DS013): the `data` function failed. Logged with `console.error`, every time.
+- [`SORT001`](/docs/reference/error-codes#SORT001): the sort type isn't known.
+
+### The columns
+
+- [`COL001`](/docs/reference/error-codes#COL001): the `field` of a column looks like a misspelled property of the rows.
+- [`COL003`](/docs/reference/error-codes#COL003): a column has nothing to show.
+- [`COL010`](/docs/reference/error-codes#COL010): the `valueFormat` of a column was refused by `Intl`.
+- [`COL011`](/docs/reference/error-codes#COL011): a column group is in a group that doesn't exist.
+- [`DEPR001`](/docs/reference/error-codes#DEPR001): `valueFormatter` is deprecated.
+
+### Props
+
+- [`PROP003`](/docs/reference/error-codes#PROP003): a prop and its default are both passed.
+
+### Editing and the api
+
+- [`EDIT001`](/docs/reference/error-codes#EDIT001): the edited row is no longer in the data.
+- [`API001`](/docs/reference/error-codes#API001): `getCellValues` found no column or row.
+- [`API002`](/docs/reference/error-codes#API002): `getSelectedPrimaryKeys` was called for a lazy-loaded DataSource.
+- [`API003`](/docs/reference/error-codes#API003): a method of the row detail api did nothing: the grid has no row detail state.
+- [`API004`](/docs/reference/error-codes#API004): a method of the keyboard navigation api for rows was called while the grid navigates cells.
 
 </FrameworkContent>
 
@@ -56,6 +120,8 @@ Vitest loads the development build, so the warnings can show up in your tests to
 Like Angular's own checks, they are removed from an optimized build.
 
 </FrameworkContent>
+
+Before version 12.1.0, a few of these messages - `DS012`, `SORT001`, `EDIT001` and the `API` ones - were printed in production too. Now only the failure of a `data` function (`DS013`) is, without its code.
 
 ## Muting the warnings, or sending them elsewhere
 

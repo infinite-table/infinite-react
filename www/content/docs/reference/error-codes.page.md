@@ -101,13 +101,187 @@ TypeScript reports this mistake too, except when the props are spread: `<Infinit
 
 <Prop name="DS001">
 
-> The error happens when you pass a new `data` prop on every render.
+> The `data` of the DataSource is a new array or function on almost every render.
+
+Each new `data` is used again: a function is called again, and an array is sorted, filtered and grouped again. The warning shows when `data` changes 10 times in 200 ms, which happens when a component that re-renders often creates the `data` as it renders.
 
 ```tsx file="error-codes.snippet.tsx" region="dont-dont-use-a-new-reference-of-the-data-prop" title="DONT: Dont use a new reference of the data prop on every render"
 ```
 
 ```tsx file="error-codes.snippet.tsx" region="do-use-the-same-reference-of-the-data" title="DO: Use the same reference of the data"
 ```
+
+</Prop>
+
+<Prop name="DS010">
+
+> The `data` function isn't called again when sorting or filtering changes.
+
+With a `data` function, the DataSource sorts and filters the rows the function returned in the browser. That's what you want when the function returns all the rows. If your server should sort or filter, set <DataSourcePropLink name="shouldReloadData" /> to `{ sortInfo: true, filterValue: true }`: the function then gets the `sortInfo` and the `filterValue`, and is called again when they change.
+
+As sorting in the browser is often what is wanted, this one isn't printed by default. To see it, set `localStorage.debug = 'IT:*:DevWarning:DS010'` and reload the page: see [Debug Logging](/docs/learn/debug-logging).
+
+</Prop>
+
+<Prop name="DS011">
+
+> A filter function replaces the column filters.
+
+A <DataSourcePropLink name="filterFunction" /> or a <DataSourcePropLink name="treeFilterFunction" /> replaces the built-in filtering. When there are column filters (<DataSourcePropLink name="filterValue" />), they are not applied: typing in a column filter changes nothing. To apply them too, call `defaultFilterFunction`, which the package exports, from your function: it gets the `filterValue` and the `filterTypes` it needs as parameters.
+
+</Prop>
+
+<Prop name="DS012">
+
+> A `treeFilterFunction` changed the children of a node.
+
+A <DataSourcePropLink name="treeFilterFunction" /> must not change the nodes it gets: the node keeps the children it had, and the tree shows the wrong ones. Return a new node instead: `filterTreeNode(data)`, which the function gets as a parameter, returns the node with its children filtered.
+
+</Prop>
+
+<Prop name="DS013">
+
+> The `data` function failed.
+
+The <DataSourcePropLink name="data" /> function threw, or the promise it returned was rejected. The error is logged after the message. The grid keeps the rows it had; with lazy loading, it asks for the missing rows again when they are needed.
+
+In production builds, the error is logged too, without the code.
+
+</Prop>
+
+<Prop name="SORT001">
+
+> The sort type isn't known.
+
+A sort is by a `type` that isn't one of the <DataSourcePropLink name="sortTypes" />, so the values are sorted as text. Use one of the built-in types (`'string'`, `'number'`, `'date'`), or add yours to `sortTypes`, with the function that compares two values.
+
+</Prop>
+
+<Prop name="COL001">
+
+> The `field` of a column looks like a misspelled property of the rows.
+
+None of the first 50 rows has the `field` of the column, not even with an empty value, so the cells of the column are empty. And the rows have a property with almost the same name - `firstName` for `firstname` or `first_name`, or one or two letters apart - which the message names. Field names are case-sensitive.
+
+A field that looks like none of the properties isn't reported: the rows can get it later, from updates. Neither is a column with a `valueGetter`, `renderValue` or `render`, which can show something else, nor a lazy-loaded DataSource. In a tree, only the leaf nodes are checked.
+
+</Prop>
+
+<FrameworkContent not="angular">
+
+<Prop name="COL002">
+
+> `columns` is a new object on almost every render.
+
+Each new `columns` object makes the grid compute its columns again. The warning shows when `columns` changes 10 times in 200 ms, which happens when a component that re-renders often creates the columns as it renders.
+
+</Prop>
+
+</FrameworkContent>
+
+<Prop name="COL003">
+
+> A column has nothing to show.
+
+The column has no `field`, no `valueGetter`, and no `renderValue` or `render`, so its cells are empty. Give it the `field` of the rows it shows, or a `valueGetter` or `renderValue` that computes what to show. The types allow such a column, so TypeScript doesn't report it.
+
+A column with a `style` or a `className` of its own isn't reported: it is often there for its look, as a spacer.
+
+</Prop>
+
+<Prop name="COL010">
+
+> The `valueFormat` of a column was refused by `Intl`.
+
+The options of the <PropLink name="columns.valueFormat" /> aren't valid for `Intl.NumberFormat` or `Intl.DateTimeFormat` - for example an unknown currency code - or the <PropLink name="locale" /> isn't valid. The values of the column are shown as they are. The message has the error `Intl` gave.
+
+</Prop>
+
+<Prop name="COL011">
+
+> A column group is in a group that doesn't exist.
+
+The `columnGroup` of a column group names a group that isn't in `columnGroups`, so the group is shown at the top level. Add the missing group, or check the spelling. See [Column Grouping](/docs/learn/columns/column-grouping).
+
+</Prop>
+
+<Prop name="DEPR001">
+
+> `valueFormatter` is deprecated.
+
+Rename it to <PropLink name="columns.valueFormat" />, which takes the same function. A column, or a column type, with both uses `valueFormat`.
+
+</Prop>
+
+<FrameworkContent not="angular">
+
+<Prop name="PROP002">
+
+> A change of a controlled prop was dropped, because nothing listens to it.
+
+<FrameworkContent framework="react">
+
+When you pass `sortInfo`, the component shows that value, and calls `onSortInfoChange` when it changes - when the user sorts by a column, for example. Without `onSortInfoChange`, nothing updates `sortInfo`, so the change has no effect. To keep the change, pass `onSortInfoChange` and update `sortInfo` with the value it gets. Or pass `defaultSortInfo` instead, and the component keeps the value itself.
+
+</FrameworkContent>
+
+<FrameworkContent framework="vue">
+
+When you bind `:sortInfo`, the component shows that value, and emits `update:sortInfo` when it changes - when the user sorts by a column, for example. With a one-way binding nothing updates `sortInfo`, so the change has no effect. To keep the change, use `v-model:sortInfo`. Or pass `defaultSortInfo` instead, and the component keeps the value itself.
+
+</FrameworkContent>
+
+The same goes for the other props that the user changes: `groupBy`, `filterValue`, `rowSelection`, `cellSelection`, `groupRowsState`, `columnOrder`, `columnVisibility`, `columnSizing`, `columnPinning`, `activeRowIndex`, `activeCellIndex`, `rowDetailState` and the others like them. A value that shouldn't change is fine: then the warning only says that a change had no effect.
+
+</Prop>
+
+</FrameworkContent>
+
+<Prop name="PROP003">
+
+> A prop and its default are both passed.
+
+`sortInfo` and `defaultSortInfo`, for example: the component uses `sortInfo`, and ignores `defaultSortInfo`. Pass one of them: the prop to keep the value yourself, or the default to let the component keep it.
+
+</Prop>
+
+<Prop name="EDIT001">
+
+> The edited row is no longer in the data.
+
+The data changed while a cell was being edited - a new `data`, a filter, or an update that removed the row - so the edit can't be saved. The callback named in the message isn't called.
+
+</Prop>
+
+<Prop name="API001">
+
+> `getCellValues` found no column or row.
+
+There is no column with the given id, or no row at the given index or with the given primary key, so it returned `null`.
+
+</Prop>
+
+<Prop name="API002">
+
+> `getSelectedPrimaryKeys` was called for a lazy-loaded DataSource.
+
+It can only return the keys of the rows that are loaded, which aren't all of them. Read the row selection itself instead: <DataSourcePropLink name="rowSelection" /> has the selected and the deselected keys and groups.
+
+</Prop>
+
+<Prop name="API003">
+
+> A method of the row detail api did nothing: the grid has no row detail state.
+
+`expandRowDetail` and `collapseRowDetail` change the <PropLink name="rowDetailState" />. Pass `rowDetailState` or `defaultRowDetailState` to the grid, with the rows that start expanded, if any.
+
+</Prop>
+
+<Prop name="API004">
+
+> A method of the keyboard navigation api for rows was called while the grid navigates cells.
+
+The <PropLink name="keyboardNavigation" /> of the grid isn't `"row"`, so the method did nothing. Set `keyboardNavigation` to `"row"`, or use the methods for cells.
 
 </Prop>
 
