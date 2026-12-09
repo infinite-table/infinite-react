@@ -185,21 +185,44 @@ In a template they are the `<infinite-data-source>` and `<infinite-table>` eleme
 
 ## TypeScript Types
 
-Our `TypeScript` types are published as part of the package, as named exports from the root of the package.
+The types of Infinite Table are published as part of the package, as named exports from its root.
 
-There are 2 components that you can use and import:
+<FrameworkContent framework="react">
 
-- `InfiniteTable`
-- `DataSource`
+`InfiniteTable` and `DataSource` are generic components: bind them to the type of the data they are rendering.
 
-Each of those has types provided for all the props it exposes, with the pattern of `<COMPONENT_NAME>Prop<PROP_NAME>`, so here are a few examples to clarify the rule:
+</FrameworkContent>
+
+<FrameworkContent framework="vue">
+
+The Vue components are not generic: the types of their props are. Bind those types to the type of the data you are rendering, in `<script setup>`, where you define the values you pass as props - that is where TypeScript checks them.
+
+</FrameworkContent>
+
+<FrameworkContent framework="angular">
+
+The Angular components are generic classes (`InfiniteTable<T>`, `DataSource<T>`): with `strictTemplates`, Angular infers the type of the data from the inputs you bind in the template. Bind the types of the values you pass as inputs - the fields of your component - to the type of the data you are rendering: that is where TypeScript checks them.
+
+</FrameworkContent>
+
+```tsx file="typescript-types.snippet.tsx" region="generic-components" title="Binding the grid to the type of your data"
+```
+
+Throughout the documentation, `DATA_TYPE` stands for that type.
+
+Each prop of `InfiniteTable` and `DataSource` has a type, named `<COMPONENT_NAME>Prop<PROP_NAME>`:
 
 ```ts file="index.snippet.tsx" region="typescript-types"
 ```
 
+Not every prop has a type exported under that name. You can always get to it through `InfiniteTableProps<DATA_TYPE>` and `DataSourceProps<DATA_TYPE>`, the types of all the props:
+
+```ts file="typescript-types.snippet.tsx" region="props-by-name"
+```
+
 <HeroCards>
-<YouWillLearnCard title="Learn about our TypeScript typings" path="/docs/learn/typescript-types">
-Read more about how to use our TypeScript types.
+<YouWillLearnCard title="Type Definitions" path="/docs/reference/type-definitions">
+Look up the public types of Infinite Table.
 </YouWillLearnCard>
 
 </HeroCards>

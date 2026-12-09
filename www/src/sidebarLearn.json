@@ -321,10 +321,6 @@
     ]
   },
   {
-    "title": "TypeScript Types",
-    "path": "/docs/learn/typescript-types"
-  },
-  {
     "title": "Debugging and Developer Tools",
     "path": "/docs/devtools",
     "routes": [
