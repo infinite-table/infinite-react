@@ -1,5 +1,5 @@
 // Serves a small export with `wrangler dev --local`, next to a server that
-// stands in for the functions.
+// stands in for the data server, and a Worker for the license one.
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -38,7 +38,7 @@ const PAGES = {
 };
 
 let folder;
-let functions;
+let dataServer;
 let site;
 const workers = [];
 /** Runs the Worker as the one of a hostname, and gives its local URL. */
@@ -67,7 +67,7 @@ before(async () => {
   }
   prepareAssets({ from, to: path.join(folder, 'dist') });
 
-  functions = http.createServer(async (request, response) => {
+  dataServer = http.createServer(async (request, response) => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     response.writeHead(request.url.includes('moved') ? 302 : 201, {
@@ -83,7 +83,7 @@ before(async () => {
       }),
     );
   });
-  const functionsPort = await listen(functions);
+  const dataPort = await listen(dataServer);
 
   startSite = async (host) => {
     const port = await freePort();
@@ -92,10 +92,11 @@ before(async () => {
       path.join(root, 'node_modules/.bin/wrangler'),
       [
         ...['dev', '--local', '--ip', '127.0.0.1', '--port', String(port)],
+        ...['-c', 'wrangler.jsonc', '-c', 'test/license-stub/wrangler.jsonc'],
         ...['--host', host],
         ...['--assets', path.join(folder, 'dist')],
         ...['--persist-to', path.join(folder, `state-${host}`)],
-        ...['--var', `FUNCTIONS_ORIGIN:http://127.0.0.1:${functionsPort}`],
+        ...['--var', `DATA_ORIGIN:http://127.0.0.1:${dataPort}`],
       ],
       { cwd: root, detached: true, stdio: ['ignore', 'pipe', 'pipe'] },
     );
@@ -104,7 +105,7 @@ before(async () => {
     worker.stdout.on('data', (data) => (output += data));
     worker.stderr.on('data', (data) => (output += data));
 
-    for (const end = Date.now() + 60_000; ; ) {
+    for (const end = Date.now() + 60_000; ;) {
       if (
         await fetch(url).then(
           (response) => response.ok,
@@ -130,7 +131,7 @@ after(() => {
       // it has exited already
     }
   }
-  functions?.close();
+  dataServer?.close();
   fs.rmSync(folder, { recursive: true, force: true });
 });
 
@@ -146,15 +147,20 @@ test('pages are served without .html, and checked for changes', async () => {
   assert.equal(slash.headers.get('location'), '/docs/intro');
 });
 
-test('only the test address is kept out of search engines', async () => {
+test('the test address and the previews are kept out of search engines', async () => {
   const urls = ['/', '/docs/intro', '/no/such/page'];
   for (const url of urls) {
     assert.equal((await get(url)).headers.get('x-robots-tag'), null, url);
   }
-  const next = await startSite('next.infinite-table.com');
-  for (const url of urls) {
-    const response = await fetch(next + url);
-    assert.equal(response.headers.get('x-robots-tag'), 'noindex', url);
+  for (const host of [
+    'next.infinite-table.com',
+    'feat-x.previews.infinite-table.com',
+  ]) {
+    const other = await startSite(host);
+    for (const url of urls) {
+      const response = await fetch(other + url);
+      assert.equal(response.headers.get('x-robots-tag'), 'noindex', host + url);
+    }
   }
 });
 
@@ -230,25 +236,53 @@ test('an unknown URL gets the 404 page', async () => {
   assert.equal((await get('/no/such/page', { method: 'HEAD' })).status, 404);
 });
 
-test('the functions get the request as it was sent', async () => {
+test('the license functions get the request as it was sent', async () => {
   const body = 'p_signature=a%2Bb&alert=subscription_created';
-  const response = await get('/.netlify/functions/on-paddle-subscription?x=1', {
+  for (const name of ['on-paddle-subscription', 'email-license']) {
+    const response = await get(`/.netlify/functions/${name}?x=1`, {
+      method: 'POST',
+      headers: { 'x-signature': 'abc' },
+      body,
+    });
+    assert.equal(response.status, 201, name);
+    assert.deepEqual(await response.json(), {
+      worker: 'license',
+      method: 'POST',
+      url: `http://infinite-table.com/.netlify/functions/${name}?x=1`,
+      signature: 'abc',
+      body,
+    });
+  }
+});
+
+test('the demo data comes from the data server', async () => {
+  const response = await get('/.netlify/functions/json-server/developers1k?a=1', {
     method: 'POST',
     headers: { 'x-signature': 'abc' },
-    body,
+    body: '{}',
   });
   assert.equal(response.status, 201);
   assert.deepEqual(await response.json(), {
     method: 'POST',
-    url: '/.netlify/functions/on-paddle-subscription?x=1',
+    url: '/.netlify/functions/json-server/developers1k?a=1',
     signature: 'abc',
-    body,
+    body: '{}',
   });
 
   // a redirect is for the browser, not for the Worker to follow
-  const moved = await get('/.netlify/functions/moved');
+  const moved = await get('/.netlify/functions/json-server/moved');
   assert.equal(moved.status, 302);
   assert.equal(moved.headers.get('location'), '/elsewhere');
+});
+
+test('other functions are gone', async () => {
+  for (const url of [
+    '/.netlify/functions/payment-intent',
+    '/.netlify/functions/',
+    '/.netlify/functions/json-serverx',
+  ]) {
+    assert.equal((await get(url, { method: 'POST' })).status, 404, url);
+  }
 });
 
 test('a redirect that would hide a page stops the build', () => {

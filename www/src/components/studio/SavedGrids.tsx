@@ -1,17 +1,25 @@
 'use client';
 
 /*
- * "Your grids" on Studio's start screen: the signed-in visitor's saved grids,
- * to open, rename, duplicate or delete. Visitors who aren't signed in get a sign-in
- * button instead.
+ * "Your grids" on Studio's start screen: the signed-in visitor's saved grids
+ * as cards (GridCard.tsx), to open, rename, duplicate (which opens the copy)
+ * or delete. Visitors who aren't signed in get a sign-in button instead.
  */
 
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogPanel,
+  DialogTitle,
+} from '@headlessui/react';
 import * as React from 'react';
 
 import { useAccount } from '@www/components/auth/account';
-import { FrameworkLogo } from '@www/components/home/FrameworkLogo';
+import { useSiteMode } from '@www/components/home/demos/shared';
 
+import { GridCard } from './GridCard';
 import {
+  copyName,
   createGrid,
   deleteGrid,
   getGrid,
@@ -20,45 +28,61 @@ import {
   SAVING_AVAILABLE,
   type SavedGridSummary,
 } from './saved';
-import type { Framework } from './spec';
 
-const DATE = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
+/** how many cards show before "Show all" */
+const FIRST = 8;
 
-function isFramework(value: string): value is Framework {
-  return value === 'react' || value === 'vue' || value === 'angular';
-}
+/** what is being done to a grid, and the name it is getting */
+type Busy = { text: string; name?: string };
 
 export function SavedGrids(props: { onOpen: (id: string) => void }) {
   const account = useAccount();
+  const mode = useSiteMode();
   const [grids, setGrids] = React.useState<SavedGridSummary[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const [busy, setBusy] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState<Record<string, Busy>>({});
+  const [showAll, setShowAll] = React.useState(false);
   // "Try again" after a list that didn't load
   const [attempt, setAttempt] = React.useState(0);
-  // the grid being renamed, and the name typed so far
-  const [renaming, setRenaming] = React.useState<{
-    id: string;
-    name: string;
-  } | null>(null);
+  const [renaming, setRenaming] = React.useState<string | null>(null);
+  // the grid the delete dialog is about; it keeps its name while it closes
+  const [deleting, setDeleting] = React.useState<SavedGridSummary | null>(null);
+  const [confirming, setConfirming] = React.useState(false);
 
-  // After a rename (done, cancelled or Escape) the focus goes back to that
-  // row's Rename: its field is gone, and the focus would fall to the page.
-  const renamed = React.useRef<string | null>(null);
-  const listRef = React.useRef<HTMLUListElement>(null);
-  if (renaming) renamed.current = renaming.id;
+  const onScreen = React.useRef(false);
   React.useEffect(() => {
-    const id = renamed.current;
-    if (renaming || busy || !id) return;
-    renamed.current = null;
-    listRef.current
-      ?.querySelector<HTMLButtonElement>(
-        `[data-grid="${CSS.escape(id)}"] [data-action="rename"]`,
-      )
-      ?.focus();
-  }, [renaming, busy]);
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+    };
+  }, []);
+
+  // "5 minutes ago" stays true
+  const [now, setNow] = React.useState(() => Date.now());
+  React.useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // What had the focus goes away with a finished rename and a deleted card:
+  // the focus moves to this card, or it would fall to the page.
+  const listRef = React.useRef<HTMLUListElement>(null);
+  const headingRef = React.useRef<HTMLHeadingElement>(null);
+  const focusNext = React.useRef<{ id?: string; target: string } | null>(null);
+  React.useEffect(() => {
+    const next = focusNext.current;
+    if (!next) return;
+    const element = next.id
+      ? listRef.current?.querySelector<HTMLElement>(
+          `[data-grid="${CSS.escape(next.id)}"] ${next.target}`,
+        )
+      : headingRef.current;
+    // a button that is busy can't take it yet: the next render tries again
+    if (!element || (element as HTMLButtonElement).disabled) return;
+    focusNext.current = null;
+    const active = document.activeElement;
+    if (!active || active === document.body) element.focus();
+  }, [renaming, grids, busy]);
 
   const signedIn = !!account?.isLoaded && account.isSignedIn;
   const userId = account?.userId;
@@ -72,7 +96,11 @@ export function SavedGrids(props: { onOpen: (id: string) => void }) {
     }
     let cancelled = false;
     listGrids(account).then(
-      (list) => !cancelled && setGrids(list),
+      (list) => {
+        if (cancelled) return;
+        setNow(Date.now());
+        setGrids(list);
+      },
       (reason: Error) => !cancelled && setError(reason.message),
     );
     return () => {
@@ -102,54 +130,85 @@ export function SavedGrids(props: { onOpen: (id: string) => void }) {
     );
   }
 
-  const act = async (id: string, action: () => Promise<void>) => {
-    setBusy(id);
+  const act = async (id: string, doing: Busy, action: () => Promise<void>) => {
+    setBusy((all) => ({ ...all, [id]: doing }));
     setError(null);
     try {
       await action();
     } catch (reason) {
       setError((reason as Error).message);
     } finally {
-      setBusy(null);
+      setNow(Date.now());
+      setBusy(({ [id]: _done, ...others }) => others);
     }
   };
 
   const duplicate = (grid: SavedGridSummary) =>
-    act(grid.id, async () => {
+    act(grid.id, { text: 'Duplicating…' }, async () => {
       const full = await getGrid(grid.id, account);
-      const name = `${grid.name} (copy)`;
+      const name = copyName(
+        grid.name,
+        (grids ?? []).map((item) => item.name),
+      );
       const copy = await createGrid(account, name, {
         ...full.spec,
         title: name,
       });
       setGrids((list) => [copy, ...(list ?? [])]);
+      // unless the visitor has opened something else in the meantime
+      if (onScreen.current) props.onOpen(copy.id);
     });
 
-  const rename = (grid: SavedGridSummary, name: string) => {
-    setRenaming(null);
+  const rename = (
+    grid: SavedGridSummary,
+    typed: string | null,
+    fromKeyboard: boolean,
+  ) => {
+    // another card's rename may have started: this one ended by losing the
+    // focus to it
+    setRenaming((current) => (current === grid.id ? null : current));
+    if (fromKeyboard) {
+      focusNext.current = { id: grid.id, target: '.studio-card__more' };
+    }
+    const name = typed?.trim();
     if (!name || name === grid.name) return;
-    act(grid.id, async () => {
+    act(grid.id, { text: 'Renaming…', name }, async () => {
       const renamed = await renameGrid(account, grid.id, name);
       setGrids((list) =>
-        (list ?? []).map((item) => (item.id === grid.id ? renamed : item)),
+        (list ?? []).map((item) =>
+          item.id === grid.id ? { ...item, ...renamed } : item,
+        ),
       );
     });
   };
 
-  const remove = (grid: SavedGridSummary) => {
-    if (!window.confirm(`Delete “${grid.name}”? Its link stops working.`)) {
-      return;
-    }
-    act(grid.id, async () => {
+  const remove = (grid: SavedGridSummary) =>
+    act(grid.id, { text: 'Deleting…' }, async () => {
       await deleteGrid(account, grid.id);
-      setGrids((list) => (list ?? []).filter((item) => item.id !== grid.id));
+      const list = grids ?? [];
+      const index = list.findIndex((item) => item.id === grid.id);
+      focusNext.current = {
+        id: (list[index + 1] ?? list[index - 1])?.id,
+        target: '.studio-card__name',
+      };
+      setGrids((all) => (all ?? []).filter((item) => item.id !== grid.id));
     });
-  };
+
+  const shown = showAll ? grids : grids?.slice(0, FIRST);
 
   return (
     <section className="studio-saved" aria-label="Your grids">
-      <h2>Your grids</h2>
-      {error ? <p className="studio-error">{error}</p> : null}
+      <h2 ref={headingRef} tabIndex={-1}>
+        Your grids
+        {grids?.length ? (
+          <span className="studio-saved__count">{grids.length}</span>
+        ) : null}
+      </h2>
+      {error ? (
+        <p className="studio-error" role="alert">
+          {error}
+        </p>
+      ) : null}
       {grids === null ? (
         // the list didn't load: the message above says why
         error ? (
@@ -161,108 +220,96 @@ export function SavedGrids(props: { onOpen: (id: string) => void }) {
             Try again
           </button>
         ) : (
-          <p className="studio-muted">Loading…</p>
+          <div className="studio-cards" role="status" aria-label="Loading">
+            {[0, 1, 2, 3].map((index) => (
+              <div key={index} className="studio-card studio-card--loading" />
+            ))}
+          </div>
         )
       ) : grids.length === 0 ? (
         <p className="studio-muted">
           Nothing saved yet: grids you save from the editor show up here.
         </p>
       ) : (
-        <ul className="studio-saved__list" ref={listRef}>
-          {grids.map((grid) =>
-            renaming?.id === grid.id ? (
-              <li key={grid.id} className="studio-saved__item">
-                <form
-                  className="studio-saved__rename"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    rename(grid, renaming.name.trim());
+        <>
+          <ul className="studio-cards" ref={listRef}>
+            {shown!.map((grid) => {
+              const doing = busy[grid.id];
+              return (
+                <GridCard
+                  key={grid.id}
+                  grid={doing?.name ? { ...grid, name: doing.name } : grid}
+                  mode={mode}
+                  now={now}
+                  busy={doing?.text}
+                  renaming={renaming === grid.id}
+                  onOpen={() => props.onOpen(grid.id)}
+                  onRename={() => setRenaming(grid.id)}
+                  onRenamed={(name, fromKeyboard) =>
+                    rename(grid, name, fromKeyboard)
+                  }
+                  onDuplicate={() => void duplicate(grid)}
+                  onDelete={() => {
+                    setDeleting(grid);
+                    setConfirming(true);
                   }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape') setRenaming(null);
-                  }}
-                >
-                  {isFramework(grid.framework) ? (
-                    <FrameworkLogo framework={grid.framework} />
-                  ) : null}
-                  <input
-                    className="studio-input"
-                    value={renaming.name}
-                    maxLength={120}
-                    aria-label={`New name for ${grid.name}`}
-                    // the visitor asked for this field
-                    autoFocus
-                    onFocus={(event) => event.target.select()}
-                    onChange={(event) =>
-                      setRenaming({ id: grid.id, name: event.target.value })
-                    }
-                  />
-                  <button
-                    type="submit"
-                    className="studio-button studio-button--primary"
-                    disabled={!renaming.name.trim()}
-                  >
-                    Save
-                  </button>
-                  <button
-                    type="button"
-                    className="studio-button"
-                    onClick={() => setRenaming(null)}
-                  >
-                    Cancel
-                  </button>
-                </form>
-              </li>
-            ) : (
-              <li
-                key={grid.id}
-                className="studio-saved__item"
-                data-grid={grid.id}
-              >
-                <button
-                  type="button"
-                  className="studio-saved__open"
-                  disabled={busy === grid.id}
-                  onClick={() => props.onOpen(grid.id)}
-                >
-                  {isFramework(grid.framework) ? (
-                    <FrameworkLogo framework={grid.framework} />
-                  ) : null}
-                  <span className="studio-saved__name">{grid.name}</span>
-                  <span className="studio-saved__date">
-                    {DATE.format(grid.updatedAt)}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="studio-link"
-                  disabled={busy === grid.id}
-                  data-action="rename"
-                  onClick={() => setRenaming({ id: grid.id, name: grid.name })}
-                >
-                  Rename
-                </button>
-                <button
-                  type="button"
-                  className="studio-link"
-                  disabled={busy === grid.id}
-                  onClick={() => duplicate(grid)}
-                >
-                  Duplicate
-                </button>
-                <button
-                  type="button"
-                  className="studio-link studio-link--danger"
-                  disabled={busy === grid.id}
-                  onClick={() => remove(grid)}
-                >
-                  Delete
-                </button>
-              </li>
-            ),
-          )}
-        </ul>
+                />
+              );
+            })}
+          </ul>
+          {grids.length > FIRST ? (
+            <button
+              type="button"
+              className="studio-button studio-saved__all"
+              aria-expanded={showAll}
+              onClick={() => setShowAll(!showAll)}
+            >
+              {showAll ? 'Show fewer' : `Show all ${grids.length}`}
+            </button>
+          ) : null}
+        </>
       )}
+
+      {/* always mounted: Headless UI makes the page inert only for a dialog
+          it has seen closed */}
+      <Dialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        className="studio-dialog"
+      >
+        <DialogBackdrop className="studio-dialog__backdrop" />
+        <div className="studio-dialog__wrap">
+          <DialogPanel className="studio-dialog__panel">
+            <DialogTitle className="studio-dialog__title">
+              Delete “{deleting?.name}”?
+            </DialogTitle>
+            <p className="studio-muted">
+              Its link stops working, also for the people you shared it with.
+              This can’t be undone.
+            </p>
+            <div className="studio-dialog__actions">
+              <button
+                type="button"
+                className="studio-button"
+                data-autofocus
+                onClick={() => setConfirming(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="studio-button studio-button--danger"
+                onClick={() => {
+                  setConfirming(false);
+                  if (deleting) void remove(deleting);
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          </DialogPanel>
+        </div>
+      </Dialog>
     </section>
   );
 }

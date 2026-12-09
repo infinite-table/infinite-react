@@ -8,10 +8,15 @@ import registry from '../../frameworks.json';
 
 interface Env {
   ASSETS: Fetcher;
-  FUNCTIONS_ORIGIN: string;
+  /** the data server, which runs json-server */
+  DATA_ORIGIN: string;
+  /** the Worker that makes licenses (../license-worker) */
+  LICENSE: Fetcher;
 }
 
+/** The paths the functions had on Netlify, which Paddle and the demos call. */
 const FUNCTIONS_PATH = '/.netlify/functions/';
+const LICENSE_FUNCTIONS = ['on-paddle-subscription', 'email-license'];
 
 /** The URL prefixes of the frameworks with their own docs: `/vue`, ... */
 const DOCS_PREFIXES = Object.values(registry.frameworks)
@@ -30,10 +35,19 @@ function reactDocsPath(pathname: string) {
   return prefix === undefined ? null : pathname.slice(prefix.length);
 }
 
-/** The functions still run on Netlify, at the same paths. */
+/** The function at the URL, or null when there's none. */
 function callFunction(request: Request, url: URL, env: Env) {
-  const target = new URL(url.pathname + url.search, env.FUNCTIONS_ORIGIN);
-  return fetch(new Request(target, request), { redirect: 'manual' });
+  const name = url.pathname.slice(FUNCTIONS_PATH.length).split('/')[0];
+
+  if (LICENSE_FUNCTIONS.includes(name)) {
+    return env.LICENSE.fetch(request);
+  }
+  // the data server serves the same app, at the same paths
+  if (name === 'json-server') {
+    const target = new URL(url.pathname + url.search, env.DATA_ORIGIN);
+    return fetch(new Request(target, request), { redirect: 'manual' });
+  }
+  return null;
 }
 
 /** `/Docs/Intro` goes to `/docs/intro`, if that is a page (as on Netlify). */
@@ -70,7 +84,8 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith(FUNCTIONS_PATH)) {
-      return callFunction(request, url, env);
+      const response = callFunction(request, url, env);
+      if (response) return response;
     }
 
     const lowercase = await lowercasePath(url, env);

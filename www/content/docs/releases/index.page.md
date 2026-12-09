@@ -7,6 +7,17 @@ angular:
   description: All releases | Infinite Table DataGrid for Angular
 ---
 
+## 12.1.0
+
+- New docs page: [Debug Logging](/docs/learn/debug-logging). Set `localStorage.debug = 'IT:*'` in the browser console to see what the grid logs, listen to the messages with `debug.onLogIntent`, or create loggers for your own app with the exported `debug` function.
+- In a debug pattern, `**` stands for zero or more parts of a channel name: `app:**` is `app` and everything below it. A pattern can have more than one wildcard, and spaces around its tokens are ignored.
+- Changed: `*` in the middle of a debug pattern stands for one or more whole parts. `app:*:save` no longer matches `app:save` or `app:orders:autosave` - use `app:**:save` for the first.
+- Changed: when more than one token of a debug pattern matches a channel, the most specific one decides, whatever their order. `*,-app:*` now turns the channels below `app` off, as `-app:*,*` does.
+- Fixed: logging `null` or `undefined` on a channel that is turned on threw an error.
+- Fixed: an error thrown by a `debug.onLogIntent` listener reached the grid. It is now reported with `console.error`.
+- Fixed: every logger that was created added a `storage` listener on `window`.
+- `debug.enable` and `logger.enabled` can be set back to `undefined`.
+
 ## 12.0.0
 
 - Export to Excel and CSV with <ExportLink name="exportToExcel" />, <ExportLink name="exportToCsv" /> and <ExportLink name="getExportData" /> - see [Excel Export](/docs/learn/exporting/excel-export). Grouped, tree and pivoted grids are exported too, and a pivot can be written as a native PivotTable.

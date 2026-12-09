@@ -53,6 +53,7 @@
     ".studio-check",
     "worker",
     "site-worker",
+    "license-worker",
     "content/docs",
     "content/blog",
     "content/home",

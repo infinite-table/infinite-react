@@ -52,3 +52,6 @@ If you have multiple instances, each with a unique `debugId` property, they will
 </Note>
 
 <img src="https://raw.githubusercontent.com/infinite-table/infinite-react/refs/heads/master/devtools/screenshots/main.jpg" alt="Infinite Table DevTools Extension" width="100%" style={{minWidth: "100%"}} />
+
+
+To see what a grid logs in the browser console, see [Debug Logging](/docs/learn/debug-logging).

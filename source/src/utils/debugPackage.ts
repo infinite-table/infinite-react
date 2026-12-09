@@ -129,7 +129,12 @@ export type DebugLogger = {
   (...args: any[]): void;
   extend: (channelName: string) => DebugLogger;
   color: (colorName: string, ...message: string[]) => [string, string];
-  enabled: boolean;
+  /**
+   * Whether the messages of this logger are printed. Reading it always gives
+   * a boolean. Set it to `true` or `false` to decide for this logger whatever
+   * the pattern says, and back to `undefined` to follow the pattern again.
+   */
+  enabled: boolean | undefined;
   channel: string;
   destroy: () => void;
   logFn: undefined | ((...args: any[]) => void);
@@ -137,6 +142,7 @@ export type DebugLogger = {
 
 const CHANNEL_SEPARATOR = ':';
 const CHANNEL_WILDCARD = '*';
+const CHANNEL_DEEP_WILDCARD = '**';
 const CHANNEL_NEGATION_CHAR = '-';
 const STORAGE_SEPARATOR = ',';
 const STORAGE_KEY = 'debug';
@@ -149,47 +155,77 @@ const loggers = new DeepMap<string, DebugLogger>();
 const enabledChannelsCache = new Map<string, boolean>();
 
 /**
- * Returns if the specified channel is spefically targeted by the permission token.
- * If the permission token does not contain the channel, it returns undefined.
+ * Returns whether the channel matches the token. Both are compared part by
+ * part (the parts are separated by ":"). A token can have any number of
+ * wildcard parts, of two kinds:
  *
- * @param channel A specific channel like "a:b:c" - cannot contain wildcards
- * @param permissionToken a permission token like "a:b:c" or "d:e:f" or "d:x:*" or "d:*:f" or "*" - the value can contain wildcards, but cannot have comma separated values
+ *  - `*` stands for one or more parts of the channel: "a:*" matches "a:b" and
+ *    "a:b:c" but not "a"; "a:*:x" matches "a:b:x" and "a:b:c:x" but not "a:x"
+ *    or "a:b:zx".
+ *  - `**` stands for zero or more parts: "a:**" matches "a", "a:b" and
+ *    "a:b:c"; "a:**:x" matches "a:x", "a:b:x" and "a:b:c:x".
  *
+ * @param channelParts the parts of a specific channel like "a:b:c" - no wildcards
+ * @param tokenParts the parts of a token like "a:b:c", "d:x:*", "d:**:f" or "*" - no negation, no commas
  */
-function isChannelTargeted(channel: string, permissionToken: string) {
-  const parts = channel.split(CHANNEL_SEPARATOR);
-  const partsMap = new DeepMap<string, boolean>();
-  partsMap.set(parts, true);
+function matchChannelParts(channelParts: string[], tokenParts: string[]) {
+  const channelLen = channelParts.length;
 
-  const tokenParts = permissionToken.split(CHANNEL_SEPARATOR);
+  // matches[i] tells whether the channel parts from index i on match the
+  // token parts from the current one on. We start after the last token part
+  // (only "no channel parts left" matches that) and go back one token part
+  // at a time.
+  let matches: boolean[] = new Array(channelLen + 1).fill(false);
+  matches[channelLen] = true;
 
-  const hasWildcard = new Set(tokenParts).has(CHANNEL_WILDCARD);
+  for (let tokenIndex = tokenParts.length - 1; tokenIndex >= 0; tokenIndex--) {
+    const tokenPart = tokenParts[tokenIndex];
+    const current: boolean[] = new Array(channelLen + 1).fill(false);
 
-  const indexOfToken = tokenParts.indexOf(CHANNEL_WILDCARD);
-  const storagePartsWithoutWildcard = hasWildcard
-    ? tokenParts.slice(0, indexOfToken)
-    : tokenParts;
+    for (let i = channelLen; i >= 0; i--) {
+      const hasPart = i < channelLen;
 
-  if (
-    partsMap.getKeysStartingWith(storagePartsWithoutWildcard, {
-      excludeSelf: hasWildcard,
-    }).length > 0
-  ) {
-    const remainingParts = tokenParts.slice(indexOfToken + 1);
-    if (remainingParts.length) {
-      return channel.endsWith(remainingParts.join(CHANNEL_SEPARATOR));
+      if (tokenPart === CHANNEL_DEEP_WILDCARD) {
+        // covers nothing, or this part and then whatever it covers next
+        current[i] = matches[i] || (hasPart && current[i + 1]);
+      } else if (tokenPart === CHANNEL_WILDCARD) {
+        // covers this part, and then either stops or goes on
+        current[i] = hasPart && (matches[i + 1] || current[i + 1]);
+      } else {
+        current[i] = hasPart && channelParts[i] === tokenPart && matches[i + 1];
+      }
     }
 
-    return true;
+    matches = current;
   }
-  return undefined;
+
+  return matches[0];
+}
+
+/**
+ * Returns whether the specified channel is targeted by the token.
+ *
+ * @param channel A specific channel like "a:b:c" - cannot contain wildcards
+ * @param token a token like "a:b:c" or "d:x:*" or "d:**:f" or "*" - can contain wildcards, but not negation or comma separated values
+ */
+function isChannelTargeted(channel: string, token: string) {
+  return matchChannelParts(
+    channel.split(CHANNEL_SEPARATOR),
+    token.split(CHANNEL_SEPARATOR),
+  );
 }
 
 /**
  * Returns whether logging is enabled for a specific channel
  *
+ * The most specific token that matches the channel decides: a token without
+ * wildcards wins over one with wildcards, and between two tokens with
+ * wildcards the one with more named parts wins. When two tokens are equally
+ * specific, the negated one ("-a:b") wins. The order of the tokens doesn't
+ * matter.
+ *
  * @param channel the name of a specific channel like "a:b:c" - cannot contain wildcards
- * @param permissions we accept values like "a:b:c,d:e:f,d:x:*" - multiple values separated by a comma. can also contain wildcards
+ * @param permissions we accept values like "a:b:c,d:e:f,d:x:*,-d:x:y" - multiple tokens separated by a comma (spaces around them are ignored). can also contain wildcards and negations
  * @returns boolean
  */
 export function isChannelEnabled(
@@ -202,52 +238,48 @@ export function isChannelEnabled(
     return enabledChannelsCache.get(cacheKey)!;
   }
 
+  const channelParts = channel.split(CHANNEL_SEPARATOR);
   const permissionTokens = permissions.split(STORAGE_SEPARATOR);
 
-  function done(result: boolean) {
-    enabledChannelsCache.set(cacheKey, result);
-    return result;
-  }
+  let enabled = false;
+  let bestSpecificity = -1;
 
-  const exactTokens: string[] = [];
-  const wildcardTokens: string[] = [];
+  for (let i = 0; i < permissionTokens.length; i++) {
+    let token = permissionTokens[i].trim();
 
-  permissionTokens.forEach((permissionToken) => {
-    if (permissionToken.includes(CHANNEL_WILDCARD)) {
-      wildcardTokens.push(permissionToken);
-    } else {
-      exactTokens.push(permissionToken);
-    }
-  });
-
-  for (let i = 0; i < exactTokens.length; i++) {
-    let exactToken = exactTokens[i];
-
-    const negative = exactToken.startsWith(CHANNEL_NEGATION_CHAR);
-
-    if (negative) {
-      exactToken = exactToken.substring(CHANNEL_NEGATION_CHAR.length);
-    }
-    if (isChannelTargeted(channel, exactToken)) {
-      return done(negative ? false : true);
-    }
-  }
-
-  for (let i = 0; i < wildcardTokens.length; i++) {
-    let permissionToken = wildcardTokens[i];
-
-    const negated = permissionToken.startsWith('-');
+    const negated = token.startsWith(CHANNEL_NEGATION_CHAR);
 
     if (negated) {
-      permissionToken = permissionToken.substring(1);
+      token = token.substring(CHANNEL_NEGATION_CHAR.length);
+    }
+    if (!token) {
+      continue;
     }
 
-    if (isChannelTargeted(channel, permissionToken)) {
-      return done(negated ? false : true);
+    const tokenParts = token.split(CHANNEL_SEPARATOR);
+
+    if (!matchChannelParts(channelParts, tokenParts)) {
+      continue;
+    }
+
+    const namedPartsCount = tokenParts.filter(
+      (part) => part !== CHANNEL_WILDCARD && part !== CHANNEL_DEEP_WILDCARD,
+    ).length;
+    const specificity =
+      namedPartsCount === tokenParts.length ? Infinity : namedPartsCount;
+
+    if (
+      specificity > bestSpecificity ||
+      (specificity === bestSpecificity && negated)
+    ) {
+      bestSpecificity = specificity;
+      enabled = !negated;
     }
   }
 
-  return done(false);
+  enabledChannelsCache.set(cacheKey, enabled);
+
+  return enabled;
 }
 
 const getStorageKeyValue = () =>
@@ -272,14 +304,30 @@ function updateStorageKeyValue(value: string) {
   enabledChannelsCache.clear();
 }
 
+let listeningToStorage = false;
+
+/**
+ * Another tab changing the storage keys is picked up via the "storage" event.
+ * One listener is enough, no matter how many loggers are created.
+ */
+function listenToStorage() {
+  if (listeningToStorage) {
+    return;
+  }
+  const globalObject = getGlobal();
+
+  if (!globalObject || typeof globalObject.addEventListener !== 'function') {
+    return;
+  }
+  listeningToStorage = true;
+  globalObject.addEventListener('storage', function () {
+    updateStorageKeyValue(getStorageKeyValue());
+  });
+}
+
 function debugPackage(channelName: string): any {
   updateStorageKeyValue(getStorageKeyValue());
-
-  typeof getGlobal() !== 'undefined' &&
-    getGlobal().addEventListener &&
-    getGlobal().addEventListener('storage', function () {
-      updateStorageKeyValue(getStorageKeyValue());
-    });
+  listenToStorage();
 
   function debugFactory(channelName: string, parentChannel?: string): any {
     const channel = parentChannel
@@ -335,7 +383,8 @@ function debugPackage(channelName: string): any {
           let textWithColors: boolean | undefined = undefined;
 
           args.forEach((arg) => {
-            if (arg[COLOR_SYMBOL]) {
+            // null and undefined are valid things to log
+            if (arg?.[COLOR_SYMBOL]) {
               if (textWithColors === undefined) {
                 textWithColors = true;
               }
@@ -393,7 +442,7 @@ function debugPackage(channelName: string): any {
         },
         enabled: {
           get: () => isEnabled(),
-          set: (value: boolean) => {
+          set: (value: boolean | undefined) => {
             enabled = value;
           },
         },
@@ -435,7 +484,11 @@ Object.defineProperty(debugPackage, 'enable', {
 const debug = debugPackage as {
   (channelName: string): DebugLogger;
   colors: string[];
-  enable: string;
+  /**
+   * The pattern of the channels that are printed. While it is `undefined`
+   * (the initial value), the pattern is read from `localStorage.debug`.
+   */
+  enable: string | undefined;
   diffenable: string | boolean;
   logFn: DebugLogger['logFn'];
   destroyAll: () => void;
@@ -470,12 +523,21 @@ const onLogIntentGlobal: (typeof debug)['onLogIntent'] = (
     const { channel, args, color, timestamp } = options;
 
     if (isChannelTargeted(channel, intentChannel)) {
-      fn({
-        channel,
-        color,
-        args,
-        timestamp,
-      });
+      try {
+        fn({
+          channel,
+          color,
+          args,
+          timestamp,
+        });
+      } catch (error) {
+        // an error in a listener must not reach the code that logged
+        // nor stop the other listeners or the printing of the message
+        console.error(
+          `A listener registered with debug.onLogIntent("${intentChannel}") threw an error while handling a message on channel "${channel}".`,
+          error,
+        );
+      }
     }
   });
 };

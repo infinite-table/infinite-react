@@ -192,16 +192,16 @@ test('CORS: allowed pages get the headers, other pages none', async () => {
   );
 
   const preview = await api('/health', {
-    origin: 'https://feat-accounts--infinite-table.netlify.app',
+    origin: 'https://feat-accounts.previews.infinite-table.com',
   });
   assert.equal(
     preview.headers.get('access-control-allow-origin'),
-    'https://feat-accounts--infinite-table.netlify.app',
+    'https://feat-accounts.previews.infinite-table.com',
   );
 
   for (const origin of [
     'https://evil.example',
-    'https://a.b--infinite-table.netlify.app',
+    'https://a.b.previews.infinite-table.com',
     'https://infinite-table.com.evil.example',
   ]) {
     const response = await api('/health', { origin });
@@ -291,6 +291,99 @@ test('the grids of an account: save, list, open, change, delete', async () => {
   });
   assert.equal(deleted.status, 204);
   assert.equal((await api(`/grids/${grid.id}`)).status, 404);
+});
+
+test('the list has a preview of each grid, not its spec', async () => {
+  const list = async () =>
+    (await (await api('/grids', { user: 'user_grace' })).json()).grids;
+  const column = (field, rest) => ({
+    field,
+    header: field.toUpperCase(),
+    type: 'string',
+    visible: true,
+    ...rest,
+  });
+  const created = await api('/grids', {
+    user: 'user_grace',
+    body: {
+      name: 'Trades',
+      spec: {
+        ...spec('Trades'),
+        data: { kind: 'inline', name: 'x', rows: [{ secret: 'a row' }] },
+        columns: [
+          column('hidden', { visible: false }),
+          column('side'),
+          column('price', { type: 'number', align: 'end' }),
+          ...['a', 'b', 'c', 'd', 'e'].map((field) => column(field)),
+        ],
+        features: {
+          grouping: {
+            groupBy: ['side'],
+            hideGroupedColumns: true,
+            collapsed: true,
+          },
+        },
+        theme: {
+          name: 'ocean',
+          mode: 'light',
+          vars: {
+            '--infinite-accent-color': '#f00',
+            '--infinite-background': ' ',
+            '--infinite-color': 3,
+            color: 'red',
+          },
+        },
+      },
+    },
+  });
+  assert.equal(created.status, 201);
+  const { grid } = await created.json();
+  const preview = {
+    theme: {
+      name: 'ocean',
+      mode: 'light',
+      vars: { '--infinite-accent-color': '#f00' },
+    },
+    columns: [
+      { header: 'PRICE', type: 'number', align: 'end' },
+      ...['A', 'B', 'C', 'D'].map((header) => ({
+        header,
+        type: 'string',
+        align: 'start',
+      })),
+    ],
+    grouped: true,
+    collapsed: true,
+  };
+  assert.deepEqual(grid.preview, preview);
+  const [listed] = await list();
+  assert.deepEqual(listed.preview, preview);
+  assert.ok(!JSON.stringify(listed).includes('a row'));
+
+  // a spec is only checked roughly when it is saved: one with odd parts must
+  // not break the list
+  const odd = await api(`/grids/${grid.id}`, {
+    user: 'user_grace',
+    method: 'PUT',
+    body: {
+      spec: {
+        v: 1,
+        framework: 'vue',
+        columns: [null, 'x', { header: 7 }],
+        features: 'none',
+        theme: { name: 1, vars: [] },
+      },
+    },
+  });
+  assert.equal(odd.status, 200);
+  const [oddListed] = await list();
+  assert.deepEqual(oddListed.preview.theme, {
+    name: 'default',
+    mode: 'dark',
+    vars: {},
+  });
+  assert.equal(oddListed.preview.grouped, false);
+  assert.equal(oddListed.preview.columns.length, 3);
 });
 
 test('what a saved grid must be', async () => {

@@ -259,7 +259,8 @@ export default test.describe.parallel('debug', () => {
   test('isLoggingEnabled - test for wildcard use', () => {
     const permissions = 'channel1:*:b';
     expect(isChannelEnabled('channel1', permissions)).toBe(false);
-    expect(isChannelEnabled('channel1:b', permissions)).toBe(true);
+    // the wildcard stands for at least one part
+    expect(isChannelEnabled('channel1:b', permissions)).toBe(false);
     expect(isChannelEnabled('channel1:b', `${permissions},-channel1:b`)).toBe(
       false,
     );

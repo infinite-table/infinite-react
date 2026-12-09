@@ -22,7 +22,17 @@
     // Switching the record to "DNS only" sends visitors to what it points at.
     { "pattern": "infinite-table.com/*", "zone_name": "infinite-table.com" },
     // the test address, kept out of search engines by prepare-assets.mjs
-    { "pattern": "next.infinite-table.com", "custom_domain": true }
+    { "pattern": "next.infinite-table.com", "custom_domain": true },
+    // Only for the previews of the branches (`wrangler preview`), which are at
+    // <branch>.previews.infinite-table.com. Like the test address, they are
+    // kept out of search engines. Cloudflare looks after the wildcard DNS
+    // record and the certificate.
+    {
+      "pattern": "previews.infinite-table.com",
+      "custom_domain": true,
+      "enabled": false,
+      "previews_enabled": true
+    }
   ],
   "assets": {
     "directory": "dist",
@@ -33,8 +43,20 @@
     // file never runs it.
     "not_found_handling": "none"
   },
+  // /.netlify/functions/*, the paths the functions had on Netlify (Paddle's
+  // webhook and the docs demos call them):
   "vars": {
-    // where the functions in ../functions still run
-    "FUNCTIONS_ORIGIN": "https://infinite-table.netlify.app"
+    // json-server: the demo data, from the data server (../../data-server)
+    "DATA_ORIGIN": "https://data.infinite-table.com"
+  },
+  "services": [
+    // on-paddle-subscription and email-license: ../license-worker
+    { "binding": "LICENSE", "service": "infinite-table-license" }
+  ],
+  // A preview gets nothing from the settings above, and none of the secrets.
+  // Its functions are those of the live site.
+  "previews": {
+    "vars": { "DATA_ORIGIN": "https://data.infinite-table.com" },
+    "services": [{ "binding": "LICENSE", "service": "infinite-table-license" }]
   }
 }
