@@ -71,6 +71,9 @@ export function SidebarFilter(props: {
           type="button"
           className="docs-side-filter__clear"
           aria-label="Clear the filter"
+          // Escape clears it from the keyboard, so Tab goes straight from
+          // the input to the pages found
+          tabIndex={-1}
           onClick={() => {
             onChange('');
             inputRef.current?.focus();

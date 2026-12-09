@@ -73,6 +73,12 @@
   background: var(--accent-soft);
   color: var(--accent-text);
 }
+/* inside the tab: .docs-tabs clips what is drawn outside */
+.docs-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  color: var(--heading);
+}
 
 /* the phone drawer (components/Layout/Nav/MobileNav.tsx) */
 .docs-tabs--drawer {
@@ -173,6 +179,15 @@
   text-align: left;
 }
 .docs-side-link:hover {
+  color: var(--heading);
+  background: var(--raised);
+}
+/* keyboard focus, drawn inside the link: the groups of the tree clip what is
+   drawn outside it, which left one edge of the browser's ring, or none */
+.docs-side-link:focus-visible,
+.docs-side-link[data-level]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
   color: var(--heading);
   background: var(--raised);
 }
