@@ -2,7 +2,7 @@
  * Node-side helpers for grid-comparison.bench.ts: Chrome trace parsing,
  * CDP metrics, statistics and the report.
  */
-import type { CDPSession } from '@playwright/test';
+import type { CDPSession, Page } from '@playwright/test';
 
 // ---------------------------------------------------------------------------
 // Chrome trace
@@ -304,6 +304,158 @@ export function metricsDelta(before: CdpMetrics, after: CdpMetrics) {
 export async function collectGarbage(cdp: CDPSession) {
   await cdp.send('HeapProfiler.collectGarbage');
   await cdp.send('HeapProfiler.collectGarbage');
+}
+
+// ---------------------------------------------------------------------------
+// memory
+// ---------------------------------------------------------------------------
+
+export type WasmMemoryInfo = {
+  /** the current size of all the page's WebAssembly memories, in bytes */
+  bytes: number;
+  /** the part of `bytes` in shared memories (backed by a SharedArrayBuffer) */
+  sharedBytes: number;
+};
+
+declare global {
+  interface Window {
+    __benchWasmMemory?: () => WasmMemoryInfo;
+  }
+}
+
+/**
+ * An init script (`context.addInitScript`): keeps track of every
+ * WebAssembly memory the page makes - created with `new WebAssembly.Memory()`
+ * or defined by a module and exported by its instance - so the spec can read
+ * their sizes with `window.__benchWasmMemory()`. Chrome's JS heap figures
+ * don't include them. The memories are held weakly: one the page drops stops
+ * counting once it is garbage collected.
+ *
+ * It runs in the page, before the page's own scripts, so it can't use
+ * anything else from this module.
+ */
+export function trackWebAssemblyMemory() {
+  const wasm = globalThis.WebAssembly;
+  if (!wasm || window.__benchWasmMemory) {
+    return;
+  }
+  const NativeMemory = wasm.Memory;
+  const NativeInstance = wasm.Instance;
+  const memories: WeakRef<WebAssembly.Memory>[] = [];
+  const seen = new WeakSet<WebAssembly.Memory>();
+
+  const track = (value: unknown) => {
+    if (value instanceof NativeMemory && !seen.has(value)) {
+      seen.add(value);
+      memories.push(new WeakRef(value));
+    }
+  };
+  const trackInstance = (instance: unknown) => {
+    if (instance instanceof NativeInstance) {
+      Object.values(instance.exports).forEach(track);
+    }
+  };
+
+  wasm.Memory = new Proxy(NativeMemory, {
+    construct(target, args, newTarget) {
+      const memory = Reflect.construct(target, args, newTarget);
+      track(memory);
+      return memory;
+    },
+  });
+  wasm.Instance = new Proxy(NativeInstance, {
+    construct(target, args, newTarget) {
+      const instance = Reflect.construct(target, args, newTarget);
+      trackInstance(instance);
+      return instance;
+    },
+  });
+  // instantiate() resolves to an Instance when given a Module, and to
+  // { module, instance } when given bytes - as instantiateStreaming() does
+  for (const name of ['instantiate', 'instantiateStreaming'] as const) {
+    const native = wasm[name] as (...args: unknown[]) => Promise<unknown>;
+    if (typeof native !== 'function') {
+      continue;
+    }
+    (wasm as Record<string, unknown>)[name] = function (
+      this: unknown,
+      ...args: unknown[]
+    ) {
+      return native.apply(this, args).then((result) => {
+        trackInstance(
+          result instanceof NativeInstance
+            ? result
+            : (result as { instance?: unknown } | null)?.instance,
+        );
+        return result;
+      });
+    };
+  }
+
+  window.__benchWasmMemory = () => {
+    let bytes = 0;
+    let sharedBytes = 0;
+    for (const ref of memories) {
+      const buffer = ref.deref()?.buffer;
+      if (!buffer) {
+        continue;
+      }
+      bytes += buffer.byteLength;
+      // (the SharedArrayBuffer global only exists in cross-origin isolated pages)
+      if (
+        Object.prototype.toString.call(buffer) === '[object SharedArrayBuffer]'
+      ) {
+        sharedBytes += buffer.byteLength;
+      }
+    }
+    return { bytes, sharedBytes };
+  };
+}
+
+/** what the page holds in memory, in bytes */
+export type PageMemory = {
+  /** V8's JavaScript heap */
+  jsHeap: number;
+  /**
+   * what V8 keeps outside the JS heap - the memory of ArrayBuffers (typed
+   * arrays) and of external strings - without the WebAssembly memories
+   */
+  buffers: number;
+  /** all the page's WebAssembly memories (see trackWebAssemblyMemory) */
+  wasm: number;
+};
+
+/**
+ * The page's memory after a full garbage collection. The page needs the
+ * trackWebAssemblyMemory init script for its WebAssembly memory.
+ */
+export async function getPageMemory(
+  page: Page,
+  cdp: CDPSession,
+): Promise<PageMemory> {
+  await collectGarbage(cdp);
+  const { JSHeapUsedSize } = await getMetrics(cdp);
+  const { backingStorageSize } = await cdp.send('Runtime.getHeapUsage');
+  if (typeof backingStorageSize !== 'number') {
+    throw new Error(
+      'This Chromium reports no backingStorageSize (Runtime.getHeapUsage), ' +
+        "so the memory outside the JS heap can't be measured.",
+    );
+  }
+  const wasm = await page.evaluate(() => window.__benchWasmMemory?.() ?? null);
+  if (!wasm) {
+    throw new Error(
+      "The page doesn't track its WebAssembly memory - " +
+        'add trackWebAssemblyMemory to its context as an init script.',
+    );
+  }
+  return {
+    jsHeap: JSHeapUsedSize,
+    // V8 counts the WebAssembly memories that aren't shared among its
+    // backing stores - they are counted once, as WebAssembly memory
+    buffers: backingStorageSize - (wasm.bytes - wasm.sharedBytes),
+    wasm: wasm.bytes,
+  };
 }
 
 // ---------------------------------------------------------------------------

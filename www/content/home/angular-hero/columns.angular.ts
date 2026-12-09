@@ -55,7 +55,6 @@ export const getColumnMenuItems: GetColumnMenuItems = (items) =>
 // ---- values they show are worked out here, per render
 
 export const SPARK_VIEW_BOX = `0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}`;
-export { SPARK_WIDTH };
 
 export type NumCell = { text: string; dim: boolean };
 export type SymbolCell = { symbol: string; hue: number };
@@ -64,8 +63,8 @@ export type MoneyCell = { tone: string; text: string };
 export type SparkCell = {
   line: string;
   area: string;
+  dot: string;
   up: boolean;
-  lastY: number;
 };
 export type VolumeCell = { scale: string; text: string };
 export type RangeCell = {

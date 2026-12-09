@@ -197,6 +197,44 @@ describe('Vue InfiniteTable header + sorting + grouping', () => {
     expect(getDataArray()[0].data.age).toBe(29);
   });
 
+  test('changing the sort direction of a column with a valueGetter reuses the order of the last sort', async () => {
+    const byAge = jest.fn((a: number, b: number) => a - b);
+
+    await mount(
+      {
+        columns: {
+          name: { field: 'name', header: 'Name' },
+          age: {
+            field: 'age',
+            header: 'Age',
+            sortType: 'counted',
+            valueGetter: ({ data }: { data: Person }) => data.age % 7,
+          },
+        },
+      },
+      { sortTypes: { counted: byAge } },
+    );
+
+    await clickHeader('age');
+
+    expect(headerCell('age')!.getAttribute('data-sort')).toBe('asc');
+    const ascending = getDataArray().map((rowInfo: any) => rowInfo.data);
+    expect(byAge.mock.calls.length).toBeGreaterThan(people.length);
+
+    byAge.mockClear();
+    await clickHeader('age');
+
+    expect(headerCell('age')!.getAttribute('data-sort')).toBe('desc');
+    // one comparison per row, to find the rows with the same value
+    expect(byAge).toHaveBeenCalledTimes(people.length - 1);
+    expect(getDataArray().map((rowInfo: any) => rowInfo.data)).toEqual(
+      [...people].sort((a, b) => (b.age % 7) - (a.age % 7)),
+    );
+    expect(ascending).toEqual(
+      [...people].sort((a, b) => (a.age % 7) - (b.age % 7)),
+    );
+  });
+
   test('sortable={false} column does not sort on pointerdown', async () => {
     await mount({
       columns: {

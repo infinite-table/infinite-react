@@ -69,7 +69,7 @@ export const Sparkline = React.memo(function Sparkline({
   /** Only used to invalidate the memo when the row ticks. */
   tick: number;
 }) {
-  const { line, area, up, lastY } = sparkGeometry(feed, id);
+  const { line, area, dot, up } = sparkGeometry(feed, id);
   const W = SPARK_WIDTH;
   const H = SPARK_HEIGHT;
   return (
@@ -85,11 +85,9 @@ export const Sparkline = React.memo(function Sparkline({
         d={line}
         vectorEffect="non-scaling-stroke"
       />
-      <circle
+      <path
         className="hero-spark__dot"
-        cx={W}
-        cy={lastY}
-        r={1.6}
+        d={dot}
         vectorEffect="non-scaling-stroke"
       />
     </svg>

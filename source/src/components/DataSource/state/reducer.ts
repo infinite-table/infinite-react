@@ -688,11 +688,24 @@ export function concludeReducer<T>(params: {
   }
   state.postFilterDataArray = dataArray;
 
+  if (
+    originalDataArrayChanged ||
+    filterDepsChanged ||
+    cacheAffectedParts.sortInfo
+  ) {
+    // the rows changed, so the last sort is not a sort of the current rows
+    state.lastSortParams = undefined;
+  }
+
   if (shouldSort) {
     const prevKnownTypes = multisort.knownTypes;
     multisort.knownTypes = { ...prevKnownTypes, ...state.sortTypes };
 
     if (shouldSortAgain) {
+      const lastSortParams = state.lastSortParams;
+      const unsortedDataArray = dataArray;
+
+      state.lastSortParams = undefined;
       let sortTimestamp = now;
       if (state.devToolsDetected) {
         sortTimestamp = Date.now();
@@ -719,7 +732,29 @@ export function concludeReducer<T>(params: {
             nodesKey: nodesKey!,
           });
         } else {
-          dataArray = multisort(sortInfo!, [...dataArray], { marker });
+          // when only sort directions changed (a column went from ascending
+          // to descending), the order of the last sort is reused
+          const lastSort =
+            lastSortParams &&
+            lastSortParams.dataArray === unsortedDataArray &&
+            lastSortParams.sortTypes === state.sortTypes &&
+            state.lastSortDataArray
+              ? {
+                  sortInfo: lastSortParams.sortInfo,
+                  array: state.lastSortDataArray,
+                }
+              : undefined;
+
+          dataArray = multisort(sortInfo!, [...dataArray], {
+            marker,
+            lastSort,
+          });
+
+          state.lastSortParams = {
+            sortInfo: sortInfo!,
+            sortTypes: state.sortTypes,
+            dataArray: unsortedDataArray,
+          };
         }
       }
 

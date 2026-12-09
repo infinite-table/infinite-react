@@ -1,11 +1,12 @@
 ---
 title: The best testing strategies for frontends
+description: "End-to-end, component, visual regression and unit testing for frontends: what each one is good at, and when to use it."
 author: admin
 date: 2024-04-22
 tags: testing, engineering
 ---
 
-In our previous article, we focused on documenting [the best testing setup for frontends](https://infinite-table/blog/2024/04/18/the-best-testing-setup-for-frontends-playwright-nextjs), which used Playwright and Next.js. You can check out the repository [here](https://github.com/infinite-table/testing-setup-nextjs-playwright) where you can find the full setup.
+In our previous article, we focused on documenting [the best testing setup for frontends](/blog/2024/04/18/the-best-testing-setup-for-frontends-playwright-nextjs), which used Playwright and Next.js. You can check out the repository [here](https://github.com/infinite-table/testing-setup-nextjs-playwright) where you can find the full setup.
 
 We consider the combination described above, Playwright + NextJS being the best combo around for testing frontends. Ok, you can switch out NextJS with other meta-framework that offers file-system routing, but the idea is the same: every test is made of 2 sibling files, with the same name but different extension.
 

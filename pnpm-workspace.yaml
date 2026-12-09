@@ -9,8 +9,7 @@
 # They are not one pnpm workspace on purpose: the folders pin different
 # versions of the same tools (vite, next, typescript, ...), configs point
 # into a folder's own node_modules (e.g. examples/next.config.js,
-# www/tsconfig.vue.json), and `www` is deployed on its own, with its
-# lockfile and this file (see netlify.toml).
+# www/tsconfig.vue.json).
 
 # npm-style flat node_modules. Packages are still hard-linked from the global
 # pnpm store, so a new git worktree installs in seconds and takes almost no

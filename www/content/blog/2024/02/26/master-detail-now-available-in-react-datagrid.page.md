@@ -1,5 +1,6 @@
 ---
 title: Master detail is now available in the Infinite React DataGrid
+description: "Expand DataGrid rows to show another DataGrid or any custom content, with multiple levels, configurable detail height and caching."
 author: admin
 date: 2024-02-26
 tags: master-detail, product

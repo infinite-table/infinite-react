@@ -40,6 +40,7 @@ import {
   collectGarbage,
   getFrameStats,
   getMetrics,
+  getPageMemory,
   getSettledLatency,
   getMainThreadStats,
   getVisibleLatency,
@@ -48,6 +49,7 @@ import {
   parseTrace,
   percentile,
   scenarioTable,
+  trackWebAssemblyMemory,
 } from './benchUtils';
 import { BENCH_ROW_HEIGHT, BENCH_SIZES, BenchSize } from './data';
 import type { Bench } from './harness';
@@ -179,6 +181,8 @@ async function openGrid(
     deviceScaleFactor: 1,
     baseURL,
   });
+  // before any of the page's scripts, for the memory of the mount scenario
+  await context.addInitScript(trackWebAssemblyMemory);
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
@@ -406,14 +410,34 @@ const mountScenario: Scenario = {
     'Mount the grid with all the rows (data already in memory). ' +
     '"Visible" = from setState to the end of the first frame committed with the whole viewport (first/last visible row and column) showing the right content. ' +
     '"Settled" = until the first frame committed after the grid\'s last DOM mutation. ' +
-    'Memory is the JS heap retained by the grid after GC (heap after mount - heap before mount).',
+    'Memory = what the grid retains after GC: the JS heap and the ArrayBuffers it adds (after mount - before mount), ' +
+    "plus all of the page's WebAssembly memory - nothing but a grid would use WebAssembly on these pages, " +
+    "so it is all the grid's, rows it copied before the mount included.",
   metrics: [
     ms('visibleMs', 'Time to first rows painted'),
     ms('settledMs', 'Time until settled'),
     ...cpuMetrics,
     {
+      key: 'memoryMB',
+      label: 'Memory retained by grid: total',
+      unit: 'MB',
+      better: 'lower',
+    },
+    {
       key: 'heapMB',
       label: 'JS heap retained by grid',
+      unit: 'MB',
+      better: 'lower',
+    },
+    {
+      key: 'buffersMB',
+      label: 'ArrayBuffers retained by grid',
+      unit: 'MB',
+      better: 'lower',
+    },
+    {
+      key: 'wasmMB',
+      label: 'WebAssembly memory',
       unit: 'MB',
       better: 'lower',
     },
@@ -426,8 +450,7 @@ const mountScenario: Scenario = {
   ],
   async run(ctx) {
     const { page, cdp } = ctx;
-    await collectGarbage(cdp);
-    const heapBefore = (await getMetrics(cdp)).JSHeapUsedSize;
+    const memoryBefore = await getPageMemory(page, cdp);
 
     await setThrottle(ctx, true);
     const m0 = await getMetrics(cdp);
@@ -442,17 +465,26 @@ const mountScenario: Scenario = {
     const { visible } = getVisibleLatency(trace, 'mount');
     const settled = await getSettled(ctx, trace, 'mount');
 
-    await collectGarbage(cdp);
-    const heapAfter = (await getMetrics(cdp)).JSHeapUsedSize;
+    const memoryAfter = await getPageMemory(page, cdp);
     const gridElements = await page.evaluate(() =>
       window.__bench!.getGridElementCount(),
     );
+
+    const MB = 1024 * 1024;
+    const heapMB = (memoryAfter.jsHeap - memoryBefore.jsHeap) / MB;
+    const buffersMB = (memoryAfter.buffers - memoryBefore.buffers) / MB;
+    // all of it, not after - before: a WebAssembly grid can copy the rows
+    // into its memory when the page loads, before the mount
+    const wasmMB = memoryAfter.wasm / MB;
 
     return {
       visibleMs: visible,
       settledMs: settled,
       ...metricsDelta(m0, m1),
-      heapMB: (heapAfter - heapBefore) / 1024 / 1024,
+      memoryMB: heapMB + buffersMB + wasmMB,
+      heapMB,
+      buffersMB,
+      wasmMB,
       gridElements,
     };
   },

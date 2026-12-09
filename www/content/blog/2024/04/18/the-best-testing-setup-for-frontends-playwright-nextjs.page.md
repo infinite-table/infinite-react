@@ -1,5 +1,6 @@
 ---
 title: The best testing setup for frontends, with Playwright and NextJS
+description: "How we test a complex React component with Playwright and Next.js: fast feedback, stable tests, and a setup you can copy."
 author: admin
 date: 2024-04-18
 tags: testing, engineering

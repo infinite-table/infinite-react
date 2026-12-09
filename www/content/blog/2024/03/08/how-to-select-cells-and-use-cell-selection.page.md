@@ -1,5 +1,6 @@
 ---
 title: How to use multiple cell selection in the DataGrid
+description: "Configure multiple cell selection in a React DataGrid, with default and controlled selection and live examples."
 author: admin
 date: 2024-03-08
 tags: cell-selection

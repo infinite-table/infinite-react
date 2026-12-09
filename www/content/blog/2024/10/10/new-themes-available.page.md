@@ -1,5 +1,6 @@
 ---
 title: New DataGrid themes available - ocean and balsam
+description: "Infinite Table 5.0 adds two DataGrid themes, ocean and balsam. See them live and learn how to apply them."
 author: admin
 date: 2024-10-10
 tags: theming, product

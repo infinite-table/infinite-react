@@ -10,6 +10,7 @@ import type {
 import { GroupRowsState } from '../../DataSource/GroupRowsState';
 import { getChangeDetect } from '../../DataSource/privateHooks/getChangeDetect';
 import { loadData } from '../../DataSource/privateHooks/loadDataShared';
+import { getSortValueGetter } from '../../DataSource/state/getSortValueGetter';
 import { resolveEditingCellRowIndex } from '../utils/getEditingCellContext';
 import {
   getColumnValueToEdit,
@@ -828,7 +829,7 @@ class InfiniteTableApiImpl<T> implements InfiniteTableApi<T> {
     const fieldArr = groupByForCol
       .map((c) => {
         return c.valueGetter
-          ? (item: T) => c.valueGetter({ data: item, field: c.field })
+          ? getSortValueGetter<T>(c.valueGetter, c.field)
           : c.field
           ? (c.field as keyof T)
           : c.groupField ?? undefined;
@@ -877,8 +878,10 @@ class InfiniteTableApiImpl<T> implements InfiniteTableApi<T> {
       type: computedSortType,
     };
     if (!isPivotColumn && c.valueGetter) {
-      newColumnSortInfo.valueGetter = (data) =>
-        c.valueGetter!({ data, field: c.field });
+      newColumnSortInfo.valueGetter = getSortValueGetter<T>(
+        c.valueGetter,
+        c.field,
+      );
     }
 
     this.setSortInfoForColumn(columnId, newColumnSortInfo, options);

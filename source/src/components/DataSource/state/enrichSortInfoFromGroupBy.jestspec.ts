@@ -22,7 +22,30 @@ describe('enrichSortInfoFromGroupBy', () => {
       groupBy,
     );
 
-    expect(result).toEqual([{ id: 'group-by-license', dir: -1, field: 'license' }]);
+    expect(result).toEqual([
+      { id: 'group-by-license', dir: -1, field: 'license' },
+    ]);
+  });
+
+  test('gives the same function for a groupBy valueGetter, every time', () => {
+    const groupByWithValueGetter = [
+      {
+        field: 'language' as const,
+        valueGetter: ({ data }: { data: Row }) => data.language.toLowerCase(),
+      },
+      { field: 'license' as const },
+    ];
+    const enrich = (dir: 1 | -1) =>
+      enrichSortInfoFromGroupBy<Row>(
+        [{ id: 'group-by', dir }],
+        groupByWithValueGetter,
+      )![0].field as any[];
+
+    const fields = enrich(1);
+
+    expect(fields[0]({ language: 'TS', license: 'MIT', age: 1 })).toBe('ts');
+    expect(fields[1]).toBe('license');
+    expect(enrich(-1)[0]).toBe(fields[0]);
   });
 
   test('leaves sortInfo unchanged when field is already set', () => {

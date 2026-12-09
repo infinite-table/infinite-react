@@ -98,7 +98,7 @@ const moneyCell = (value: number) =>
 
 /** Inline SVG sparkline of the row's last ticks. */
 function sparkline(feed: HeroFeed, id: number) {
-  const { line, area, up, lastY } = sparkGeometry(feed, id);
+  const { line, area, dot, up } = sparkGeometry(feed, id);
   return h(
     'svg',
     {
@@ -114,11 +114,9 @@ function sparkline(feed: HeroFeed, id: number) {
         d: line,
         'vector-effect': 'non-scaling-stroke',
       }),
-      h('circle', {
+      h('path', {
         class: 'hero-spark__dot',
-        cx: SPARK_WIDTH,
-        cy: lastY,
-        r: 1.6,
+        d: dot,
         'vector-effect': 'non-scaling-stroke',
       }),
     ],

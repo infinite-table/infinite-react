@@ -1,5 +1,6 @@
 ---
 title: How to customise the DataGrid loading state
+description: "Change the loading text of the React DataGrid, or replace the whole LoadMask component with your own."
 author: admin
 date: 2024-01-23
 tags: customizing, theming

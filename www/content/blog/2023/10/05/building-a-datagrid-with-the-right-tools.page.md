@@ -1,5 +1,6 @@
 ---
 title: Building a DataGrid with the right tools
+description: "The tools we use to build the Infinite Table DataGrid, from React to CSS variables and Vanilla Extract, and why we picked them."
 author: admin
 date: 2023-10-05
 tags: product, engineering

@@ -2,7 +2,7 @@
   "name": "@infinite-table/data-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Standalone data server for data.infinite-table.com - serves the same routes as the www json-server netlify function",
+  "description": "Standalone data server for data.infinite-table.com - runs www/functions/json-server, which the site serves at /.netlify/functions/json-server",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

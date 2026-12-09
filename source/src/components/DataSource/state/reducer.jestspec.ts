@@ -541,6 +541,241 @@ describe('DataSource reducer pipeline - memoization contract', () => {
   });
 });
 
+describe('DataSource reducer pipeline - a sort that only changes direction', () => {
+  // many people with the same age, so there are rows that compare as equal
+  const people: Developer[] = Array.from({ length: 60 }, (_, index) => ({
+    id: index + 1,
+    name: `Name ${(index * 7) % 60}`,
+    age: 20 + ((index * 13) % 9),
+    country: index % 2 ? 'USA' : 'France',
+  }));
+
+  const byAge = jest.fn((a: number, b: number) => a - b);
+  const sortTypes = { counted: byAge };
+
+  const sortedIds = (state: any) => state.dataArray.map((ri: any) => ri.id);
+
+  // what sorting from scratch gives
+  const idsWhenSorted = (
+    data: Developer[],
+    dir: 1 | -1,
+    props?: Partial<DataSourceProps<Developer>>,
+  ) => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data,
+      sortTypes,
+      defaultSortInfo: { field: 'age', type: 'counted', dir },
+      ...props,
+    });
+    harness.setData(data);
+    return sortedIds(harness.getState());
+  };
+
+  const createSortedHarness = (props?: Partial<DataSourceProps<Developer>>) => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: people,
+      sortTypes,
+      defaultSortInfo: { field: 'age', type: 'counted', dir: 1 },
+      ...props,
+    });
+    harness.setData(people);
+    return harness;
+  };
+
+  const sortByAge = (harness: any, dir: 1 | -1) => {
+    harness.setStateValue('sortInfo', [{ field: 'age', type: 'counted', dir }]);
+  };
+
+  test('reuses the order of the last sort, with one comparison per row', () => {
+    const descending = idsWhenSorted(people, -1);
+    const ascending = idsWhenSorted(people, 1);
+    const harness = createSortedHarness();
+
+    expect(sortedIds(harness.getState())).toEqual(ascending);
+
+    byAge.mockClear();
+    sortByAge(harness, -1);
+
+    expect(byAge).toHaveBeenCalledTimes(people.length - 1);
+    expect(sortedIds(harness.getState())).toEqual(descending);
+
+    byAge.mockClear();
+    sortByAge(harness, 1);
+
+    expect(byAge).toHaveBeenCalledTimes(people.length - 1);
+    expect(sortedIds(harness.getState())).toEqual(ascending);
+  });
+
+  test('reuses the order after the sort was removed and added back', () => {
+    const harness = createSortedHarness();
+
+    harness.setStateValue('sortInfo', []);
+    expect(sortedIds(harness.getState())).toEqual(people.map((p) => p.id));
+
+    byAge.mockClear();
+    sortByAge(harness, -1);
+
+    expect(byAge).toHaveBeenCalledTimes(people.length - 1);
+    expect(sortedIds(harness.getState())).toEqual(idsWhenSorted(people, -1));
+  });
+
+  test('sorts again when the rows changed while there was no sort', () => {
+    const harness = createSortedHarness();
+    const otherPeople = people
+      .slice(10)
+      .map((person) => ({ ...person, age: 60 - person.age }));
+
+    harness.setStateValue('sortInfo', []);
+    harness.setData(otherPeople);
+    sortByAge(harness, -1);
+
+    expect(sortedIds(harness.getState())).toEqual(
+      idsWhenSorted(otherPeople, -1),
+    );
+  });
+
+  test('sorts again when the data array was changed in place (with a new refetchKey) while there was no sort', () => {
+    const rows = [...people];
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: rows,
+      sortTypes,
+      defaultSortInfo: { field: 'age', type: 'counted', dir: 1 },
+    });
+    harness.setData(rows);
+
+    harness.setStateValue('sortInfo', []);
+    rows.push({ id: 1000, name: 'New', age: 24, country: 'USA' });
+    harness.setStateValue('refetchKey', 'changed');
+    sortByAge(harness, -1);
+
+    expect(sortedIds(harness.getState())).toEqual(idsWhenSorted(rows, -1));
+  });
+
+  test('sorts the new rows when the rows and the direction change together', () => {
+    const harness = createSortedHarness();
+    const otherPeople = people
+      .slice(10)
+      .map((person) => ({ ...person, age: 60 - person.age }));
+
+    harness.dispatch({
+      payload: {
+        updatedProps: null,
+        mappedState: {
+          originalDataArray: otherPeople,
+          sortInfo: [{ field: 'age', type: 'counted', dir: -1 }],
+        },
+      },
+    });
+
+    expect(sortedIds(harness.getState())).toEqual(
+      idsWhenSorted(otherPeople, -1),
+    );
+  });
+
+  test('reuses the order of the filtered rows, and sorts again when the filter changes', () => {
+    const olderThan25 = ({ data }: { data: Developer }) => data.age > 25;
+    const fromUSA = ({ data }: { data: Developer }) => data.country === 'USA';
+
+    const harness = createSortedHarness({ filterFunction: olderThan25 });
+    const filteredCount = people.filter((p) => p.age > 25).length;
+
+    byAge.mockClear();
+    sortByAge(harness, -1);
+
+    expect(byAge).toHaveBeenCalledTimes(filteredCount - 1);
+    expect(sortedIds(harness.getState())).toEqual(
+      idsWhenSorted(people, -1, { filterFunction: olderThan25 }),
+    );
+
+    harness.dispatch({
+      payload: {
+        updatedProps: null,
+        mappedState: {
+          filterFunction: fromUSA,
+          sortInfo: [{ field: 'age', type: 'counted', dir: 1 }],
+        },
+      },
+    });
+
+    expect(sortedIds(harness.getState())).toEqual(
+      idsWhenSorted(people, 1, { filterFunction: fromUSA }),
+    );
+  });
+
+  test('sorts again when the sort types change', () => {
+    const harness = createSortedHarness();
+    const byAgeModulo = (a: number, b: number) => (a % 5) - (b % 5);
+
+    harness.dispatch({
+      payload: {
+        updatedProps: null,
+        mappedState: {
+          sortTypes: { counted: byAgeModulo },
+          sortInfo: [{ field: 'age', type: 'counted', dir: -1 }],
+        },
+      },
+    });
+
+    expect(sortedIds(harness.getState())).toEqual(
+      idsWhenSorted(people, -1, { sortTypes: { counted: byAgeModulo } }),
+    );
+  });
+
+  test('reuses the order for the sort of a group column whose groupBy has a valueGetter', () => {
+    const byCountry = jest.fn((a: string, b: string) => a.localeCompare(b));
+    const props: DataSourceProps<Developer> = {
+      primaryKey: 'id',
+      data: people,
+      sortTypes: { counted: byCountry },
+      groupBy: [
+        { field: 'country', valueGetter: ({ data }) => data.country[0] },
+      ],
+      defaultSortInfo: { id: 'group-by', type: 'counted', dir: 1 },
+    };
+    const leafIds = (state: any) =>
+      state.dataArray
+        .filter((ri: any) => !ri.isGroupRow)
+        .map((ri: any) => ri.id);
+
+    const harness = createDataSourceHarness<Developer>(props);
+    harness.setData(people);
+
+    byCountry.mockClear();
+    harness.setStateValue('sortInfo', [
+      { id: 'group-by', type: 'counted', dir: -1 },
+    ]);
+
+    expect(byCountry).toHaveBeenCalledTimes(people.length - 1);
+
+    const sortedFromScratch = createDataSourceHarness<Developer>({
+      ...props,
+      defaultSortInfo: { id: 'group-by', type: 'counted', dir: -1 },
+    });
+    sortedFromScratch.setData(people);
+
+    expect(leafIds(harness.getState())).toEqual(
+      leafIds(sortedFromScratch.getState()),
+    );
+  });
+
+  test('a custom sortFunction is always called', () => {
+    const sortFunction = jest.fn((sortInfo: any, arr: Developer[]) =>
+      [...arr].sort((a, b) => sortInfo[0].dir * (a.age - b.age)),
+    );
+    const harness = createSortedHarness({ sortFunction });
+
+    expect(sortFunction).toHaveBeenCalledTimes(1);
+
+    sortByAge(harness, -1);
+
+    expect(sortFunction).toHaveBeenCalledTimes(2);
+    expect(sortedIds(harness.getState())).toEqual(idsWhenSorted(people, -1));
+  });
+});
+
 describe('DataSource reducer pipeline - tree data', () => {
   test('nodesKey flattens tree with parent and leaf nodes (default expanded)', () => {
     const harness = createDataSourceHarness<TreeNode>({
