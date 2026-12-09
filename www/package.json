@@ -11,6 +11,7 @@
     "ngc-angular": "pnpm -C ../source run ngc:angular",
     "watch-angular": "pnpm -C ../source run ngc:angular:watch",
     "index-content": "npx @thedatagrid/generate-docs-meta",
+    "fetch-benchmarks": "node scripts/fetch-benchmarks.mjs",
     "touch-slug-pages": "npm run touch-docs-slug-page && npm run touch-blog-slug-page",
     "touch-docs-slug-page": "touch ./src/app/\\(docs\\)/docs/[...docsPages]/page.tsx",
     "touch-blog-slug-page": "touch ./src/app/blog/page.tsx && touch ./src/app/blog/\\[...blogpost\\]/page.tsx && touch ./src/app/blog/tags/\\[tag\\]/page.tsx",

@@ -90,6 +90,13 @@ jobs:
       - name: Test the site API
         run: pnpm -C www/worker test
 
+      # the latest run and the history of the React, Vue and Angular
+      # benchmarks, for the benchmark pages and the home pages
+      # (www/scripts/fetch-benchmarks.mjs); when GitHub can't be reached, the
+      # copies in git are used
+      - name: Latest benchmark results
+        run: node www/scripts/fetch-benchmarks.mjs
+
       - name: 'Building'
         run: |
           pnpm run build:all

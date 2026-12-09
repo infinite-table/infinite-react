@@ -1,6 +1,6 @@
 /*
  * The home pages' benchmark numbers, computed at build time from the raw
- * samples of the latest run (src/benchmark/stats.ts, the same medians and
+ * samples of the latest runs (src/benchmark/stats.ts, the same medians and
  * confidence intervals as /benchmark): the React run on the React home page,
  * the Vue run (src/benchmark/vueStats.ts) on the Vue one, the Angular run
  * (src/benchmark/angularStats.ts) on the Angular one. Every grid of the
@@ -8,7 +8,7 @@
  * against each of them.
  */
 import {
-  BENCHMARK_RUN_PATH,
+  REACT_BENCHMARK_RUN_PATH,
   describeMachine,
   reactBenchmark,
   type GridInfo,
@@ -35,6 +35,8 @@ type Run = {
   };
   grids: GridInfo[];
   otherGrids: GridInfo[];
+  /** the total memory in the runs that measure it, the JS heap before */
+  memoryKey: string;
   metric: (
     size: string,
     scenario: string,
@@ -150,7 +152,13 @@ function readoutsOf(run: Run, sortExclude: string[] = []) {
         'Fastest',
         sortExclude,
       ),
-      readout(run, 'Memory with 1,000,000 rows', 'mount', 'heapMB', 'Lowest'),
+      readout(
+        run,
+        'Memory with 1,000,000 rows',
+        'mount',
+        run.memoryKey,
+        'Lowest',
+      ),
     ],
     runs: env.runs,
     footnote: `${versions.join(', ')}. Chrome ${
@@ -164,7 +172,7 @@ export function getBenchmarkReadouts() {
   return {
     ...readoutsOf(reactBenchmark as unknown as Run),
     href: DOCS_FRAMEWORK_BENCHMARK.react,
-    runPath: BENCHMARK_RUN_PATH,
+    runPath: REACT_BENCHMARK_RUN_PATH,
   };
 }
 

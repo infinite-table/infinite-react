@@ -1,13 +1,12 @@
 /*
- * The benchmark page of a framework other than React (/vue/benchmark,
- * /angular/benchmark): one run of that framework's benchmark repository, with
- * its grids. The numbers, the "ahead of / behind" lists and the charts all
+ * The benchmark page of a framework (/benchmark, /vue/benchmark,
+ * /angular/benchmark): the latest run of that framework's benchmark
+ * repository, with its grids, and the history of every set of versions it
+ * measured. The numbers, the "ahead of / behind" lists and the charts all
  * come from the run (src/benchmark/<framework>Stats.ts), so they stay right
- * when the run is replaced; only what is true of the setup of each grid is
- * written by hand, in the page of the route.
- *
- * The React page (src/app/benchmark/page.tsx) is written around its own run
- * (two sizes, its four grids), and doesn't use this.
+ * when a new run replaces it (the website build downloads the latest one);
+ * only what is true of the setup of each grid is written by hand, in the page
+ * of the route.
  */
 import Link from 'next/link';
 import * as React from 'react';
@@ -18,6 +17,7 @@ import {
   type BenchmarkStats,
   type ChartGridInfo,
   type Comparison as GridComparison,
+  type HistoryEntry,
   type MetricSummary,
 } from '@www/benchmark/stats';
 import styles from '@www/compare/components/compare.module.css';
@@ -37,6 +37,12 @@ import { DOCS_FRAMEWORK_BENCHMARK } from '@www/utils/docsFrameworks';
 import { docsFramework } from '@www/utils/docsFrameworksRegistry';
 
 import { BenchmarkFrameworkNotice } from './BenchmarkFrameworkNotice';
+import {
+  BenchmarkHistoryChart,
+  BenchmarkHistoryLegend,
+  type HistoryPoint,
+} from './BenchmarkHistoryChart';
+import historyStyles from './BenchmarkHistoryChart.module.css';
 
 type Run = BenchmarkStats<string, ChartGridInfo<string>>;
 
@@ -46,7 +52,7 @@ const SIZE = '1m';
 export type FrameworkBenchmarkConfig = {
   framework: DocsFrameworkId;
   run: Run;
-  /** public/benchmarks/<run>: report.md and results.json */
+  /** public/benchmarks/latest/<framework>: report.md and results.json */
   runPath: string;
   /** the benchmark's GitHub repository */
   repo: string;
@@ -63,6 +69,8 @@ export type FrameworkBenchmarkConfig = {
   setup: React.ReactNode[];
   /** Framework-specific limitations, added to the common ones. */
   limitations?: React.ReactNode[];
+  /** More buttons under "Run it yourself", after the report and the raw results. */
+  links?: { href: string; label: string }[];
 };
 
 const SCENARIO_TITLES: Record<string, string> = {
@@ -127,6 +135,64 @@ function listOf(items: string[]) {
 function hasScenario(run: Run, scenario: string) {
   return !!run.benchmark.sizes[SIZE]?.results[scenario];
 }
+
+const UTC_DATE = { timeZone: 'UTC' } as const;
+
+/** "AMD EPYC 9V45, 4 vCPUs", from "AMD EPYC 9V45 96-Core Processor × 4" */
+function machineOf(entry: HistoryEntry) {
+  const [, model = entry.machine, count] =
+    entry.machine.match(/^(.*?)\s*×\s*(\d+)$/) ?? [];
+  const name = model
+    .replace(/\((R|TM)\)/g, '')
+    .replace(/\b\d+-Core\b/g, '')
+    .replace(/\bProcessor\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const hosted = /github actions/i.test(entry.runner ?? '');
+  return count ? `${name}, ${count} ${hosted ? 'vCPUs' : 'cores'}` : name;
+}
+
+/**
+ * One point per set of versions measured, oldest first: the medians of the
+ * first of `ids` that the run has (a metric that was renamed has its older
+ * id after it). Runs without the metric stay, with no values, so the charts
+ * of a page all have the same runs in the same places.
+ */
+function historyPoints(
+  run: Run,
+  ids: string[],
+  exclude: string[] = [],
+): HistoryPoint[] {
+  return run.history.map((entry) => {
+    const metric = ids.map((id) => entry.metrics[id]).find(Boolean);
+    const values: HistoryPoint['values'] = {};
+    for (const grid of run.grids) {
+      if (!exclude.includes(grid.id)) {
+        values[grid.id] = metric?.values[grid.id];
+      }
+    }
+    const date = new Date(entry.date);
+    return {
+      label: date.toLocaleDateString('en-US', {
+        ...UTC_DATE,
+        month: 'short',
+        day: 'numeric',
+      }),
+      title: date.toLocaleDateString('en-US', {
+        ...UTC_DATE,
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      }),
+      machine: machineOf(entry),
+      values,
+      versions: entry.versions,
+    };
+  });
+}
+
+const hasHistory = (points: HistoryPoint[]) =>
+  points.some((p) => Object.values(p.values).some((v) => v != null));
 
 function series(run: Run, exclude: string[] = []): BenchmarkChartSeries[] {
   return run.grids
@@ -297,7 +363,7 @@ function ScenarioTable({ run, scenario }: { run: Run; scenario: string }) {
 function headlines(run: Run, sortExclude: string[]) {
   const items = [
     { label: 'mount time', scenario: 'mount', key: 'visibleMs' },
-    { label: 'memory', scenario: 'mount', key: 'heapMB' },
+    { label: 'memory', scenario: 'mount', key: run.memoryKey },
     {
       label: 'sorting a string column',
       scenario: 'sort-string',
@@ -362,7 +428,8 @@ export function FrameworkBenchmarkPage(props: FrameworkBenchmarkConfig) {
   ) => chartRow(run, rowLabel, metric(scenario, key), exclude);
 
   const mount = metric('mount', 'visibleMs');
-  const heap = metric('mount', 'heapMB');
+  const memory = metric('mount', run.memoryKey);
+  const totalMemory = run.memoryKey === 'memoryMB';
   const sortString = metric('sort-string', 'ascVisibleMs');
   const hasUpdates = hasScenario(run, 'updates-high');
   const lag = hasUpdates ? metric('updates-high', 'lagMs') : null;
@@ -394,6 +461,38 @@ export function FrameworkBenchmarkPage(props: FrameworkBenchmarkConfig) {
       .join(separator);
   const median = `median of ${env.runs} runs`;
 
+  const history = {
+    mount: historyPoints(run, [`${SIZE}/mount/visibleMs`]),
+    sort: historyPoints(run, [`${SIZE}/sort-string/ascVisibleMs`], sortExclude),
+    memory: historyPoints(run, [
+      `${SIZE}/mount/memoryMB`,
+      `${SIZE}/mount/heapMB`,
+    ]),
+    feed: historyPoints(run, [`${SIZE}/updates-high-sorted/lagMs`]),
+  };
+  const showHistory = run.history.length > 1 && hasHistory(history.mount);
+  const historyFrom = run.history.length
+    ? new Date(run.history[0].date).toLocaleDateString('en-US', {
+        ...UTC_DATE,
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+    : '';
+  // the first run that measured the total memory, when older ones didn't
+  const firstTotal = run.history.find(
+    (entry) => entry.metrics[`${SIZE}/mount/memoryMB`],
+  );
+  const memorySubtitle = !firstTotal
+    ? 'JS heap, after garbage collection'
+    : firstTotal === run.history[0]
+    ? 'JS heap + ArrayBuffers + WebAssembly memory'
+    : `JS heap; from ${new Date(firstTotal.date).toLocaleDateString('en-US', {
+        ...UTC_DATE,
+        month: 'long',
+        day: 'numeric',
+      })}, also ArrayBuffers and WebAssembly memory`;
+
   const updateViews = (kind: 'low' | 'high', key: string) =>
     VIEWS.filter((view) =>
       hasScenario(run, `updates-${kind}${view.suffix}`),
@@ -422,6 +521,11 @@ export function FrameworkBenchmarkPage(props: FrameworkBenchmarkConfig) {
           <li>
             <a href="#results">Results</a>
           </li>
+          {showHistory ? (
+            <li>
+              <a href="#history">History</a>
+            </li>
+          ) : null}
           <li>
             <a href="#grids">The {run.grids.length} grids</a>
           </li>
@@ -459,10 +563,10 @@ export function FrameworkBenchmarkPage(props: FrameworkBenchmarkConfig) {
         </div>
         <div className={`${styles.card} ${styles.stat}`}>
           <span className={styles.statValue}>
-            {formatMetric(heap.values.infinite!, 'MB')}
+            {formatMetric(memory.values.infinite!, 'MB')}
           </span>
           <span className={styles.statLabel}>
-            of memory for 1M rows. {others(run, heap, 'MB')}
+            of memory for 1M rows. {others(run, memory, 'MB')}
           </span>
         </div>
         {lag ? (
@@ -522,9 +626,11 @@ export function FrameworkBenchmarkPage(props: FrameworkBenchmarkConfig) {
         <p>
           From setting the rows, with all of them already in memory, to the
           first frame that shows the whole viewport correctly, and until the
-          grid stops changing the DOM. Memory is the JavaScript heap the grid
-          keeps after garbage collection: a grid that keeps nothing per row uses
-          little, whatever the row count.
+          grid stops changing the DOM.{' '}
+          {totalMemory
+            ? 'Memory is what the grid keeps after garbage collection: its JavaScript heap, its ArrayBuffers (typed arrays) and any WebAssembly memory.'
+            : 'Memory is the JavaScript heap the grid keeps after garbage collection.'}{' '}
+          A grid that keeps nothing per row uses little, whatever the row count.
         </p>
         <BenchmarkChart
           title="Mount 1,000,000 rows"
@@ -537,11 +643,19 @@ export function FrameworkBenchmarkPage(props: FrameworkBenchmarkConfig) {
           ]}
         />
         <BenchmarkChart
-          title="JS heap retained by the grid"
-          subtitle="after garbage collection"
+          title={
+            totalMemory
+              ? 'Memory retained by the grid'
+              : 'JS heap retained by the grid'
+          }
+          subtitle={
+            totalMemory
+              ? 'JS heap + ArrayBuffers + WebAssembly memory, after garbage collection'
+              : 'after garbage collection'
+          }
           unit="MB"
           series={allSeries}
-          rows={[row('1,000,000 rows', 'mount', 'heapMB')]}
+          rows={[row('1,000,000 rows', 'mount', run.memoryKey)]}
         />
         <ScenarioTable run={run} scenario="mount" />
 
@@ -728,6 +842,62 @@ export function FrameworkBenchmarkPage(props: FrameworkBenchmarkConfig) {
         ) : null}
       </Section>
 
+      {showHistory ? (
+        <Section
+          id="history"
+          title="History"
+          lead={
+            <p>
+              Every set of versions the benchmark has measured since{' '}
+              {historyFrom}: it runs again on GitHub Actions for every new
+              version of any of the grids. The hosted runners don&apos;t all
+              have the same processor, and when it changes, the numbers of every
+              grid move with it - compare the grids within a run more than one
+              run with the next. The processor of each run is in the tooltips
+              and the tables.
+            </p>
+          }
+        >
+          <BenchmarkHistoryLegend series={allSeries} />
+          <div className={historyStyles.grid}>
+            <BenchmarkHistoryChart
+              title="Mount: first rows painted"
+              subtitle="1,000,000 rows, median of each run"
+              unit="ms"
+              series={allSeries}
+              points={history.mount}
+            />
+            {hasHistory(history.sort) ? (
+              <BenchmarkHistoryChart
+                title="Sort a string column, ascending"
+                subtitle="1,000,000 rows, median of each run"
+                unit="ms"
+                series={sortSeries}
+                points={history.sort}
+              />
+            ) : null}
+            {hasHistory(history.memory) ? (
+              <BenchmarkHistoryChart
+                title="Memory retained by the grid"
+                subtitle={memorySubtitle}
+                unit="MB"
+                series={allSeries}
+                points={history.memory}
+              />
+            ) : null}
+            {hasHistory(history.feed) ? (
+              <BenchmarkHistoryChart
+                title="Live feed, sorted: lag at the end"
+                subtitle="50 updates a second, last update to painted"
+                unit="ms"
+                series={allSeries}
+                points={history.feed}
+              />
+            ) : null}
+          </div>
+        </Section>
+      ) : null}
+
       <Section
         id="grids"
         title={`The ${run.grids.length} grids`}
@@ -815,11 +985,22 @@ export function FrameworkBenchmarkPage(props: FrameworkBenchmarkConfig) {
                 difference&quot;.
               </li>
               <li>
-                The same measuring code, scenarios and statistics as the{' '}
-                <Link href={DOCS_FRAMEWORK_BENCHMARK.react}>
-                  React benchmark
-                </Link>
-                .
+                {framework === 'react' ? (
+                  <>
+                    The same measuring code, scenarios and statistics as the{' '}
+                    <Link href={DOCS_FRAMEWORK_BENCHMARK.vue}>Vue</Link> and{' '}
+                    <Link href={DOCS_FRAMEWORK_BENCHMARK.angular}>Angular</Link>{' '}
+                    benchmarks.
+                  </>
+                ) : (
+                  <>
+                    The same measuring code, scenarios and statistics as the{' '}
+                    <Link href={DOCS_FRAMEWORK_BENCHMARK.react}>
+                      React benchmark
+                    </Link>
+                    .
+                  </>
+                )}
               </li>
             </ul>
           </div>
@@ -941,6 +1122,11 @@ BENCH_HEADLESS=1 BENCH_SIZES=300k BENCH_SCENARIOS=mount,sort-string BENCH_RUNS=3
           <a className={styles.button} href={`${runPath}/results.json`}>
             Raw results (JSON)
           </a>
+          {props.links?.map((link) => (
+            <Link key={link.href} className={styles.button} href={link.href}>
+              {link.label}
+            </Link>
+          ))}
           <Link
             className={`${styles.button} ${styles.buttonPrimary}`}
             href="/compare"
