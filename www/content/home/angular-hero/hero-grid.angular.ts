@@ -25,7 +25,6 @@ import {
   GROUP_REDUCERS,
   PIVOT_REDUCERS,
   SPARK_VIEW_BOX,
-  SPARK_WIDTH,
   getColumnMenuItems,
   makeColumns,
   makeGroupColumn,
@@ -131,8 +130,8 @@ const DEVTOOLS_DEBUG_ID = 'live-demo-angular';
       #spark
       let-line="line"
       let-area="area"
+      let-dot="dot"
       let-up="up"
-      let-lastY="lastY"
     >
       <svg
         [class]="'hero-spark hero-spark--' + (up ? 'up' : 'down')"
@@ -146,13 +145,11 @@ const DEVTOOLS_DEBUG_ID = 'live-demo-angular';
           [attr.d]="line"
           vector-effect="non-scaling-stroke"
         ></path>
-        <circle
+        <path
           class="hero-spark__dot"
-          [attr.cx]="sparkWidth"
-          [attr.cy]="lastY"
-          r="1.6"
+          [attr.d]="dot"
           vector-effect="non-scaling-stroke"
-        ></circle>
+        ></path>
       </svg>
     </ng-template>
 
@@ -241,7 +238,6 @@ export class HeroGrid {
   protected readonly columnPinning = COLUMN_PINNING;
   protected readonly getColumnMenuItems = getColumnMenuItems;
   protected readonly sparkViewBox = SPARK_VIEW_BOX;
-  protected readonly sparkWidth = SPARK_WIDTH;
   // the grid fills .hero-grid: the hosts above it add no box (display: contents)
   protected readonly domProps = { style: { height: '100%' } };
   // narrow screens start without the long Name column, so Price fits

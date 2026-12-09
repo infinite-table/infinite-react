@@ -353,6 +353,12 @@
   color: var(--hero-muted);
 }
 
+/* a cell's content box is sized to its content: stretch it, so the
+   sparkline fills the column at any width */
+.InfiniteCell_content:has(.hero-spark) {
+  flex: 1 1 0;
+  min-width: 0;
+}
 .hero-spark {
   display: block;
   width: 100%;
@@ -368,20 +374,24 @@
   stroke: none;
   opacity: 0.16;
 }
+/* a zero-length path: the round cap of its non-scaling stroke is the dot */
+.hero-spark__dot {
+  fill: none;
+  stroke-width: 4px;
+  stroke-linecap: round;
+}
 .hero-spark--up .hero-spark__line,
 .hero-spark--up .hero-spark__dot {
   stroke: var(--hero-up);
 }
-.hero-spark--up .hero-spark__area,
-.hero-spark--up .hero-spark__dot {
+.hero-spark--up .hero-spark__area {
   fill: var(--hero-up);
 }
 .hero-spark--down .hero-spark__line,
 .hero-spark--down .hero-spark__dot {
   stroke: var(--hero-down);
 }
-.hero-spark--down .hero-spark__area,
-.hero-spark--down .hero-spark__dot {
+.hero-spark--down .hero-spark__area {
   fill: var(--hero-down);
 }
 
