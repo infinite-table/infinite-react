@@ -354,8 +354,11 @@
 }
 
 /* a cell's content box is sized to its content: stretch it, so the
-   sparkline fills the column at any width */
-.InfiniteCell_content:has(.hero-spark) {
+   sparkline, the volume bar and the day range fill the column at any width
+   (the day range, all absolutely positioned, would otherwise be 0 wide) */
+.InfiniteCell_content:has(.hero-spark),
+.InfiniteCell_content:has(.hero-vol),
+.InfiniteCell_content:has(.hero-range) {
   flex: 1 1 0;
   min-width: 0;
 }
