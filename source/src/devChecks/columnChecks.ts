@@ -16,9 +16,13 @@ const isGenerated = (column: AnyColumn) =>
 const RENDERERS = [
   'render',
   'renderValue',
+  'renderGroupValue',
+  'renderLeafValue',
   'renderSelectionCheckBox',
   'renderRowDetailIcon',
   'renderTreeIcon',
+  'renderTreeIconForParentNode',
+  'renderTreeIconForLeafNode',
   'renderGroupIcon',
 ];
 

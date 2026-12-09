@@ -368,6 +368,7 @@ describe('COL001, COL002, COL003: the columns', () => {
           // a spacer: there for its look
           spacer: { maxWidth: 10, style: { background: 'transparent' } },
           computed: { renderValue: () => 'x' },
+          leaf: { renderLeafValue: () => 'x' },
           selection: { renderSelectionCheckBox: true },
         },
       },
@@ -515,6 +516,21 @@ describe('the warnings that had no code', () => {
       ],
     });
     expect(codes()).toEqual(['DS011']);
+  });
+
+  test('DS011: not when the filter function lets no row through', async () => {
+    await renderGrid({
+      data: rows([1, 2]),
+      // could be `isActive(data) && defaultFilterFunction(...)`
+      filterFunction: () => false,
+      defaultFilterValue: [
+        {
+          field: 'name',
+          filter: { type: 'string', operator: 'includes', value: 'row' },
+        },
+      ],
+    });
+    expect(warnings).toEqual([]);
   });
 
   test('COL011: a column group in a group that does not exist', async () => {

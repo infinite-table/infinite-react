@@ -355,6 +355,10 @@ export function filterDataArray<T>(params: FilterDataSourceParams<T>) {
     __DEV_CHECKS__ &&
     (filterFunction || treeFilterFunction) &&
     params.dataArray.length &&
+    // rows got through, and none of them through the column filters. With
+    // no rows left, the function may have stopped before it got to them
+    // (`isActive(data) && defaultFilterFunction(...)`)
+    dataArray.length &&
     getDefaultFilterFunctionCalls() === defaultCallsBefore &&
     getActiveFilters(filterValue, filterTypes).length
   ) {
