@@ -38,6 +38,7 @@
 
 # the indexes of the docs as Markdown, without the extension
 /llms /llms.md 301
+/llms-full /llms-full.md 301
 /react/llms /react/llms.md 301
 /vue/llms /vue/llms.md 301
 /angular/llms /angular/llms.md 301

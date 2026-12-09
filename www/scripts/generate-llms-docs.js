@@ -14,7 +14,8 @@
 //                                 the indexes of React, Vue and Angular again,
 //                                 at the addresses they had first (the
 //                                 llmstxt.org convention)
-//   - public/llms-full.txt        all docs + blog content concatenated
+//   - public/llms-full.md         all docs + blog content concatenated (also at
+//                                 llms-full.txt, the address it had first)
 //
 // Runs after `index-content` (needs src/.gen/index.json). The generated
 // files are gitignored and copied into `out/` by the static export.
@@ -682,7 +683,7 @@ function run() {
     '',
     '## Optional',
     '',
-    `- [All docs and blog posts in one file](${BASE_URL}/llms-full.txt): the React docs, over 2 MB`,
+    `- [All docs and blog posts in one file](${BASE_URL}/llms-full.md): the React docs, over 2 MB`,
     '',
   ]);
 
@@ -709,23 +710,23 @@ function run() {
     '',
     '## Optional',
     '',
-    `- [All docs and blog posts in one file](${BASE_URL}/llms-full.txt): the React docs, over 2 MB`,
+    `- [All docs and blog posts in one file](${BASE_URL}/llms-full.md): the React docs, over 2 MB`,
     '',
   ].join('\n');
   writePublic('llms.md', rootIndex);
 
-  fs.writeFileSync(
-    path.join(PUBLIC_DIR, 'llms-full.txt'),
-    [...docsEntries, ...blogEntries]
-      .map((e) => e.markdown)
-      .join('\n\n---\n\n'),
-  );
+  const full = [...docsEntries, ...blogEntries]
+    .map((e) => e.markdown)
+    .join('\n\n---\n\n');
+  writePublic('llms-full.md', full);
+  // the address it had first
+  writePublic('llms-full.txt', full);
 
   const otherDocsCounts = otherDocsEntries
     .map(({ framework, entries }) => ` + ${entries.length} ${labelOf(framework)} docs`)
     .join('');
   console.log(
-    `generate-llms-docs: wrote ${docsEntries.length} docs${otherDocsCounts} + ${blogEntries.length} blog .md pages, blog/index.md, llms.md with an llms.md per framework (and their .txt copies) and llms-full.txt`,
+    `generate-llms-docs: wrote ${docsEntries.length} docs${otherDocsCounts} + ${blogEntries.length} blog .md pages, blog/index.md, llms.md with an llms.md per framework (and their .txt copies) and llms-full.md`,
   );
 }
 
