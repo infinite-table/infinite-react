@@ -1,5 +1,6 @@
 ---
 title: A minimalist theme for your favorite React DataGrid
+description: "Meet the minimalist theme for the Infinite Table React DataGrid, and see how to apply it in light and dark mode."
 author: admin
 date: 2024-05-27
 tags: theming

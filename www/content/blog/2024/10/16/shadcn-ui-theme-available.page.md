@@ -1,5 +1,6 @@
 ---
 title: shadcn/ui theme available for the InfiniteTable React DataGrid
+description: "Use Infinite Table with the shadcn/ui look: a DataGrid theme built on your shadcn/ui CSS variables, with dark mode."
 author: admin
 date: 2024-10-16
 tags: theming

@@ -15,6 +15,12 @@ export function MetaProperties({ blogPostPaths }: { blogPostPaths: string[] }) {
   return (
     <>
       <link rel="icon shortcut" type="image/x-icon" href="/favicon.ico"></link>
+      <link
+        rel="alternate"
+        type="application/rss+xml"
+        title="Infinite Table blog"
+        href="https://infinite-table.com/feed.xml"
+      />
       {!post ? (
         <>
           <meta

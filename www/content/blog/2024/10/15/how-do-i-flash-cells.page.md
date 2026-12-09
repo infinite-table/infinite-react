@@ -1,5 +1,6 @@
 ---
 title: Flashing column cells in Infinite Table
+description: "Flash DataGrid cells when their value changes, useful for real-time and financial data, and customize the flash duration."
 author: admin
 date: 2024-10-15
 tags: realtime, customizing

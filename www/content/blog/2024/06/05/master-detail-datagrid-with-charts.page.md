@@ -1,5 +1,6 @@
 ---
 title: Master Detail React DataGrid with Charts
+description: "Switch between a table and a chart in the detail of a DataGrid row, with one DataSource that feeds both."
 author: admin
 date: 2024-06-05
 tags: master-detail
