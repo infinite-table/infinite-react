@@ -43,12 +43,20 @@
     // file never runs it.
     "not_found_handling": "none"
   },
+  // /.netlify/functions/*, the paths the functions had on Netlify (Paddle's
+  // webhook and the docs demos call them):
   "vars": {
-    // where the functions in ../functions still run
-    "FUNCTIONS_ORIGIN": "https://infinite-table.netlify.app"
+    // json-server: the demo data, from the data server (../../data-server)
+    "DATA_ORIGIN": "https://data.infinite-table.com"
   },
-  // a preview gets nothing from the settings above, and none of the secrets
+  "services": [
+    // on-paddle-subscription and email-license: ../license-worker
+    { "binding": "LICENSE", "service": "infinite-table-license" }
+  ],
+  // A preview gets nothing from the settings above, and none of the secrets.
+  // Its functions are those of the live site.
   "previews": {
-    "vars": { "FUNCTIONS_ORIGIN": "https://infinite-table.netlify.app" }
+    "vars": { "DATA_ORIGIN": "https://data.infinite-table.com" },
+    "services": [{ "binding": "LICENSE", "service": "infinite-table-license" }]
   }
 }

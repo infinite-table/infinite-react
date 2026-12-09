@@ -86,7 +86,9 @@ jobs:
       # before anything is published: the check that only Paddle can ask for
       # a license
       - name: Test the functions
-        run: node --test www/functions/on-paddle-subscription/paddle-signature.test.js
+        run: |
+          node --test www/license-worker/test/paddle-signature.test.mjs
+          node --test www/functions/on-paddle-subscription/paddle-signature.test.js
 
       # the site API (www/worker) against a local Worker: sign-ins are checked
       # with keys of the sizes Clerk uses (a 3072-bit key was once refused)
@@ -129,8 +131,8 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
 
-      # Netlify only runs the functions (www/functions) now. It also has the
-      # whole site, to go back to: it builds what master has in this repo.
+      # Nothing calls Netlify now. It keeps the whole site and its functions
+      # (www/functions), to go back to: it builds what master has in this repo.
       - name: Checkout the repo that Netlify builds
         if: github.ref_name == 'master'
         uses: actions/checkout@v5
