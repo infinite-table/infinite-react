@@ -35,10 +35,6 @@ const VUE_REPLACEMENTS = [
   // the Vue docs and the Vue home page
   ['https://infinite-table.com/docs', 'https://infinite-table.com/vue/docs'],
   [
-    'https://infinite-table.com/llms.txt',
-    'https://infinite-table.com/vue/llms.txt',
-  ],
-  [
     'href="https://infinite-table.com"',
     'href="https://infinite-table.com/vue"',
   ],
@@ -77,10 +73,6 @@ const ANGULAR_REPLACEMENTS = [
   [
     'https://infinite-table.com/docs',
     'https://infinite-table.com/angular/docs',
-  ],
-  [
-    'https://infinite-table.com/llms.txt',
-    'https://infinite-table.com/angular/llms.txt',
   ],
   [
     'href="https://infinite-table.com"',
