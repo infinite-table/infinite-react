@@ -1,5 +1,6 @@
 ---
 title: 'Infinite Table Alpha Launch 🚀'
+description: "The first alpha of Infinite Table is on npm: what it is, who it is for, and our plans for the React DataGrid."
 author: [admin]
 date: 2021-12-10
 tags: product

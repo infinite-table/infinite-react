@@ -1,5 +1,6 @@
 ---
 title: How to use Excel-like editing in your DataGrid
+description: "Let users start editing a DataGrid cell just by typing, as in Excel, with the instantEdit keyboard shortcut."
 author: admin
 date: 2024-06-13
 tags: editing

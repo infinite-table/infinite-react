@@ -1,5 +1,6 @@
 ---
 title: DataGrid Keyboard Navigation
+description: "Navigate the cells and rows of a React DataGrid with the arrow keys, page up/down and home/end, with the keyboard navigation in Infinite Table."
 author: [admin]
 excerpt: With version `0.3.6` Infinite Table added keyboard navigation to your favorite React DataGrid component.
 date: 2022-06-24
