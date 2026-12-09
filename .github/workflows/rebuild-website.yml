@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'www/**'
+      # published on the site: www/scripts/generate-skills.mjs
+      - 'skills/infinite-dev/**'
     branches:
       - '**'
   workflow_call:

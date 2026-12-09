@@ -87,6 +87,17 @@ In a template they are the `<infinite-data-source>` and `<infinite-table>` eleme
 
 </FrameworkContent>
 
+## The Size of the Grid
+
+`InfiniteTable` renders only the rows that are visible, so it needs a height. It doesn't take the height of the element around it: without a height of its own, the grid is `100px` high, also in a taller container. Give the grid a height:
+
+```tsx file="grid-size.snippet.tsx" region="grid-size"
+```
+
+- `height: 100%` is the height of the element around the grid, so that element needs a height: `80vh`, `500px`, or the rest of the page in a flex layout.
+- If the grid is directly in a flex container, give it `flex: 1` instead. In a row container, a grid without it also shrinks to a narrow strip.
+- A container with `display: grid` and a height stretches the grid, with nothing to set on the grid itself.
+
 ## TypeScript Types
 
 Our `TypeScript` types are published as part of the package, as named exports from the root of the package.

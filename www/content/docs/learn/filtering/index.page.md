@@ -34,7 +34,7 @@ Whenever filters change, <DPropLink name="onFilterChange" /> will be called with
 
 The above snippet will show a `number` filter for the `age` column. There are two filter types available at this stage in Infinite Table:
 
-- `string` - with the following operators available: `contains`, `eq`, `startsWith` and `endsWith`
+- `string` - with the following operators available: `includes`, `eq`, `startsWith` and `endsWith`
 - `number` - with the following operators available: `eq`,`neq`, `gt`, `gte`, `lt` and `lte`
 
 ## Defining Filterable Columns

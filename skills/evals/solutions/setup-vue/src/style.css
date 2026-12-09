@@ -1,0 +1,66 @@
+:root {
+  --page: #ffffff;
+  --text: #1f2430;
+  --line: #d9dce3;
+  font-family: system-ui, sans-serif;
+  color: var(--text);
+  background: var(--page);
+}
+
+:root[data-theme='dark'] {
+  --page: #14171f;
+  --text: #e6e8ee;
+  --line: #2c313d;
+}
+
+body {
+  margin: 0;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.app-main {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+}
+
+.status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.status-new {
+  background: #2563eb;
+}
+
+.status-paid {
+  background: #15803d;
+}
+
+.status-shipped {
+  background: #7c3aed;
+}
+
+.status-cancelled {
+  background: #b91c1c;
+}
