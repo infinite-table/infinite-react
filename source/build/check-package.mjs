@@ -261,7 +261,7 @@ try {
 } catch (error) {
   result.error = error.message;
 }
-result.warned = warnings.some((text) => text.includes('Cannot find column group missing'));
+result.warned = warnings.some((text) => text.includes('COL011: the column group "person" is in the column group "missing"'));
 console.log('RESULT' + JSON.stringify(result));
 process.exit(0);
 `,

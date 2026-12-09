@@ -1,5 +1,5 @@
 import { type DebugLogger } from '../../../utils/debugPackage';
-import { warnOnce } from '../../../utils/logger';
+import { devWarning } from '../../../devChecks/devWarning';
 import {
   checkDuplicateKey,
   startDuplicateKeyCheck,
@@ -758,11 +758,15 @@ export function deriveStateFromProps<T extends any>(params: {
     (oldState.sortInfo !== state.sortInfo ||
       oldState.filterValue !== state.filterValue)
   ) {
-    warnOnce(
-      `The <DataSource /> "data" function is not called again when sorting or filtering changes - sorting and filtering happen in the browser. If your server should sort or filter, set "shouldReloadData" (eg: shouldReloadData={{ sortInfo: true, filterValue: true }}).`,
-      'data function without shouldReloadData',
-      state.logger,
-    );
+    // quiet: sorting and filtering in the browser is often what is wanted
+    devWarning({
+      code: 'DS010',
+      message: `the "data" function of the DataSource is not called again when sorting or filtering changes: the rows it returned are sorted and filtered in the browser.
+If your server should sort or filter, set "shouldReloadData" to { sortInfo: true, filterValue: true }.`,
+      about: 'shouldReloadData',
+      quiet: true,
+      debugId: props.debugId,
+    });
   }
 
   const rowDisabledState = state.rowDisabledState;

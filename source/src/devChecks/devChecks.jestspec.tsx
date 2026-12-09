@@ -269,3 +269,323 @@ describe('the listeners of the debug package', () => {
     expect(seen.sort()).toEqual([false, true]);
   });
 });
+
+// the same objects on every render, unless a test passes others
+const NO_ROWS: Row[] = [];
+const NAME_COLUMN = { name: { field: 'name' as const } };
+
+/** a grid that gets new props on every render, from `getProps` */
+async function mountGrid(
+  getProps: () => {
+    dataSource?: Partial<DataSourceProps<Row>> & Record<string, unknown>;
+    table?: Partial<InfiniteTableProps<Row>> & Record<string, unknown>;
+  },
+) {
+  const { DataSource, InfiniteTable } = modules;
+  const root = createRoot(getContainer());
+  const render = () =>
+    act(async () => {
+      const { dataSource = {}, table = {} } = getProps();
+      root.render(
+        <DataSource<Row>
+          {...({ primaryKey: 'id', data: NO_ROWS, ...dataSource } as any)}
+        >
+          <InfiniteTable<Row> columns={NAME_COLUMN} {...(table as any)} />
+        </DataSource>,
+      );
+    });
+  await render();
+  unmount = () => act(() => root.unmount());
+  return { rerender: render };
+}
+
+/** the api of a grid, from onReady */
+function apiCatcher() {
+  const apis: { api?: any; dataSourceApi?: any } = {};
+  return {
+    apis,
+    onReady: ({ api, dataSourceApi }: any) => {
+      apis.api = api;
+      apis.dataSourceApi = dataSourceApi;
+    },
+  };
+}
+
+describe('PROP002 and PROP003: props with a value and a default', () => {
+  test('PROP003: a prop and its default', async () => {
+    await renderGrid({ sortInfo: [], defaultSortInfo: [] });
+    expect(codes()).toEqual(['PROP003']);
+    expect(warnings[0]).toContain(
+      '<DataSource /> has both "sortInfo" and "defaultSortInfo": "sortInfo" is used',
+    );
+  });
+
+  test('PROP002: a change of a controlled prop that nothing listens to', async () => {
+    const { apis, onReady } = apiCatcher();
+    await renderGrid({ data: rows([1, 2]), sortInfo: [] }, { onReady });
+    await act(async () => {
+      apis.dataSourceApi.setSortInfo([{ field: 'name', dir: -1 }]);
+    });
+    expect(codes()).toEqual(['PROP002']);
+    expect(warnings[0]).toContain('a change of "sortInfo" was dropped');
+    expect(warnings[0]).toContain('pass "onSortInfoChange"');
+  });
+
+  test('PROP002: not when something listens, or when the value is the same', async () => {
+    const { apis, onReady } = apiCatcher();
+    const onSortInfoChange = jest.fn();
+    await renderGrid(
+      { data: rows([1, 2]), sortInfo: [{ field: 'name', dir: 1 }] },
+      { onReady },
+    );
+    await act(async () => {
+      // a new array with the same content
+      apis.dataSourceApi.setSortInfo([{ field: 'name', dir: 1 }]);
+    });
+    unmount?.();
+
+    const second = apiCatcher();
+    await renderGrid(
+      { data: rows([1, 2]), sortInfo: [], onSortInfoChange },
+      { onReady: second.onReady },
+    );
+    await act(async () => {
+      second.apis.dataSourceApi.setSortInfo([{ field: 'name', dir: -1 }]);
+    });
+    expect(onSortInfoChange).toHaveBeenCalled();
+    expect(warnings).toEqual([]);
+  });
+});
+
+describe('COL001, COL002, COL003: the columns', () => {
+  test('COL003: a column with nothing to show', async () => {
+    await renderGrid(
+      { data: rows([1]) },
+      {
+        columns: {
+          name: { field: 'name' },
+          empty: { header: 'Empty' },
+          // a spacer: there for its look
+          spacer: { maxWidth: 10, style: { background: 'transparent' } },
+          computed: { renderValue: () => 'x' },
+          selection: { renderSelectionCheckBox: true },
+        },
+      },
+    );
+    expect(codes()).toEqual(['COL003']);
+    expect(warnings[0]).toContain('the column "empty" has nothing to show');
+  });
+
+  test('COL001: a field that none of the rows has', async () => {
+    await renderGrid(
+      { data: rows([1, 2]) },
+      { columns: { name: { field: 'nmae' as any } } },
+    );
+    expect(codes()).toEqual(['COL001']);
+    expect(warnings[0]).toContain(
+      'the column "name" shows the field "nmae", which none of the first 2 rows has',
+    );
+    expect(warnings[0]).toContain('Did you mean "name"?');
+  });
+
+  test('COL001: not for a field that looks like none of the properties: it can come later', async () => {
+    await renderGrid(
+      { data: rows([1, 2]) },
+      {
+        columns: {
+          price: { field: 'price' as any },
+          // a different case is a misspelling
+          city: { field: 'CITY' as any },
+        },
+      },
+    );
+    expect(codes()).toEqual(['COL001']);
+    expect(warnings[0]).toContain('Did you mean "city"?');
+  });
+
+  test('COL001: not for sparse data, nor a column with a valueGetter', async () => {
+    await renderGrid(
+      {
+        data: [
+          { id: 1, name: 'a' },
+          { id: 2, name: 'b', city: undefined },
+        ],
+      },
+      {
+        columns: {
+          city: { field: 'city' },
+          full: { field: 'fullName' as any, valueGetter: () => 'x' },
+        },
+      },
+    );
+    expect(warnings).toEqual([]);
+  });
+
+  test('COL001: in a tree, the leaf nodes of the data count, not the rows on screen', async () => {
+    const { TreeDataSource, TreeGrid } = modules;
+    const root = createRoot(getContainer());
+    unmount = () => act(() => root.unmount());
+    const tree = (extension: string) => [
+      // collapsed, and an empty folder: the one leaf row on screen
+      {
+        id: 'docs',
+        name: 'Documents',
+        children: [{ id: 'cv', name: 'CV', [extension]: 'pdf' }],
+      },
+      { id: 'empty', name: 'Empty', children: [] },
+    ];
+    const render = (extension: string) =>
+      act(async () => {
+        root.render(
+          <TreeDataSource<any>
+            key={extension}
+            primaryKey="id"
+            data={tree(extension)}
+            defaultTreeExpandState={{
+              defaultExpanded: false,
+              expandedPaths: [],
+            }}
+          >
+            <TreeGrid<any>
+              columns={{
+                name: { field: 'name', renderTreeIcon: true },
+                extension: { field: 'extension' },
+              }}
+            />
+          </TreeDataSource>,
+        );
+      });
+
+    await render('extension');
+    expect(warnings).toEqual([]);
+
+    await render('extention');
+    expect(codes()).toEqual(['COL001']);
+    expect(warnings[0]).toContain('none of the first 1 rows has');
+  });
+
+  test('COL002: new columns on every render, many times a second', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    const { rerender } = await mountGrid(() => ({
+      table: { columns: { name: { field: 'name' } } },
+    }));
+    for (let i = 0; i < 10; i++) {
+      await rerender();
+    }
+    expect(codes()).toEqual(['COL002']);
+    expect(warnings[0]).toContain(
+      '"columns" was a new object 10 times in 0 ms',
+    );
+  });
+});
+
+describe('the warnings that had no code', () => {
+  test('DS001: new data on every render, many times a second', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    const { rerender } = await mountGrid(() => ({
+      dataSource: { data: rows([1, 2]) },
+    }));
+    for (let i = 0; i < 10; i++) {
+      await rerender();
+    }
+    expect(codes()).toEqual(['DS001']);
+    expect(warnings[0]).toContain(
+      'the "data" of the DataSource was a new array 10 times',
+    );
+  });
+
+  test('SORT001: an unknown sort type', async () => {
+    await renderGrid({
+      data: rows([1, 2]),
+      defaultSortInfo: [{ field: 'name', dir: 1, type: 'nope' }],
+    });
+    expect(codes()).toEqual(['SORT001']);
+    expect(warnings[0]).toContain('unknown sort type "nope"');
+  });
+
+  test('DS011: a filter function that leaves out the column filters', async () => {
+    await renderGrid({
+      data: rows([1, 2]),
+      filterFunction: () => true,
+      defaultFilterValue: [
+        {
+          field: 'name',
+          filter: { type: 'string', operator: 'includes', value: 'row' },
+        },
+      ],
+    });
+    expect(codes()).toEqual(['DS011']);
+  });
+
+  test('COL011: a column group in a group that does not exist', async () => {
+    await renderGrid(
+      { data: rows([1]) },
+      {
+        columnGroups: { person: { header: 'Person', columnGroup: 'missing' } },
+        columns: { name: { field: 'name', columnGroup: 'person' } },
+      },
+    );
+    expect(codes()).toEqual(['COL011']);
+    expect(warnings[0]).toContain(
+      'the column group "person" is in the column group "missing"',
+    );
+  });
+
+  test('DEPR001: valueFormatter', async () => {
+    await renderGrid(
+      { data: rows([1]) },
+      { columns: { name: { field: 'name', valueFormatter: () => 'x' } } },
+    );
+    expect(codes()).toEqual(['DEPR001']);
+  });
+
+  test('API001, API003, API004: api calls that do nothing', async () => {
+    const { apis, onReady } = apiCatcher();
+    await renderGrid({ data: rows([1, 2]) }, { onReady });
+    act(() => {
+      apis.api.getCellValues({ columnId: 'nope', rowIndex: 0 });
+      apis.api.rowDetailApi.expandRowDetail(1);
+      apis.api.keyboardNavigationApi.gotoNextRow();
+    });
+    expect(codes()).toEqual(['API001', 'API003', 'API004']);
+    expect(warnings[0]).toContain('found no column with the id "nope"');
+  });
+
+  test('DS013: a failing data function, with console.error, every time', async () => {
+    const errors: unknown[][] = [];
+    jest.spyOn(console, 'error').mockImplementation((...args) => {
+      errors.push(args);
+    });
+    const failure = new Error('the server is down');
+    await renderGrid({ data: () => Promise.reject(failure) });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(errors.length).toBe(1);
+    expect(`${errors[0][0]}`).toContain(
+      '[Infinite Table] DS013: the "data" function of the DataSource failed',
+    );
+    expect(errors[0][1]).toBe(failure);
+  });
+
+  test('DS010 is quiet: for the listeners, not the console', async () => {
+    const channels: string[] = [];
+    const stop = modules.debug.onLogIntent('IT:*:DevWarning:*', (intent) => {
+      channels.push(intent.channel);
+    });
+    const { apis, onReady } = apiCatcher();
+    await renderGrid(
+      { data: () => Promise.resolve(rows([1, 2])) },
+      { onReady },
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await act(async () => {
+      apis.dataSourceApi.setSortInfo([{ field: 'name', dir: -1 }]);
+    });
+    stop();
+    expect(channels).toContain('IT:DebugID=undefined:DevWarning:DS010');
+    expect(warnings).toEqual([]);
+  });
+});

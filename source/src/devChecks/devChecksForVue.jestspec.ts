@@ -111,3 +111,33 @@ test('PROP001 on the data source', async () => {
     '"rowHeight" is a prop of <InfiniteTable>, not of <DataSource>',
   );
 });
+
+describe('PROP002 in Vue: v-model and update: listeners', () => {
+  async function changeSortInfo(dataSourceProps: Record<string, unknown>) {
+    let dataSourceApi: any;
+    await renderGrid(
+      { data: [{ id: 1, name: 'a' }], sortInfo: [], ...dataSourceProps },
+      {
+        onReady: (params: any) => {
+          dataSourceApi = params.dataSourceApi;
+        },
+      },
+    );
+    dataSourceApi.setSortInfo([{ field: 'name', dir: -1 }]);
+    await nextTick();
+  }
+
+  test('a one-way :sortInfo drops the change, and says how to keep it', async () => {
+    await changeSortInfo({});
+    expect(codes()).toEqual(['PROP002']);
+    expect(warnings[0]).toContain('use v-model:sortInfo');
+    expect(warnings[0]).toContain('<DataSource> has "sortInfo"');
+  });
+
+  test('not with v-model:sortInfo (an update:sortInfo listener)', async () => {
+    const listener = jest.fn();
+    await changeSortInfo({ 'onUpdate:sortInfo': listener });
+    expect(listener).toHaveBeenCalled();
+    expect(warnings).toEqual([]);
+  });
+});

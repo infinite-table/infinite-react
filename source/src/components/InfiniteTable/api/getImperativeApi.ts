@@ -56,6 +56,7 @@ import {
   getKeyboardNavigationApi,
   InfiniteTableKeyboardNavigationApi,
 } from './getKeyboardNavigationApi';
+import { devWarning } from '../../../devChecks/devWarning';
 
 function isSortInfoForColumn<T>(
   sortInfo: DataSourceSingleSortInfo<T>,
@@ -612,16 +613,24 @@ class InfiniteTableApiImpl<T> implements InfiniteTableApi<T> {
 
     const column = computedColumnsMap.get(columnId);
     const rowInfo = dataSourceApi.getRowInfoByIndex(rowIndex);
-    const id = rowInfo?.id;
 
     if (!rowInfo || !column) {
-      if (!column) {
-        console.warn(`No column found with id: "${columnId}"`);
-      }
-      if (!rowInfo) {
-        console.warn(
-          `No row found with index: "${rowIndex}" or primary key: "${id}"`,
-        );
+      if (__DEV_CHECKS__) {
+        devWarning({
+          code: 'API001',
+          message: `"getCellValues" found no ${
+            !column ? `column with the id "${columnId}"` : ''
+          }${!column && !rowInfo ? ', and no ' : ''}${
+            !rowInfo
+              ? `row ${
+                  index != null
+                    ? `at the index ${index}`
+                    : `with the primary key ${String(primaryKey)}`
+                }`
+              : ''
+          }, so it returned null.`,
+          about: `getCellValues:${columnId}:${index ?? String(primaryKey)}`,
+        });
       }
       return null;
     }

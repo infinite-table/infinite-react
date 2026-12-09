@@ -13,6 +13,7 @@
  * written once for both.
  */
 import { startGridLayoutChecks } from '../../../devChecks/gridLayoutChecks';
+import { checkColumnFields } from '../../../devChecks/columnChecks';
 import { shallowEqualObjects } from '../../../utils/shallowEqualObjects';
 import type {
   ControllerEffect,
@@ -1251,6 +1252,30 @@ export function createRootEffects<T>(ctx: RootEffectsContext<T>): {
           stopLayoutChecks = startGridLayoutChecks({
             root: domRef,
             scroller: scrollerDOMRef,
+            debugId,
+          });
+        },
+      }),
+    );
+    // COL001 (React: in useDevTools)
+    layoutEffects.push(
+      defineEffect({
+        name: 'columnFieldsCheck',
+        runOnMount: true,
+        deps: () => ({
+          columns: state().columns,
+          data: dataSourceState().originalDataArray,
+        }),
+        run: () => {
+          const { columns, debugId } = getState();
+          const { originalDataArray, nodesKey, lazyLoad } =
+            getDataSourceState();
+          checkColumnFields({
+            columns,
+            computedColumns: getComputed().computedColumnsMap,
+            data: originalDataArray,
+            nodesKey: nodesKey as string | undefined,
+            lazyLoad,
             debugId,
           });
         },

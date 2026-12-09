@@ -274,3 +274,14 @@ function formatNames(names: string[]) {
   const last = quoted.pop();
   return quoted.length ? `${quoted.join(', ')} and ${last}` : `${last}`;
 }
+
+/** the component a prop belongs to, when only one of the two has it */
+export function componentOfProp(
+  name: string,
+): 'DataSource' | 'InfiniteTable' | null {
+  return isIn(DATA_SOURCE_PROPS, name)
+    ? 'DataSource'
+    : isIn(TABLE_PROPS, name)
+    ? 'InfiniteTable'
+    : null;
+}

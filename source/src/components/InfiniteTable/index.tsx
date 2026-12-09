@@ -77,6 +77,7 @@ import { useInfinitePortalContainer } from './hooks/useInfinitePortalContainer';
 import { getDebugChannel } from '../../utils/debugChannel';
 import { startGridLayoutChecks } from '../../devChecks/gridLayoutChecks';
 import { checkMisplacedProps } from '../../devChecks/misplacedProps';
+import { checkColumnsChurn } from '../../devChecks/columnChecks';
 import { GroupingToolbar } from './components/GroupingToolbar';
 import { DragDropProvider } from './components/draggable';
 import { InfiniteTableHeader } from './components/InfiniteTablePublicHeader';
@@ -469,6 +470,10 @@ const InfiniteTable: InfiniteTableComponent = function <T>(
   // Store for useSyncExternalStore-based selectors.
   // The store reference is stable (created once), only the snapshot updates.
   const [store] = React.useState(() => createInfiniteTableStore<T>());
+  if (__DEV_CHECKS__) {
+    // the store stands for the grid: it is the same on every render
+    checkColumnsChurn(store, props.columns, props.debugId);
+  }
   const TableStoreContext = getInfiniteTableStoreContext<T>();
   const table = (
     //@ts-ignore

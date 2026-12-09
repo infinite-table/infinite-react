@@ -89,17 +89,40 @@ export type VueManagedComponentConfig<
  */
 export function createVueNotifyChange(
   emit?: (event: string, ...args: any[]) => void,
+  /** whether the parent listens to an event (`v-model:x`, `@update:x`) */
+  hasListener?: (event: string) => boolean,
 ): NotifyChangeFn {
   return (props, callbackPropName, values) => {
-    defaultNotifyChange(props, callbackPropName, values);
+    let listened = defaultNotifyChange(props, callbackPropName, values);
 
     if (emit) {
       const match = /^on([A-Z].*)Change$/.exec(callbackPropName);
       if (match) {
         const propName = match[1].charAt(0).toLowerCase() + match[1].slice(1);
-        emit(`update:${propName}`, values[0]);
+        const event = `update:${propName}`;
+        emit(event, values[0]);
+        // without a way to tell, assume someone does
+        listened = listened || (hasListener ? hasListener(event) : true);
       }
     }
+    return listened;
+  };
+}
+
+/** `update:sortInfo` -> the vnode props `onUpdate:sortInfo` / `onUpdate:sort-info` */
+function hasVueListener(
+  vnodeProps: Record<string, unknown> | null | undefined,
+) {
+  return (event: string) => {
+    if (!vnodeProps) {
+      return false;
+    }
+    // compared without the case and the dashes: `onUpdate:sort-info` too
+    const normalize = (name: string) => name.replace(/-/g, '').toLowerCase();
+    const handler = normalize(`on${event}`);
+    return Object.keys(vnodeProps).some(
+      (key) => normalize(key) === handler && vnodeProps[key] != null,
+    );
   };
 }
 
@@ -215,6 +238,10 @@ export function buildManagedVueComponent<
 
     const notify = createVueNotifyChange(
       instance ? (event, ...args) => instance.emit(event, ...args) : undefined,
+      // only the development checks ask (PROP002)
+      __DEV_CHECKS__ && instance
+        ? (event) => hasVueListener(instance.vnode.props)(event)
+        : undefined,
     );
 
     const actions = createGeneratedActions<COMPONENT_STATE, T_PROPS>({

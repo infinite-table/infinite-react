@@ -47,10 +47,7 @@ import {
   updateDevToolsForInstance,
 } from '../../../utils/debugModeUtils';
 import { readThemeVars } from '../../../utils/themeVarsUtils';
-import {
-  DEV_WARNINGS_FOR_DEVTOOLS,
-  type DevWarningCode,
-} from '../../../devChecks/devWarning';
+import type { DevWarningCode } from '../../../devChecks/devWarning';
 import {
   DevToolsOverlay,
   DevToolsOverlayBg,
@@ -58,6 +55,48 @@ import {
 } from '../hooks/debugModeDevToolsOverlay.css';
 
 const cssFileLoadedVarName = stripVar(ThemeVars.loaded);
+
+/**
+ * The development warnings about grids with a `debugId`, by `debugId`, for
+ * the Warnings section of the grid in the extension. Kept from the start of
+ * the page, so a grid shows the ones from before the extension connected.
+ */
+const DEV_WARNINGS_FOR_DEVTOOLS = /* @__PURE__ */ new Map<
+  string,
+  Map<DevWarningCode, DebugWarningPayload>
+>();
+
+if (__DEV_CHECKS__) {
+  // devChecks/devWarning.ts: IT:DebugID=<debugId>:DevWarning:<code>
+  debug.onLogIntent('IT:*:DevWarning:*', (intent) => {
+    const parts = intent.channel.split(':');
+    const debugId = parts
+      .find((part) => part.startsWith('DebugID='))
+      ?.slice('DebugID='.length);
+    if (!debugId || debugId === 'undefined') {
+      return;
+    }
+    const code = parts[parts.length - 1] as DevWarningCode;
+    let warnings = DEV_WARNINGS_FOR_DEVTOOLS.get(debugId);
+    if (!warnings) {
+      warnings = new Map();
+      DEV_WARNINGS_FOR_DEVTOOLS.set(debugId, warnings);
+    }
+    warnings.set(code, {
+      code,
+      message: intent.args[0],
+      // a failure, not a mistake
+      type: code === 'DS013' ? 'error' : 'warning',
+      status: 'new',
+      debugId,
+    });
+    // a grid that isn't connected yet sends them when it connects
+    if (INSTANCES.has(debugId)) {
+      // some warnings are found while a component renders: update after it
+      queueMicrotask(() => updateDevToolsForInstance(debugId));
+    }
+  });
+}
 const messageBase = {
   source: 'infinite-table-page',
   target: 'infinite-table-devtools-background',

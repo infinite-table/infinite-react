@@ -10,6 +10,7 @@
  */
 import { DeepMap } from '../../utils/DeepMap';
 import { logDevToolsWarning } from '../../utils/debugModeUtils';
+import { warnAboutDataChurn } from '../../devChecks/dataChecks';
 import type { ControllerEffect } from '../hooks/controllerEffects';
 import type { Scrollbars } from '../InfiniteTable/types/InfiniteTableProps';
 import { debounce } from '../utils/debounce';
@@ -39,7 +40,9 @@ export type DataSourceEffectsContext<T> = {
   actions: DataSourceComponentActions<T>;
   api: DataSourceApi<T>;
   assignState: (state: Partial<DataSourceState<T>>) => void;
-  getDataSourceMasterContext: () => DataSourceMasterDetailContextValue | undefined;
+  getDataSourceMasterContext: () =>
+    | DataSourceMasterDetailContextValue
+    | undefined;
   /**
    * A reactive cell for the scrollbars of the table: `get` tracks, `set`
    * makes the effects reading it re-run.
@@ -413,6 +416,15 @@ export function createDataSourceEffects<T>(ctx: DataSourceEffectsContext<T>): {
           debugId: componentState.debugId,
           key: 'DS001',
         });
+        if (__DEV_CHECKS__) {
+          warnAboutDataChurn({
+            dataSource: componentState.idToIndexMap,
+            data: componentState.data,
+            count: dataChangeTimestamps.length,
+            time: timeDiff,
+            debugId: componentState.debugId,
+          });
+        }
       }
 
       if (typeof componentState.data !== 'function') {

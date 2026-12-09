@@ -10,4 +10,12 @@ export const DEV_HINTS = {
   import '@infinite-table/infinite-react/index.css';`,
   /** how to give the grid a height */
   setHeight: `<InfiniteTable domProps={{ style: { height: 500 } }} />`,
+  /** how a component is named in a message */
+  tag: (component: 'DataSource' | 'InfiniteTable') => `<${component} />`,
+  /** how to keep the value of a controlled prop: PROP002 and PROP003 */
+  keepTheValue: (prop: string, callback: string) =>
+    `pass "${callback}" and update "${prop}" with the value it gets`,
+  /** how to pass the same object on every render: DS001 and COL002 */
+  keepTheSame: (what: string) =>
+    `Create ${what} outside of the component, or with useMemo (useCallback for a function), so that every render passes the same object.`,
 };

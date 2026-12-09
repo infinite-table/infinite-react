@@ -20,6 +20,7 @@ import {
 import { getChangeDetect } from './getChangeDetect';
 import { DeepMap } from '../../../utils/DeepMap';
 import { raf } from '../../../utils/raf';
+import { devWarning } from '../../../devChecks/devWarning';
 
 /**
  * Framework-neutral data-loading logic, extracted from useLoadData.ts (which
@@ -256,7 +257,23 @@ export function loadData<T>(
   const onError = (error: unknown) => {
     // the previous rows are kept; a failed batch or group level is requested
     // again the next time it is needed
-    console.error('The DataSource "data" function failed:', error);
+    if (__DEV_CHECKS__) {
+      devWarning({
+        code: 'DS013',
+        message: `the "data" function of the DataSource failed: it threw, or the promise it returned was rejected. The grid keeps the rows it had${
+          componentState.lazyLoad
+            ? ', and asks for the missing ones again when they are needed'
+            : ''
+        }. The error is below.`,
+        details: [error],
+        about: 'data',
+        level: 'error',
+        repeat: true,
+        debugId: componentState.debugId,
+      });
+    } else {
+      console.error('The DataSource "data" function failed:', error);
+    }
 
     if (componentState.lazyLoad) {
       const groupKeys = dataParams.groupKeys || [];

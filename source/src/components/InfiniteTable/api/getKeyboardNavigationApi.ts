@@ -11,6 +11,7 @@ import {
   InfiniteTableState,
 } from '../types';
 import { InfiniteTableActions } from '../types/InfiniteTableState';
+import { devWarning } from '../../../devChecks/devWarning';
 
 type CellNavigationConfig = {
   direction: 'top' | 'bottom' | 'left' | 'right';
@@ -78,7 +79,14 @@ class KeyboardNavigationApi<T>
     const { activeRowIndex, keyboardNavigation } = getState();
 
     if (keyboardNavigation !== 'row') {
-      console.error('Keyboard navigation is not enabled for rows');
+      if (__DEV_CHECKS__) {
+        devWarning({
+          code: 'API004',
+          message: `a method of the keyboard navigation api for rows was called, but the "keyboardNavigation" of the grid is "${keyboardNavigation}", not "row", so it did nothing.
+Set "keyboardNavigation" to "row", or use the methods for cells.`,
+          about: 'keyboardNavigation',
+        });
+      }
       return false;
     }
 

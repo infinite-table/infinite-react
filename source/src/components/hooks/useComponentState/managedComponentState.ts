@@ -16,6 +16,10 @@ import { toUpperFirst } from '../../../utils/toUpperFirst';
 
 import { isControlled } from '../../utils/isControlled';
 import {
+  checkValueAndDefault,
+  warnAboutDroppedChange,
+} from '../../../devChecks/controlledProps';
+import {
   ComponentInterceptedActions,
   ComponentMappedCallbacks,
   ComponentStateGeneratedActions,
@@ -29,11 +33,12 @@ export type ManagedComponentDispatch = (action: any) => void;
  * frameworks (Vue emits, Svelte bindable writeback, Angular model signals)
  * will supply their own implementation.
  */
+/** returns whether something listens to the change */
 export type NotifyChangeFn = (
   props: any,
   callbackPropName: string,
   values: any[],
-) => void;
+) => boolean;
 
 export const notifyChange: NotifyChangeFn = (
   props: any,
@@ -44,7 +49,9 @@ export const notifyChange: NotifyChangeFn = (
 
   if (typeof callbackProp === 'function') {
     callbackProp(...values);
+    return true;
   }
+  return false;
 };
 
 export type ForwardPropsToStateFnResult<
@@ -169,6 +176,10 @@ export function initManagedState<
   } = params;
 
   let mappedState = {} as COMPONENT_MAPPED_STATE;
+
+  if (__DEV_CHECKS__ && propsToForward) {
+    checkValueAndDefault(props as any, Object.keys(propsToForward));
+  }
 
   if (propsToForward) {
     mappedState = forwardProps<
@@ -340,6 +351,9 @@ export function createGeneratedActions<T_STATE, T_PROPS>(params: {
       const state = getState();
 
       let notifyTheChange = true;
+      // something listens to the change: the callback, or (Vue) an event
+      let listened = false;
+      let callbackName = `on${toUpperFirst(stateKey)}Change` as string;
 
       if (interceptedActions && typeof interceptedActions[key] === 'function') {
         if (interceptedActions[key]!(value, { actions, state }) === false) {
@@ -352,7 +366,6 @@ export function createGeneratedActions<T_STATE, T_PROPS>(params: {
       // from the forwardFn below)
       if (notifyTheChange) {
         let callbackParams = [value];
-        let callbackName = `on${toUpperFirst(stateKey)}Change` as string;
 
         if (mappedCallbacks && mappedCallbacks[key]) {
           const res = mappedCallbacks[key](value, state);
@@ -360,7 +373,7 @@ export function createGeneratedActions<T_STATE, T_PROPS>(params: {
           callbackParams = res.callbackParams;
         }
 
-        notify(props, callbackName, callbackParams);
+        listened = notify(props, callbackName, callbackParams);
       }
 
       //@ts-ignore
@@ -374,6 +387,15 @@ export function createGeneratedActions<T_STATE, T_PROPS>(params: {
         !!allowedControlledPropOverrides?.[key as any as keyof T_PROPS];
 
       if (isControlled(stateKey as keyof T_PROPS, props) && !allowControlled) {
+        if (__DEV_CHECKS__ && notifyTheChange && !listened) {
+          warnAboutDroppedChange({
+            prop: stateKey,
+            callbackName,
+            value,
+            current: props[stateKey as keyof T_PROPS],
+            debugId: (props as { debugId?: string }).debugId,
+          });
+        }
         return;
       }
 

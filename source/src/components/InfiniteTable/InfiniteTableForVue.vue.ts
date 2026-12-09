@@ -9,6 +9,7 @@ import {
   ref,
   shallowRef,
   toRaw,
+  watch,
   watchEffect,
 } from 'vue';
 import type { ShallowRef } from 'vue';
@@ -59,6 +60,7 @@ import { getLicenseStatus } from './hooks/useLicense/getLicenseStatus';
 
 import { rafFn } from './utils/rafFn';
 import { checkMisplacedProps } from '../../devChecks/misplacedProps';
+import { checkColumnsChurn } from '../../devChecks/columnChecks';
 import {
   InfiniteCls,
   InfiniteClsHasPinnedEnd,
@@ -306,6 +308,14 @@ const InfiniteTableComponent = defineComponent({
   setup(props, { attrs }) {
     if (__DEV_CHECKS__) {
       checkMisplacedProps('InfiniteTable', attrs, props.debugId as string);
+      // an object that stands for this grid
+      const grid = {};
+      watch(
+        () => props.columns,
+        (columns) =>
+          checkColumnsChurn(grid, columns as object, props.debugId as string),
+        { immediate: true },
+      );
     }
     const dataSourceContext = useDataSourceContext();
 

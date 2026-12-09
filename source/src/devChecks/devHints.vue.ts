@@ -5,4 +5,9 @@ export const DEV_HINTS = {
 
   import '@infinite-table/infinite-vue/index.css';`,
   setHeight: `<InfiniteTable style="height: 500px" />`,
+  tag: (component: 'DataSource' | 'InfiniteTable') => `<${component}>`,
+  keepTheValue: (prop: string, _callback: string) =>
+    `use v-model:${prop}, or listen to "update:${prop}" and update "${prop}" with the value it gets`,
+  keepTheSame: (what: string) =>
+    `Create ${what} in the script, not in the template, so that every render passes the same object.`,
 };

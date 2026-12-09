@@ -1,6 +1,7 @@
 import { getCellContext } from '../components/InfiniteTableRow/columnRendering';
 import type { InfiniteTableState } from '../types';
 import type { InfiniteTableContextValue } from '../types/InfiniteTableContextValue';
+import { devWarning } from '../../../devChecks/devWarning';
 
 export type EditingCell<T> = NonNullable<InfiniteTableState<T>['editingCell']>;
 
@@ -61,13 +62,19 @@ export function getEditingCellContext<T>(
   });
 }
 
+/** only in development: in production the edit ends without a message */
 export function warnEditedRowGone(
   callbackName: string,
   editingCell: EditingCell<any>,
 ) {
-  console.warn(
-    `Skipping "${callbackName}": the edited row (primaryKey: ${String(
-      editingCell.primaryKey,
-    )}, rowIndex: ${editingCell.rowIndex}) is no longer in the data array.`,
-  );
+  if (__DEV_CHECKS__) {
+    devWarning({
+      code: 'EDIT001',
+      message: `"${callbackName}" was skipped: the row that was edited (primary key ${String(
+        editingCell.primaryKey,
+      )}) is no longer in the data, so the edit can't be saved.
+The data changed while the cell was edited: a new "data", a filter, or an update that removed the row.`,
+      about: `${callbackName}:${String(editingCell.primaryKey)}`,
+    });
+  }
 }
