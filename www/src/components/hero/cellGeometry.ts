@@ -12,7 +12,12 @@ const sparkScratch = new Float32Array(SPARK_LENGTH);
 export const SPARK_WIDTH = 100;
 export const SPARK_HEIGHT = 24;
 
-/** The SVG paths of a row's sparkline (its last ticks), in a 100×24 viewBox. */
+/**
+ * The SVG paths of a row's sparkline (its last ticks), in a 100×24 viewBox.
+ * The sparkline stretches to its cell (preserveAspectRatio none), so the end
+ * dot is a zero-length path: drawn with a round cap and a non-scaling stroke,
+ * it stays round at any column width, where a circle would turn into an ellipse.
+ */
 export function sparkGeometry(feed: HeroFeed, id: number) {
   const values = feed.sparkline(id, sparkScratch);
   let min = Infinity;
@@ -31,11 +36,13 @@ export function sparkGeometry(feed: HeroFeed, id: number) {
     const y = pad + (1 - (values[k] - min) / range) * (H - pad * 2);
     line += `${k ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
   }
+  const lastY =
+    pad + (1 - (values[SPARK_LENGTH - 1] - min) / range) * (H - pad * 2);
   return {
     line,
     area: `${line}L${W} ${H}L0 ${H}Z`,
+    dot: `M${W} ${lastY.toFixed(1)}h0`,
     up: values[SPARK_LENGTH - 1] >= values[0],
-    lastY: pad + (1 - (values[SPARK_LENGTH - 1] - min) / range) * (H - pad * 2),
   };
 }
 
