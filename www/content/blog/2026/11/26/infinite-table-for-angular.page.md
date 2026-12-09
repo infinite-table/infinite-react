@@ -72,7 +72,7 @@ The Angular package has the same feature set as the Vue one. A few things from t
 ```ts file="/docs/learn/getting-started/index.snippet.angular.ts" region="license-key"
 ```
 
-A license key works for all three frameworks. See <a href="/angular/docs/learn/getting-started/licensing" data-framework-explicit="" className="text-link hover:underline underline-offset-5 hover:text-link/80">licensing</a> and [pricing](/pricing) for the details.
+A license key works for all three frameworks. See <a href="/angular/docs/learn/licensing" data-framework-explicit="" className="text-link hover:underline underline-offset-5 hover:text-link/80">licensing</a> and [pricing](/pricing) for the details.
 
 ## For React and Vue users
 

@@ -5,17 +5,7 @@
   },
   {
     "title": "Getting Started",
-    "path": "/docs/learn/getting-started",
-    "routes": [
-      {
-        "path": "/docs/learn/getting-started/typescript-types",
-        "title": "TypeScript Types"
-      },
-      {
-        "path": "/docs/learn/getting-started/licensing",
-        "title": "Licensing"
-      }
-    ]
+    "path": "/docs/learn/getting-started"
   },
   {
     "title": "Working with Data",
@@ -106,7 +96,6 @@
       }
     ]
   },
-
   {
     "title": "Selection",
     "path": "/docs/learn/selection/row-selection",
@@ -126,7 +115,6 @@
     "title": "Keyboard Navigation",
     "path": "/docs/learn/keyboard-navigation/navigating-cells",
     "transient": true,
-
     "routes": [
       {
         "path": "/docs/learn/keyboard-navigation/navigating-cells",
@@ -197,7 +185,6 @@
   {
     "title": "Filtering",
     "path": "/docs/learn/filtering",
-
     "routes": [
       {
         "title": "Client-side Filtering",
@@ -287,7 +274,6 @@
     "title": "Master-Detail",
     "path": "/docs/learn/master-detail/overview",
     "transient": true,
-
     "routes": [
       {
         "title": "Overview",
@@ -333,6 +319,10 @@
         "path": "/docs/learn/tree-grid/tree-icon-rendering"
       }
     ]
+  },
+  {
+    "title": "TypeScript Types",
+    "path": "/docs/learn/typescript-types"
   },
   {
     "title": "Debugging and Developer Tools",
@@ -419,5 +409,9 @@
   {
     "title": "Benchmark",
     "path": "/benchmark"
+  },
+  {
+    "title": "Licensing",
+    "path": "/docs/learn/licensing"
   }
 ]

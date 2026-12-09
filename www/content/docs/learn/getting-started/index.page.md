@@ -198,7 +198,7 @@ Each of those has types provided for all the props it exposes, with the pattern 
 ```
 
 <HeroCards>
-<YouWillLearnCard title="Learn about our TypeScript typings" path="/docs/learn/getting-started/typescript-types">
+<YouWillLearnCard title="Learn about our TypeScript typings" path="/docs/learn/typescript-types">
 Read more about how to use our TypeScript types.
 </YouWillLearnCard>
 
@@ -306,7 +306,7 @@ You can use `@infinite-table/infinite-react` in 2 ways:
 </FrameworkContent>
 
 <HeroCards>
-<YouWillLearnCard title="More on Licensing" path="/docs/learn/getting-started/licensing">
+<YouWillLearnCard title="More on Licensing" path="/docs/learn/licensing">
 Read more about our licensing model and how you can use Infinite Table.
 </YouWillLearnCard>
 

@@ -389,6 +389,148 @@ a > .docs-code-inline {
   font-size: 15px;
 }
 
+/* ---- the list of features (components/MDX/DocsFeatures.tsx) -------------- */
+
+.docs-features {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 24px 0 40px;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 1024px) {
+  .docs-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.docs-feature {
+  margin: 0;
+  padding: 0;
+}
+.docs-feature__link {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  padding: 14px 16px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.docs-feature__link:hover,
+.docs-feature__link:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.docs-feature__link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* the icon: a lit cell of the grid behind it */
+.docs-feature__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 2px;
+  background:
+    linear-gradient(var(--accent-soft), var(--accent-soft)),
+    linear-gradient(
+        to right,
+        color-mix(in srgb, var(--accent) 14%, transparent) 1px,
+        transparent 1px
+      )
+      0 0 / 13px 13px,
+    linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--accent) 14%, transparent) 1px,
+        transparent 1px
+      )
+      0 0 / 13px 13px,
+    var(--bg);
+  color: var(--accent-text);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.docs-feature__icon svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.docs-feature__icon .dim {
+  stroke-opacity: 0.45;
+}
+.docs-feature__icon .on {
+  fill: currentColor;
+  fill-opacity: 0.22;
+}
+.docs-feature__icon .solid {
+  fill: currentColor;
+  stroke: none;
+}
+.docs-feature__link:hover .docs-feature__icon,
+.docs-feature__link:focus-visible .docs-feature__icon {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.docs-feature__body {
+  flex: 1;
+  min-width: 0;
+}
+.docs-feature__title {
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--heading);
+}
+.docs-feature__text {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.docs-article .docs-feature__text [role='paragraph'],
+.docs-feature__text p {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.docs-feature__arrow {
+  flex: none;
+  font: 500 14px/1 var(--font-mono);
+  color: var(--muted);
+  transition:
+    transform 0.15s,
+    color 0.15s;
+}
+.docs-feature__link:hover .docs-feature__arrow,
+.docs-feature__link:focus-visible .docs-feature__arrow {
+  color: var(--accent-text);
+  transform: translateX(3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .docs-feature__link,
+  .docs-feature__icon,
+  .docs-feature__arrow {
+    transition: none;
+  }
+}
+
 /* ---- the coding agent panel (components/MDX/AgentSetup.tsx) -------------- */
 
 .docs-agent {
@@ -496,6 +638,10 @@ a > .docs-code-inline {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.docs-agent__row-actions {
+  display: flex;
+  gap: 8px;
+}
 .docs-agent__dollar {
   margin-right: 0.6em;
   color: var(--muted);
@@ -525,6 +671,13 @@ a > .docs-code-inline {
   }
   .docs-agent__note {
     display: none;
+  }
+  /* two buttons: under the address, which keeps the width of the row */
+  .docs-agent__row:has(.docs-agent__row-actions) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .docs-agent__row-actions {
+    margin: 6px 0 2px;
   }
 }
 

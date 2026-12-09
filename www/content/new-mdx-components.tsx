@@ -77,6 +77,7 @@ import {
 import { docsFramework } from '../src/utils/docsFrameworksRegistry';
 import { agentDocsIndexPath, agentPrompt } from '../src/utils/agentPrompt';
 import { AgentSetup } from '../src/components/MDX/AgentSetup';
+import { DocsFeature, DocsFeatures } from '../src/components/MDX/DocsFeatures';
 // import { Note } from '@www/components/Note';
 
 type IgnoreChildrenCmpProps = { className?: string; children: React.ReactNode };
@@ -232,6 +233,11 @@ export function useMDXComponents(
       );
     },
     HomepageHero: () => <HomepageHero linkFor={linkFor} />,
+    // the list of features on the docs home page
+    DocsFeatures,
+    DocsFeature: (props: React.ComponentProps<typeof DocsFeature>) => (
+      <DocsFeature {...props} path={linkFor(props.path)} />
+    ),
     Terminal,
     BenchmarkChart,
     HeroCards,

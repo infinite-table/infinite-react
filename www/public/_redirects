@@ -36,6 +36,20 @@
 /vue/docs/learn/getting-started/coding-agents.md /vue/docs/learn/getting-started.md 301
 /angular/docs/learn/getting-started/coding-agents.md /angular/docs/learn/getting-started.md 301
 
+# Licensing and TypeScript Types are pages of their own
+/docs/learn/getting-started/licensing /docs/learn/licensing 301
+/vue/docs/learn/getting-started/licensing /vue/docs/learn/licensing 301
+/angular/docs/learn/getting-started/licensing /angular/docs/learn/licensing 301
+/docs/learn/getting-started/licensing.md /docs/learn/licensing.md 301
+/vue/docs/learn/getting-started/licensing.md /vue/docs/learn/licensing.md 301
+/angular/docs/learn/getting-started/licensing.md /angular/docs/learn/licensing.md 301
+/docs/learn/getting-started/typescript-types /docs/learn/typescript-types 301
+/vue/docs/learn/getting-started/typescript-types /vue/docs/learn/typescript-types 301
+/angular/docs/learn/getting-started/typescript-types /angular/docs/learn/typescript-types 301
+/docs/learn/getting-started/typescript-types.md /docs/learn/typescript-types.md 301
+/vue/docs/learn/getting-started/typescript-types.md /vue/docs/learn/typescript-types.md 301
+/angular/docs/learn/getting-started/typescript-types.md /angular/docs/learn/typescript-types.md 301
+
 # the indexes of the docs as Markdown, without the extension
 /llms /llms.md 301
 /llms-full /llms-full.md 301

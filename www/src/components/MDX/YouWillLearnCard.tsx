@@ -1,5 +1,4 @@
-import ButtonLink from '@www/components/ButtonLink';
-import { IconNavArrow } from '@www/components/Icon/IconNavArrow';
+import NextLink from 'next/link';
 import * as React from 'react';
 
 interface YouWillLearnCardProps {
@@ -33,17 +32,15 @@ function YouWillLearnCard({
         <div className="my-4">{children}</div>
       </div>
       <div>
-        <ButtonLink
+        {/* the same key as "Read the prompt" in AgentSetup (styles/keys.css) */}
+        <NextLink
           href={path}
           target={newTab ? '_blank' : '_self'}
-          className="mt-1"
-          type="secondary"
-          size="md"
-          label={title}
+          className="site-key site-key--lg mt-1"
+          aria-label={title}
         >
-          {buttonLabel ?? 'Read More'}
-          <IconNavArrow displayDirection="right" className="inline ml-1" />
-        </ButtonLink>
+          {buttonLabel ?? 'Read More'} →
+        </NextLink>
         {notice ? <span className="ml-3">{notice}</span> : null}
       </div>
     </div>

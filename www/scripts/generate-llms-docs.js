@@ -129,6 +129,7 @@ const STRIP_WRAPPERS = [
   'Description',
   'PropTable',
   'HeroCards',
+  'DocsFeatures',
   'TerminalBlock',
   // docs-kit demo cards (<DemoTitle> becomes an "Example" heading below)
   'Demo',
@@ -266,6 +267,18 @@ function transformProse(text, framework, routePath) {
       const href = getAttr(attrs, 'path');
       const about = children.trim().replace(/\s+/g, ' ');
       return `\n- [${title}](${href})${about ? `: ${about}` : ''}\n`;
+    },
+  );
+
+  // <DocsFeature icon="sorting" title="Sorting" path="/docs/...">text</...>
+  //   -> a list item with a link to the page
+  result = result.replace(
+    new RegExp(`<DocsFeature\\b${ATTRS}>([\\s\\S]*?)</DocsFeature>`, 'g'),
+    (_all, attrs, children) => {
+      const about = children.trim().replace(/\s+/g, ' ');
+      return `- [${getAttr(attrs, 'title')}](${getAttr(attrs, 'path')})${
+        about ? `: ${about}` : ''
+      }`;
     },
   );
 

@@ -55,6 +55,7 @@ export function AgentSetup(props: {
   const showPrompt = React.useCallback(() => setPromptOpen(true), []);
   const promptCopy = useCopy(prompt, showPrompt);
   const skillCopy = useCopy(SKILL_COMMAND);
+  const docsCopy = useCopy(`https://infinite-table.com${docsIndexPath}`);
 
   return (
     <section className="docs-agent" aria-label="Set up your coding agent">
@@ -132,17 +133,28 @@ export function AgentSetup(props: {
               the {label} docs as Markdown
             </span>
           </dd>
-          {/* a file, not a page: a plain link */}
-          <a
-            className="site-key site-key--sm"
-            href={docsIndexPath}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Open the index of the ${label} docs as Markdown`}
-          >
-            <IconNewPage />
-            Open
-          </a>
+          <span className="docs-agent__row-actions">
+            {/* a file, not a page: a plain link */}
+            <a
+              className="site-key site-key--sm"
+              href={docsIndexPath}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Open the index of the ${label} docs as Markdown`}
+            >
+              <IconNewPage />
+              Open
+            </a>
+            <button
+              type="button"
+              className="site-key site-key--sm"
+              onClick={docsCopy.copy}
+              aria-label={`Copy the address of the ${label} docs as Markdown`}
+            >
+              {docsCopy.copied ? <IconCheck size={12} /> : <IconCopy size={12} />}
+              {docsCopy.copied ? 'Copied' : 'Copy'}
+            </button>
+          </span>
         </div>
       </dl>
     </section>

@@ -14,7 +14,7 @@ export type LicenseEmailDetails = {
   endDate: string;
 };
 
-const DOCS = 'https://infinite-table.com/docs/learn/getting-started/licensing';
+const DOCS = 'https://infinite-table.com/docs/learn/licensing';
 const SUPPORT = 'admin@infinite-table.com';
 
 const escapeHtml = (text: string) =>

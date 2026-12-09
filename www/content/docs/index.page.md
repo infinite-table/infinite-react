@@ -7,6 +7,10 @@ angular: true
 
 <HomepageHero />
 
+<AgentSetup />
+
+[Getting Started](/docs/learn/getting-started#build-with-a-coding-agent) has more about the prompt, the skill and the docs as Markdown.
+
 ## What is Infinite Table?
 
 <FrameworkContent framework="react">
@@ -29,17 +33,44 @@ Infinite Table is an Angular DataGrid component for displaying virtualized tabul
 
 It helps you display huge datasets and get the most out of your data by providing you the right tools to enjoy these features:
 
-- [<img src="/icons/50x50/sorting.svg" height="50" width="50" style={{display: 'inline-block'}} /> sorting](/docs/learn/sorting/overview)
-- [<img src="/icons/50x50/row-grouping.svg" height="50" width="50" style={{display: 'inline-block'}} /> row grouping](/docs/learn/grouping-and-pivoting/grouping-rows) - both server-side and client-side
-- [<img src="/icons/50x50/pivoting.svg" height="50" width="50" style={{display: 'inline-block'}} /> pivoting](/docs/learn/grouping-and-pivoting/pivoting/overview) - both server-side and client-side
-- [<img src="/icons/50x50/aggregations.svg" height="50" width="50" style={{display: 'inline-block'}} /> aggregations](/docs/learn/grouping-and-pivoting/grouping-rows#aggregations)
-- [<img src="/icons/50x50/live-pagination.svg" height="50" width="50" style={{display: 'inline-block'}} /> live pagination](/docs/learn/working-with-data/live-pagination)
-- [<img src="/icons/50x50/lazy-loading.svg" height="50" width="50" style={{display: 'inline-block'}} /> lazy loading](/docs/learn/working-with-data/lazy-loading)
-- [<img src="/icons/50x50/keyboard-navigation.svg" height="50" width="50" style={{display: 'inline-block'}} /> keyboard navigation](/docs/learn/keyboard-navigation/navigating-cells)
-- [<img src="/icons/50x50/fixed-flex-cols.svg" height="50" width="50" style={{display: 'inline-block'}} /> fixed and flexible columns](/docs/learn/columns/fixed-and-flexible-size)
-- [<img src="/icons/50x50/column-grouping.svg" height="50" width="50" style={{display: 'inline-block'}} /> column grouping](/docs/learn/columns/column-grouping)
-- [<img src="/icons/50x50/filtering.svg" height="50" width="50" style={{display: 'inline-block'}} /> filtering](/docs/learn/filtering)
-- [<img src="/icons/50x50/theming.svg" height="50" width="50" style={{display: 'inline-block'}} /> theming](/docs/learn/theming)
+<DocsFeatures>
+<DocsFeature icon="sorting" title="Sorting" path="/docs/learn/sorting/overview">
+By one column or by several, in the browser or on your server.
+</DocsFeature>
+<DocsFeature icon="row-grouping" title="Row grouping" path="/docs/learn/grouping-and-pivoting/grouping-rows">
+Group by any number of fields, client-side or server-side.
+</DocsFeature>
+<DocsFeature icon="pivoting" title="Pivoting" path="/docs/learn/grouping-and-pivoting/pivoting/overview">
+Columns built from the values in your data, client-side or server-side.
+</DocsFeature>
+<DocsFeature icon="aggregations" title="Aggregations" path="/docs/learn/grouping-and-pivoting/group-aggregations">
+Totals for groups and pivots: sum, average, count, or your own.
+</DocsFeature>
+<DocsFeature icon="live-pagination" title="Live pagination" path="/docs/learn/working-with-data/live-pagination">
+The next page of rows loads as the user scrolls.
+</DocsFeature>
+<DocsFeature icon="lazy-loading" title="Lazy loading" path="/docs/learn/working-with-data/lazy-loading">
+Rows and groups come from the server only when they are needed.
+</DocsFeature>
+<DocsFeature icon="keyboard-navigation" title="Keyboard navigation" path="/docs/learn/keyboard-navigation/navigating-cells">
+Move through cells or rows with the keyboard.
+</DocsFeature>
+<DocsFeature icon="column-sizing" title="Fixed and flexible columns" path="/docs/learn/columns/fixed-and-flexible-size">
+Fixed widths, flex sizes, and a minimum and maximum for each column.
+</DocsFeature>
+<DocsFeature icon="column-grouping" title="Column grouping" path="/docs/learn/columns/column-grouping">
+Related columns under one shared header.
+</DocsFeature>
+<DocsFeature icon="filtering" title="Filtering" path="/docs/learn/filtering">
+A filter for each column, built in or your own, client-side or server-side.
+</DocsFeature>
+<DocsFeature icon="theming" title="Theming" path="/docs/learn/theming">
+Light and dark themes, and CSS variables to make the grid match your app.
+</DocsFeature>
+<DocsFeature icon="exporting" title="Excel and CSV export" path="/docs/learn/exporting/excel-export">
+Export what the grid shows, with its groups, pivots and styles.
+</DocsFeature>
+</DocsFeatures>
 
 ## Installation
 
@@ -56,7 +87,7 @@ Infinite Table is fully typed and offers you a great developer experience, to he
 > The TypeScript typings file is included in the npm package - you don't have to download an additional **@types** package
 
 <HeroCards>
-<YouWillLearnCard title="Learn about our TypeScript typings" path="/docs/learn/getting-started/typescript-types">
+<YouWillLearnCard title="Learn about our TypeScript typings" path="/docs/learn/typescript-types">
 Read more about how to use our TypeScript types
 </YouWillLearnCard>
 

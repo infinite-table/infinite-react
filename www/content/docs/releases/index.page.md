@@ -59,7 +59,7 @@ angular:
 
 ## 10.2.0
 
-- An invalid `licenseKey` shows a pale red footer saying the license is invalid (see the console for details). A missing or expired license shows the "Powered by Infinite Table" footer, as before. See [licensing](/docs/learn/getting-started/licensing).
+- An invalid `licenseKey` shows a pale red footer saying the license is invalid (see the console for details). A missing or expired license shows the "Powered by Infinite Table" footer, as before. See [licensing](/docs/learn/licensing).
 - `licenseKey=""` means no license key - only an unspecified `licenseKey` falls back to `InfiniteTable.licenseKey`.
 - Fix expired licenses not being detected, and keys with a `=` in a value being reported as invalid. The license footer is no longer hidden on codesandbox.io.
 - Vue: the license footer and `InfiniteTable.licenseKey` work as in React. Add `DragList` and `DragDropProvider`, more exports (`alignNode`, `useInfinitePortalContainer`, `debug`, `useDataSourceState`), and cells are updated in place while scrolling.
