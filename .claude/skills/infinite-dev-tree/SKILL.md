@@ -51,7 +51,7 @@ Every folder with a `pnpm-lock.yaml` (root, `source`, `examples`, `www`, `www/da
 
 - Add or update a dependency inside its folder: `pnpm -C examples add <pkg>`. Commit that folder's `pnpm-lock.yaml`.
 - `node scripts/install-all.mjs --only source,examples` installs some folders, `--clean` removes all `node_modules`, `--check` verifies the setup (each folder has a copy of the root `pnpm-workspace.yaml`: keep them identical).
-- `data-server`, `www/functions/*`, `solid-*` are not part of this and still use npm.
+- `data-server`, `www/license-worker`, `solid-*` are not part of this and use npm.
 
 ## Dev servers and ports
 
