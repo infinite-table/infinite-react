@@ -20,6 +20,7 @@ angular:
 - Fixed: logging `null` or `undefined` on a channel that is turned on threw an error.
 - Fixed: an error thrown by a `debug.onLogIntent` listener reached the grid. It is now reported with `console.error`.
 - Fixed: every logger that was created added a `storage` listener on `window`.
+- Fixed: importing the grid threw where reading `localStorage` isn't allowed: in a sandboxed iframe without `allow-same-origin`, or when the browser blocks the storage of the site.
 - `debug.enable` and `logger.enabled` can be set back to `undefined`.
 
 ## 12.0.0

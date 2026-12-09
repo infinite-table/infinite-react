@@ -158,6 +158,49 @@ export default test.describe.serial('debug - localStorage', () => {
     }
   });
 
+  test('nothing is on, and nothing throws, where reading localStorage throws', () => {
+    // a sandboxed iframe without allow-same-origin, or storage blocked for
+    // the site: the property itself throws a SecurityError
+    const descriptor = Object.getOwnPropertyDescriptor(
+      globalObject,
+      'localStorage',
+    );
+    Object.defineProperty(globalObject, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error(
+          "SecurityError: The document is sandboxed and lacks the 'allow-same-origin' flag.",
+        );
+      },
+    });
+
+    try {
+      debug.destroyAll();
+      unsetEnable();
+      const printed = capture();
+
+      expect(() => {
+        const log = debug('app');
+        log('one');
+        expect(log.enabled).toBe(false);
+        // what another tab does: the storage is read again
+        fireStorageEvent();
+      }).not.toThrow();
+      expect(printed).toEqual([]);
+
+      debug.enable = 'app';
+      debug('app')('two');
+      expect(printed.map(valuesOf)).toEqual([['two']]);
+    } finally {
+      if (descriptor) {
+        Object.defineProperty(globalObject, 'localStorage', descriptor);
+      } else {
+        delete globalObject.localStorage;
+      }
+      unsetEnable();
+    }
+  });
+
   test('debug.enable wins over localStorage, even when it is empty', () => {
     withLocalStorage({ debug: 'app' }, () => {
       debug.destroyAll();

@@ -301,15 +301,24 @@ export function isChannelEnabled(
   return enabled;
 }
 
-const getStorageKeyValue = () =>
-  debug.enable ??
-  (getGlobal() && getGlobal().localStorage?.getItem(STORAGE_KEY)) ??
-  '';
+/**
+ * `localStorage.getItem(key)`, or null where there's no storage. Reading
+ * `localStorage` throws in a sandboxed iframe without `allow-same-origin`, and
+ * where the browser blocks the storage of the site - this runs when the
+ * package is imported, so it must not throw there.
+ */
+function readStorage(key: string): string | null {
+  try {
+    return getGlobal()?.localStorage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const getStorageKeyValue = () => debug.enable ?? readStorage(STORAGE_KEY) ?? '';
 
 const getDiffStorageKeyValue = () =>
-  debug.diffenable ??
-  (getGlobal() && getGlobal().localStorage?.getItem(STORAGE_DIFF_KEY)) ??
-  `${DEFAULT_LOG_DIFF}`;
+  debug.diffenable ?? readStorage(STORAGE_DIFF_KEY) ?? `${DEFAULT_LOG_DIFF}`;
 
 let storageKeyValue = '';
 let logDiffs = DEFAULT_LOG_DIFF;
