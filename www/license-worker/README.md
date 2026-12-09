@@ -25,11 +25,11 @@ in place of the `airtable` package (see `wrangler.jsonc`).
 ## Install, test, deploy
 
 The license package is private: the token of its registry goes in your
-`~/.npmrc`. This folder uses npm, not pnpm, so that installing the repo
-doesn't need that token.
+`~/.npmrc` (`package-lock.json` has the registry's address). This folder uses
+npm, not pnpm, so that installing the repo doesn't need that token.
 
 ```bash
-npm install
+npm ci
 npm run typecheck
 npm test          # the Worker on wrangler, with Airtable and ConvertKit faked
 npm run deploy
