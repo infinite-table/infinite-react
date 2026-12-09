@@ -2,7 +2,11 @@
 // Type-checked against the library source (`npm run tsc:content`).
 import * as React from 'react';
 import { useState } from 'react';
-import { DataSource, InfiniteTable } from '@infinite-table/infinite-react';
+import {
+  DataSource,
+  InfiniteTable,
+  debug,
+} from '@infinite-table/infinite-react';
 import type { InfiniteTablePropColumns } from '@infinite-table/infinite-react';
 
 //#region css-import
@@ -81,11 +85,10 @@ export function dont() {
   //#region dont-dont-use-a-new-reference-of-the-data-prop
   function App() {
     // this is a new reference on every render
-    function data(){
-      return Promise.resolve([])
+    function data() {
+      return Promise.resolve([]);
     }
-    return <DataSource primaryKey="id" data={data}>
-    </DataSource>
+    return <DataSource primaryKey="id" data={data}></DataSource>;
   }
   //#endregion
   return App;
@@ -94,22 +97,54 @@ export function dont() {
 export function doThis() {
   //#region do-use-the-same-reference-of-the-data
   // this is the same reference on every render
-  function data(){
-    return Promise.resolve([])
+  function data() {
+    return Promise.resolve([]);
   }
   function App() {
-
-    const [dataFn, setDataFn] = useState(data)
-    return <DataSource
-      primaryKey="id"
-      data={dataFn} // or data={data}
-      onSortInfoChange={() => {
-        // you can update it if you want
-        // but dont do it on every render
-        setDataFn(data.bind(null)) 
-      }}
-    />
+    const [dataFn, setDataFn] = useState(data);
+    return (
+      <DataSource
+        primaryKey="id"
+        data={dataFn} // or data={data}
+        onSortInfoChange={() => {
+          // you can update it if you want
+          // but dont do it on every render
+          setDataFn(data.bind(null));
+        }}
+      />
+    );
   }
   //#endregion
   return App;
+}
+
+declare const myLogger: { warn: (message: string) => void };
+
+export function muteWarnings() {
+  //#region mute-a-warning
+  // keep LAYOUT001 out of the console, for all the grids
+  debug.onLogIntent('IT:*:DevWarning:LAYOUT001', (intent) => {
+    intent.preventDefault();
+  });
+  //#endregion
+
+  //#region send-the-warnings-elsewhere
+  // all the warnings go to your logger, and none to the console
+  const stopListening = debug.onLogIntent('IT:*:DevWarning:*', (intent) => {
+    intent.preventDefault();
+    myLogger.warn(intent.args[0]);
+  });
+  //#endregion
+
+  //#region collect-the-warnings-in-a-test
+  const warnings: string[] = [];
+  debug.onLogIntent('IT:*:DevWarning:*', (intent) => {
+    warnings.push(intent.args[0]);
+  });
+
+  // render the grid, then
+  // expect(warnings).toEqual([]);
+  //#endregion
+
+  return { stopListening, warnings };
 }

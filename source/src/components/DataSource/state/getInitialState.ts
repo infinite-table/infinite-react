@@ -311,7 +311,12 @@ export const forwardProps = <T>(
         },
         reducer: (_, rowInfo) => {
           if (__DEV_CHECKS__) {
-            checkDuplicateKey(state.idToIndexMap, rowInfo, props.primaryKey);
+            checkDuplicateKey(
+              state.idToIndexMap,
+              rowInfo,
+              props.primaryKey,
+              props.debugId,
+            );
           } else if (
             props.debugId &&
             !props.nodesKey &&
@@ -346,6 +351,7 @@ export const forwardProps = <T>(
                   warnAboutDuplicateNodePath(
                     state.idToIndexMap,
                     rowInfo.nodePath,
+                    props.debugId,
                   );
                 }
               } else if (

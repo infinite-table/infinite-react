@@ -48,6 +48,10 @@ import {
 } from '../../../utils/debugModeUtils';
 import { readThemeVars } from '../../../utils/themeVarsUtils';
 import {
+  DEV_WARNINGS_FOR_DEVTOOLS,
+  type DevWarningCode,
+} from '../../../devChecks/devWarning';
+import {
   DevToolsOverlay,
   DevToolsOverlayBg,
   DevToolsOverlayText,
@@ -135,6 +139,9 @@ function buildMessageForExtension(
           ErrorCodeKey,
           DebugWarningPayload
         >),
+        ...(__DEV_CHECKS__
+          ? Object.fromEntries(DEV_WARNINGS_FOR_DEVTOOLS.get(debugId) ?? [])
+          : null),
       },
       themeVars: readThemeVars(state.domRef.current),
       themeVarOverrides: {
@@ -196,7 +203,7 @@ const setupHook = once<any, DevToolsHookFn>(() => {
       type: 'log',
       payload: {
         debugId: undefined,
-        channel: options.channel,
+        channel: moveDebugIdFirst(options.channel),
         color: options.color,
         args: options.args.map((arg) => {
           if (typeof arg === 'object' && arg !== null) {
@@ -220,6 +227,21 @@ const setupHook = once<any, DevToolsHookFn>(() => {
 
   return hookFn;
 });
+/**
+ * The extension finds the grid of a message by the "DebugID=<id>" its channel
+ * starts with, and drops the messages without one. In the channels of Infinite
+ * Table it comes after "IT:" (`IT:DebugID=<id>:DataSource`, since 7.2.3), so
+ * it is moved to the front.
+ */
+function moveDebugIdFirst(channel: string) {
+  const parts = channel.split(':');
+  const index = parts.findIndex((part) => part.startsWith('DebugID='));
+  if (index > 0) {
+    parts.unshift(...parts.splice(index, 1));
+  }
+  return parts.join(':');
+}
+
 const HOOK_FN_SETUP_CALLBACK = buildSubscriptionCallback<DevToolsHookFn>();
 
 const DEVTOOLS_MESSAGES = {
@@ -313,6 +335,16 @@ const DEVTOOLS_MESSAGES = {
   discardWarning: (payload: { warning: ErrorCodeKey; debugId: string }) => {
     const instance = INSTANCES.get(payload.debugId);
 
+    if (
+      __DEV_CHECKS__ &&
+      instance &&
+      DEV_WARNINGS_FOR_DEVTOOLS.get(payload.debugId)?.delete(
+        payload.warning as DevWarningCode,
+      )
+    ) {
+      updateDevToolsForInstance(payload.debugId);
+    }
+
     if (instance) {
       const dsWarningKey = payload.warning as DataSourceDebugWarningKey;
 
@@ -338,6 +370,9 @@ const DEVTOOLS_MESSAGES = {
   discardAllWarnings: (payload: { debugId: string }) => {
     const instance = INSTANCES.get(payload.debugId);
     if (instance) {
+      if (__DEV_CHECKS__) {
+        DEV_WARNINGS_FOR_DEVTOOLS.delete(payload.debugId);
+      }
       instance.getDataSourceState().debugWarnings.clear();
       instance.getState().debugWarnings.clear();
       updateDevToolsForInstance(payload.debugId);

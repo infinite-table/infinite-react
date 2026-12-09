@@ -21,6 +21,7 @@ export function checkDuplicateKey<T>(
   dataSource: object,
   rowInfo: InfiniteTableRowInfo<T>,
   primaryKey: DataSourceProps<T>['primaryKey'],
+  debugId: string | undefined,
 ) {
   const rows = rowsByKey.get(dataSource);
   if (!rows || rowInfo.isGroupRow || rowInfo.data == null) {
@@ -52,6 +53,7 @@ The grid finds rows by their primary key, so every row needs one of its own.`
 The grid finds rows by their primary key, so it can't tell the two apart: selecting one selects both, and an update reaches only one of them. Use a "primaryKey" that is unique: another field, or a function that combines several.`,
     about: dataSource,
     details: [rows.get(id), data],
+    debugId,
   });
 }
 
@@ -59,6 +61,7 @@ The grid finds rows by their primary key, so it can't tell the two apart: select
 export function warnAboutDuplicateNodePath(
   dataSource: object,
   nodePath: unknown[],
+  debugId: string | undefined,
 ) {
   devWarning({
     code: 'DS002',
@@ -67,6 +70,7 @@ export function warnAboutDuplicateNodePath(
       .join(' / ')}.
 The grid finds nodes by their path, so it can't tell the two apart. The "primaryKey" has to be unique among the children of a node.`,
     about: dataSource,
+    debugId,
   });
 }
 

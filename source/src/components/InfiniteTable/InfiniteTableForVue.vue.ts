@@ -305,7 +305,7 @@ const InfiniteTableComponent = defineComponent({
   props: [...DATA_GRID_PROP_NAMES],
   setup(props, { attrs }) {
     if (__DEV_CHECKS__) {
-      checkMisplacedProps('InfiniteTable', attrs);
+      checkMisplacedProps('InfiniteTable', attrs, props.debugId as string);
     }
     const dataSourceContext = useDataSourceContext();
 

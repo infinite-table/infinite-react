@@ -9,6 +9,10 @@ angular:
 
 ## 12.1.0
 
+- Warnings in development about likely mistakes, each with a code and an entry on [Error Codes](/docs/reference/error-codes): `CSS001` (the CSS file isn't loaded), `LAYOUT001` (the grid has no height), `DS002` (two rows with the same primary key, or none) and, in React and Vue, `PROP001` (a prop on the wrong component).
+- The React and Vue packages have a development build, which Vite, webpack, Next.js, Nuxt and the other bundlers that set the `development` condition load while you develop. The warnings are only in that build, so production bundles don't grow. In Angular they are removed from optimized builds, like Angular's own checks.
+- A `debug.onLogIntent` listener can keep a message out of the console with `preventDefault()`, and tell from `defaultPrevented` that an earlier listener did. The development warnings are sent on the channels `IT:DebugID=<debugId>:DevWarning:<code>`, so they can be muted or sent elsewhere: see [Muting the warnings](/docs/reference/error-codes#muting-the-warnings-or-sending-them-elsewhere).
+- Fixed: the Logs of the [DevTools extension](/docs/devtools) stayed empty since 7.2.3. The warnings about a grid with a <PropLink name="debugId" /> also show in its Warnings section.
 - New docs page: [Debug Logging](/docs/learn/debug-logging). Set `localStorage.debug = 'IT:*'` in the browser console to see what the grid logs, listen to the messages with `debug.onLogIntent`, or create loggers for your own app with the exported `debug` function.
 - In a debug pattern, `**` stands for zero or more parts of a channel name: `app:**` is `app` and everything below it. A pattern can have more than one wildcard, and spaces around its tokens are ignored.
 - Changed: `*` in the middle of a debug pattern stands for one or more whole parts. `app:*:save` no longer matches `app:save` or `app:orders:autosave` - use `app:**:save` for the first.

@@ -1247,10 +1247,11 @@ export function createRootEffects<T>(ctx: RootEffectsContext<T>): {
         runOnMount: true,
         deps: () => ({ mounted: true }),
         run: () => {
-          const { domRef, scrollerDOMRef } = getState();
+          const { domRef, scrollerDOMRef, debugId } = getState();
           stopLayoutChecks = startGridLayoutChecks({
             root: domRef,
             scroller: scrollerDOMRef,
+            debugId,
           });
         },
       }),

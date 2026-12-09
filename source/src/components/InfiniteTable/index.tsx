@@ -250,6 +250,7 @@ export const InfiniteTableComponent = React.memo(
         return startGridLayoutChecks({
           root: domRef,
           scroller: componentState.scrollerDOMRef,
+          debugId: componentState.debugId,
         });
       }
       return;
@@ -463,7 +464,7 @@ const InfiniteTable: InfiniteTableComponent = function <T>(
   props: InfiniteTableProps<T>,
 ) {
   if (__DEV_CHECKS__) {
-    checkMisplacedProps('InfiniteTable', props);
+    checkMisplacedProps('InfiniteTable', props, props.debugId);
   }
   // Store for useSyncExternalStore-based selectors.
   // The store reference is stable (created once), only the snapshot updates.

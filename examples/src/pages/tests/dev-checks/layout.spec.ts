@@ -90,4 +90,65 @@ export default test.describe.parallel('Development checks', () => {
 
     await expect.poll(() => codes).toEqual(['CSS001']);
   });
+
+  test('the devtools extension gets the warning of a grid with a debugId', async ({
+    page,
+  }) => {
+    test.setTimeout(15000);
+    // what the content script of the extension does: say it's there, and
+    // read what the page sends it
+    await page.addInitScript(() => {
+      const messages: any[] = ((window as any).messagesForDevTools = []);
+      window.addEventListener('message', (event) => {
+        if (event.data?.source === 'infinite-table-page') {
+          messages.push(event.data);
+        }
+      });
+      // until the library is there to hear it, like the extension does
+      const register = () => {
+        if (!(window as any).__INFINITE_TABLE_DEVTOOLS_HOOK__) {
+          window.postMessage({
+            source: 'infinite-table-devtools-contentscript',
+            target: 'infinite-table-page',
+            type: 'register',
+          });
+          setTimeout(register, 100);
+        }
+      };
+      register();
+    });
+    await page.load();
+
+    const getMessages = () =>
+      page.evaluate(() =>
+        ((window as any).messagesForDevTools as any[]).map((message) => ({
+          type: message.type,
+          channel: message.payload.channel,
+          text: message.payload.args?.[0],
+          warning: message.payload.debugWarnings?.LAYOUT001?.status,
+        })),
+      );
+
+    // for the Logs list: the extension takes the grid from the start of the channel
+    await expect
+      .poll(async () =>
+        (await getMessages()).filter((message) => message.type === 'log'),
+      )
+      .toContainEqual({
+        type: 'log',
+        channel: 'DebugID=dev-checks:IT:DevWarning:LAYOUT001',
+        text: expect.stringContaining('[Infinite Table] LAYOUT001:'),
+        warning: undefined,
+      });
+    // for the Warnings section of the grid
+    await expect
+      .poll(async () =>
+        (
+          await getMessages()
+        ).some(
+          (message) => message.type === 'update' && message.warning === 'new',
+        ),
+      )
+      .toBe(true);
+  });
 });

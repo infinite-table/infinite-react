@@ -24,6 +24,31 @@ When Infinite Table finds a likely mistake, it writes a message with one of thes
 
 </FrameworkContent>
 
+## Muting the warnings, or sending them elsewhere
+
+Each development warning is also a message of the `debug` logger that the package exports, on the channel `IT:DebugID=<debugId>:DevWarning:<code>`, like the other channels of the grid (see [Debug Logging](/docs/learn/debug-logging)). `<debugId>` is the <PropLink name="debugId" /> of the grid, or `undefined` for a grid without one: `IT:DebugID=undefined:DevWarning:LAYOUT001`.
+
+`debug.onLogIntent` adds a listener that gets every warning before it is printed. To keep one out of the console, call `preventDefault()` on it:
+
+```tsx file="error-codes.snippet.tsx" region="mute-a-warning"
+```
+
+`IT:*:DevWarning:*` matches all the warnings, and `IT:DebugID=orders:DevWarning:*` the ones about the grid with the `debugId` `"orders"`.
+
+The listener gets the message in `intent.args[0]`: the same text as the console, with the code and the link to this page. The element of the grid, or the rows with the same key, which the console shows after the message, aren't passed to listeners.
+
+To send the warnings to your own logger instead of the console:
+
+```tsx file="error-codes.snippet.tsx" region="send-the-warnings-elsewhere"
+```
+
+`onLogIntent` returns a function that removes the listener. The listeners are called in the order they were added, and all of them get the warning, also after one has called `preventDefault()`: they can tell from `intent.defaultPrevented`. The DevTools extension gets the warnings too.
+
+In a test, collect the warnings and check that there are none:
+
+```tsx file="error-codes.snippet.tsx" region="collect-the-warnings-in-a-test"
+```
+
 <PropTable sort openLinked>
 
 <Prop name="CSS001">

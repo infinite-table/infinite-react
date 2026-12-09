@@ -16,7 +16,11 @@ const data: Row[] = Array.from({ length: 50 }, (_, id) => ({
   template: `
     <div id="container">
       <infinite-data-source primaryKey="id" [data]="data">
-        <infinite-table [columns]="columns" style="height: 100%" />
+        <infinite-table
+          debugId="dev-checks"
+          [columns]="columns"
+          style="height: 100%"
+        />
       </infinite-data-source>
     </div>
   `,

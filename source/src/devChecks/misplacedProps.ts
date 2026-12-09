@@ -240,6 +240,7 @@ const isIn = (names: object, name: string) =>
 export function checkMisplacedProps(
   component: 'DataSource' | 'InfiniteTable',
   props: object,
+  debugId: string | undefined,
 ) {
   const other = component === 'DataSource' ? 'InfiniteTable' : 'DataSource';
   const propsOfOther = other === 'DataSource' ? DATA_SOURCE_PROPS : TABLE_PROPS;
@@ -264,6 +265,7 @@ export function checkMisplacedProps(
     }.
 Move ${one ? 'it' : 'them'} to <${other}>.`,
     about: `${component}:${misplaced.join()}`,
+    debugId,
   });
 }
 

@@ -278,7 +278,7 @@ export const DataSource = defineComponent({
   props: [...DATA_SOURCE_PROP_NAMES],
   setup(props, { slots, attrs }) {
     if (__DEV_CHECKS__) {
-      checkMisplacedProps('DataSource', attrs);
+      checkMisplacedProps('DataSource', attrs, props.debugId as string);
     }
     const contextValue = useDataSourceForVue(props);
 

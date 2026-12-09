@@ -31,7 +31,11 @@ export function useDataSourceInternal<T, PROPS_TYPE = DataSourceProps<T>>(
   props: Omit<PROPS_TYPE, 'children'>,
 ) {
   if (__DEV_CHECKS__) {
-    checkMisplacedProps('DataSource', props);
+    checkMisplacedProps(
+      'DataSource',
+      props,
+      (props as { debugId?: string }).debugId,
+    );
   }
   const masterRowInfo = useMasterRowInfo<T>();
   const getDataSourceMasterContext = useGetMasterDetailContext<T>();

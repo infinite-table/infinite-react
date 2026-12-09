@@ -17,12 +17,17 @@ const columns: InfiniteTablePropColumns<Row> = {
 
 const domProps = { style: { height: '100%' } };
 
-// the container has no height, so the grid has none either: see the spec
+// the container has no height, so the grid has none either: see the spec.
+// The debugId is for the devtools test.
 export default function LayoutPage() {
   return (
     <div id="container">
       <DataSource<Row> primaryKey="id" data={data}>
-        <InfiniteTable<Row> columns={columns} domProps={domProps} />
+        <InfiniteTable<Row>
+          debugId="dev-checks"
+          columns={columns}
+          domProps={domProps}
+        />
       </DataSource>
     </div>
   );

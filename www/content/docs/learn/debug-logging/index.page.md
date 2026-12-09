@@ -39,6 +39,7 @@ These channels log in the published packages:
 | --- | --- |
 | `IT:DebugID=<debugId>:DataSource:dataParams:TYPE=debug` | which data parameters changed (sorting, grouping, filtering and so on) and made the data source process or load the data again |
 | `IT:CSSVariableWatch:TYPE=debug` | the value of a CSS variable the grid depends on, such as the row height, when the grid reads it |
+| `IT:DebugID=<debugId>:DevWarning:<code>` | the [development warnings](/docs/reference/error-codes), like `LAYOUT001` for a grid with no height. In development builds only, and printed with `console.warn` whatever the pattern |
 
 <FrameworkContent framework="react">
 
@@ -58,6 +59,8 @@ Channels that end in `TYPE=debug` print with `console.log`, the ones that end in
 <Note>
 
 Channel names are not part of the public API and can change between versions. `IT:*` is the pattern to rely on. To see the names your version uses, print everything with `IT:*`.
+
+The channels of the development warnings are the exception: `IT:*:DevWarning:<code>` stays, so you can [mute a warning](/docs/reference/error-codes#muting-the-warnings-or-sending-them-elsewhere).
 
 </Note>
 
@@ -134,6 +137,8 @@ The listener receives an object with:
 - `args` - the values that were logged, as they were passed to the logger
 - `timestamp` - the time of the message, as returned by `Date.now()`
 - `color` - the color the channel is printed with
+- `preventDefault()` - keeps the message out of the console: see [Muting messages](#muting-messages)
+- `defaultPrevented` - `true` once a listener has called `preventDefault()`
 
 `onLogIntent` returns a function that removes the listener.
 
@@ -151,6 +156,19 @@ An error thrown by a listener doesn't reach the grid: it is reported with `conso
 ```
 
 The [DevTools extension](/docs/devtools) receives the messages of the grid in the same way.
+
+## Muting messages
+
+A listener can keep a message out of the console with `preventDefault()`, also when its channel is turned on:
+
+```ts file="index.snippet.tsx" region="prevent-default"
+```
+
+- All the listeners get the message, in the order they were added, also after one of them has called `preventDefault()`. A later listener can tell from `defaultPrevented`.
+- `preventDefault()` can't be undone.
+- The call to the logger returns `false` when a listener called `preventDefault()`, and `true` otherwise.
+
+The [development warnings](/docs/reference/error-codes#muting-the-warnings-or-sending-them-elsewhere) are muted the same way.
 
 ## Your own loggers
 

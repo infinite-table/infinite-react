@@ -19,7 +19,11 @@ const columns: InfiniteTablePropColumns<Row> = {
   <!-- the container has no height, so the grid has none either: see the spec -->
   <div id="container">
     <DataSource primaryKey="id" :data="data">
-      <InfiniteTable :columns="columns" style="height: 100%" />
+      <InfiniteTable
+        debugId="dev-checks"
+        :columns="columns"
+        style="height: 100%"
+      />
     </DataSource>
   </div>
 </template>

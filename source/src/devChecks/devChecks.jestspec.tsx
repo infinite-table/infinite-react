@@ -208,3 +208,64 @@ test('a page full of mistakes gets a few warnings, not all of them', () => {
 
   expect(codes()).toEqual([...Array(5).fill('LAYOUT001'), 'CSS001']);
 });
+
+describe('the listeners of the debug package', () => {
+  const onDevWarning = (
+    listener: (intent: import('../index').DebugLogIntent) => void,
+  ) => modules.debug.onLogIntent('IT:*:DevWarning:*', listener);
+
+  test('get every warning, on IT:DebugID=<debugId>:DevWarning:<code>', async () => {
+    // jsdom has no performance.measure, which a grid with a debugId calls
+    (performance as any).measure ??= () => {};
+    (performance as any).clearMeasures ??= () => {};
+    const received: { channel: string; args: unknown[] }[] = [];
+    const stop = onDevWarning((intent) => {
+      received.push({ channel: intent.channel, args: intent.args });
+    });
+    await renderGrid(
+      { data: rows([1, 1]), debugId: 'orders' },
+      { groupBy: [] },
+    );
+    stop();
+
+    expect(received.map((intent) => intent.channel).sort()).toEqual([
+      'IT:DebugID=orders:DevWarning:DS002',
+      // like the other channels of a grid without a debugId
+      'IT:DebugID=undefined:DevWarning:PROP001',
+    ]);
+    // only the message: no rows or elements, which the console gets
+    for (const intent of received) {
+      expect(intent.args).toEqual([expect.any(String)]);
+      expect(warnings).toContain(intent.args[0]);
+    }
+  });
+
+  test('a listener on every channel gets them too', async () => {
+    const channels: string[] = [];
+    const stop = modules.debug.onLogIntent('*', ({ channel }) => {
+      channels.push(channel);
+    });
+    await renderGrid({ data: rows([1, 1]) });
+    stop();
+    expect(channels).toContain('IT:DebugID=undefined:DevWarning:DS002');
+  });
+
+  test('preventDefault() keeps a warning out of the console', async () => {
+    const seen: boolean[] = [];
+    const stopMute = onDevWarning((intent) => {
+      if (intent.channel.endsWith(':DevWarning:DS002')) {
+        intent.preventDefault();
+      }
+    });
+    const stopLater = onDevWarning((intent) => {
+      seen.push(intent.defaultPrevented);
+    });
+    await renderGrid({ data: rows([1, 1]) }, { groupBy: [] });
+    stopMute();
+    stopLater();
+
+    expect(codes()).toEqual(['PROP001']);
+    // the listeners after the one that muted it still get it
+    expect(seen.sort()).toEqual([false, true]);
+  });
+});

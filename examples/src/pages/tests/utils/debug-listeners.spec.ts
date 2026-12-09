@@ -50,8 +50,11 @@ export default test.describe.serial('debug - onLogIntent', () => {
         'args',
         'channel',
         'color',
+        'defaultPrevented',
+        'preventDefault',
         'timestamp',
       ]);
+      expect(event.defaultPrevented).toBe(false);
       expect(event.channel).toBe('app');
       expect(event.args).toEqual(['text', 12, value, null, undefined]);
       // the values are the ones that were logged, not copies
@@ -428,5 +431,117 @@ export default test.describe.serial('debug - onLogIntent', () => {
     debug('other')('two');
 
     expect(printed.length).toBe(1);
+  });
+
+  test('preventDefault() stops the printing, and the listeners after it still get the message', () => {
+    const printed = setup('app:*');
+    const seen: string[] = [];
+    let first: LogIntent | undefined;
+    const removeFirst = debug.onLogIntent('app:*', (event) => {
+      first = event;
+      seen.push(`first: ${event.defaultPrevented}`);
+      if (event.args[0] === 'mute me') {
+        event.preventDefault();
+      }
+    });
+    const removeSecond = debug.onLogIntent('*', (event) => {
+      // the same object for all the listeners
+      expect(event).toBe(first);
+      seen.push(`second: ${event.defaultPrevented}`);
+    });
+
+    try {
+      const log = debug('app:orders');
+      expect(log('mute me')).toBe(false);
+      expect(log('print me')).toBe(true);
+
+      expect(seen).toEqual([
+        'first: false',
+        'second: true',
+        'first: false',
+        'second: false',
+      ]);
+      expect(printed.length).toBe(1);
+      expect(printed[0]).toContain('print me');
+    } finally {
+      removeFirst();
+      removeSecond();
+    }
+  });
+
+  test('preventDefault() counts when the listener throws after it', () => {
+    const printed = setup('app');
+    const remove = debug.onLogIntent('app', (event) => {
+      event.preventDefault();
+      throw new Error('after preventDefault');
+    });
+
+    try {
+      let result: boolean | undefined;
+      const errors = withConsoleError(() => {
+        result = debug('app')('x');
+      });
+      expect(result).toBe(false);
+      expect(errors.length).toBe(1);
+      expect(printed.length).toBe(0);
+    } finally {
+      remove();
+    }
+  });
+
+  test('a logger returns true when no listener prevented the message, printed or not', () => {
+    setup('app');
+    expect(debug('app')('printed, nobody listens')).toBe(true);
+    expect(debug('other')('not printed, nobody listens')).toBe(true);
+
+    const remove = debug.onLogIntent('*', () => {});
+    try {
+      expect(debug('app')('printed, a listener')).toBe(true);
+      expect(debug('other')('not printed, a listener')).toBe(true);
+    } finally {
+      remove();
+    }
+  });
+
+  test('the patterns for the development warnings', () => {
+    setup('');
+    const patterns = [
+      'IT:*:DevWarning:*',
+      'IT:*:DevWarning:LAYOUT001',
+      'IT:DebugID=orders:DevWarning:*',
+    ];
+    const received: Record<string, string[]> = {};
+    const removes = patterns.map((pattern) => {
+      received[pattern] = [];
+      return debug.onLogIntent(pattern, (event) => {
+        received[pattern].push(event.channel);
+      });
+    });
+
+    try {
+      [
+        'IT:DebugID=orders:DevWarning:LAYOUT001',
+        'IT:DebugID=undefined:DevWarning:LAYOUT001',
+        'IT:DebugID=undefined:DevWarning:CSS001',
+        'IT:DebugID=orders:DataSource:dataParams:TYPE=debug',
+      ].forEach((channel) => debug(channel)('x'));
+
+      expect(received).toEqual({
+        'IT:*:DevWarning:*': [
+          'IT:DebugID=orders:DevWarning:LAYOUT001',
+          'IT:DebugID=undefined:DevWarning:LAYOUT001',
+          'IT:DebugID=undefined:DevWarning:CSS001',
+        ],
+        'IT:*:DevWarning:LAYOUT001': [
+          'IT:DebugID=orders:DevWarning:LAYOUT001',
+          'IT:DebugID=undefined:DevWarning:LAYOUT001',
+        ],
+        'IT:DebugID=orders:DevWarning:*': [
+          'IT:DebugID=orders:DevWarning:LAYOUT001',
+        ],
+      });
+    } finally {
+      removes.forEach((remove) => remove());
+    }
   });
 });

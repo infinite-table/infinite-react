@@ -22,7 +22,9 @@ const DEFAULT_MIN_HEIGHT = 100;
 export function startGridLayoutChecks(refs: {
   root: Ref;
   scroller: Ref;
+  debugId: string | undefined;
 }): VoidFunction {
+  const { debugId } = refs;
   // jsdom and the like have no layout: every size is 0
   if (
     typeof document === 'undefined' ||
@@ -35,7 +37,7 @@ export function startGridLayoutChecks(refs: {
   // renders all of them without it. With thousands of rows that blocks the
   // page, so a later message would come too late to be of use.
   if (!isThemeCSSLoaded() && !areStylesheetsLoading()) {
-    warnAboutCss(refs.root.current);
+    warnAboutCss(refs.root.current, debugId);
     return () => {};
   }
 
@@ -51,12 +53,12 @@ export function startGridLayoutChecks(refs: {
         return;
       }
       if (!isThemeCSSLoaded()) {
-        warnAboutCss(root);
+        warnAboutCss(root, debugId);
         return;
       }
       const height = judgeHeight(root, scroller);
       if (height === 'missing') {
-        warnAboutHeight(root);
+        warnAboutHeight(root, debugId);
       } else if (height === 'unknown') {
         schedule(attempt + 1);
       }
@@ -135,7 +137,7 @@ function hasHeightInPixels(root: HTMLElement) {
   return /^[1-9][\d.]*px$/.test(`${height}`);
 }
 
-function warnAboutCss(root: HTMLElement | null) {
+function warnAboutCss(root: HTMLElement | null, debugId?: string) {
   devWarning({
     code: 'CSS001',
     message: `the CSS file of the grid isn't loaded. Without it the grid has no layout and renders every row, which can block the page.
@@ -143,10 +145,11 @@ ${DEV_HINTS.loadCss}`,
     // it is loaded for all the grids of the page, or for none
     about: 'page',
     details: root ? [root] : [],
+    debugId,
   });
 }
 
-function warnAboutHeight(root: HTMLElement) {
+function warnAboutHeight(root: HTMLElement, debugId?: string) {
   devWarning({
     code: 'LAYOUT001',
     message: `the grid has no height: it is only ${root.offsetHeight}px tall, and most of its rows don't fit.
@@ -157,5 +160,6 @@ Give it a height, for example:
 With "height: 100%" or "flex: 1", the element around the grid needs a height too.`,
     about: root,
     details: [root],
+    debugId,
   });
 }
