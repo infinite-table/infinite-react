@@ -23,8 +23,11 @@ export function buildSubscriptionCallback<T>(
         rafId = null;
 
         // change happens here
-        for (let i = 0, len = fns.length; i < len; i++) {
-          results.push(fns[i](items));
+        // (on the listeners of this moment: one of them can remove itself,
+        // or another one, while it is called - that replaces `fns`)
+        const listeners = fns;
+        for (let i = 0, len = listeners.length; i < len; i++) {
+          results.push(listeners[i](items));
         }
         callback?.(results);
       });
@@ -32,8 +35,11 @@ export function buildSubscriptionCallback<T>(
       lastCallValue = items;
 
       // change happens here
-      for (let i = 0, len = fns.length; i < len; i++) {
-        results.push(fns[i](items));
+      // (on the listeners of this moment: one of them can remove itself,
+      // or another one, while it is called - that replaces `fns`)
+      const listeners = fns;
+      for (let i = 0, len = listeners.length; i < len; i++) {
+        results.push(listeners[i](items));
       }
       callback?.(results);
     }
@@ -43,7 +49,8 @@ export function buildSubscriptionCallback<T>(
 
   // this attaches a new listener to changes
   updater.onChange = (fn: SubscriptionCallbackOnChangeFn<T>) => {
-    fns.push(fn);
+    // a new array, so a round of calls in progress is not affected
+    fns = [...fns, fn];
     return () => {
       fns = fns.filter((f) => f !== fn);
     };
@@ -51,7 +58,7 @@ export function buildSubscriptionCallback<T>(
 
   updater.destroy = () => {
     updater(null as any as T);
-    fns.length = 0;
+    fns = [];
   };
 
   updater.getListenersCount = () => fns.length;
