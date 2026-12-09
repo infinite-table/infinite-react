@@ -1,4 +1,5 @@
 import type { DataSourceGroupBy, DataSourceSingleSortInfo } from '../types';
+import { getSortValueGetter } from './getSortValueGetter';
 
 export const GROUP_COLUMN_ID = 'group-by';
 export const GROUP_COLUMN_ID_PREFIX = 'group-by-';
@@ -9,7 +10,7 @@ function getSortFieldsForGroupBy<T>(
   const fields = groupBy
     .map((g) => {
       if (g.valueGetter) {
-        return (item: T) => g.valueGetter!({ data: item, field: g.field });
+        return getSortValueGetter<T>(g.valueGetter, g.field);
       }
       return (g.field ?? g.groupField) as keyof T | undefined;
     })
