@@ -1,12 +1,12 @@
 {
-  "//": "gzip bytes that importing exportToExcel / exportToCsv adds to a grid app (esbuild, minified); check-export-treeshake.mjs fails above them. Measured 2026-12-03, with the native PivotTable (about 5,350 of exportToExcel): React 38,632 / 16,180. 2026-12-04: the column export props (exportValueFormat, exportNumberFormat, exportStyle) add about 300 to each; Angular exportToCsv measured 17,308.",
+  "//": "gzip bytes that importing exportToExcel / exportToCsv adds to a grid app (esbuild, minified); check-export-treeshake.mjs fails above them. Measured 2026-12-03, with the native PivotTable (about 5,350 of exportToExcel): React 38,632 / 16,180. 2026-12-04: the column export props (exportValueFormat, exportNumberFormat, exportStyle) add about 300 to each; Angular exportToCsv measured 17,308. 2026-12-09: column definitions in the columns list (ExportColumnDef) add about 330 to exportToCsv and 200 to exportToExcel; React exportToCsv measured 17,026.",
   "react": {
     "exportToExcel": 40500,
-    "exportToCsv": 17000
+    "exportToCsv": 17400
   },
   "vue": {
     "exportToExcel": 40500,
-    "exportToCsv": 17100
+    "exportToCsv": 17500
   },
   "angular": {
     "exportToExcel": 40900,
