@@ -1,0 +1,39 @@
+# Redeploys the website when a benchmark repository has published new
+# results. Every 3 hours it compares the latest run and the history of the
+# React, Vue and Angular benchmarks with what infinite-table.com has
+# (/benchmarks/latest/<framework>/source.json, written by
+# www/scripts/fetch-benchmarks.mjs), and runs the website workflow when they
+# differ - its build downloads them. The benchmarks measure every new version
+# of any of their grids, about an hour after it is on npm.
+name: Benchmark results
+
+on:
+  schedule:
+    - cron: '37 */3 * * *'
+  # by hand, from the Actions tab or `gh workflow run benchmark-results.yml`
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: New benchmark results?
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: www/scripts
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+
+      - id: compare
+        run: node www/scripts/fetch-benchmarks.mjs --check https://infinite-table.com
+
+  deploy:
+    name: Rebuild the website
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    uses: ./.github/workflows/rebuild-website.yml
+    secrets: inherit

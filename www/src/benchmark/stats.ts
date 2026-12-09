@@ -1,6 +1,11 @@
 /**
- * Summary statistics for the /benchmark page, computed at build time from the
- * raw samples in public/benchmarks/<run>/results.json.
+ * Summary statistics for the benchmark pages and the home pages, computed at
+ * build time from the raw samples of a run's results.json.
+ *
+ * The runs are the latest of each benchmark repository: the website build
+ * downloads them to public/benchmarks/latest/<framework>/
+ * (scripts/fetch-benchmarks.mjs), with the history of every set of versions
+ * measured so far. The copies in git are what a local build uses.
  *
  * Same algorithm as the benchmark's own report (src/benchmark/benchUtils.ts
  * in the benchmark repository): medians, and - for Infinite Table against
@@ -10,44 +15,16 @@
  */
 import type { BenchmarkChartColor } from '@www/components/MDX/BenchmarkChart';
 
-import results from '../../public/benchmarks/2026-11-12-infinite-table-mui-x-ag-grid-tanstack-table/results.json';
+import history from '../../public/benchmarks/latest/react/history.json';
+import results from '../../public/benchmarks/latest/react/results.json';
 
-export const BENCHMARK_RUN_PATH =
-  '/benchmarks/2026-11-12-infinite-table-mui-x-ag-grid-tanstack-table';
+/** where the files of the run are served: report.md, results.json, history.json */
+export const REACT_BENCHMARK_RUN_PATH = '/benchmarks/latest/react';
+
+export const REACT_BENCHMARK_REPO =
+  'https://github.com/infinite-table/react-datagrid-performance-comparison';
 
 export type Grid = 'mui' | 'ag-grid' | 'tanstack' | 'infinite';
-export type OtherGrid = Exclude<Grid, 'infinite'>;
-
-/** in the order they are shown; `key` is the prop of a BenchmarkChart row */
-export const GRIDS: {
-  id: Grid;
-  key: 'mui' | 'ag' | 'tanstack' | 'infinite';
-  name: string;
-  short: string;
-}[] = [
-  { id: 'mui', key: 'mui', name: 'MUI X Data Grid', short: 'MUI X' },
-  { id: 'ag-grid', key: 'ag', name: 'AG Grid', short: 'AG Grid' },
-  {
-    id: 'tanstack',
-    key: 'tanstack',
-    name: 'TanStack Table',
-    short: 'TanStack',
-  },
-  {
-    id: 'infinite',
-    key: 'infinite',
-    name: 'Infinite Table',
-    short: 'Infinite',
-  },
-];
-export const OTHER_GRIDS = GRIDS.filter((grid) => grid.id !== 'infinite') as {
-  id: OtherGrid;
-  key: 'mui' | 'ag' | 'tanstack';
-  name: string;
-  short: string;
-}[];
-
-export const gridName = (grid: Grid) => GRIDS.find((g) => g.id === grid)!.name;
 
 type Metric = {
   key: string;
@@ -183,6 +160,27 @@ export type ChartGridInfo<G extends string = string> = GridInfo<G> & {
   color: BenchmarkChartColor;
 };
 
+/**
+ * One set of versions measured by a benchmark repository: the medians of
+ * every metric (results/history.json in the repository).
+ */
+export type HistoryEntry<G extends string = string> = {
+  versions: Partial<Record<G, string>>;
+  date: string;
+  /** "<CPU model> × <count>" */
+  machine: string;
+  runner: string | null;
+  /** `<size>/<scenario>/<metric key>` -> the median of each grid */
+  metrics: Record<
+    string,
+    {
+      values: Partial<Record<G, number>>;
+      unit: string;
+      better: 'lower' | 'higher';
+    }
+  >;
+};
+
 /** The statistics of one run (createBenchmarkStats). */
 export type BenchmarkStats<
   G extends string = string,
@@ -193,11 +191,12 @@ export type BenchmarkStats<
  * The statistics of one run. `grids` has an `infinite` entry: every other
  * grid is compared against it. The React run below, the Vue one
  * (vueStats.ts) and the Angular one (angularStats.ts) are read with this.
+ * `history` is the repository's results/history.json, newest first.
  */
 export function createBenchmarkStats<
   G extends string,
   I extends GridInfo<G> = GridInfo<G>,
->(results: unknown, grids: I[]) {
+>(results: unknown, grids: I[], history: unknown = []) {
   type Other = Exclude<G, 'infinite'>;
   const benchmark = results as Results<G>;
   const infinite = 'infinite' as G;
@@ -263,16 +262,68 @@ export function createBenchmarkStats<
     return grids.filter((grid) => samples[grid.id]?.length);
   }
 
-  return { benchmark, grids, otherGrids, summarize, metric, gridsOf };
+  /**
+   * The memory of the mount scenario: the total (JS heap + ArrayBuffers +
+   * WebAssembly memory) in the runs that measure it, the JS heap in the
+   * older ones.
+   */
+  const memoryKey = benchmark.sizes['1m']?.results.mount?.metrics.some(
+    (m) => m.key === 'memoryMB',
+  )
+    ? 'memoryMB'
+    : 'heapMB';
+
+  return {
+    benchmark,
+    grids,
+    otherGrids,
+    summarize,
+    metric,
+    gridsOf,
+    memoryKey,
+    /** every set of versions measured so far, oldest first */
+    history: [...(history as HistoryEntry<G>[])].reverse(),
+  };
 }
 
-/** The React run, as one object (the exports below are its parts). */
-export const reactBenchmark = createBenchmarkStats<
-  Grid,
-  (typeof GRIDS)[number]
->(results, GRIDS);
+/** in the order they are shown, as in the benchmark's own report */
+export const REACT_GRIDS: ChartGridInfo<Grid>[] = [
+  {
+    id: 'mui',
+    name: 'MUI X Data Grid',
+    short: 'MUI X',
+    chartName: 'MUI X Data Grid',
+    color: 'mui',
+  },
+  {
+    id: 'ag-grid',
+    name: 'AG Grid',
+    short: 'AG Grid',
+    chartName: 'AG Grid',
+    color: 'ag',
+  },
+  {
+    id: 'tanstack',
+    name: 'TanStack Table',
+    short: 'TanStack',
+    chartName: 'TanStack Table',
+    color: 'tanstack',
+  },
+  {
+    id: 'infinite',
+    name: 'Infinite Table',
+    short: 'Infinite',
+    chartName: 'Infinite Table',
+    color: 'infinite',
+  },
+];
 
-export const { benchmark, summarize, metric, gridsOf } = reactBenchmark;
+/** The latest React run. */
+export const reactBenchmark = createBenchmarkStats<Grid, ChartGridInfo<Grid>>(
+  results,
+  REACT_GRIDS,
+  history,
+);
 
 export function formatMetric(value: number, unit: string) {
   if (!Number.isFinite(value)) return '–';

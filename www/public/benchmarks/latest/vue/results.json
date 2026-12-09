@@ -1,0 +1,5103 @@
+{
+  "environment": {
+    "runId": "ci",
+    "date": "2026-12-08T02:25:29.147Z",
+    "chrome": "136.0.7103.25",
+    "headless": true,
+    "cpuThrottle": 1,
+    "runs": 5,
+    "warmup": 1,
+    "os": "Linux 7.0.0-1018-aws x64",
+    "cpu": "Intel(R) Xeon(R) 6975P-C × 4",
+    "viewport": "1400×1000",
+    "versions": {
+      "tanstack": "9.3.1",
+      "ag-grid": "36.3.0",
+      "primevue": "4.5.5",
+      "element-plus": "2.14.9",
+      "infinite": "12.0.0"
+    },
+    "baseURL": "http://localhost:5570/",
+    "bodyHeight": 759,
+    "bodyHeightMax": 760,
+    "boxExtraHeight": {
+      "tanstack": 2,
+      "ag-grid": 3,
+      "primevue": 0,
+      "element-plus": 0,
+      "infinite": 24
+    }
+  },
+  "sizes": {
+    "1m": {
+      "size": "1m",
+      "rowCount": 1000000,
+      "checksum": "1000000:19e5eebe",
+      "scroll": {
+        "tanstack": {
+          "ratio": 1,
+          "linearRatio": 1.1920987386461614,
+          "scrollMax": 33553630,
+          "lastVisibleRow": 838860,
+          "rowCount": 1000000
+        },
+        "ag-grid": {
+          "ratio": 1.2500058751395347,
+          "linearRatio": 1.250005968891761,
+          "scrollMax": 31999240,
+          "lastVisibleRow": 1000000,
+          "rowCount": 1000000
+        },
+        "primevue": {
+          "ratio": 1,
+          "linearRatio": 1.1920986675898455,
+          "scrollMax": 33553632,
+          "lastVisibleRow": 838881,
+          "rowCount": 1000000
+        },
+        "element-plus": {
+          "ratio": 1,
+          "linearRatio": 1.1920973885776065,
+          "scrollMax": 33553668,
+          "lastVisibleRow": 838861,
+          "rowCount": 1000000
+        },
+        "infinite": {
+          "ratio": 1.250005937641019,
+          "linearRatio": 1.250005937641019,
+          "scrollMax": 31999240,
+          "lastVisibleRow": 1000000,
+          "rowCount": 1000000
+        }
+      },
+      "results": {
+        "mount": {
+          "scenario": "mount",
+          "description": "Mount the grid with all the rows (data already in memory). \"Visible\" = from setState to the end of the first frame committed with the whole viewport (first/last visible row and column) showing the right content. \"Settled\" = until the first frame committed after the grid's last DOM mutation. Memory is the JS heap retained by the grid after GC (heap after mount - heap before mount).",
+          "metrics": [
+            {
+              "key": "visibleMs",
+              "label": "Time to first rows painted",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "settledMs",
+              "label": "Time until settled",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "layoutMs",
+              "label": "Main thread: layout",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "styleMs",
+              "label": "Main thread: style recalc",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "taskMs",
+              "label": "Main thread: all tasks",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "heapMB",
+              "label": "JS heap retained by grid",
+              "unit": "MB",
+              "better": "lower"
+            },
+            {
+              "key": "gridElements",
+              "label": "DOM elements in grid",
+              "unit": "",
+              "better": "lower"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "visibleMs": 631.83,
+                "settledMs": 631.83,
+                "taskMs": 634.2460000000001,
+                "scriptMs": 0.6649999999999998,
+                "layoutMs": 3.6209999999999996,
+                "styleMs": 1.3639999999999999,
+                "layoutCount": 2,
+                "heapMB": 287.4018859863281,
+                "gridElements": 352
+              },
+              {
+                "visibleMs": 626.654,
+                "settledMs": 626.654,
+                "taskMs": 628.7100000000002,
+                "scriptMs": 0.5779999999999995,
+                "layoutMs": 3.7819999999999996,
+                "styleMs": 1.3989999999999998,
+                "layoutCount": 2,
+                "heapMB": 287.4021301269531,
+                "gridElements": 352
+              },
+              {
+                "visibleMs": 617.367,
+                "settledMs": 617.367,
+                "taskMs": 619.389,
+                "scriptMs": 0.5279999999999998,
+                "layoutMs": 3.5689999999999995,
+                "styleMs": 1.37,
+                "layoutCount": 2,
+                "heapMB": 287.4020004272461,
+                "gridElements": 352
+              },
+              {
+                "visibleMs": 618.676,
+                "settledMs": 618.676,
+                "taskMs": 621.2660000000001,
+                "scriptMs": 0.42900000000000055,
+                "layoutMs": 3.757,
+                "styleMs": 1.418,
+                "layoutCount": 2,
+                "heapMB": 287.4018783569336,
+                "gridElements": 352
+              },
+              {
+                "visibleMs": 634.147,
+                "settledMs": 634.147,
+                "taskMs": 636.4369999999999,
+                "scriptMs": 0.4860000000000003,
+                "layoutMs": 3.9629999999999996,
+                "styleMs": 1.8000000000000003,
+                "layoutCount": 2,
+                "heapMB": 287.401309967041,
+                "gridElements": 352
+              }
+            ],
+            "ag-grid": [
+              {
+                "visibleMs": 2396.51,
+                "settledMs": 2500.473,
+                "taskMs": 2405.5649999999996,
+                "scriptMs": 5.377,
+                "layoutMs": 8.06,
+                "styleMs": 11.082999999999998,
+                "layoutCount": 26,
+                "heapMB": 670.0498580932617,
+                "gridElements": 637
+              },
+              {
+                "visibleMs": 2342.116,
+                "settledMs": 2445.807,
+                "taskMs": 2350.636,
+                "scriptMs": 5.090000000000001,
+                "layoutMs": 8.669,
+                "styleMs": 10.458,
+                "layoutCount": 26,
+                "heapMB": 670.0498580932617,
+                "gridElements": 637
+              },
+              {
+                "visibleMs": 2395.167,
+                "settledMs": 2498.962,
+                "taskMs": 2404.531,
+                "scriptMs": 5.296,
+                "layoutMs": 8.43,
+                "styleMs": 10.61,
+                "layoutCount": 26,
+                "heapMB": 670.0490531921387,
+                "gridElements": 637
+              },
+              {
+                "visibleMs": 2378.093,
+                "settledMs": 2481.825,
+                "taskMs": 2388.7039999999997,
+                "scriptMs": 5.189000000000001,
+                "layoutMs": 8.229000000000001,
+                "styleMs": 10.487,
+                "layoutCount": 26,
+                "heapMB": 670.0498580932617,
+                "gridElements": 637
+              },
+              {
+                "visibleMs": 2432.303,
+                "settledMs": 2536.173,
+                "taskMs": 2442.0950000000003,
+                "scriptMs": 5.477000000000001,
+                "layoutMs": 7.673,
+                "styleMs": 10.673,
+                "layoutCount": 26,
+                "heapMB": 670.0498580932617,
+                "gridElements": 637
+              }
+            ],
+            "primevue": [
+              {
+                "visibleMs": 857.064,
+                "settledMs": 857.064,
+                "taskMs": 952.793,
+                "scriptMs": 2.1460000000000004,
+                "layoutMs": 13.788000000000002,
+                "styleMs": 10.891,
+                "layoutCount": 5,
+                "heapMB": 21.638500213623047,
+                "gridElements": 1028
+              },
+              {
+                "visibleMs": 911.386,
+                "settledMs": 911.386,
+                "taskMs": 919.729,
+                "scriptMs": 2.0269999999999992,
+                "layoutMs": 9.289,
+                "styleMs": 6.737,
+                "layoutCount": 5,
+                "heapMB": 21.583995819091797,
+                "gridElements": 1028
+              },
+              {
+                "visibleMs": 918.834,
+                "settledMs": 918.834,
+                "taskMs": 931.7679999999999,
+                "scriptMs": 2.2559999999999993,
+                "layoutMs": 9.442,
+                "styleMs": 7.348,
+                "layoutCount": 5,
+                "heapMB": 21.60565185546875,
+                "gridElements": 1028
+              },
+              {
+                "visibleMs": 890.913,
+                "settledMs": 890.913,
+                "taskMs": 982.34,
+                "scriptMs": 2.033,
+                "layoutMs": 13.088000000000001,
+                "styleMs": 14.704,
+                "layoutCount": 5,
+                "heapMB": 21.642547607421875,
+                "gridElements": 1028
+              },
+              {
+                "visibleMs": 866.645,
+                "settledMs": 866.645,
+                "taskMs": 958.696,
+                "scriptMs": 1.9439999999999995,
+                "layoutMs": 13.798,
+                "styleMs": 10.477,
+                "layoutCount": 5,
+                "heapMB": 21.637989044189453,
+                "gridElements": 1028
+              }
+            ],
+            "element-plus": [
+              {
+                "visibleMs": 49.845,
+                "settledMs": 49.845,
+                "taskMs": 53.65199999999981,
+                "scriptMs": 0.30200000000000016,
+                "layoutMs": 4.582999999999999,
+                "styleMs": 2.56,
+                "layoutCount": 1,
+                "heapMB": 2.76727294921875,
+                "gridElements": 992
+              },
+              {
+                "visibleMs": 45.515,
+                "settledMs": 45.515,
+                "taskMs": 48.2530000000001,
+                "scriptMs": 0.3259999999999999,
+                "layoutMs": 4.507000000000001,
+                "styleMs": 2.489,
+                "layoutCount": 1,
+                "heapMB": 2.767803192138672,
+                "gridElements": 992
+              },
+              {
+                "visibleMs": 45.927,
+                "settledMs": 45.927,
+                "taskMs": 49.893999999999885,
+                "scriptMs": 0.3480000000000002,
+                "layoutMs": 5.792000000000001,
+                "styleMs": 2.49,
+                "layoutCount": 1,
+                "heapMB": 2.7673187255859375,
+                "gridElements": 992
+              },
+              {
+                "visibleMs": 49.062,
+                "settledMs": 49.062,
+                "taskMs": 52.89999999999995,
+                "scriptMs": 0.3230000000000004,
+                "layoutMs": 5.273999999999999,
+                "styleMs": 2.464,
+                "layoutCount": 1,
+                "heapMB": 2.7677879333496094,
+                "gridElements": 992
+              },
+              {
+                "visibleMs": 47.965,
+                "settledMs": 47.965,
+                "taskMs": 51.89200000000005,
+                "scriptMs": 0.33299999999999996,
+                "layoutMs": 4.413,
+                "styleMs": 2.4459999999999997,
+                "layoutCount": 1,
+                "heapMB": 2.7673187255859375,
+                "gridElements": 992
+              }
+            ],
+            "infinite": [
+              {
+                "visibleMs": 503.239,
+                "settledMs": 517.485,
+                "taskMs": 543.6000000000001,
+                "scriptMs": 9.58,
+                "layoutMs": 5.938,
+                "styleMs": 8.009,
+                "layoutCount": 12,
+                "heapMB": 90.82988739013672,
+                "gridElements": 608
+              },
+              {
+                "visibleMs": 527.762,
+                "settledMs": 544.557,
+                "taskMs": 565.76,
+                "scriptMs": 9.599000000000002,
+                "layoutMs": 3.4090000000000003,
+                "styleMs": 6.735,
+                "layoutCount": 12,
+                "heapMB": 90.82944107055664,
+                "gridElements": 608
+              },
+              {
+                "visibleMs": 530.017,
+                "settledMs": 542.261,
+                "taskMs": 558.5770000000001,
+                "scriptMs": 9.709,
+                "layoutMs": 3.345,
+                "styleMs": 5.962000000000001,
+                "layoutCount": 12,
+                "heapMB": 90.82864761352539,
+                "gridElements": 608
+              },
+              {
+                "visibleMs": 532.432,
+                "settledMs": 543.255,
+                "taskMs": 571.65,
+                "scriptMs": 9.033,
+                "layoutMs": 3.5779999999999994,
+                "styleMs": 6.5760000000000005,
+                "layoutCount": 12,
+                "heapMB": 90.82864379882812,
+                "gridElements": 608
+              },
+              {
+                "visibleMs": 560.517,
+                "settledMs": 573.243,
+                "taskMs": 604.4659999999999,
+                "scriptMs": 9.506,
+                "layoutMs": 3.49,
+                "styleMs": 6.139,
+                "layoutCount": 12,
+                "heapMB": 90.8292465209961,
+                "gridElements": 608
+              }
+            ]
+          }
+        },
+        "sort-string": {
+          "scenario": "sort-string",
+          "description": "Click the \"code\" column header (string column, unique-ish values) - first click sorts ascending (cold), second click descending. Measured from pointerdown to the end of the first frame committed with all visible rows sorted (and each row consistent: its cells belong to the same data row).",
+          "metrics": [
+            {
+              "key": "ascVisibleMs",
+              "label": "Ascending: click to sorted rows painted",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "ascSettledMs",
+              "label": "Ascending: click to settled",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "descVisibleMs",
+              "label": "Descending: click to sorted rows painted",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "descSettledMs",
+              "label": "Descending: click to settled",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "ascTaskMs",
+              "label": "Ascending: main thread, all tasks",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "descTaskMs",
+              "label": "Descending: main thread, all tasks",
+              "unit": "ms",
+              "better": "lower"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "ascVisibleMs": 4406.137,
+                "ascSettledMs": 4406.137,
+                "ascTaskMs": 4407.092,
+                "descVisibleMs": 4315.597,
+                "descSettledMs": 4315.597,
+                "descTaskMs": 4316.969
+              },
+              {
+                "ascVisibleMs": 4171.916,
+                "ascSettledMs": 4171.916,
+                "ascTaskMs": 4173.838,
+                "descVisibleMs": 4255.925,
+                "descSettledMs": 4255.925,
+                "descTaskMs": 4257.121
+              },
+              {
+                "ascVisibleMs": 4393.961,
+                "ascSettledMs": 4393.961,
+                "ascTaskMs": 4396.055,
+                "descVisibleMs": 4197.65,
+                "descSettledMs": 4197.65,
+                "descTaskMs": 4198.718
+              },
+              {
+                "ascVisibleMs": 4296.695,
+                "ascSettledMs": 4296.695,
+                "ascTaskMs": 4298.555,
+                "descVisibleMs": 4214.456,
+                "descSettledMs": 4214.456,
+                "descTaskMs": 4215.650000000001
+              },
+              {
+                "ascVisibleMs": 4131.44,
+                "ascSettledMs": 4131.44,
+                "ascTaskMs": 4133.367,
+                "descVisibleMs": 3961.399,
+                "descSettledMs": 3961.399,
+                "descTaskMs": 3962.3650000000002
+              }
+            ],
+            "ag-grid": [
+              {
+                "ascVisibleMs": 4634.505,
+                "ascSettledMs": 4634.505,
+                "ascTaskMs": 4640.047999999999,
+                "descVisibleMs": 4706.96,
+                "descSettledMs": 4706.96,
+                "descTaskMs": 4711.104999999998
+              },
+              {
+                "ascVisibleMs": 4979.495,
+                "ascSettledMs": 4979.495,
+                "ascTaskMs": 4985.539999999999,
+                "descVisibleMs": 4905.948,
+                "descSettledMs": 4905.948,
+                "descTaskMs": 4909.693000000001
+              },
+              {
+                "ascVisibleMs": 4713.39,
+                "ascSettledMs": 4713.39,
+                "ascTaskMs": 4718.912,
+                "descVisibleMs": 4817.509,
+                "descSettledMs": 4817.509,
+                "descTaskMs": 4820.827000000001
+              },
+              {
+                "ascVisibleMs": 4643.872,
+                "ascSettledMs": 4643.872,
+                "ascTaskMs": 4649.938999999999,
+                "descVisibleMs": 4491.759,
+                "descSettledMs": 4491.759,
+                "descTaskMs": 4495.415000000001
+              },
+              {
+                "ascVisibleMs": 4413.072,
+                "ascSettledMs": 4413.072,
+                "ascTaskMs": 4417.861,
+                "descVisibleMs": 4113.786,
+                "descSettledMs": 4113.786,
+                "descTaskMs": 4117.173999999998
+              }
+            ],
+            "primevue": [
+              {
+                "ascVisibleMs": 10302.769,
+                "ascSettledMs": 10302.769,
+                "ascTaskMs": 10316.092,
+                "descVisibleMs": 10888.607,
+                "descSettledMs": 10888.607,
+                "descTaskMs": 10902.387999999999
+              },
+              {
+                "ascVisibleMs": 10902.771,
+                "ascSettledMs": 10902.771,
+                "ascTaskMs": 10916.664,
+                "descVisibleMs": 11309.498,
+                "descSettledMs": 11309.498,
+                "descTaskMs": 11322.719
+              },
+              {
+                "ascVisibleMs": 10518.52,
+                "ascSettledMs": 10518.52,
+                "ascTaskMs": 10532.408,
+                "descVisibleMs": 10867.485,
+                "descSettledMs": 10867.485,
+                "descTaskMs": 10880.539
+              },
+              {
+                "ascVisibleMs": 10954.92,
+                "ascSettledMs": 10954.92,
+                "ascTaskMs": 10968.826,
+                "descVisibleMs": 10793.871,
+                "descSettledMs": 10793.871,
+                "descTaskMs": 10802.624999999998
+              },
+              {
+                "ascVisibleMs": 10233.945,
+                "ascSettledMs": 10233.945,
+                "ascTaskMs": 10247.62,
+                "descVisibleMs": 10292.619,
+                "descSettledMs": 10292.619,
+                "descTaskMs": 10305.686999999998
+              }
+            ],
+            "element-plus": [
+              {
+                "ascVisibleMs": 1002.161,
+                "ascSettledMs": 1002.161,
+                "ascTaskMs": 1102.8020000000001,
+                "descVisibleMs": 1077.565,
+                "descSettledMs": 1077.565,
+                "descTaskMs": 1201.9040000000002
+              },
+              {
+                "ascVisibleMs": 1048.21,
+                "ascSettledMs": 1048.21,
+                "ascTaskMs": 1049.954,
+                "descVisibleMs": 1163.687,
+                "descSettledMs": 1163.687,
+                "descTaskMs": 1164.7789999999998
+              },
+              {
+                "ascVisibleMs": 1011.591,
+                "ascSettledMs": 1011.591,
+                "ascTaskMs": 1113.443,
+                "descVisibleMs": 1071.861,
+                "descSettledMs": 1071.861,
+                "descTaskMs": 1260.545
+              },
+              {
+                "ascVisibleMs": 1010.007,
+                "ascSettledMs": 1010.007,
+                "ascTaskMs": 1011.8209999999999,
+                "descVisibleMs": 1083.472,
+                "descSettledMs": 1083.472,
+                "descTaskMs": 1084.37
+              },
+              {
+                "ascVisibleMs": 918.493,
+                "ascSettledMs": 918.493,
+                "ascTaskMs": 1101.4560000000001,
+                "descVisibleMs": 1017.002,
+                "descSettledMs": 1017.002,
+                "descTaskMs": 1163.4669999999999
+              }
+            ],
+            "infinite": [
+              {
+                "ascVisibleMs": 1581.567,
+                "ascSettledMs": 1583.837,
+                "ascTaskMs": 1607.618,
+                "descVisibleMs": 1527.912,
+                "descSettledMs": 1527.912,
+                "descTaskMs": 1521.585
+              },
+              {
+                "ascVisibleMs": 1626.021,
+                "ascSettledMs": 1628.577,
+                "ascTaskMs": 1664.768,
+                "descVisibleMs": 1639.956,
+                "descSettledMs": 1639.956,
+                "descTaskMs": 1642.187
+              },
+              {
+                "ascVisibleMs": 1634.876,
+                "ascSettledMs": 1637.376,
+                "ascTaskMs": 1661.1370000000002,
+                "descVisibleMs": 1727.548,
+                "descSettledMs": 1727.548,
+                "descTaskMs": 1728.5820000000003
+              },
+              {
+                "ascVisibleMs": 1601.798,
+                "ascSettledMs": 1604.259,
+                "ascTaskMs": 1634.2910000000002,
+                "descVisibleMs": 1649.734,
+                "descSettledMs": 1649.734,
+                "descTaskMs": 1645.7199999999998
+              },
+              {
+                "ascVisibleMs": 1499.451,
+                "ascSettledMs": 1501.618,
+                "ascTaskMs": 1527.1979999999999,
+                "descVisibleMs": 1601.518,
+                "descSettledMs": 1601.518,
+                "descTaskMs": 1599.0789999999997
+              }
+            ]
+          }
+        },
+        "sort-number": {
+          "scenario": "sort-number",
+          "description": "Click the \"salary\" column header (number column, unique-ish values) - first click sorts ascending (cold), second click descending. Measured from pointerdown to the end of the first frame committed with all visible rows sorted (and each row consistent: its cells belong to the same data row).",
+          "metrics": [
+            {
+              "key": "ascVisibleMs",
+              "label": "Ascending: click to sorted rows painted",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "ascSettledMs",
+              "label": "Ascending: click to settled",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "descVisibleMs",
+              "label": "Descending: click to sorted rows painted",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "descSettledMs",
+              "label": "Descending: click to settled",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "ascTaskMs",
+              "label": "Ascending: main thread, all tasks",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "descTaskMs",
+              "label": "Descending: main thread, all tasks",
+              "unit": "ms",
+              "better": "lower"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "ascVisibleMs": 3700.842,
+                "ascSettledMs": 3700.842,
+                "ascTaskMs": 4129.6,
+                "descVisibleMs": 3764.543,
+                "descSettledMs": 3764.543,
+                "descTaskMs": 3765.5879999999993
+              },
+              {
+                "ascVisibleMs": 3859.641,
+                "ascSettledMs": 3859.641,
+                "ascTaskMs": 4315.041000000001,
+                "descVisibleMs": 3876.133,
+                "descSettledMs": 3876.133,
+                "descTaskMs": 3877.5340000000006
+              },
+              {
+                "ascVisibleMs": 3924.651,
+                "ascSettledMs": 3924.651,
+                "ascTaskMs": 4380.859,
+                "descVisibleMs": 3977.13,
+                "descSettledMs": 3977.13,
+                "descTaskMs": 3978.364000000001
+              },
+              {
+                "ascVisibleMs": 3615.561,
+                "ascSettledMs": 3615.561,
+                "ascTaskMs": 4037.0699999999997,
+                "descVisibleMs": 3507.641,
+                "descSettledMs": 3507.641,
+                "descTaskMs": 3508.926000000001
+              },
+              {
+                "ascVisibleMs": 3675.288,
+                "ascSettledMs": 3675.288,
+                "ascTaskMs": 4179.711,
+                "descVisibleMs": 3935.265,
+                "descSettledMs": 3935.265,
+                "descTaskMs": 3936.444
+              }
+            ],
+            "ag-grid": [
+              {
+                "ascVisibleMs": 4971.215,
+                "ascSettledMs": 4971.215,
+                "ascTaskMs": 4976.918000000001,
+                "descVisibleMs": 5275.839,
+                "descSettledMs": 5275.839,
+                "descTaskMs": 5279.944
+              },
+              {
+                "ascVisibleMs": 5005.298,
+                "ascSettledMs": 5005.298,
+                "ascTaskMs": 5010.072000000001,
+                "descVisibleMs": 5058.488,
+                "descSettledMs": 5058.488,
+                "descTaskMs": 5062.37
+              },
+              {
+                "ascVisibleMs": 5530.554,
+                "ascSettledMs": 5530.554,
+                "ascTaskMs": 5535.889000000001,
+                "descVisibleMs": 5425.924,
+                "descSettledMs": 5425.924,
+                "descTaskMs": 5430.080999999999
+              },
+              {
+                "ascVisibleMs": 4976.181,
+                "ascSettledMs": 4976.181,
+                "ascTaskMs": 4981.664,
+                "descVisibleMs": 5206.765,
+                "descSettledMs": 5206.765,
+                "descTaskMs": 5210.658000000002
+              },
+              {
+                "ascVisibleMs": 5127.249,
+                "ascSettledMs": 5127.249,
+                "ascTaskMs": 5133.081,
+                "descVisibleMs": 5176.479,
+                "descSettledMs": 5176.479,
+                "descTaskMs": 5180.472
+              }
+            ],
+            "primevue": [
+              {
+                "ascVisibleMs": 9556.438,
+                "ascSettledMs": 9556.438,
+                "ascTaskMs": 9577.766,
+                "descVisibleMs": 9585.514,
+                "descSettledMs": 9585.514,
+                "descTaskMs": 9605.517
+              },
+              {
+                "ascVisibleMs": 10085.707,
+                "ascSettledMs": 10085.707,
+                "ascTaskMs": 10106.577,
+                "descVisibleMs": 10223.706,
+                "descSettledMs": 10223.706,
+                "descTaskMs": 10237.155
+              },
+              {
+                "ascVisibleMs": 10451.085,
+                "ascSettledMs": 10451.085,
+                "ascTaskMs": 10471.127,
+                "descVisibleMs": 10691.067,
+                "descSettledMs": 10691.067,
+                "descTaskMs": 10704.491
+              },
+              {
+                "ascVisibleMs": 9663.552,
+                "ascSettledMs": 9663.552,
+                "ascTaskMs": 9687.971,
+                "descVisibleMs": 9578.477,
+                "descSettledMs": 9578.477,
+                "descTaskMs": 9591.492000000002
+              },
+              {
+                "ascVisibleMs": 9892.168,
+                "ascSettledMs": 9892.168,
+                "ascTaskMs": 9917.233999999999,
+                "descVisibleMs": 9868.372,
+                "descSettledMs": 9868.372,
+                "descTaskMs": 9888.420999999998
+              }
+            ],
+            "element-plus": [
+              {
+                "ascVisibleMs": 678.96,
+                "ascSettledMs": 678.96,
+                "ascTaskMs": 776.986,
+                "descVisibleMs": 756.039,
+                "descSettledMs": 756.039,
+                "descTaskMs": 852.1810000000003
+              },
+              {
+                "ascVisibleMs": 725.655,
+                "ascSettledMs": 725.655,
+                "ascTaskMs": 932.947,
+                "descVisibleMs": 775.313,
+                "descSettledMs": 775.313,
+                "descTaskMs": 877.3729999999999
+              },
+              {
+                "ascVisibleMs": 751.132,
+                "ascSettledMs": 751.132,
+                "ascTaskMs": 852.6690000000001,
+                "descVisibleMs": 799.111,
+                "descSettledMs": 799.111,
+                "descTaskMs": 898.1889999999999
+              },
+              {
+                "ascVisibleMs": 680.558,
+                "ascSettledMs": 680.558,
+                "ascTaskMs": 778.911,
+                "descVisibleMs": 745.002,
+                "descSettledMs": 745.002,
+                "descTaskMs": 845.873
+              },
+              {
+                "ascVisibleMs": 745.22,
+                "ascSettledMs": 745.22,
+                "ascTaskMs": 847.671,
+                "descVisibleMs": 765.993,
+                "descSettledMs": 765.993,
+                "descTaskMs": 862.1950000000003
+              }
+            ],
+            "infinite": [
+              {
+                "ascVisibleMs": 609.61,
+                "ascSettledMs": 612.206,
+                "ascTaskMs": 645.9709999999999,
+                "descVisibleMs": 575.416,
+                "descSettledMs": 575.416,
+                "descTaskMs": 578.4500000000002
+              },
+              {
+                "ascVisibleMs": 697.345,
+                "ascSettledMs": 700.333,
+                "ascTaskMs": 727.18,
+                "descVisibleMs": 702.898,
+                "descSettledMs": 702.898,
+                "descTaskMs": 697.7699999999998
+              },
+              {
+                "ascVisibleMs": 655.47,
+                "ascSettledMs": 658.707,
+                "ascTaskMs": 693.9670000000002,
+                "descVisibleMs": 617.368,
+                "descSettledMs": 617.368,
+                "descTaskMs": 616.3029999999998
+              },
+              {
+                "ascVisibleMs": 602.272,
+                "ascSettledMs": 605.254,
+                "ascTaskMs": 639.1560000000001,
+                "descVisibleMs": 618.487,
+                "descSettledMs": 618.487,
+                "descTaskMs": 614.0360000000001
+              },
+              {
+                "ascVisibleMs": 638.534,
+                "ascSettledMs": 641.988,
+                "ascTaskMs": 678.2669999999997,
+                "descVisibleMs": 670.167,
+                "descSettledMs": 670.167,
+                "descTaskMs": 671.2200000000004
+              }
+            ]
+          }
+        },
+        "scroll-jump": {
+          "scenario": "scroll-jump",
+          "description": "Programmatic jumps to 10 far-away scroll positions (like dragging the scrollbar thumb). Measured from setting scrollTop to the end of the first frame committed with the first and last visible rows showing the right content, at the right position.",
+          "metrics": [
+            {
+              "key": "visibleMs",
+              "label": "Jump to rows painted (median of jumps)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "visibleMaxMs",
+              "label": "Jump to rows painted (worst jump)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "settledMs",
+              "label": "Jump to settled (median of jumps)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "taskMs",
+              "label": "Main thread, all tasks (all jumps)",
+              "unit": "ms",
+              "better": "lower"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "visibleMs": 13.4395,
+                "visibleMaxMs": 31.344,
+                "settledMs": 13.4395,
+                "taskMs": 181.91000000000025
+              },
+              {
+                "visibleMs": 13.419,
+                "visibleMaxMs": 31.511,
+                "settledMs": 13.419,
+                "taskMs": 179.23700000000008
+              },
+              {
+                "visibleMs": 14.15,
+                "visibleMaxMs": 31.727,
+                "settledMs": 14.15,
+                "taskMs": 191.91500000000028
+              },
+              {
+                "visibleMs": 13.211,
+                "visibleMaxMs": 31.961,
+                "settledMs": 13.211,
+                "taskMs": 178.29899999999998
+              },
+              {
+                "visibleMs": 13.167,
+                "visibleMaxMs": 41.877,
+                "settledMs": 13.167,
+                "taskMs": 188.42800000000005
+              }
+            ],
+            "ag-grid": [
+              {
+                "visibleMs": 27.334000000000003,
+                "visibleMaxMs": 67.323,
+                "settledMs": 27.334000000000003,
+                "taskMs": 329.4289999999993
+              },
+              {
+                "visibleMs": 27.576,
+                "visibleMaxMs": 64.347,
+                "settledMs": 27.576,
+                "taskMs": 314.00800000000027
+              },
+              {
+                "visibleMs": 27.094,
+                "visibleMaxMs": 58.352,
+                "settledMs": 27.094,
+                "taskMs": 310.4019999999998
+              },
+              {
+                "visibleMs": 27.5685,
+                "visibleMaxMs": 65.216,
+                "settledMs": 27.5685,
+                "taskMs": 322.5790000000002
+              },
+              {
+                "visibleMs": 27.7365,
+                "visibleMaxMs": 67.822,
+                "settledMs": 27.7365,
+                "taskMs": 321.8620000000003
+              }
+            ],
+            "primevue": [
+              {
+                "visibleMs": 265.361,
+                "visibleMaxMs": 407.182,
+                "settledMs": 265.361,
+                "taskMs": 2983.542
+              },
+              {
+                "visibleMs": 267.49,
+                "visibleMaxMs": 386.438,
+                "settledMs": 267.49,
+                "taskMs": 2930.024
+              },
+              {
+                "visibleMs": 266.2885,
+                "visibleMaxMs": 403.037,
+                "settledMs": 266.2885,
+                "taskMs": 2943.6969999999997
+              },
+              {
+                "visibleMs": 259.5715,
+                "visibleMaxMs": 406.266,
+                "settledMs": 259.5715,
+                "taskMs": 2899.224
+              },
+              {
+                "visibleMs": 271.1465,
+                "visibleMaxMs": 411.053,
+                "settledMs": 271.1465,
+                "taskMs": 2982.6450000000004
+              }
+            ],
+            "element-plus": [
+              {
+                "visibleMs": 33.4975,
+                "visibleMaxMs": 55.323,
+                "settledMs": 33.4975,
+                "taskMs": 462.6509999999999
+              },
+              {
+                "visibleMs": 34.108000000000004,
+                "visibleMaxMs": 57.408,
+                "settledMs": 34.108000000000004,
+                "taskMs": 461.38499999999993
+              },
+              {
+                "visibleMs": 33.9735,
+                "visibleMaxMs": 57.27,
+                "settledMs": 33.9735,
+                "taskMs": 469.8119999999999
+              },
+              {
+                "visibleMs": 35.128,
+                "visibleMaxMs": 53.078,
+                "settledMs": 35.128,
+                "taskMs": 460.83699999999993
+              },
+              {
+                "visibleMs": 34.025999999999996,
+                "visibleMaxMs": 57.416,
+                "settledMs": 34.025999999999996,
+                "taskMs": 468.12600000000003
+              }
+            ],
+            "infinite": [
+              {
+                "visibleMs": 32.55,
+                "visibleMaxMs": 57.269,
+                "settledMs": 32.55,
+                "taskMs": 484.08600000000024
+              },
+              {
+                "visibleMs": 31.3015,
+                "visibleMaxMs": 75.756,
+                "settledMs": 31.3015,
+                "taskMs": 456.29900000000004
+              },
+              {
+                "visibleMs": 33.1105,
+                "visibleMaxMs": 56.249,
+                "settledMs": 33.1105,
+                "taskMs": 466.57200000000023
+              },
+              {
+                "visibleMs": 32.394499999999994,
+                "visibleMaxMs": 76.415,
+                "settledMs": 32.394499999999994,
+                "taskMs": 464.35100000000017
+              },
+              {
+                "visibleMs": 31.735,
+                "visibleMaxMs": 53.311,
+                "settledMs": 31.735,
+                "taskMs": 474.2790000000001
+              }
+            ]
+          }
+        },
+        "scroll-vertical": {
+          "scenario": "scroll-vertical",
+          "description": "Wheel-scroll down 24000px at 8000px/s (Input.synthesizeScrollGesture - real input pipeline, same gesture for every grid). Frame outcomes come from Chrome's compositor (PipelineReporter): \"partial\" = frame shown without the main thread's update, \"dropped\" = no new frame. rAF frame intervals and Long Animation Frames come from the page.",
+          "metrics": [
+            {
+              "key": "presentedAllPct",
+              "label": "Frames fully presented",
+              "unit": "%",
+              "better": "higher"
+            },
+            {
+              "key": "partialPct",
+              "label": "Frames presented without main-thread update",
+              "unit": "%",
+              "better": "lower"
+            },
+            {
+              "key": "droppedPct",
+              "label": "Frames dropped",
+              "unit": "%",
+              "better": "lower"
+            },
+            {
+              "key": "rafFps",
+              "label": "Main thread frame rate (rAF)",
+              "unit": "fps",
+              "better": "higher"
+            },
+            {
+              "key": "p95FrameMs",
+              "label": "p95 rAF frame interval",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "maxFrameMs",
+              "label": "Worst rAF frame interval",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "longFramesPct",
+              "label": "rAF intervals > 25ms",
+              "unit": "%",
+              "better": "lower"
+            },
+            {
+              "key": "loafBlockingMs",
+              "label": "Long animation frames: total blocking",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "layoutMs",
+              "label": "Main thread: layout",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "styleMs",
+              "label": "Main thread: style recalc",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "taskMs",
+              "label": "Main thread: all tasks",
+              "unit": "ms",
+              "better": "lower"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "presentedAllPct": 100,
+                "partialPct": 0,
+                "droppedPct": 0,
+                "rafFps": 60.002594706798135,
+                "p95FrameMs": 16.800000000000182,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 900.0870000000001,
+                "scriptMs": 24.236,
+                "layoutMs": 87.26199999999999,
+                "styleMs": 40.074,
+                "layoutCount": 181
+              },
+              {
+                "presentedAllPct": 61.40939597315436,
+                "partialPct": 38.25503355704698,
+                "droppedPct": 0.33557046979865773,
+                "rafFps": 60.00127744655209,
+                "p95FrameMs": 16.700000000000728,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 948.3029999999997,
+                "scriptMs": 28.479999999999997,
+                "layoutMs": 83.766,
+                "styleMs": 44.238,
+                "layoutCount": 181
+              },
+              {
+                "presentedAllPct": 61.48648648648649,
+                "partialPct": 38.17567567567568,
+                "droppedPct": 0.33783783783783783,
+                "rafFps": 60.002594706798135,
+                "p95FrameMs": 16.700000000000728,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 904.2210000000001,
+                "scriptMs": 26.934,
+                "layoutMs": 81.67500000000001,
+                "styleMs": 40.775999999999996,
+                "layoutCount": 180
+              },
+              {
+                "presentedAllPct": 61.48648648648649,
+                "partialPct": 38.17567567567568,
+                "droppedPct": 0.33783783783783783,
+                "rafFps": 60.00387916970199,
+                "p95FrameMs": 16.799999999999272,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 939.0389999999998,
+                "scriptMs": 28.519999999999996,
+                "layoutMs": 83.65800000000002,
+                "styleMs": 41.352,
+                "layoutCount": 180
+              },
+              {
+                "presentedAllPct": 61.48648648648649,
+                "partialPct": 38.17567567567568,
+                "droppedPct": 0.33783783783783783,
+                "rafFps": 60.00259470679813,
+                "p95FrameMs": 16.700000000000728,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 949.3260000000001,
+                "scriptMs": 27.97,
+                "layoutMs": 88.17599999999999,
+                "styleMs": 43.028,
+                "layoutCount": 180
+              }
+            ],
+            "ag-grid": [
+              {
+                "presentedAllPct": 50.28409090909091,
+                "partialPct": 48.57954545454545,
+                "droppedPct": 1.1363636363636365,
+                "rafFps": 59.02957965749871,
+                "p95FrameMs": 16.799999999999272,
+                "maxFrameMs": 50.100000000000364,
+                "longFramesPct": 1.098901098901099,
+                "loafBlockingMs": 5.402,
+                "taskMs": 1659.1929999999993,
+                "scriptMs": 479.932,
+                "layoutMs": 372.017,
+                "styleMs": 124.74000000000001,
+                "layoutCount": 352
+              },
+              {
+                "presentedAllPct": 65.1685393258427,
+                "partialPct": 32.20973782771536,
+                "droppedPct": 2.6217228464419478,
+                "rafFps": 58.058447666309895,
+                "p95FrameMs": 16.800000000000182,
+                "maxFrameMs": 66.80000000000018,
+                "longFramesPct": 2.2346368715083798,
+                "loafBlockingMs": 20.846,
+                "taskMs": 1631.9300000000005,
+                "scriptMs": 480.443,
+                "layoutMs": 377.378,
+                "styleMs": 124.48299999999999,
+                "layoutCount": 346
+              },
+              {
+                "presentedAllPct": 65.29850746268657,
+                "partialPct": 32.08955223880597,
+                "droppedPct": 2.6119402985074625,
+                "rafFps": 58.058447666309874,
+                "p95FrameMs": 16.71000000000058,
+                "maxFrameMs": 83.39999999999964,
+                "longFramesPct": 1.1173184357541899,
+                "loafBlockingMs": 21.32,
+                "taskMs": 1643.0620000000004,
+                "scriptMs": 510.66599999999994,
+                "layoutMs": 365.314,
+                "styleMs": 121.80999999999999,
+                "layoutCount": 348
+              },
+              {
+                "presentedAllPct": 49.43820224719101,
+                "partialPct": 48.59550561797753,
+                "droppedPct": 1.9662921348314606,
+                "rafFps": 58.067625556723364,
+                "p95FrameMs": 16.79999999999932,
+                "maxFrameMs": 66.69999999999982,
+                "longFramesPct": 1.6666666666666667,
+                "loafBlockingMs": 17.529,
+                "taskMs": 1656.6689999999999,
+                "scriptMs": 501.246,
+                "layoutMs": 367.1,
+                "styleMs": 124.981,
+                "layoutCount": 346
+              },
+              {
+                "presentedAllPct": 50,
+                "partialPct": 48,
+                "droppedPct": 2,
+                "rafFps": 58.056564608199295,
+                "p95FrameMs": 16.71000000000058,
+                "maxFrameMs": 83.39999999999964,
+                "longFramesPct": 1.1173184357541899,
+                "loafBlockingMs": 21.174,
+                "taskMs": 1647.1049999999998,
+                "scriptMs": 501.88999999999993,
+                "layoutMs": 368.472,
+                "styleMs": 131.771,
+                "layoutCount": 348
+              }
+            ],
+            "primevue": [
+              {
+                "presentedAllPct": 12.857142857142856,
+                "partialPct": 80,
+                "droppedPct": 7.142857142857142,
+                "rafFps": 5.671753533054681,
+                "p95FrameMs": 386.72000000000014,
+                "maxFrameMs": 416.60000000000036,
+                "longFramesPct": 57.89473684210527,
+                "loafBlockingMs": 2397.5470000000005,
+                "taskMs": 3179.193,
+                "scriptMs": 12.155999999999999,
+                "layoutMs": 89.027,
+                "styleMs": 58.095,
+                "layoutCount": 11
+              },
+              {
+                "presentedAllPct": 12.727272727272727,
+                "partialPct": 76.81818181818181,
+                "droppedPct": 10.454545454545453,
+                "rafFps": 5.687418350000313,
+                "p95FrameMs": 337.57000000000016,
+                "maxFrameMs": 416.8000000000002,
+                "longFramesPct": 65,
+                "loafBlockingMs": 2507.5409999999997,
+                "taskMs": 3353.395,
+                "scriptMs": 30.018,
+                "layoutMs": 92.49300000000001,
+                "styleMs": 59.87200000000001,
+                "layoutCount": 12
+              },
+              {
+                "presentedAllPct": 13.333333333333334,
+                "partialPct": 80,
+                "droppedPct": 6.666666666666667,
+                "rafFps": 6.2690309869245935,
+                "p95FrameMs": 300,
+                "maxFrameMs": 333.4000000000001,
+                "longFramesPct": 57.14285714285714,
+                "loafBlockingMs": 2421.833,
+                "taskMs": 3177.6510000000003,
+                "scriptMs": 13.033999999999999,
+                "layoutMs": 95.353,
+                "styleMs": 61.92899999999999,
+                "layoutCount": 12
+              },
+              {
+                "presentedAllPct": 13.20754716981132,
+                "partialPct": 79.24528301886792,
+                "droppedPct": 7.547169811320755,
+                "rafFps": 5.940888162780335,
+                "p95FrameMs": 317.4349999999999,
+                "maxFrameMs": 333.2999999999997,
+                "longFramesPct": 60,
+                "loafBlockingMs": 2459.897,
+                "taskMs": 3299.6389999999997,
+                "scriptMs": 33.317,
+                "layoutMs": 93.821,
+                "styleMs": 60.471000000000004,
+                "layoutCount": 12
+              },
+              {
+                "presentedAllPct": 13.270142180094787,
+                "partialPct": 80.09478672985783,
+                "droppedPct": 6.6350710900473935,
+                "rafFps": 5.970505701832945,
+                "p95FrameMs": 301.66,
+                "maxFrameMs": 333.1999999999998,
+                "longFramesPct": 60,
+                "loafBlockingMs": 2447.082,
+                "taskMs": 3185.955,
+                "scriptMs": 24.68,
+                "layoutMs": 94.79499999999999,
+                "styleMs": 64.81500000000001,
+                "layoutCount": 12
+              }
+            ],
+            "element-plus": [
+              {
+                "presentedAllPct": 49.862258953168045,
+                "partialPct": 49.311294765840216,
+                "droppedPct": 0.8264462809917356,
+                "rafFps": 59.362720339978324,
+                "p95FrameMs": 16.779999999999564,
+                "maxFrameMs": 33.40000000000009,
+                "longFramesPct": 1.0810810810810811,
+                "loafBlockingMs": 0,
+                "taskMs": 2213.409,
+                "scriptMs": 46.458,
+                "layoutMs": 114.456,
+                "styleMs": 104.78499999999998,
+                "layoutCount": 179
+              },
+              {
+                "presentedAllPct": 49.862258953168045,
+                "partialPct": 49.311294765840216,
+                "droppedPct": 0.8264462809917356,
+                "rafFps": 59.36081557268427,
+                "p95FrameMs": 16.799999999999635,
+                "maxFrameMs": 33.40000000000009,
+                "longFramesPct": 1.0810810810810811,
+                "loafBlockingMs": 0,
+                "taskMs": 2240.0469999999996,
+                "scriptMs": 44.857,
+                "layoutMs": 115.685,
+                "styleMs": 107.27700000000002,
+                "layoutCount": 179
+              },
+              {
+                "presentedAllPct": 49.862258953168045,
+                "partialPct": 49.311294765840216,
+                "droppedPct": 0.8264462809917356,
+                "rafFps": 59.36146317984919,
+                "p95FrameMs": 16.700000000000273,
+                "maxFrameMs": 33.40000000000009,
+                "longFramesPct": 1.0810810810810811,
+                "loafBlockingMs": 0,
+                "taskMs": 2208.032,
+                "scriptMs": 43.736,
+                "layoutMs": 114.265,
+                "styleMs": 107.848,
+                "layoutCount": 179
+              },
+              {
+                "presentedAllPct": 49.86301369863014,
+                "partialPct": 49.31506849315068,
+                "droppedPct": 0.821917808219178,
+                "rafFps": 59.36146317984919,
+                "p95FrameMs": 16.799999999999727,
+                "maxFrameMs": 33.40000000000009,
+                "longFramesPct": 1.0810810810810811,
+                "loafBlockingMs": 0,
+                "taskMs": 2267.5669999999996,
+                "scriptMs": 46.15,
+                "layoutMs": 115.93199999999999,
+                "styleMs": 106.22800000000001,
+                "layoutCount": 180
+              },
+              {
+                "presentedAllPct": 49.862258953168045,
+                "partialPct": 49.311294765840216,
+                "droppedPct": 0.8264462809917356,
+                "rafFps": 59.36146317984919,
+                "p95FrameMs": 16.700000000000728,
+                "maxFrameMs": 33.399999999999636,
+                "longFramesPct": 1.0810810810810811,
+                "loafBlockingMs": 0,
+                "taskMs": 2179.067,
+                "scriptMs": 43.649,
+                "layoutMs": 116.015,
+                "styleMs": 105.129,
+                "layoutCount": 179
+              }
+            ],
+            "infinite": [
+              {
+                "presentedAllPct": 81.97674418604652,
+                "partialPct": 18.023255813953487,
+                "droppedPct": 0,
+                "rafFps": 53.84016606123508,
+                "p95FrameMs": 33.27499999999975,
+                "maxFrameMs": 116.60000000000036,
+                "longFramesPct": 6.024096385542169,
+                "loafBlockingMs": 0,
+                "taskMs": 1678.0410000000002,
+                "scriptMs": 280.696,
+                "layoutMs": 71.57600000000001,
+                "styleMs": 202.269,
+                "layoutCount": 161
+              },
+              {
+                "presentedAllPct": 78.84057971014494,
+                "partialPct": 21.15942028985507,
+                "droppedPct": 0,
+                "rafFps": 54.1627477053806,
+                "p95FrameMs": 28.280000000000378,
+                "maxFrameMs": 116.69999999999982,
+                "longFramesPct": 5.389221556886228,
+                "loafBlockingMs": 0,
+                "taskMs": 1717.3970000000002,
+                "scriptMs": 291.692,
+                "layoutMs": 74.09100000000001,
+                "styleMs": 214.76600000000002,
+                "layoutCount": 162
+              },
+              {
+                "presentedAllPct": 80.63583815028902,
+                "partialPct": 19.36416184971098,
+                "droppedPct": 0,
+                "rafFps": 54.48884276076803,
+                "p95FrameMs": 16.800000000000182,
+                "maxFrameMs": 116.69999999999982,
+                "longFramesPct": 4.761904761904762,
+                "loafBlockingMs": 0,
+                "taskMs": 1691.729,
+                "scriptMs": 283.451,
+                "layoutMs": 71.963,
+                "styleMs": 207.54299999999998,
+                "layoutCount": 163
+              },
+              {
+                "presentedAllPct": 80.93841642228739,
+                "partialPct": 18.475073313782993,
+                "droppedPct": 0.5865102639296188,
+                "rafFps": 52.26086300105103,
+                "p95FrameMs": 33.30000000000018,
+                "maxFrameMs": 116.69999999999982,
+                "longFramesPct": 8.641975308641975,
+                "loafBlockingMs": 0,
+                "taskMs": 1687.753,
+                "scriptMs": 282.29099999999994,
+                "layoutMs": 75.07,
+                "styleMs": 216.23299999999998,
+                "layoutCount": 156
+              },
+              {
+                "presentedAllPct": 79.13043478260869,
+                "partialPct": 20.28985507246377,
+                "droppedPct": 0.5797101449275363,
+                "rafFps": 54.16450441100156,
+                "p95FrameMs": 28.349999999999994,
+                "maxFrameMs": 116.69999999999982,
+                "longFramesPct": 5.389221556886228,
+                "loafBlockingMs": 0,
+                "taskMs": 1722.065,
+                "scriptMs": 284.13899999999995,
+                "layoutMs": 71.43599999999999,
+                "styleMs": 214.60800000000003,
+                "layoutCount": 162
+              }
+            ]
+          }
+        },
+        "scroll-horizontal": {
+          "scenario": "scroll-horizontal",
+          "description": "Wheel-scroll right/left over all columns, 4 sweeps at 4000px/s (Input.synthesizeScrollGesture - real input pipeline, same gesture for every grid). Frame outcomes come from Chrome's compositor (PipelineReporter): \"partial\" = frame shown without the main thread's update, \"dropped\" = no new frame. rAF frame intervals and Long Animation Frames come from the page.",
+          "metrics": [
+            {
+              "key": "presentedAllPct",
+              "label": "Frames fully presented",
+              "unit": "%",
+              "better": "higher"
+            },
+            {
+              "key": "partialPct",
+              "label": "Frames presented without main-thread update",
+              "unit": "%",
+              "better": "lower"
+            },
+            {
+              "key": "droppedPct",
+              "label": "Frames dropped",
+              "unit": "%",
+              "better": "lower"
+            },
+            {
+              "key": "rafFps",
+              "label": "Main thread frame rate (rAF)",
+              "unit": "fps",
+              "better": "higher"
+            },
+            {
+              "key": "p95FrameMs",
+              "label": "p95 rAF frame interval",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "maxFrameMs",
+              "label": "Worst rAF frame interval",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "longFramesPct",
+              "label": "rAF intervals > 25ms",
+              "unit": "%",
+              "better": "lower"
+            },
+            {
+              "key": "loafBlockingMs",
+              "label": "Long animation frames: total blocking",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "layoutMs",
+              "label": "Main thread: layout",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "styleMs",
+              "label": "Main thread: style recalc",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "taskMs",
+              "label": "Main thread: all tasks",
+              "unit": "ms",
+              "better": "lower"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "presentedAllPct": 100,
+                "partialPct": 0,
+                "droppedPct": 0,
+                "rafFps": 60.00293129074174,
+                "p95FrameMs": 16.799999999999272,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 405.6090000000001,
+                "scriptMs": 19.855,
+                "layoutMs": 52.357,
+                "styleMs": 15.578999999999999,
+                "layoutCount": 52
+              },
+              {
+                "presentedAllPct": 80.28169014084507,
+                "partialPct": 19.014084507042252,
+                "droppedPct": 0.7042253521126761,
+                "rafFps": 60.000000000000014,
+                "p95FrameMs": 16.700000000000273,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 400.7929999999997,
+                "scriptMs": 19.973000000000003,
+                "layoutMs": 49.365,
+                "styleMs": 15.325999999999999,
+                "layoutCount": 52
+              },
+              {
+                "presentedAllPct": 80.28169014084507,
+                "partialPct": 19.014084507042252,
+                "droppedPct": 0.7042253521126761,
+                "rafFps": 60.00485893004018,
+                "p95FrameMs": 16.700000000000728,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 398.10100000000006,
+                "scriptMs": 18.776,
+                "layoutMs": 50.395999999999994,
+                "styleMs": 15.077,
+                "layoutCount": 52
+              },
+              {
+                "presentedAllPct": 80.28169014084507,
+                "partialPct": 19.014084507042252,
+                "droppedPct": 0.7042253521126761,
+                "rafFps": 60.00292697204741,
+                "p95FrameMs": 16.70000000000068,
+                "maxFrameMs": 16.799999999999727,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 414.8150000000004,
+                "scriptMs": 20.377,
+                "layoutMs": 52.242,
+                "styleMs": 15.796999999999999,
+                "layoutCount": 52
+              },
+              {
+                "presentedAllPct": 80.28169014084507,
+                "partialPct": 19.014084507042252,
+                "droppedPct": 0.7042253521126761,
+                "rafFps": 60.00193176951063,
+                "p95FrameMs": 16.78999999999983,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 419.70000000000016,
+                "scriptMs": 19.772,
+                "layoutMs": 52.49099999999999,
+                "styleMs": 15.485,
+                "layoutCount": 52
+              }
+            ],
+            "ag-grid": [
+              {
+                "presentedAllPct": 100,
+                "partialPct": 0,
+                "droppedPct": 0,
+                "rafFps": 60.00688603610249,
+                "p95FrameMs": 16.700000000000728,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 497.0129999999999,
+                "scriptMs": 143.923,
+                "layoutMs": 77.688,
+                "styleMs": 35.641,
+                "layoutCount": 146
+              },
+              {
+                "presentedAllPct": 91.59663865546219,
+                "partialPct": 7.563025210084033,
+                "droppedPct": 0.8403361344537815,
+                "rafFps": 60.002931290741735,
+                "p95FrameMs": 16.700000000000728,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 514.3930000000001,
+                "scriptMs": 148.649,
+                "layoutMs": 80.375,
+                "styleMs": 35.927,
+                "layoutCount": 146
+              },
+              {
+                "presentedAllPct": 80.43478260869566,
+                "partialPct": 18.84057971014493,
+                "droppedPct": 0.7246376811594203,
+                "rafFps": 60.002926972047426,
+                "p95FrameMs": 16.700000000000728,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 443.7170000000004,
+                "scriptMs": 131.369,
+                "layoutMs": 75.00899999999999,
+                "styleMs": 32.614000000000004,
+                "layoutCount": 144
+              },
+              {
+                "presentedAllPct": 100,
+                "partialPct": 0,
+                "droppedPct": 0,
+                "rafFps": 60.00688603610249,
+                "p95FrameMs": 16.800000000000136,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 503.09699999999947,
+                "scriptMs": 146.95999999999998,
+                "layoutMs": 78.18399999999998,
+                "styleMs": 33.859,
+                "layoutCount": 144
+              },
+              {
+                "presentedAllPct": 100,
+                "partialPct": 0,
+                "droppedPct": 0,
+                "rafFps": 60.000983622682334,
+                "p95FrameMs": 16.800000000000182,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 472.05600000000027,
+                "scriptMs": 140.552,
+                "layoutMs": 73.057,
+                "styleMs": 34.04500000000001,
+                "layoutCount": 146
+              }
+            ],
+            "primevue": [
+              {
+                "presentedAllPct": 96.8,
+                "partialPct": 3.2,
+                "droppedPct": 0,
+                "rafFps": 60.00571482998381,
+                "p95FrameMs": 16.774999999999977,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 55.790000000000006,
+                "scriptMs": 15.529,
+                "layoutMs": 0,
+                "styleMs": 0,
+                "layoutCount": 0
+              },
+              {
+                "presentedAllPct": 96.8,
+                "partialPct": 3.2,
+                "droppedPct": 0,
+                "rafFps": 60.00474323208407,
+                "p95FrameMs": 16.799999999999727,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 56.15100000000028,
+                "scriptMs": 15.655000000000003,
+                "layoutMs": 0,
+                "styleMs": 0,
+                "layoutCount": 0
+              },
+              {
+                "presentedAllPct": 97.5609756097561,
+                "partialPct": 2.4390243902439024,
+                "droppedPct": 0,
+                "rafFps": 60.003840245775734,
+                "p95FrameMs": 16.700000000000728,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 45.79599999999972,
+                "scriptMs": 12.904999999999998,
+                "layoutMs": 0,
+                "styleMs": 0,
+                "layoutCount": 0
+              },
+              {
+                "presentedAllPct": 96.8,
+                "partialPct": 3.2,
+                "droppedPct": 0,
+                "rafFps": 60.00285727891804,
+                "p95FrameMs": 16.799999999999727,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 49.51299999999992,
+                "scriptMs": 14.157000000000002,
+                "layoutMs": 0,
+                "styleMs": 0,
+                "layoutCount": 0
+              },
+              {
+                "presentedAllPct": 96.72131147540983,
+                "partialPct": 3.278688524590164,
+                "droppedPct": 0,
+                "rafFps": 60,
+                "p95FrameMs": 16.700000000000728,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 56.76600000000009,
+                "scriptMs": 15.882,
+                "layoutMs": 0,
+                "styleMs": 0,
+                "layoutCount": 0
+              }
+            ],
+            "element-plus": [
+              {
+                "presentedAllPct": 80.13698630136986,
+                "partialPct": 18.493150684931507,
+                "droppedPct": 1.36986301369863,
+                "rafFps": 59.53224663359321,
+                "p95FrameMs": 16.700000000000273,
+                "maxFrameMs": 33.20000000000027,
+                "longFramesPct": 0.7936507936507936,
+                "loafBlockingMs": 0,
+                "taskMs": 1078.634,
+                "scriptMs": 31.668000000000003,
+                "layoutMs": 0,
+                "styleMs": 13.101999999999999,
+                "layoutCount": 0
+              },
+              {
+                "presentedAllPct": 80.4054054054054,
+                "partialPct": 18.91891891891892,
+                "droppedPct": 0.6756756756756757,
+                "rafFps": 60.001889823301525,
+                "p95FrameMs": 16.700000000000273,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 1061.899,
+                "scriptMs": 31.062999999999995,
+                "layoutMs": 0,
+                "styleMs": 12.901000000000002,
+                "layoutCount": 0
+              },
+              {
+                "presentedAllPct": 79.86577181208054,
+                "partialPct": 19.463087248322147,
+                "droppedPct": 0.6711409395973155,
+                "rafFps": 60.00659600063125,
+                "p95FrameMs": 16.700000000000273,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 1059.7119999999998,
+                "scriptMs": 28.346999999999998,
+                "layoutMs": 0,
+                "styleMs": 12.006999999999998,
+                "layoutCount": 0
+              },
+              {
+                "presentedAllPct": 80.27210884353741,
+                "partialPct": 19.047619047619047,
+                "droppedPct": 0.6802721088435374,
+                "rafFps": 60.00188982330153,
+                "p95FrameMs": 16.700000000000273,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 1072.322,
+                "scriptMs": 30.484,
+                "layoutMs": 0,
+                "styleMs": 13.12,
+                "layoutCount": 0
+              },
+              {
+                "presentedAllPct": 80.4054054054054,
+                "partialPct": 18.91891891891892,
+                "droppedPct": 0.6756756756756757,
+                "rafFps": 60.001889823301525,
+                "p95FrameMs": 16.700000000000273,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 1084.572,
+                "scriptMs": 32.76,
+                "layoutMs": 0,
+                "styleMs": 13.638,
+                "layoutCount": 0
+              }
+            ],
+            "infinite": [
+              {
+                "presentedAllPct": 95.83333333333334,
+                "partialPct": 3.4722222222222223,
+                "droppedPct": 0.6944444444444444,
+                "rafFps": 60.000983622682334,
+                "p95FrameMs": 16.700000000000728,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 502.8489999999999,
+                "scriptMs": 74.685,
+                "layoutMs": 23.567999999999998,
+                "styleMs": 31.874,
+                "layoutCount": 36
+              },
+              {
+                "presentedAllPct": 99.31506849315068,
+                "partialPct": 0.684931506849315,
+                "droppedPct": 0,
+                "rafFps": 60.001931769510634,
+                "p95FrameMs": 16.70000000000068,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 486.9410000000001,
+                "scriptMs": 69.567,
+                "layoutMs": 23.441000000000003,
+                "styleMs": 30.868,
+                "layoutCount": 36
+              },
+              {
+                "presentedAllPct": 92.10526315789474,
+                "partialPct": 5.921052631578947,
+                "droppedPct": 1.9736842105263157,
+                "rafFps": 60.00193554630795,
+                "p95FrameMs": 16.799999999999727,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 472.16199999999975,
+                "scriptMs": 67.154,
+                "layoutMs": 22.818,
+                "styleMs": 30.375,
+                "layoutCount": 36
+              },
+              {
+                "presentedAllPct": 96.52777777777779,
+                "partialPct": 3.4722222222222223,
+                "droppedPct": 0,
+                "rafFps": 60.00193176951063,
+                "p95FrameMs": 16.70000000000068,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 488.0899999999999,
+                "scriptMs": 71.11099999999999,
+                "layoutMs": 23.251,
+                "styleMs": 31.255000000000006,
+                "layoutCount": 36
+              },
+              {
+                "presentedAllPct": 95.86206896551724,
+                "partialPct": 4.137931034482759,
+                "droppedPct": 0,
+                "rafFps": 60.003934684241585,
+                "p95FrameMs": 16.800000000000182,
+                "maxFrameMs": 16.800000000000182,
+                "longFramesPct": 0,
+                "loafBlockingMs": 0,
+                "taskMs": 496.3070000000003,
+                "scriptMs": 70.962,
+                "layoutMs": 23.616999999999997,
+                "styleMs": 31.636000000000003,
+                "layoutCount": 36
+              }
+            ]
+          }
+        },
+        "correctness-vertical": {
+          "scenario": "correctness-vertical",
+          "description": "Same kind of vertical wheel gesture, faster (20000px/s). After every painted frame, samples points across the body and checks the cell there is the one that should be there for the current scroll position: \"blank\" = no cell, \"wrong\" = a cell for another row/column (stale content, or position lagging behind the scroll). This is the main thread's view of the frame; it reads layout, so it is never combined with the timing passes.",
+          "metrics": [
+            {
+              "key": "blankPct",
+              "label": "Blank samples",
+              "unit": "%",
+              "better": "lower"
+            },
+            {
+              "key": "wrongPct",
+              "label": "Wrong/stale samples",
+              "unit": "%",
+              "better": "lower"
+            },
+            {
+              "key": "badFramesPct",
+              "label": "Frames with any blank/wrong sample",
+              "unit": "%",
+              "better": "lower"
+            },
+            {
+              "key": "worstFrameOkPct",
+              "label": "Worst frame: correct samples",
+              "unit": "%",
+              "better": "higher"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "blankPct": 2.278481012658228,
+                "wrongPct": 0,
+                "badFramesPct": 11.39240506329114,
+                "worstFrameOkPct": 80,
+                "frames": 79
+              },
+              {
+                "blankPct": 2.278481012658228,
+                "wrongPct": 0,
+                "badFramesPct": 11.39240506329114,
+                "worstFrameOkPct": 80,
+                "frames": 79
+              },
+              {
+                "blankPct": 2.278481012658228,
+                "wrongPct": 0,
+                "badFramesPct": 11.39240506329114,
+                "worstFrameOkPct": 80,
+                "frames": 79
+              },
+              {
+                "blankPct": 2.278481012658228,
+                "wrongPct": 0,
+                "badFramesPct": 11.39240506329114,
+                "worstFrameOkPct": 80,
+                "frames": 79
+              },
+              {
+                "blankPct": 2.0253164556962027,
+                "wrongPct": 0,
+                "badFramesPct": 10.126582278481013,
+                "worstFrameOkPct": 80,
+                "frames": 79
+              }
+            ],
+            "ag-grid": [
+              {
+                "blankPct": 0.9230769230769231,
+                "wrongPct": 0,
+                "badFramesPct": 4.615384615384616,
+                "worstFrameOkPct": 80,
+                "frames": 65
+              },
+              {
+                "blankPct": 1.6901408450704223,
+                "wrongPct": 0,
+                "badFramesPct": 8.450704225352112,
+                "worstFrameOkPct": 80,
+                "frames": 71
+              },
+              {
+                "blankPct": 2.3880597014925375,
+                "wrongPct": 0,
+                "badFramesPct": 11.940298507462686,
+                "worstFrameOkPct": 80,
+                "frames": 67
+              },
+              {
+                "blankPct": 4,
+                "wrongPct": 0,
+                "badFramesPct": 20,
+                "worstFrameOkPct": 80,
+                "frames": 65
+              },
+              {
+                "blankPct": 3.939393939393939,
+                "wrongPct": 0,
+                "badFramesPct": 19.696969696969695,
+                "worstFrameOkPct": 80,
+                "frames": 66
+              }
+            ],
+            "primevue": [
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 12
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 12
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 12
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 12
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 13
+              }
+            ],
+            "element-plus": [
+              {
+                "blankPct": 2.1621621621621623,
+                "wrongPct": 0,
+                "badFramesPct": 10.81081081081081,
+                "worstFrameOkPct": 80,
+                "frames": 74
+              },
+              {
+                "blankPct": 2.4324324324324325,
+                "wrongPct": 0,
+                "badFramesPct": 12.162162162162163,
+                "worstFrameOkPct": 80,
+                "frames": 74
+              },
+              {
+                "blankPct": 0.5405405405405406,
+                "wrongPct": 0,
+                "badFramesPct": 2.7027027027027026,
+                "worstFrameOkPct": 80,
+                "frames": 74
+              },
+              {
+                "blankPct": 2.4657534246575343,
+                "wrongPct": 0,
+                "badFramesPct": 12.32876712328767,
+                "worstFrameOkPct": 80,
+                "frames": 73
+              },
+              {
+                "blankPct": 1.3513513513513513,
+                "wrongPct": 0,
+                "badFramesPct": 6.756756756756757,
+                "worstFrameOkPct": 80,
+                "frames": 74
+              }
+            ],
+            "infinite": [
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 30
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 32
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 30
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 30
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 31
+              }
+            ]
+          }
+        },
+        "correctness-horizontal": {
+          "scenario": "correctness-horizontal",
+          "description": "Same kind of horizontal wheel gesture. After every painted frame, samples points across the body and checks the cell there is the one that should be there for the current scroll position: \"blank\" = no cell, \"wrong\" = a cell for another row/column (stale content, or position lagging behind the scroll). This is the main thread's view of the frame; it reads layout, so it is never combined with the timing passes.",
+          "metrics": [
+            {
+              "key": "blankPct",
+              "label": "Blank samples",
+              "unit": "%",
+              "better": "lower"
+            },
+            {
+              "key": "wrongPct",
+              "label": "Wrong/stale samples",
+              "unit": "%",
+              "better": "lower"
+            },
+            {
+              "key": "badFramesPct",
+              "label": "Frames with any blank/wrong sample",
+              "unit": "%",
+              "better": "lower"
+            },
+            {
+              "key": "worstFrameOkPct",
+              "label": "Worst frame: correct samples",
+              "unit": "%",
+              "better": "higher"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 123
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 124
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 124
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 124
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 124
+              }
+            ],
+            "ag-grid": [
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 124
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 122
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 122
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 123
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 123
+              }
+            ],
+            "primevue": [
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 127
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 127
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 127
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 125
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 127
+              }
+            ],
+            "element-plus": [
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 127
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 128
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 128
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 128
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 127
+              }
+            ],
+            "infinite": [
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 124
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 125
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 124
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 123
+              },
+              {
+                "blankPct": 0,
+                "wrongPct": 0,
+                "badFramesPct": 0,
+                "worstFrameOkPct": 100,
+                "frames": 124
+              }
+            ]
+          }
+        },
+        "visual-blank-vertical": {
+          "scenario": "visual-blank-vertical",
+          "description": "Fast vertical wheel gesture (20000px/s) while recording what the compositor actually displays (CDP screencast). Each frame is checked for blank areas: vertical runs of the body with no text where rows should be. Unlike the correctness probe, this also catches the compositor scrolling ahead of the main thread. Screencast capture skips frames under load and adds overhead - compare the grids, not absolute numbers.",
+          "metrics": [
+            {
+              "key": "blankFramesPct",
+              "label": "Captured frames with blank rows",
+              "unit": "%",
+              "better": "lower"
+            },
+            {
+              "key": "blankAreaPct",
+              "label": "Blank body area (avg over frames)",
+              "unit": "%",
+              "better": "lower"
+            },
+            {
+              "key": "maxBlankRows",
+              "label": "Worst frame: blank rows",
+              "unit": "rows",
+              "better": "lower"
+            },
+            {
+              "key": "capturedFrames",
+              "label": "Captured frames",
+              "unit": "",
+              "better": "higher"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "blankFramesPct": 9.375,
+                "blankAreaPct": 1.8481182795698925,
+                "maxBlankRows": 7,
+                "capturedFrames": 64
+              },
+              {
+                "blankFramesPct": 9.090909090909092,
+                "blankAreaPct": 2.525252525252525,
+                "maxBlankRows": 11,
+                "capturedFrames": 66
+              },
+              {
+                "blankFramesPct": 12.307692307692308,
+                "blankAreaPct": 3.80479735318445,
+                "maxBlankRows": 11,
+                "capturedFrames": 65
+              },
+              {
+                "blankFramesPct": 7.462686567164178,
+                "blankAreaPct": 2.327074305889905,
+                "maxBlankRows": 12,
+                "capturedFrames": 67
+              },
+              {
+                "blankFramesPct": 7.462686567164178,
+                "blankAreaPct": 2.407318247472316,
+                "maxBlankRows": 7,
+                "capturedFrames": 67
+              }
+            ],
+            "ag-grid": [
+              {
+                "blankFramesPct": 18.181818181818183,
+                "blankAreaPct": 6.558179371099963,
+                "maxBlankRows": 18,
+                "capturedFrames": 55
+              },
+              {
+                "blankFramesPct": 18.867924528301888,
+                "blankAreaPct": 7.821427664491226,
+                "maxBlankRows": 18,
+                "capturedFrames": 53
+              },
+              {
+                "blankFramesPct": 11.11111111111111,
+                "blankAreaPct": 6.480235282388715,
+                "maxBlankRows": 18,
+                "capturedFrames": 54
+              },
+              {
+                "blankFramesPct": 13.20754716981132,
+                "blankAreaPct": 9.548236369638639,
+                "maxBlankRows": 18,
+                "capturedFrames": 53
+              },
+              {
+                "blankFramesPct": 13.20754716981132,
+                "blankAreaPct": 7.4151197338683055,
+                "maxBlankRows": 18,
+                "capturedFrames": 53
+              }
+            ],
+            "primevue": [
+              {
+                "blankFramesPct": 93.24324324324324,
+                "blankAreaPct": 88.85498401627434,
+                "maxBlankRows": 18,
+                "capturedFrames": 74
+              },
+              {
+                "blankFramesPct": 93.24324324324324,
+                "blankAreaPct": 88.78233071781459,
+                "maxBlankRows": 18,
+                "capturedFrames": 74
+              },
+              {
+                "blankFramesPct": 94.5945945945946,
+                "blankAreaPct": 89.0729439116536,
+                "maxBlankRows": 18,
+                "capturedFrames": 74
+              },
+              {
+                "blankFramesPct": 93.24324324324324,
+                "blankAreaPct": 88.85498401627434,
+                "maxBlankRows": 18,
+                "capturedFrames": 74
+              },
+              {
+                "blankFramesPct": 93.24324324324324,
+                "blankAreaPct": 88.78233071781459,
+                "maxBlankRows": 18,
+                "capturedFrames": 74
+              }
+            ],
+            "element-plus": [
+              {
+                "blankFramesPct": 0,
+                "blankAreaPct": 0,
+                "maxBlankRows": 0,
+                "capturedFrames": 60
+              },
+              {
+                "blankFramesPct": 0,
+                "blankAreaPct": 0,
+                "maxBlankRows": 0,
+                "capturedFrames": 58
+              },
+              {
+                "blankFramesPct": 0,
+                "blankAreaPct": 0,
+                "maxBlankRows": 0,
+                "capturedFrames": 59
+              },
+              {
+                "blankFramesPct": 0,
+                "blankAreaPct": 0,
+                "maxBlankRows": 0,
+                "capturedFrames": 59
+              },
+              {
+                "blankFramesPct": 0,
+                "blankAreaPct": 0,
+                "maxBlankRows": 0,
+                "capturedFrames": 58
+              }
+            ],
+            "infinite": [
+              {
+                "blankFramesPct": 0,
+                "blankAreaPct": 0,
+                "maxBlankRows": 0,
+                "capturedFrames": 72
+              },
+              {
+                "blankFramesPct": 0,
+                "blankAreaPct": 0,
+                "maxBlankRows": 0,
+                "capturedFrames": 72
+              },
+              {
+                "blankFramesPct": 0,
+                "blankAreaPct": 0,
+                "maxBlankRows": 0,
+                "capturedFrames": 74
+              },
+              {
+                "blankFramesPct": 0,
+                "blankAreaPct": 0,
+                "maxBlankRows": 0,
+                "capturedFrames": 70
+              },
+              {
+                "blankFramesPct": 0,
+                "blankAreaPct": 0,
+                "maxBlankRows": 0,
+                "capturedFrames": 73
+              }
+            ]
+          }
+        },
+        "updates-low": {
+          "scenario": "updates-low",
+          "description": "Live updates, low frequency. The grid shows the rows in the order of the data. 5 updates of 1,000 random rows each, one at a time: each update is sent 500 ms after the previous one is painted. An update changes salary, bonus, hours, score (by up to ±1%) in new copies of the rows: random rows, plus all the rows in the viewport, so that every update changes what is on screen. Every grid gets the same updates, through the API it documents for changing rows. Measured from sending the update to the end of the first frame committed with the viewport showing it (the right rows, with the new values, in the right order).",
+          "metrics": [
+            {
+              "key": "visibleMs",
+              "label": "Update to rows painted (median of updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "visibleMaxMs",
+              "label": "Update to rows painted (worst update)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "settledMs",
+              "label": "Update to settled (median of updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "layoutMs",
+              "label": "Main thread: layout (all updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "styleMs",
+              "label": "Main thread: style recalc (all updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "taskMs",
+              "label": "Main thread: all tasks (all updates)",
+              "unit": "ms",
+              "better": "lower"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "visibleMs": 486.622,
+                "visibleMaxMs": 635.489,
+                "settledMs": 486.622,
+                "taskMs": 2606.69,
+                "scriptMs": 2.1800000000000006,
+                "layoutMs": 4.162,
+                "styleMs": 0,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 463.608,
+                "visibleMaxMs": 645.246,
+                "settledMs": 463.608,
+                "taskMs": 2554.4839999999995,
+                "scriptMs": 2.182,
+                "layoutMs": 3.9760000000000004,
+                "styleMs": 0,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 454.441,
+                "visibleMaxMs": 629.234,
+                "settledMs": 454.441,
+                "taskMs": 2478.1940000000004,
+                "scriptMs": 2.1510000000000002,
+                "layoutMs": 4.436,
+                "styleMs": 0,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 465.853,
+                "visibleMaxMs": 642.059,
+                "settledMs": 465.853,
+                "taskMs": 2521.219,
+                "scriptMs": 2.2080000000000006,
+                "layoutMs": 4.569000000000001,
+                "styleMs": 0,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 463.225,
+                "visibleMaxMs": 630.906,
+                "settledMs": 463.225,
+                "taskMs": 2527.062,
+                "scriptMs": 2.1510000000000002,
+                "layoutMs": 4.223999999999999,
+                "styleMs": 0,
+                "layoutCount": 5
+              }
+            ],
+            "ag-grid": [
+              {
+                "visibleMs": 130.01,
+                "visibleMaxMs": 145.723,
+                "settledMs": 130.01,
+                "taskMs": 665.0220000000004,
+                "scriptMs": 3.6869999999999994,
+                "layoutMs": 2.9429999999999996,
+                "styleMs": 1.5720000000000005,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 141.862,
+                "visibleMaxMs": 157.62,
+                "settledMs": 141.862,
+                "taskMs": 723.687,
+                "scriptMs": 3.620999999999999,
+                "layoutMs": 3.136,
+                "styleMs": 1.582,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 125.754,
+                "visibleMaxMs": 138.901,
+                "settledMs": 125.754,
+                "taskMs": 647.1369999999998,
+                "scriptMs": 3.604000000000003,
+                "layoutMs": 3.0479999999999987,
+                "styleMs": 1.4859999999999995,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 124.397,
+                "visibleMaxMs": 138.253,
+                "settledMs": 124.397,
+                "taskMs": 636.2529999999999,
+                "scriptMs": 3.594,
+                "layoutMs": 2.695999999999999,
+                "styleMs": 1.4000000000000001,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 131.894,
+                "visibleMaxMs": 147.376,
+                "settledMs": 131.894,
+                "taskMs": 678.0200000000001,
+                "scriptMs": 3.4739999999999998,
+                "layoutMs": 2.4430000000000005,
+                "styleMs": 1.4180000000000008,
+                "layoutCount": 5
+              }
+            ],
+            "primevue": [
+              {
+                "visibleMs": 691.978,
+                "visibleMaxMs": 903.156,
+                "settledMs": 691.978,
+                "taskMs": 3701.4939999999997,
+                "scriptMs": 6.903999999999999,
+                "layoutMs": 10.395999999999999,
+                "styleMs": 0,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 675.069,
+                "visibleMaxMs": 880.537,
+                "settledMs": 675.069,
+                "taskMs": 3589.777,
+                "scriptMs": 7.029000000000001,
+                "layoutMs": 9.448,
+                "styleMs": 0,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 689.004,
+                "visibleMaxMs": 893.29,
+                "settledMs": 689.004,
+                "taskMs": 3619.766,
+                "scriptMs": 6.777,
+                "layoutMs": 8.51,
+                "styleMs": 0,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 676.839,
+                "visibleMaxMs": 873.17,
+                "settledMs": 676.839,
+                "taskMs": 3554.9919999999993,
+                "scriptMs": 6.7829999999999995,
+                "layoutMs": 8.991,
+                "styleMs": 0,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 681.998,
+                "visibleMaxMs": 865.892,
+                "settledMs": 681.998,
+                "taskMs": 3556.0840000000003,
+                "scriptMs": 7.127,
+                "layoutMs": 8.532,
+                "styleMs": 0,
+                "layoutCount": 5
+              }
+            ],
+            "element-plus": [
+              {
+                "visibleMs": 23.535,
+                "visibleMaxMs": 35.344,
+                "settledMs": 23.535,
+                "taskMs": 200.54400000000007,
+                "scriptMs": 8.894999999999998,
+                "layoutMs": 6.154999999999999,
+                "styleMs": 1.0210000000000001,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 20.912,
+                "visibleMaxMs": 47.415,
+                "settledMs": 20.912,
+                "taskMs": 203.77999999999986,
+                "scriptMs": 8.491999999999999,
+                "layoutMs": 7.151,
+                "styleMs": 1.2689999999999997,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 21.975,
+                "visibleMaxMs": 47.603,
+                "settledMs": 21.975,
+                "taskMs": 199.7359999999999,
+                "scriptMs": 9.165000000000001,
+                "layoutMs": 6.813,
+                "styleMs": 1.1520000000000001,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 20.522,
+                "visibleMaxMs": 29.891,
+                "settledMs": 20.522,
+                "taskMs": 195.80600000000015,
+                "scriptMs": 8.852999999999998,
+                "layoutMs": 6.263999999999999,
+                "styleMs": 1.0410000000000004,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 20.939,
+                "visibleMaxMs": 30.285,
+                "settledMs": 20.939,
+                "taskMs": 232.64900000000011,
+                "scriptMs": 8.909,
+                "layoutMs": 6.822000000000001,
+                "styleMs": 1.2949999999999997,
+                "layoutCount": 5
+              }
+            ],
+            "infinite": [
+              {
+                "visibleMs": 414.168,
+                "visibleMaxMs": 497.532,
+                "settledMs": 414.168,
+                "taskMs": 2132.9790000000003,
+                "scriptMs": 2009.62,
+                "layoutMs": 2.2730000000000006,
+                "styleMs": 17.098000000000003,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 373.016,
+                "visibleMaxMs": 446.819,
+                "settledMs": 373.016,
+                "taskMs": 1897.9690000000003,
+                "scriptMs": 1782.1529999999998,
+                "layoutMs": 2.2119999999999997,
+                "styleMs": 16.703000000000003,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 355.032,
+                "visibleMaxMs": 414.107,
+                "settledMs": 355.032,
+                "taskMs": 1826.606,
+                "scriptMs": 1706.5300000000002,
+                "layoutMs": 2.156,
+                "styleMs": 16.706,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 342.758,
+                "visibleMaxMs": 426.384,
+                "settledMs": 342.758,
+                "taskMs": 1792.288,
+                "scriptMs": 1674.9959999999999,
+                "layoutMs": 2.1140000000000003,
+                "styleMs": 17.118000000000002,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 356.98,
+                "visibleMaxMs": 402.786,
+                "settledMs": 356.98,
+                "taskMs": 1821.6200000000001,
+                "scriptMs": 1704.641,
+                "layoutMs": 2.102999999999999,
+                "styleMs": 16.395,
+                "layoutCount": 5
+              }
+            ]
+          }
+        },
+        "updates-low-sorted": {
+          "scenario": "updates-low-sorted",
+          "description": "Live updates, low frequency. The grid shows sorted by salary, highest first - the updates change the salaries, so rows move. 5 updates of 1,000 random rows each, one at a time: each update is sent 500 ms after the previous one is painted. An update changes salary, bonus, hours, score (by up to ±1%) in new copies of the rows: random rows, plus all the rows in the viewport, so that every update changes what is on screen. Every grid gets the same updates, through the API it documents for changing rows. Measured from sending the update to the end of the first frame committed with the viewport showing it (the right rows, with the new values, in the right order).",
+          "metrics": [
+            {
+              "key": "visibleMs",
+              "label": "Update to rows painted (median of updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "visibleMaxMs",
+              "label": "Update to rows painted (worst update)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "settledMs",
+              "label": "Update to settled (median of updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "layoutMs",
+              "label": "Main thread: layout (all updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "styleMs",
+              "label": "Main thread: style recalc (all updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "taskMs",
+              "label": "Main thread: all tasks (all updates)",
+              "unit": "ms",
+              "better": "lower"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "visibleMs": 3572.095,
+                "visibleMaxMs": 3672.085,
+                "settledMs": 3572.095,
+                "taskMs": 19254.337,
+                "scriptMs": 2.3749999999999996,
+                "layoutMs": 6.298000000000001,
+                "styleMs": 4.392999999999999,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 4096.706,
+                "visibleMaxMs": 4313.779,
+                "settledMs": 4096.706,
+                "taskMs": 22148.631999999998,
+                "scriptMs": 7.744999999999999,
+                "layoutMs": 28.680999999999997,
+                "styleMs": 15.705999999999998,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 4070.296,
+                "visibleMaxMs": 4150.094,
+                "settledMs": 4070.296,
+                "taskMs": 20572.219,
+                "scriptMs": 2.4619999999999997,
+                "layoutMs": 7.312000000000001,
+                "styleMs": 5.639,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 4054.23,
+                "visibleMaxMs": 4302.095,
+                "settledMs": 4054.23,
+                "taskMs": 22115.707000000002,
+                "scriptMs": 7.901,
+                "layoutMs": 27.425,
+                "styleMs": 14.848000000000003,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 4050.519,
+                "visibleMaxMs": 4179.074,
+                "settledMs": 4050.519,
+                "taskMs": 21788.596999999998,
+                "scriptMs": 7.753999999999999,
+                "layoutMs": 27.988,
+                "styleMs": 14.919000000000002,
+                "layoutCount": 5
+              }
+            ],
+            "ag-grid": [
+              {
+                "visibleMs": 5260.404,
+                "visibleMaxMs": 5570.433,
+                "settledMs": 5260.404,
+                "taskMs": 26630.662,
+                "scriptMs": 4.917999999999998,
+                "layoutMs": 16.147,
+                "styleMs": 0.1299999999999999,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 5391.28,
+                "visibleMaxMs": 5496.971,
+                "settledMs": 5391.28,
+                "taskMs": 26458.867,
+                "scriptMs": 4.618,
+                "layoutMs": 14.876999999999999,
+                "styleMs": 0.16400000000000095,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 5604.761,
+                "visibleMaxMs": 5754.606,
+                "settledMs": 5604.761,
+                "taskMs": 28749.713,
+                "scriptMs": 4.664999999999999,
+                "layoutMs": 16.953999999999997,
+                "styleMs": 0.15800000000000014,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 5416.226,
+                "visibleMaxMs": 5550.757,
+                "settledMs": 5416.226,
+                "taskMs": 27632.107999999997,
+                "scriptMs": 4.892,
+                "layoutMs": 15.8,
+                "styleMs": 0.1250000000000001,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 5333.552,
+                "visibleMaxMs": 5501.211,
+                "settledMs": 5333.552,
+                "taskMs": 27078.965999999997,
+                "scriptMs": 4.555,
+                "layoutMs": 13.986,
+                "styleMs": 0.14400000000000002,
+                "layoutCount": 5
+              }
+            ],
+            "primevue": [
+              {
+                "visibleMs": 8617.13,
+                "visibleMaxMs": 8702.579,
+                "settledMs": 8617.13,
+                "taskMs": 43215.556,
+                "scriptMs": 10.095,
+                "layoutMs": 15.782999999999998,
+                "styleMs": 18.253999999999998,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 8325.142,
+                "visibleMaxMs": 8428.034,
+                "settledMs": 8325.142,
+                "taskMs": 41269.925,
+                "scriptMs": 9.97,
+                "layoutMs": 15.604,
+                "styleMs": 20.01,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 9204.655,
+                "visibleMaxMs": 9237.737,
+                "settledMs": 9204.655,
+                "taskMs": 45712.045000000006,
+                "scriptMs": 9.578999999999999,
+                "layoutMs": 14.921999999999997,
+                "styleMs": 16.719,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 9184.91,
+                "visibleMaxMs": 9268.862,
+                "settledMs": 9184.91,
+                "taskMs": 45746.914000000004,
+                "scriptMs": 9.71,
+                "layoutMs": 14.938,
+                "styleMs": 16.69,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 8810.102,
+                "visibleMaxMs": 9032.827,
+                "settledMs": 8810.102,
+                "taskMs": 44157.249,
+                "scriptMs": 9.418,
+                "layoutMs": 14.821000000000002,
+                "styleMs": 17.308999999999997,
+                "layoutCount": 5
+              }
+            ],
+            "element-plus": [
+              {
+                "visibleMs": 666.411,
+                "visibleMaxMs": 695.314,
+                "settledMs": 666.411,
+                "taskMs": 3748.933,
+                "scriptMs": 9.964,
+                "layoutMs": 11.134000000000002,
+                "styleMs": 7.423000000000001,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 670.763,
+                "visibleMaxMs": 688.4,
+                "settledMs": 670.763,
+                "taskMs": 3611.0629999999996,
+                "scriptMs": 9.825000000000003,
+                "layoutMs": 10.998000000000001,
+                "styleMs": 6.77,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 690.822,
+                "visibleMaxMs": 732.63,
+                "settledMs": 690.822,
+                "taskMs": 3808.1330000000003,
+                "scriptMs": 10.039000000000001,
+                "layoutMs": 10.34,
+                "styleMs": 8.036999999999999,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 684.37,
+                "visibleMaxMs": 693.637,
+                "settledMs": 684.37,
+                "taskMs": 3693.395,
+                "scriptMs": 10.010000000000002,
+                "layoutMs": 10.55,
+                "styleMs": 8.362,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 680.639,
+                "visibleMaxMs": 706.243,
+                "settledMs": 680.639,
+                "taskMs": 3621.6919999999996,
+                "scriptMs": 10.028999999999998,
+                "layoutMs": 11.476,
+                "styleMs": 8.086,
+                "layoutCount": 5
+              }
+            ],
+            "infinite": [
+              {
+                "visibleMs": 519.833,
+                "visibleMaxMs": 624.109,
+                "settledMs": 519.833,
+                "taskMs": 2711.9629999999997,
+                "scriptMs": 2569.736,
+                "layoutMs": 8.337,
+                "styleMs": 17.738999999999997,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 537.452,
+                "visibleMaxMs": 698.422,
+                "settledMs": 537.452,
+                "taskMs": 2847.3210000000004,
+                "scriptMs": 2695.124,
+                "layoutMs": 9.279,
+                "styleMs": 18.673000000000002,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 545.217,
+                "visibleMaxMs": 674.034,
+                "settledMs": 545.217,
+                "taskMs": 2878.003,
+                "scriptMs": 2725.73,
+                "layoutMs": 9.126999999999999,
+                "styleMs": 20.180999999999997,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 525.818,
+                "visibleMaxMs": 712.269,
+                "settledMs": 525.818,
+                "taskMs": 2830.124,
+                "scriptMs": 2679.3360000000002,
+                "layoutMs": 8.458,
+                "styleMs": 18.99,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 533.166,
+                "visibleMaxMs": 725.419,
+                "settledMs": 533.166,
+                "taskMs": 2857.2070000000003,
+                "scriptMs": 2711.7050000000004,
+                "layoutMs": 8.418,
+                "styleMs": 18.841,
+                "layoutCount": 5
+              }
+            ]
+          }
+        },
+        "updates-low-filtered": {
+          "scenario": "updates-low-filtered",
+          "description": "Live updates, low frequency. The grid shows filtered to a salary of at least 115,000 (about half of the rows) - the updates change the salaries, so rows go in and out of the filter. 5 updates of 1,000 random rows each, one at a time: each update is sent 500 ms after the previous one is painted. An update changes salary, bonus, hours, score (by up to ±1%) in new copies of the rows: random rows, plus all the rows in the viewport, so that every update changes what is on screen. Every grid gets the same updates, through the API it documents for changing rows. Measured from sending the update to the end of the first frame committed with the viewport showing it (the right rows, with the new values, in the right order).",
+          "metrics": [
+            {
+              "key": "visibleMs",
+              "label": "Update to rows painted (median of updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "visibleMaxMs",
+              "label": "Update to rows painted (worst update)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "settledMs",
+              "label": "Update to settled (median of updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "layoutMs",
+              "label": "Main thread: layout (all updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "styleMs",
+              "label": "Main thread: style recalc (all updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "taskMs",
+              "label": "Main thread: all tasks (all updates)",
+              "unit": "ms",
+              "better": "lower"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "visibleMs": 1451.737,
+                "visibleMaxMs": 1651.894,
+                "settledMs": 1451.737,
+                "taskMs": 6857.223999999998,
+                "scriptMs": 2.26,
+                "layoutMs": 4.365,
+                "styleMs": 1.223,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 1453.262,
+                "visibleMaxMs": 1644.255,
+                "settledMs": 1453.262,
+                "taskMs": 6849.152,
+                "scriptMs": 2.1989999999999994,
+                "layoutMs": 4.243,
+                "styleMs": 1.2499999999999998,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 1452.28,
+                "visibleMaxMs": 1655.638,
+                "settledMs": 1452.28,
+                "taskMs": 6842.361999999999,
+                "scriptMs": 2.329000000000001,
+                "layoutMs": 3.9979999999999998,
+                "styleMs": 1.1280000000000001,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 1444.326,
+                "visibleMaxMs": 1620.99,
+                "settledMs": 1444.326,
+                "taskMs": 6852.400000000001,
+                "scriptMs": 2.1809999999999987,
+                "layoutMs": 4.19,
+                "styleMs": 1.201,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 1477.339,
+                "visibleMaxMs": 1607.878,
+                "settledMs": 1477.339,
+                "taskMs": 6758.321000000001,
+                "scriptMs": 2.163,
+                "layoutMs": 3.725,
+                "styleMs": 1.175,
+                "layoutCount": 5
+              }
+            ],
+            "ag-grid": [
+              {
+                "visibleMs": 278.291,
+                "visibleMaxMs": 289.182,
+                "settledMs": 278.291,
+                "taskMs": 1642.3390000000006,
+                "scriptMs": 4.27,
+                "layoutMs": 5.542,
+                "styleMs": 0.7089999999999995,
+                "layoutCount": 11
+              },
+              {
+                "visibleMs": 274.145,
+                "visibleMaxMs": 278.162,
+                "settledMs": 274.145,
+                "taskMs": 1651.1119999999994,
+                "scriptMs": 4.4030000000000005,
+                "layoutMs": 5.041,
+                "styleMs": 0.612999999999999,
+                "layoutCount": 11
+              },
+              {
+                "visibleMs": 268.715,
+                "visibleMaxMs": 286.495,
+                "settledMs": 268.715,
+                "taskMs": 1620.9669999999994,
+                "scriptMs": 4.255999999999999,
+                "layoutMs": 4.970000000000001,
+                "styleMs": 0.5959999999999993,
+                "layoutCount": 11
+              },
+              {
+                "visibleMs": 289.336,
+                "visibleMaxMs": 306.325,
+                "settledMs": 289.336,
+                "taskMs": 1716.501,
+                "scriptMs": 4.362999999999999,
+                "layoutMs": 5.203000000000001,
+                "styleMs": 0.6370000000000005,
+                "layoutCount": 11
+              },
+              {
+                "visibleMs": 271.576,
+                "visibleMaxMs": 293.627,
+                "settledMs": 271.576,
+                "taskMs": 1653.1630000000002,
+                "scriptMs": 4.421999999999999,
+                "layoutMs": 5.269000000000001,
+                "styleMs": 0.7089999999999995,
+                "layoutCount": 11
+              }
+            ],
+            "primevue": [
+              {
+                "visibleMs": 601.534,
+                "visibleMaxMs": 721.468,
+                "settledMs": 601.534,
+                "taskMs": 3091.0480000000002,
+                "scriptMs": 6.517,
+                "layoutMs": 10.133000000000001,
+                "styleMs": 7.274000000000001,
+                "layoutCount": 10
+              },
+              {
+                "visibleMs": 602.957,
+                "visibleMaxMs": 737.08,
+                "settledMs": 602.957,
+                "taskMs": 3130.8309999999997,
+                "scriptMs": 6.584,
+                "layoutMs": 10.879000000000001,
+                "styleMs": 7.755999999999999,
+                "layoutCount": 10
+              },
+              {
+                "visibleMs": 601.677,
+                "visibleMaxMs": 722.352,
+                "settledMs": 601.677,
+                "taskMs": 3097.4230000000002,
+                "scriptMs": 6.621999999999999,
+                "layoutMs": 10.735999999999999,
+                "styleMs": 8.014000000000001,
+                "layoutCount": 10
+              },
+              {
+                "visibleMs": 572.804,
+                "visibleMaxMs": 731.595,
+                "settledMs": 572.804,
+                "taskMs": 3047.473,
+                "scriptMs": 6.503,
+                "layoutMs": 9.991000000000001,
+                "styleMs": 7.514,
+                "layoutCount": 10
+              },
+              {
+                "visibleMs": 574.719,
+                "visibleMaxMs": 721.997,
+                "settledMs": 574.719,
+                "taskMs": 2992.9490000000005,
+                "scriptMs": 6.405000000000001,
+                "layoutMs": 9.831,
+                "styleMs": 7.5729999999999995,
+                "layoutCount": 10
+              }
+            ],
+            "element-plus": [
+              {
+                "visibleMs": 55.8,
+                "visibleMaxMs": 61.161,
+                "settledMs": 55.8,
+                "taskMs": 388.36,
+                "scriptMs": 8.732999999999999,
+                "layoutMs": 6.433000000000001,
+                "styleMs": 1.652,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 48.342,
+                "visibleMaxMs": 63.162,
+                "settledMs": 48.342,
+                "taskMs": 349.08099999999996,
+                "scriptMs": 7.81,
+                "layoutMs": 6.888,
+                "styleMs": 1.6490000000000002,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 51.686,
+                "visibleMaxMs": 58.853,
+                "settledMs": 51.686,
+                "taskMs": 361.7490000000001,
+                "scriptMs": 8.376999999999999,
+                "layoutMs": 6.236000000000001,
+                "styleMs": 1.5430000000000001,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 50.107,
+                "visibleMaxMs": 63.705,
+                "settledMs": 50.107,
+                "taskMs": 367.597,
+                "scriptMs": 8.253000000000002,
+                "layoutMs": 7.361,
+                "styleMs": 1.6920000000000004,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 49.996,
+                "visibleMaxMs": 60.608,
+                "settledMs": 49.996,
+                "taskMs": 351.04199999999986,
+                "scriptMs": 8.801000000000002,
+                "layoutMs": 6.5200000000000005,
+                "styleMs": 1.4829999999999999,
+                "layoutCount": 5
+              }
+            ],
+            "infinite": [
+              {
+                "visibleMs": 320.461,
+                "visibleMaxMs": 377.49,
+                "settledMs": 320.461,
+                "taskMs": 1658.3849999999998,
+                "scriptMs": 1524.615,
+                "layoutMs": 5.052000000000001,
+                "styleMs": 19.368000000000002,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 330.355,
+                "visibleMaxMs": 384.437,
+                "settledMs": 330.355,
+                "taskMs": 1697.597,
+                "scriptMs": 1570.224,
+                "layoutMs": 4.206,
+                "styleMs": 17.645999999999997,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 340.478,
+                "visibleMaxMs": 394.696,
+                "settledMs": 340.478,
+                "taskMs": 1749.9900000000002,
+                "scriptMs": 1617.027,
+                "layoutMs": 4.688999999999999,
+                "styleMs": 17.924999999999997,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 296.656,
+                "visibleMaxMs": 421.009,
+                "settledMs": 296.656,
+                "taskMs": 1603.5620000000001,
+                "scriptMs": 1477.3829999999998,
+                "layoutMs": 4.139,
+                "styleMs": 16.856999999999996,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 297.39,
+                "visibleMaxMs": 360.549,
+                "settledMs": 297.39,
+                "taskMs": 1581.9019999999998,
+                "scriptMs": 1452.476,
+                "layoutMs": 4.1739999999999995,
+                "styleMs": 18.914,
+                "layoutCount": 5
+              }
+            ]
+          }
+        },
+        "updates-low-grouped": {
+          "scenario": "updates-low-grouped",
+          "description": "Live updates, low frequency. The grid shows grouped by department (10 collapsed groups), with the sum of the salaries of each group - the updates change the salaries, so the sums change. 5 updates of 1,000 random rows each, one at a time: each update is sent 500 ms after the previous one is painted. An update changes salary, bonus, hours, score (by up to ±1%) in new copies of the rows: random rows, plus all the rows in the viewport, so that every update changes what is on screen. Every grid gets the same updates, through the API it documents for changing rows. Measured from sending the update to the end of the first frame committed with the viewport showing it (the right rows, with the new values, in the right order).",
+          "metrics": [
+            {
+              "key": "visibleMs",
+              "label": "Update to rows painted (median of updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "visibleMaxMs",
+              "label": "Update to rows painted (worst update)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "settledMs",
+              "label": "Update to settled (median of updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "layoutMs",
+              "label": "Main thread: layout (all updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "styleMs",
+              "label": "Main thread: style recalc (all updates)",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "taskMs",
+              "label": "Main thread: all tasks (all updates)",
+              "unit": "ms",
+              "better": "lower"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "visibleMs": 1967.25,
+                "visibleMaxMs": 2337.583,
+                "settledMs": 1967.25,
+                "taskMs": 10361.378999999999,
+                "scriptMs": 1.550000000000001,
+                "layoutMs": 1.941,
+                "styleMs": 0,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 1960.729,
+                "visibleMaxMs": 2333.499,
+                "settledMs": 1960.729,
+                "taskMs": 10407.400000000001,
+                "scriptMs": 1.4610000000000005,
+                "layoutMs": 2.416,
+                "styleMs": 0,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 1965.989,
+                "visibleMaxMs": 2323.09,
+                "settledMs": 1965.989,
+                "taskMs": 10320.173,
+                "scriptMs": 1.543000000000001,
+                "layoutMs": 2.012000000000001,
+                "styleMs": 0,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 1994.94,
+                "visibleMaxMs": 2380.717,
+                "settledMs": 1994.94,
+                "taskMs": 10563.621,
+                "scriptMs": 1.5399999999999996,
+                "layoutMs": 2.0969999999999995,
+                "styleMs": 0,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 1971.484,
+                "visibleMaxMs": 2310.504,
+                "settledMs": 1971.484,
+                "taskMs": 10402.440999999999,
+                "scriptMs": 1.4929999999999994,
+                "layoutMs": 2.1660000000000004,
+                "styleMs": 0,
+                "layoutCount": 5
+              }
+            ],
+            "infinite": [
+              {
+                "visibleMs": 880.825,
+                "visibleMaxMs": 1085.309,
+                "settledMs": 880.825,
+                "taskMs": 4618.168,
+                "scriptMs": 4533.941,
+                "layoutMs": 1.3030000000000004,
+                "styleMs": 10.517,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 962.783,
+                "visibleMaxMs": 1146.153,
+                "settledMs": 962.783,
+                "taskMs": 4998.006,
+                "scriptMs": 4855.415,
+                "layoutMs": 1.4009999999999998,
+                "styleMs": 11.063999999999998,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 979.199,
+                "visibleMaxMs": 1186.857,
+                "settledMs": 979.199,
+                "taskMs": 5157.677999999999,
+                "scriptMs": 5014.65,
+                "layoutMs": 1.3490000000000004,
+                "styleMs": 11.620999999999999,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 954.052,
+                "visibleMaxMs": 1108.082,
+                "settledMs": 954.052,
+                "taskMs": 4871.779,
+                "scriptMs": 4729.304,
+                "layoutMs": 1.2950000000000002,
+                "styleMs": 11.043999999999999,
+                "layoutCount": 5
+              },
+              {
+                "visibleMs": 965.946,
+                "visibleMaxMs": 1126.904,
+                "settledMs": 965.946,
+                "taskMs": 4945.4220000000005,
+                "scriptMs": 4855.820000000001,
+                "layoutMs": 1.3179999999999996,
+                "styleMs": 9.988,
+                "layoutCount": 5
+              }
+            ]
+          }
+        },
+        "updates-high": {
+          "scenario": "updates-high",
+          "description": "Live updates, high frequency. The grid shows the rows in the order of the data. A feed of 50 updates a second, of 100 random rows each, for 4 s (200 updates). An update changes salary, bonus, hours, score (by up to ±1%) in new copies of the rows: random rows, plus all the rows in the viewport, so that every update changes what is on screen. Every grid gets the same updates, through the API it documents for changing rows. The page hands the grid the updates once per animation frame: all the ones that arrived since the previous frame, as one update - so a grid that keeps the main thread busy gets them later, and more at once. \"Lag at the end\" = from the arrival of the last update to the end of the first frame committed with the viewport showing it. \"Update delay\" = from the arrival of an update to the frame that hands it to the grid. Frames, gaps and blocking time come from the trace, from the first update until the last one is painted: the frames the main thread committed, and the part over 50 ms of every task.",
+          "metrics": [
+            {
+              "key": "lagMs",
+              "label": "Lag at the end: last update to painted",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "delayP95Ms",
+              "label": "Update delay, p95",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "fps",
+              "label": "Frames committed per second",
+              "unit": "fps",
+              "better": "higher"
+            },
+            {
+              "key": "p95GapMs",
+              "label": "Gap between frames, p95",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "maxGapMs",
+              "label": "Longest gap between frames",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "blockingMs",
+              "label": "Long tasks: total blocking time",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "layoutMs",
+              "label": "Main thread: layout",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "styleMs",
+              "label": "Main thread: style recalc",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "taskMs",
+              "label": "Main thread: all tasks",
+              "unit": "ms",
+              "better": "lower"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "lagMs": 695.5839999999998,
+                "delayP95Ms": 561.2099999998231,
+                "fps": 1.7110162067455104,
+                "p95GapMs": 983.6675000000002,
+                "maxGapMs": 1147.093,
+                "blockingMs": 4224.6050000000005,
+                "taskMs": 4691.991,
+                "scriptMs": 18.595,
+                "layoutMs": 6.038000000000001,
+                "styleMs": 0,
+                "layoutCount": 8
+              },
+              {
+                "lagMs": 709.094,
+                "delayP95Ms": 566.7550000002609,
+                "fps": 1.7060865062632569,
+                "p95GapMs": 987.4105000000001,
+                "maxGapMs": 1150.668,
+                "blockingMs": 4238.144,
+                "taskMs": 4702.413,
+                "scriptMs": 18.514999999999997,
+                "layoutMs": 5.715,
+                "styleMs": 0,
+                "layoutCount": 8
+              },
+              {
+                "lagMs": 723.915,
+                "delayP95Ms": 582.4650000000839,
+                "fps": 1.7007110034938981,
+                "p95GapMs": 994.7008000000002,
+                "maxGapMs": 1164.413,
+                "blockingMs": 4253.1269999999995,
+                "taskMs": 4704.997,
+                "scriptMs": 38.713,
+                "layoutMs": 5.685999999999999,
+                "styleMs": 0,
+                "layoutCount": 8
+              },
+              {
+                "lagMs": 617.4859999999999,
+                "delayP95Ms": 560.55,
+                "fps": 1.7400814271103817,
+                "p95GapMs": 971.9982500000001,
+                "maxGapMs": 1124.6,
+                "blockingMs": 4146.617,
+                "taskMs": 4598.445999999999,
+                "scriptMs": 40.022999999999996,
+                "layoutMs": 5.773000000000001,
+                "styleMs": 0,
+                "layoutCount": 8
+              },
+              {
+                "lagMs": 446.72299999999996,
+                "delayP95Ms": 547.9349999997299,
+                "fps": 1.807205917334335,
+                "p95GapMs": 949.3959000000002,
+                "maxGapMs": 1106.611,
+                "blockingMs": 3975.809,
+                "taskMs": 4427.66,
+                "scriptMs": 18.429000000000002,
+                "layoutMs": 5.6209999999999996,
+                "styleMs": 0,
+                "layoutCount": 8
+              }
+            ],
+            "ag-grid": [
+              {
+                "lagMs": 183.89500000000044,
+                "delayP95Ms": 128.23000000009782,
+                "fps": 7.2047926280561825,
+                "p95GapMs": 194.38430000000002,
+                "maxGapMs": 277.885,
+                "blockingMs": 2606.4619999999995,
+                "taskMs": 4168.75,
+                "scriptMs": 3912.986,
+                "layoutMs": 23.756999999999998,
+                "styleMs": 31.916,
+                "layoutCount": 30
+              },
+              {
+                "lagMs": 169.42600000000039,
+                "delayP95Ms": 123.6950000000885,
+                "fps": 7.470912844330758,
+                "p95GapMs": 190.2225,
+                "maxGapMs": 272.16,
+                "blockingMs": 2543.8460000000005,
+                "taskMs": 4149.438,
+                "scriptMs": 3936.111,
+                "layoutMs": 15.361999999999998,
+                "styleMs": 8.256000000000002,
+                "layoutCount": 31
+              },
+              {
+                "lagMs": 147.45399999999972,
+                "delayP95Ms": 123.32499999981374,
+                "fps": 7.510683341352805,
+                "p95GapMs": 191.0025,
+                "maxGapMs": 258.798,
+                "blockingMs": 2518.5810000000006,
+                "taskMs": 4127.424999999999,
+                "scriptMs": 3918.8269999999998,
+                "layoutMs": 15.207,
+                "styleMs": 7.988,
+                "layoutCount": 31
+              },
+              {
+                "lagMs": 196.98499999999967,
+                "delayP95Ms": 123.75500000019093,
+                "fps": 7.9004353618698655,
+                "p95GapMs": 193.2145999999999,
+                "maxGapMs": 256.631,
+                "blockingMs": 2471.322,
+                "taskMs": 4176.831999999999,
+                "scriptMs": 3960.2560000000003,
+                "layoutMs": 16.921,
+                "styleMs": 8.847,
+                "layoutCount": 33
+              },
+              {
+                "lagMs": 176.3209999999999,
+                "delayP95Ms": 116.56500000008393,
+                "fps": 7.939713992254207,
+                "p95GapMs": 189.86219999999994,
+                "maxGapMs": 248.53,
+                "blockingMs": 2450.8809999999994,
+                "taskMs": 4156.3420000000015,
+                "scriptMs": 3937.814,
+                "layoutMs": 16.62,
+                "styleMs": 8.602,
+                "layoutCount": 33
+              }
+            ],
+            "primevue": [
+              {
+                "lagMs": 774.9939999999997,
+                "delayP95Ms": 758.3650000001771,
+                "fps": 1.0515260376774398,
+                "p95GapMs": 1530.6009999999997,
+                "maxGapMs": 1717.484,
+                "blockingMs": 4454.635,
+                "taskMs": 4756.330999999999,
+                "scriptMs": 15.476,
+                "layoutMs": 13.136,
+                "styleMs": 0,
+                "layoutCount": 5
+              },
+              {
+                "lagMs": 1161.4260000000004,
+                "delayP95Ms": 722.0149999998976,
+                "fps": 1.166991414444164,
+                "p95GapMs": 1391.296,
+                "maxGapMs": 1609.476,
+                "blockingMs": 4790.951999999999,
+                "taskMs": 5142.838,
+                "scriptMs": 16.991,
+                "layoutMs": 10.027000000000001,
+                "styleMs": 0,
+                "layoutCount": 6
+              },
+              {
+                "lagMs": 931.1719999999996,
+                "delayP95Ms": 678.4899999998279,
+                "fps": 1.2217043100913592,
+                "p95GapMs": 1328.6295,
+                "maxGapMs": 1539.355,
+                "blockingMs": 4560.722,
+                "taskMs": 4912.517,
+                "scriptMs": 17.106999999999996,
+                "layoutMs": 10.387,
+                "styleMs": 0,
+                "layoutCount": 6
+              },
+              {
+                "lagMs": 1018.0439999999999,
+                "delayP95Ms": 687.9800000003539,
+                "fps": 1.200469623716798,
+                "p95GapMs": 1351.464,
+                "maxGapMs": 1569.235,
+                "blockingMs": 4647.64,
+                "taskMs": 4999.275000000001,
+                "scriptMs": 16.301000000000002,
+                "layoutMs": 9.377,
+                "styleMs": 0,
+                "layoutCount": 6
+              },
+              {
+                "lagMs": 896.2020000000002,
+                "delayP95Ms": 661.9399999999907,
+                "fps": 1.2304658420631467,
+                "p95GapMs": 1299.2295,
+                "maxGapMs": 1499.491,
+                "blockingMs": 4525.771,
+                "taskMs": 4877.5650000000005,
+                "scriptMs": 16.584,
+                "layoutMs": 9.954999999999998,
+                "styleMs": 0,
+                "layoutCount": 6
+              }
+            ],
+            "element-plus": [
+              {
+                "lagMs": 27.822000000000116,
+                "delayP95Ms": 16.944999999925503,
+                "fps": 56.63924196234264,
+                "p95GapMs": 29.882799999999996,
+                "maxGapMs": 168.543,
+                "blockingMs": 116.72,
+                "taskMs": 2783.4269999999997,
+                "scriptMs": 663.805,
+                "layoutMs": 178.088,
+                "styleMs": 30.558000000000003,
+                "layoutCount": 191
+              },
+              {
+                "lagMs": 14.181999999999789,
+                "delayP95Ms": 16.005000000004657,
+                "fps": 57.083027263154264,
+                "p95GapMs": 28.3812,
+                "maxGapMs": 143.037,
+                "blockingMs": 87.137,
+                "taskMs": 2614.7899999999995,
+                "scriptMs": 632.0530000000001,
+                "layoutMs": 163.57200000000003,
+                "styleMs": 26.355999999999998,
+                "layoutCount": 192
+              },
+              {
+                "lagMs": 25.222999999999956,
+                "delayP95Ms": 16.800000000279397,
+                "fps": 57.67469127187175,
+                "p95GapMs": 31.701500000000003,
+                "maxGapMs": 86.129,
+                "blockingMs": 29.443,
+                "taskMs": 2598.4069999999997,
+                "scriptMs": 628.078,
+                "layoutMs": 156.036,
+                "styleMs": 24.165,
+                "layoutCount": 192
+              },
+              {
+                "lagMs": 25.713000000000193,
+                "delayP95Ms": 16.70500000019092,
+                "fps": 57.16834930510498,
+                "p95GapMs": 29.603599999999997,
+                "maxGapMs": 142.287,
+                "blockingMs": 90.564,
+                "taskMs": 2570.261,
+                "scriptMs": 625.878,
+                "layoutMs": 155.63299999999998,
+                "styleMs": 23.547,
+                "layoutCount": 192
+              },
+              {
+                "lagMs": 24.63799999999992,
+                "delayP95Ms": 15.100000000093132,
+                "fps": 57.93282688722426,
+                "p95GapMs": 28.54694999999999,
+                "maxGapMs": 85.231,
+                "blockingMs": 27.19,
+                "taskMs": 2398.264,
+                "scriptMs": 599.78,
+                "layoutMs": 140.553,
+                "styleMs": 20.308,
+                "layoutCount": 194
+              }
+            ],
+            "infinite": [
+              {
+                "lagMs": 554.0029999999997,
+                "delayP95Ms": 446.2849999999861,
+                "fps": 2.2055565468306924,
+                "p95GapMs": 559.8165,
+                "maxGapMs": 602.319,
+                "blockingMs": 3967.693,
+                "taskMs": 4545.823,
+                "scriptMs": 4316.321,
+                "layoutMs": 4.656,
+                "styleMs": 32.029999999999994,
+                "layoutCount": 10
+              },
+              {
+                "lagMs": 550.7700000000004,
+                "delayP95Ms": 372.57500000000005,
+                "fps": 2.648556426391099,
+                "p95GapMs": 477.7798499999999,
+                "maxGapMs": 533.227,
+                "blockingMs": 3854.176,
+                "taskMs": 4531.647000000001,
+                "scriptMs": 4287.882,
+                "layoutMs": 5.047000000000001,
+                "styleMs": 37.26,
+                "layoutCount": 12
+              },
+              {
+                "lagMs": 618.1220000000003,
+                "delayP95Ms": 366.0349999998231,
+                "fps": 2.6097611155162914,
+                "p95GapMs": 456.5584,
+                "maxGapMs": 471.305,
+                "blockingMs": 3921.472,
+                "taskMs": 4598.934,
+                "scriptMs": 4354.353,
+                "layoutMs": 5.109000000000001,
+                "styleMs": 37.271,
+                "layoutCount": 12
+              },
+              {
+                "lagMs": 378.6729999999998,
+                "delayP95Ms": 368.01499999992086,
+                "fps": 2.7531315150276243,
+                "p95GapMs": 472.72999999999996,
+                "maxGapMs": 519.744,
+                "blockingMs": 3683.383,
+                "taskMs": 4359.759999999999,
+                "scriptMs": 4125.125,
+                "layoutMs": 5.032000000000001,
+                "styleMs": 36.906,
+                "layoutCount": 12
+              },
+              {
+                "lagMs": 638.4579999999996,
+                "delayP95Ms": 342.1949999999954,
+                "fps": 2.814792296476443,
+                "p95GapMs": 425.68260000000004,
+                "maxGapMs": 459.273,
+                "blockingMs": 3886.825,
+                "taskMs": 4619.393,
+                "scriptMs": 4359.9220000000005,
+                "layoutMs": 5.500000000000001,
+                "styleMs": 39.495000000000005,
+                "layoutCount": 13
+              }
+            ]
+          }
+        },
+        "updates-high-sorted": {
+          "scenario": "updates-high-sorted",
+          "description": "Live updates, high frequency. The grid shows sorted by salary, highest first - the updates change the salaries, so rows move. A feed of 50 updates a second, of 100 random rows each, for 4 s (200 updates). An update changes salary, bonus, hours, score (by up to ±1%) in new copies of the rows: random rows, plus all the rows in the viewport, so that every update changes what is on screen. Every grid gets the same updates, through the API it documents for changing rows. The page hands the grid the updates once per animation frame: all the ones that arrived since the previous frame, as one update - so a grid that keeps the main thread busy gets them later, and more at once. \"Lag at the end\" = from the arrival of the last update to the end of the first frame committed with the viewport showing it. \"Update delay\" = from the arrival of an update to the frame that hands it to the grid. Frames, gaps and blocking time come from the trace, from the first update until the last one is painted: the frames the main thread committed, and the part over 50 ms of every task.",
+          "metrics": [
+            {
+              "key": "lagMs",
+              "label": "Lag at the end: last update to painted",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "delayP95Ms",
+              "label": "Update delay, p95",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "fps",
+              "label": "Frames committed per second",
+              "unit": "fps",
+              "better": "higher"
+            },
+            {
+              "key": "p95GapMs",
+              "label": "Gap between frames, p95",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "maxGapMs",
+              "label": "Longest gap between frames",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "blockingMs",
+              "label": "Long tasks: total blocking time",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "layoutMs",
+              "label": "Main thread: layout",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "styleMs",
+              "label": "Main thread: style recalc",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "taskMs",
+              "label": "Main thread: all tasks",
+              "unit": "ms",
+              "better": "lower"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "lagMs": 8272.494,
+                "delayP95Ms": 3902.600000000559,
+                "fps": 0.16323207340481047,
+                "p95GapMs": 7507.8360999999995,
+                "maxGapMs": 7661.346,
+                "blockingMs": 12102.366,
+                "taskMs": 12253.855000000001,
+                "scriptMs": 7.691999999999999,
+                "layoutMs": 4.082000000000001,
+                "styleMs": 2.299,
+                "layoutCount": 2
+              },
+              {
+                "lagMs": 8642.355,
+                "delayP95Ms": 3778.7000000001863,
+                "fps": 0.15844903744190367,
+                "p95GapMs": 7968.57835,
+                "maxGapMs": 8152.734,
+                "blockingMs": 12472.236,
+                "taskMs": 12623.789999999999,
+                "scriptMs": 7.592999999999999,
+                "layoutMs": 3.406,
+                "styleMs": 1.904,
+                "layoutCount": 2
+              },
+              {
+                "lagMs": 8775.408,
+                "delayP95Ms": 3779.4000000003725,
+                "fps": 0.15679623889725833,
+                "p95GapMs": 7921.586499999999,
+                "maxGapMs": 8093.129,
+                "blockingMs": 12605.266,
+                "taskMs": 12756.824999999999,
+                "scriptMs": 7.729999999999999,
+                "layoutMs": 3.379,
+                "styleMs": 2.204,
+                "layoutCount": 2
+              },
+              {
+                "lagMs": 8915.95,
+                "delayP95Ms": 3778.100000000559,
+                "fps": 0.15508744993583257,
+                "p95GapMs": 8018.0952,
+                "maxGapMs": 8192.553,
+                "blockingMs": 12745.817,
+                "taskMs": 12897.39,
+                "scriptMs": 7.5840000000000005,
+                "layoutMs": 3.910000000000001,
+                "styleMs": 2.2120000000000006,
+                "layoutCount": 2
+              },
+              {
+                "lagMs": 8822.381,
+                "delayP95Ms": 3774.4000000003725,
+                "fps": 0.1562209404641215,
+                "p95GapMs": 8059.806349999999,
+                "maxGapMs": 8244.097,
+                "blockingMs": 12652.265,
+                "taskMs": 12804.043000000001,
+                "scriptMs": 8.629,
+                "layoutMs": 3.1980000000000004,
+                "styleMs": 1.816,
+                "layoutCount": 2
+              }
+            ],
+            "ag-grid": [
+              {
+                "lagMs": 6310.0509999999995,
+                "delayP95Ms": 4746.700000000186,
+                "fps": 0.09718124817845898,
+                "p95GapMs": 10290.051,
+                "maxGapMs": 10290.051,
+                "blockingMs": 10190.035,
+                "taskMs": 10292.702000000001,
+                "scriptMs": 5317.049,
+                "layoutMs": 6.082999999999998,
+                "styleMs": 0.028999999999999512,
+                "layoutCount": 1
+              },
+              {
+                "lagMs": 7977.4619999999995,
+                "delayP95Ms": 5609.799999999814,
+                "fps": 0.08362978698991475,
+                "p95GapMs": 11957.462,
+                "maxGapMs": 11957.462,
+                "blockingMs": 11857.446,
+                "taskMs": 11960.345,
+                "scriptMs": 6120.043,
+                "layoutMs": 7.044000000000001,
+                "styleMs": 0.05199999999999996,
+                "layoutCount": 1
+              },
+              {
+                "lagMs": 7011.982,
+                "delayP95Ms": 5170.399999999441,
+                "fps": 0.09097540370790273,
+                "p95GapMs": 10991.982,
+                "maxGapMs": 10991.982,
+                "blockingMs": 10891.967,
+                "taskMs": 10994.821,
+                "scriptMs": 5594.836000000001,
+                "layoutMs": 6.154000000000002,
+                "styleMs": 0.030999999999999778,
+                "layoutCount": 1
+              },
+              {
+                "lagMs": 7831.225,
+                "delayP95Ms": 5501.799999999814,
+                "fps": 0.08466522312461239,
+                "p95GapMs": 11811.225,
+                "maxGapMs": 11811.225,
+                "blockingMs": 11711.209,
+                "taskMs": 11814.037999999999,
+                "scriptMs": 6082.714999999999,
+                "layoutMs": 6.146000000000001,
+                "styleMs": 0.030000000000000512,
+                "layoutCount": 1
+              },
+              {
+                "lagMs": 7436.366,
+                "delayP95Ms": 5378.199999999255,
+                "fps": 0.08759354771912532,
+                "p95GapMs": 11416.366,
+                "maxGapMs": 11416.366,
+                "blockingMs": 11316.351999999999,
+                "taskMs": 11419.333999999999,
+                "scriptMs": 5811.603000000001,
+                "layoutMs": 6.272,
+                "styleMs": 0.028000000000000247,
+                "layoutCount": 1
+              }
+            ],
+            "primevue": [
+              {
+                "lagMs": 13160.55,
+                "delayP95Ms": 8431,
+                "fps": 0.058341185084492625,
+                "p95GapMs": 17140.55,
+                "maxGapMs": 17140.55,
+                "blockingMs": 17040.541,
+                "taskMs": 17154.775999999998,
+                "scriptMs": 8.717000000000002,
+                "layoutMs": 6.840999999999998,
+                "styleMs": 5.055,
+                "layoutCount": 1
+              },
+              {
+                "lagMs": 15081.249,
+                "delayP95Ms": 9327.700000000186,
+                "fps": 0.05246245930683766,
+                "p95GapMs": 19061.249,
+                "maxGapMs": 19061.249,
+                "blockingMs": 18961.235999999997,
+                "taskMs": 19075.986,
+                "scriptMs": 8.656,
+                "layoutMs": 6.837000000000001,
+                "styleMs": 4.415,
+                "layoutCount": 1
+              },
+              {
+                "lagMs": 14370.607,
+                "delayP95Ms": 9034.599999999627,
+                "fps": 0.05449411019482898,
+                "p95GapMs": 18350.607,
+                "maxGapMs": 18350.607,
+                "blockingMs": 18250.593,
+                "taskMs": 18373.291,
+                "scriptMs": 9.55,
+                "layoutMs": 6.932000000000002,
+                "styleMs": 4.252,
+                "layoutCount": 1
+              },
+              {
+                "lagMs": 13088.767,
+                "delayP95Ms": 8325.700000000186,
+                "fps": 0.05858653996507188,
+                "p95GapMs": 17068.767,
+                "maxGapMs": 17068.767,
+                "blockingMs": 16968.755,
+                "taskMs": 17090.696,
+                "scriptMs": 7.8069999999999995,
+                "layoutMs": 6.665000000000001,
+                "styleMs": 4.240999999999999,
+                "layoutCount": 1
+              },
+              {
+                "lagMs": 15244.661,
+                "delayP95Ms": 9491,
+                "fps": 0.052016521903819266,
+                "p95GapMs": 19224.661,
+                "maxGapMs": 19224.661,
+                "blockingMs": 19124.648,
+                "taskMs": 19246.353,
+                "scriptMs": 10.169,
+                "layoutMs": 6.797000000000001,
+                "styleMs": 5.058,
+                "layoutCount": 1
+              }
+            ],
+            "element-plus": [
+              {
+                "lagMs": 1017.8050000000003,
+                "delayP95Ms": 680.4199999999022,
+                "fps": 1.20052703136677,
+                "p95GapMs": 1324.96325,
+                "maxGapMs": 1532.056,
+                "blockingMs": 4647.3820000000005,
+                "taskMs": 5111.513,
+                "scriptMs": 18.617,
+                "layoutMs": 15.68,
+                "styleMs": 10.508,
+                "layoutCount": 6
+              },
+              {
+                "lagMs": 1034.058,
+                "delayP95Ms": 691.0850000000094,
+                "fps": 1.1966355395170938,
+                "p95GapMs": 1314.19875,
+                "maxGapMs": 1512.532,
+                "blockingMs": 4663.652,
+                "taskMs": 5216.037000000001,
+                "scriptMs": 21.783000000000005,
+                "layoutMs": 15.630999999999998,
+                "styleMs": 11.186000000000002,
+                "layoutCount": 6
+              },
+              {
+                "lagMs": 1261.0789999999997,
+                "delayP95Ms": 680.9299999998417,
+                "fps": 1.1448024347658183,
+                "p95GapMs": 1360.3429999999998,
+                "maxGapMs": 1512.771,
+                "blockingMs": 4889.323,
+                "taskMs": 5244.284000000001,
+                "scriptMs": 19.762999999999998,
+                "layoutMs": 15.628000000000004,
+                "styleMs": 10.711,
+                "layoutCount": 6
+              },
+              {
+                "lagMs": 1012.6890000000003,
+                "delayP95Ms": 687.0150000003632,
+                "fps": 1.2017572093915723,
+                "p95GapMs": 1330.8577500000001,
+                "maxGapMs": 1537.249,
+                "blockingMs": 4642.196,
+                "taskMs": 5120.671,
+                "scriptMs": 18.348999999999997,
+                "layoutMs": 15.828000000000001,
+                "styleMs": 10.776000000000002,
+                "layoutCount": 6
+              },
+              {
+                "lagMs": 1223.0510000000004,
+                "delayP95Ms": 716.4649999994784,
+                "fps": 1.153169553786807,
+                "p95GapMs": 1361.2337499999999,
+                "maxGapMs": 1567.251,
+                "blockingMs": 4852.634,
+                "taskMs": 5324.437,
+                "scriptMs": 18.611000000000004,
+                "layoutMs": 20.764,
+                "styleMs": 12.056,
+                "layoutCount": 6
+              }
+            ],
+            "infinite": [
+              {
+                "lagMs": 1081.6000000000004,
+                "delayP95Ms": 582.2749999999071,
+                "fps": 1.7780938833570412,
+                "p95GapMs": 705.2038,
+                "maxGapMs": 716.457,
+                "blockingMs": 4530.251,
+                "taskMs": 5070.724999999999,
+                "scriptMs": 4831.749000000001,
+                "layoutMs": 14.923000000000002,
+                "styleMs": 30.645000000000007,
+                "layoutCount": 9
+              },
+              {
+                "lagMs": 721.5129999999999,
+                "delayP95Ms": 594.5950000002051,
+                "fps": 1.7015798956633748,
+                "p95GapMs": 724.4999,
+                "maxGapMs": 757.57,
+                "blockingMs": 4221.824,
+                "taskMs": 4709.511,
+                "scriptMs": 4492.061,
+                "layoutMs": 13.366,
+                "styleMs": 28.201000000000004,
+                "layoutCount": 8
+              },
+              {
+                "lagMs": 572.1499999999996,
+                "delayP95Ms": 568.9899999994319,
+                "fps": 1.7574113331063344,
+                "p95GapMs": 692.67925,
+                "maxGapMs": 720.975,
+                "blockingMs": 4075.5960000000005,
+                "taskMs": 4553.454,
+                "scriptMs": 4341.227,
+                "layoutMs": 13.246,
+                "styleMs": 27.554000000000002,
+                "layoutCount": 8
+              },
+              {
+                "lagMs": 664.2860000000001,
+                "delayP95Ms": 598.6200000005308,
+                "fps": 1.7225468026732205,
+                "p95GapMs": 722.6974,
+                "maxGapMs": 752.229,
+                "blockingMs": 4170.950000000001,
+                "taskMs": 4652.03,
+                "scriptMs": 4440.231,
+                "layoutMs": 13.102000000000002,
+                "styleMs": 27.955,
+                "layoutCount": 8
+              },
+              {
+                "lagMs": 688.2139999999999,
+                "delayP95Ms": 584.5599999992644,
+                "fps": 1.713717494527886,
+                "p95GapMs": 719.5977,
+                "maxGapMs": 761.856,
+                "blockingMs": 4190.039,
+                "taskMs": 4669.929,
+                "scriptMs": 4451.758,
+                "layoutMs": 13.715000000000002,
+                "styleMs": 28.438,
+                "layoutCount": 8
+              }
+            ]
+          }
+        },
+        "updates-high-filtered": {
+          "scenario": "updates-high-filtered",
+          "description": "Live updates, high frequency. The grid shows filtered to a salary of at least 115,000 (about half of the rows) - the updates change the salaries, so rows go in and out of the filter. A feed of 50 updates a second, of 100 random rows each, for 4 s (200 updates). An update changes salary, bonus, hours, score (by up to ±1%) in new copies of the rows: random rows, plus all the rows in the viewport, so that every update changes what is on screen. Every grid gets the same updates, through the API it documents for changing rows. The page hands the grid the updates once per animation frame: all the ones that arrived since the previous frame, as one update - so a grid that keeps the main thread busy gets them later, and more at once. \"Lag at the end\" = from the arrival of the last update to the end of the first frame committed with the viewport showing it. \"Update delay\" = from the arrival of an update to the frame that hands it to the grid. Frames, gaps and blocking time come from the trace, from the first update until the last one is painted: the frames the main thread committed, and the part over 50 ms of every task.",
+          "metrics": [
+            {
+              "key": "lagMs",
+              "label": "Lag at the end: last update to painted",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "delayP95Ms",
+              "label": "Update delay, p95",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "fps",
+              "label": "Frames committed per second",
+              "unit": "fps",
+              "better": "higher"
+            },
+            {
+              "key": "p95GapMs",
+              "label": "Gap between frames, p95",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "maxGapMs",
+              "label": "Longest gap between frames",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "blockingMs",
+              "label": "Long tasks: total blocking time",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "layoutMs",
+              "label": "Main thread: layout",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "styleMs",
+              "label": "Main thread: style recalc",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "taskMs",
+              "label": "Main thread: all tasks",
+              "unit": "ms",
+              "better": "lower"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "lagMs": 1202.8670000000002,
+                "delayP95Ms": 1423.575,
+                "fps": 0.5788302111553316,
+                "p95GapMs": 2445.5645,
+                "maxGapMs": 2537.648,
+                "blockingMs": 4982.661,
+                "taskMs": 5184.275999999999,
+                "scriptMs": 9.181000000000001,
+                "layoutMs": 2.398,
+                "styleMs": 0.922,
+                "layoutCount": 3
+              },
+              {
+                "lagMs": 1224.0569999999998,
+                "delayP95Ms": 1419.3099999994508,
+                "fps": 0.5764733168756606,
+                "p95GapMs": 2459.1013,
+                "maxGapMs": 2551.814,
+                "blockingMs": 5003.85,
+                "taskMs": 5205.476999999999,
+                "scriptMs": 22.03,
+                "layoutMs": 2.77,
+                "styleMs": 0.9469999999999997,
+                "layoutCount": 3
+              },
+              {
+                "lagMs": 1265.9390000000003,
+                "delayP95Ms": 1422.2799999999813,
+                "fps": 0.5718709272067403,
+                "p95GapMs": 2474.3744,
+                "maxGapMs": 2572.03,
+                "blockingMs": 5045.771,
+                "taskMs": 5247.373,
+                "scriptMs": 26.789,
+                "layoutMs": 2.528000000000001,
+                "styleMs": 0.9499999999999998,
+                "layoutCount": 3
+              },
+              {
+                "lagMs": 1172.5240000000003,
+                "delayP95Ms": 1418.565000000177,
+                "fps": 0.582238918246669,
+                "p95GapMs": 2449.3345999999997,
+                "maxGapMs": 2544.408,
+                "blockingMs": 4952.367,
+                "taskMs": 5165.1,
+                "scriptMs": 8.85,
+                "layoutMs": 2.5669999999999997,
+                "styleMs": 0.9760000000000001,
+                "layoutCount": 3
+              },
+              {
+                "lagMs": 1218.2790000000005,
+                "delayP95Ms": 1445.7000000001865,
+                "fps": 0.5771140794866917,
+                "p95GapMs": 2443.0281,
+                "maxGapMs": 2530.701,
+                "blockingMs": 4998.116,
+                "taskMs": 5199.638,
+                "scriptMs": 9.069999999999999,
+                "layoutMs": 2.7099999999999995,
+                "styleMs": 0.9309999999999997,
+                "layoutCount": 3
+              }
+            ],
+            "ag-grid": [
+              {
+                "lagMs": 450.78399999999965,
+                "delayP95Ms": 312.39999999944143,
+                "fps": 3.1597116898499227,
+                "p95GapMs": 534.00135,
+                "maxGapMs": 570.701,
+                "blockingMs": 3674.425,
+                "taskMs": 4435.696,
+                "scriptMs": 4085.109,
+                "layoutMs": 13.012,
+                "styleMs": 2.0540000000000003,
+                "layoutCount": 27
+              },
+              {
+                "lagMs": 321.5050000000001,
+                "delayP95Ms": 310.19999999925517,
+                "fps": 3.022198044637865,
+                "p95GapMs": 546.3078,
+                "maxGapMs": 603.198,
+                "blockingMs": 3597.6220000000003,
+                "taskMs": 4305.477,
+                "scriptMs": 3949.1580000000004,
+                "layoutMs": 12.767000000000001,
+                "styleMs": 1.4719999999999993,
+                "layoutCount": 27
+              },
+              {
+                "lagMs": 303.54100000000017,
+                "delayP95Ms": 285.17499999981385,
+                "fps": 3.268324033784199,
+                "p95GapMs": 450.18314999999996,
+                "maxGapMs": 555.97,
+                "blockingMs": 3530.221,
+                "taskMs": 4284.933999999999,
+                "scriptMs": 3956.068,
+                "layoutMs": 12.078999999999999,
+                "styleMs": 2.588999999999999,
+                "layoutCount": 25
+              },
+              {
+                "lagMs": 302.84799999999996,
+                "delayP95Ms": 336.600000000559,
+                "fps": 3.0353633843647967,
+                "p95GapMs": 565.2950000000001,
+                "maxGapMs": 603.647,
+                "blockingMs": 3580.0120000000006,
+                "taskMs": 4287.192000000001,
+                "scriptMs": 3931.8459999999995,
+                "layoutMs": 11.404999999999998,
+                "styleMs": 1.719,
+                "layoutCount": 26
+              },
+              {
+                "lagMs": 359.47900000000027,
+                "delayP95Ms": 274.2799999998418,
+                "fps": 3.22619374353465,
+                "p95GapMs": 457.33099999999996,
+                "maxGapMs": 568.715,
+                "blockingMs": 3586.116,
+                "taskMs": 4343.883,
+                "scriptMs": 3997.3010000000004,
+                "layoutMs": 12.259999999999998,
+                "styleMs": 2.312,
+                "layoutCount": 26
+              }
+            ],
+            "primevue": [
+              {
+                "lagMs": 764.0590000000002,
+                "delayP95Ms": 563.4499999996276,
+                "fps": 1.4755297098961038,
+                "p95GapMs": 1092.7830000000001,
+                "maxGapMs": 1299.453,
+                "blockingMs": 4343.125,
+                "taskMs": 4745.012,
+                "scriptMs": 19.009000000000004,
+                "layoutMs": 15.988999999999999,
+                "styleMs": 10.674999999999999,
+                "layoutCount": 16
+              },
+              {
+                "lagMs": 693.5240000000003,
+                "delayP95Ms": 555.0599999992644,
+                "fps": 1.4977990912211,
+                "p95GapMs": 1086.2994,
+                "maxGapMs": 1304.364,
+                "blockingMs": 4272.655,
+                "taskMs": 4674.633,
+                "scriptMs": 18.752,
+                "layoutMs": 16.555,
+                "styleMs": 10.533999999999999,
+                "layoutCount": 16
+              },
+              {
+                "lagMs": 708.125,
+                "delayP95Ms": 559.8300000001677,
+                "fps": 1.493134248766831,
+                "p95GapMs": 1064.8189000000002,
+                "maxGapMs": 1271.359,
+                "blockingMs": 4287.226,
+                "taskMs": 4689.064,
+                "scriptMs": 18.788,
+                "layoutMs": 16.27,
+                "styleMs": 10.225,
+                "layoutCount": 16
+              },
+              {
+                "lagMs": 713.5860000000002,
+                "delayP95Ms": 564.2850000005682,
+                "fps": 1.4913969830317373,
+                "p95GapMs": 1078.3404,
+                "maxGapMs": 1287.276,
+                "blockingMs": 4292.665,
+                "taskMs": 4694.599,
+                "scriptMs": 18.563999999999997,
+                "layoutMs": 15.807000000000002,
+                "styleMs": 10.108,
+                "layoutCount": 16
+              },
+              {
+                "lagMs": 750.5290000000005,
+                "delayP95Ms": 562.325,
+                "fps": 1.4797499391717077,
+                "p95GapMs": 1081.005,
+                "maxGapMs": 1292.178,
+                "blockingMs": 4329.619999999999,
+                "taskMs": 4731.61,
+                "scriptMs": 18.319000000000003,
+                "layoutMs": 15.517000000000001,
+                "styleMs": 10.181999999999999,
+                "layoutCount": 16
+              }
+            ],
+            "element-plus": [
+              {
+                "lagMs": 69.65999999999985,
+                "delayP95Ms": 42.80999999982305,
+                "fps": 22.964890879728177,
+                "p95GapMs": 47.169799999999995,
+                "maxGapMs": 109.248,
+                "blockingMs": 68.35,
+                "taskMs": 4043.798,
+                "scriptMs": 390.964,
+                "layoutMs": 96.19800000000001,
+                "styleMs": 19.921,
+                "layoutCount": 93
+              },
+              {
+                "lagMs": 72.71399999999994,
+                "delayP95Ms": 45.22499999925495,
+                "fps": 22.70083701934062,
+                "p95GapMs": 50.6441,
+                "maxGapMs": 106.617,
+                "blockingMs": 58.106,
+                "taskMs": 4045.5420000000004,
+                "scriptMs": 211.098,
+                "layoutMs": 94.547,
+                "styleMs": 19.6,
+                "layoutCount": 92
+              },
+              {
+                "lagMs": 60.64499999999998,
+                "delayP95Ms": 41.73000000016764,
+                "fps": 22.521156894505705,
+                "p95GapMs": 52.4705,
+                "maxGapMs": 103.098,
+                "blockingMs": 45.269,
+                "taskMs": 4031.205,
+                "scriptMs": 221.26500000000001,
+                "layoutMs": 95.89399999999999,
+                "styleMs": 19.969,
+                "layoutCount": 91
+              },
+              {
+                "lagMs": 62.96799999999985,
+                "delayP95Ms": 42.799999999813735,
+                "fps": 22.75555977687679,
+                "p95GapMs": 50.0403,
+                "maxGapMs": 105.582,
+                "blockingMs": 66.224,
+                "taskMs": 4035.1429999999996,
+                "scriptMs": 208.414,
+                "layoutMs": 95.308,
+                "styleMs": 19.597,
+                "layoutCount": 92
+              },
+              {
+                "lagMs": 60.99299999999994,
+                "delayP95Ms": 40.60000000000002,
+                "fps": 23.50907314118089,
+                "p95GapMs": 47.661899999999996,
+                "maxGapMs": 101.628,
+                "blockingMs": 55.67399999999999,
+                "taskMs": 4032.432,
+                "scriptMs": 207.007,
+                "layoutMs": 91.614,
+                "styleMs": 16.901,
+                "layoutCount": 95
+              }
+            ],
+            "infinite": [
+              {
+                "lagMs": 513.8239999999996,
+                "delayP95Ms": 319.70500000035395,
+                "fps": 3.1153868064258856,
+                "p95GapMs": 414.2861,
+                "maxGapMs": 449.143,
+                "blockingMs": 3697.897,
+                "taskMs": 4494.691,
+                "scriptMs": 4199.785000000001,
+                "layoutMs": 9.868000000000002,
+                "styleMs": 43.683,
+                "layoutCount": 14
+              },
+              {
+                "lagMs": 484.4880000000003,
+                "delayP95Ms": 304.92499999981374,
+                "fps": 3.1358579080064723,
+                "p95GapMs": 385.0075,
+                "maxGapMs": 434.661,
+                "blockingMs": 3668.4300000000003,
+                "taskMs": 4465.507,
+                "scriptMs": 4180.839,
+                "layoutMs": 9.994,
+                "styleMs": 44.041,
+                "layoutCount": 14
+              },
+              {
+                "lagMs": 325.0609999999997,
+                "delayP95Ms": 320.11500000054946,
+                "fps": 3.0197016952837603,
+                "p95GapMs": 408.9398,
+                "maxGapMs": 425.75,
+                "blockingMs": 3563.221,
+                "taskMs": 4306.143000000001,
+                "scriptMs": 4026.2830000000004,
+                "layoutMs": 9.530000000000001,
+                "styleMs": 41.849000000000004,
+                "layoutCount": 13
+              },
+              {
+                "lagMs": 616.7020000000002,
+                "delayP95Ms": 317.39000000054955,
+                "fps": 3.0456618680088465,
+                "p95GapMs": 392.67565,
+                "maxGapMs": 431.454,
+                "blockingMs": 3798.775,
+                "taskMs": 4597.536,
+                "scriptMs": 4302.199,
+                "layoutMs": 9.944,
+                "styleMs": 44.573,
+                "layoutCount": 14
+              },
+              {
+                "lagMs": 322.1369999999997,
+                "delayP95Ms": 301.50500000002796,
+                "fps": 3.25419669341074,
+                "p95GapMs": 389.76664999999997,
+                "maxGapMs": 408.876,
+                "blockingMs": 3505.973,
+                "taskMs": 4302.947999999999,
+                "scriptMs": 4006.9239999999995,
+                "layoutMs": 9.96,
+                "styleMs": 43.812000000000005,
+                "layoutCount": 14
+              }
+            ]
+          }
+        },
+        "updates-high-grouped": {
+          "scenario": "updates-high-grouped",
+          "description": "Live updates, high frequency. The grid shows grouped by department (10 collapsed groups), with the sum of the salaries of each group - the updates change the salaries, so the sums change. A feed of 50 updates a second, of 100 random rows each, for 4 s (200 updates). An update changes salary, bonus, hours, score (by up to ±1%) in new copies of the rows: random rows, plus all the rows in the viewport, so that every update changes what is on screen. Every grid gets the same updates, through the API it documents for changing rows. The page hands the grid the updates once per animation frame: all the ones that arrived since the previous frame, as one update - so a grid that keeps the main thread busy gets them later, and more at once. \"Lag at the end\" = from the arrival of the last update to the end of the first frame committed with the viewport showing it. \"Update delay\" = from the arrival of an update to the frame that hands it to the grid. Frames, gaps and blocking time come from the trace, from the first update until the last one is painted: the frames the main thread committed, and the part over 50 ms of every task.",
+          "metrics": [
+            {
+              "key": "lagMs",
+              "label": "Lag at the end: last update to painted",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "delayP95Ms",
+              "label": "Update delay, p95",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "fps",
+              "label": "Frames committed per second",
+              "unit": "fps",
+              "better": "higher"
+            },
+            {
+              "key": "p95GapMs",
+              "label": "Gap between frames, p95",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "maxGapMs",
+              "label": "Longest gap between frames",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "blockingMs",
+              "label": "Long tasks: total blocking time",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "layoutMs",
+              "label": "Main thread: layout",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "styleMs",
+              "label": "Main thread: style recalc",
+              "unit": "ms",
+              "better": "lower"
+            },
+            {
+              "key": "taskMs",
+              "label": "Main thread: all tasks",
+              "unit": "ms",
+              "better": "lower"
+            }
+          ],
+          "samples": {
+            "tanstack": [
+              {
+                "lagMs": 3539.5910000000003,
+                "delayP95Ms": 1830.3350000000094,
+                "fps": 0.3989578688521756,
+                "p95GapMs": 3650.7741,
+                "maxGapMs": 3852.233,
+                "blockingMs": 7319.399,
+                "taskMs": 7520.724999999999,
+                "scriptMs": 9.914,
+                "layoutMs": 1.2489999999999992,
+                "styleMs": 0,
+                "layoutCount": 3
+              },
+              {
+                "lagMs": 2033.8320000000003,
+                "delayP95Ms": 1962.0000000000002,
+                "fps": 0.3325666563349292,
+                "p95GapMs": 3972.6654999999996,
+                "maxGapMs": 4079.971,
+                "blockingMs": 5863.698,
+                "taskMs": 6015.147,
+                "scriptMs": 7.841000000000001,
+                "layoutMs": 0.9299999999999998,
+                "styleMs": 0,
+                "layoutCount": 2
+              },
+              {
+                "lagMs": 2143.9700000000003,
+                "delayP95Ms": 1963.1999999992552,
+                "fps": 0.32658553193434975,
+                "p95GapMs": 4043.1217999999994,
+                "maxGapMs": 4152.137,
+                "blockingMs": 5973.842000000001,
+                "taskMs": 6125.34,
+                "scriptMs": 7.880999999999999,
+                "layoutMs": 0.804,
+                "styleMs": 0,
+                "layoutCount": 2
+              },
+              {
+                "lagMs": 3788.5060000000003,
+                "delayP95Ms": 1879.3299999999815,
+                "fps": 0.3861746389846388,
+                "p95GapMs": 3760.3947,
+                "maxGapMs": 3966.037,
+                "blockingMs": 7568.324999999999,
+                "taskMs": 7769.758000000001,
+                "scriptMs": 9.065,
+                "layoutMs": 1.313,
+                "styleMs": 0,
+                "layoutCount": 3
+              },
+              {
+                "lagMs": 2083.509,
+                "delayP95Ms": 1975.484999999823,
+                "fps": 0.329842010624541,
+                "p95GapMs": 4042.7663499999994,
+                "maxGapMs": 4155.101,
+                "blockingMs": 5913.39,
+                "taskMs": 6064.751,
+                "scriptMs": 7.501999999999999,
+                "layoutMs": 1,
+                "styleMs": 0,
+                "layoutCount": 2
+              }
+            ],
+            "infinite": [
+              {
+                "lagMs": 1202.9750000000004,
+                "delayP95Ms": 806.7300000001676,
+                "fps": 1.1576362996155682,
+                "p95GapMs": 966.27525,
+                "maxGapMs": 971.135,
+                "blockingMs": 4855.845,
+                "taskMs": 5193.3589999999995,
+                "scriptMs": 5085.675,
+                "layoutMs": 1.4739999999999995,
+                "styleMs": 11.947,
+                "layoutCount": 6
+              },
+              {
+                "lagMs": 1435.8990000000003,
+                "delayP95Ms": 843.5049999996555,
+                "fps": 1.1078493155060685,
+                "p95GapMs": 1047.9125,
+                "maxGapMs": 1048,
+                "blockingMs": 5090.089,
+                "taskMs": 5418.491999999998,
+                "scriptMs": 5323.734,
+                "layoutMs": 1.529,
+                "styleMs": 11.364,
+                "layoutCount": 6
+              },
+              {
+                "lagMs": 1604.9679999999998,
+                "delayP95Ms": 849.650000000559,
+                "fps": 1.0743123326758541,
+                "p95GapMs": 1068.2275,
+                "maxGapMs": 1079.716,
+                "blockingMs": 5256.7,
+                "taskMs": 5587.895,
+                "scriptMs": 5482.063,
+                "layoutMs": 1.5199999999999996,
+                "styleMs": 12.928000000000003,
+                "layoutCount": 6
+              },
+              {
+                "lagMs": 1417.7730000000001,
+                "delayP95Ms": 837,
+                "fps": 1.111569530619387,
+                "p95GapMs": 1026.92475,
+                "maxGapMs": 1035.346,
+                "blockingMs": 5070.914,
+                "taskMs": 5400.331,
+                "scriptMs": 5303.373,
+                "layoutMs": 1.5450000000000004,
+                "styleMs": 12.006999999999998,
+                "layoutCount": 6
+              },
+              {
+                "lagMs": 1395.9120000000003,
+                "delayP95Ms": 840.3449999999722,
+                "fps": 1.1160896978968406,
+                "p95GapMs": 986.1395,
+                "maxGapMs": 993.211,
+                "blockingMs": 5048.7660000000005,
+                "taskMs": 5386.818,
+                "scriptMs": 5283.194,
+                "layoutMs": 1.461,
+                "styleMs": 11.782,
+                "layoutCount": 6
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

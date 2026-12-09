@@ -2,16 +2,16 @@
  * The Angular benchmark: five Angular DataGrids, measured by
  * https://github.com/infinite-table/angular-datagrid-performance-comparison
  * (the Angular counterpart of the React and Vue benchmarks, with the same
- * scenarios, measuring code and statistics). The raw samples of its latest
- * run are copied to public/benchmarks/<run>/results.json, and read like the
- * React ones.
+ * scenarios, measuring code and statistics). Its latest run and its history
+ * are downloaded to public/benchmarks/latest/angular/
+ * (scripts/fetch-benchmarks.mjs), and read like the React ones.
  */
-import results from '../../public/benchmarks/2026-11-27-angular-infinite-table-primeng-ag-grid-tanstack-table-ng-zorro/results.json';
+import history from '../../public/benchmarks/latest/angular/history.json';
+import results from '../../public/benchmarks/latest/angular/results.json';
 
 import { createBenchmarkStats, type ChartGridInfo } from './stats';
 
-export const ANGULAR_BENCHMARK_RUN_PATH =
-  '/benchmarks/2026-11-27-angular-infinite-table-primeng-ag-grid-tanstack-table-ng-zorro';
+export const ANGULAR_BENCHMARK_RUN_PATH = '/benchmarks/latest/angular';
 
 export const ANGULAR_BENCHMARK_REPO =
   'https://github.com/infinite-table/angular-datagrid-performance-comparison';
@@ -65,4 +65,4 @@ export const ANGULAR_GRIDS: ChartGridInfo<AngularGrid>[] = [
 export const angularBenchmark = createBenchmarkStats<
   AngularGrid,
   ChartGridInfo<AngularGrid>
->(results, ANGULAR_GRIDS);
+>(results, ANGULAR_GRIDS, history);

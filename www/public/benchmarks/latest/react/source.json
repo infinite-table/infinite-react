@@ -1,0 +1,16 @@
+{
+  "repository": "https://github.com/infinite-table/react-datagrid-performance-comparison",
+  "branch": "master",
+  "date": "2026-12-08T02:19:35.423Z",
+  "versions": {
+    "mui": "9.19.0",
+    "ag-grid": "36.3.0",
+    "tanstack": "9.3.1",
+    "infinite": "12.0.0"
+  },
+  "sha256": {
+    "results": "7c00d18b7fb5624c5a3fc7806413c30ecba148bac11244e98cd4898195e66b0a",
+    "report": "4a8cc3502274b031f3341d36ad2700f265361ea770a696d25d375516edd65c97",
+    "history": "fa71b179edd0f513c32f6a9fe38609264c7790499c65918d0c51ccb73bc46bd1"
+  }
+}

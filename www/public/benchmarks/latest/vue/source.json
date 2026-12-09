@@ -1,0 +1,17 @@
+{
+  "repository": "https://github.com/infinite-table/vue-datagrid-performance-comparison",
+  "branch": "master",
+  "date": "2026-12-08T02:25:29.147Z",
+  "versions": {
+    "tanstack": "9.3.1",
+    "ag-grid": "36.3.0",
+    "primevue": "4.5.5",
+    "element-plus": "2.14.9",
+    "infinite": "12.0.0"
+  },
+  "sha256": {
+    "results": "c4f6b9e994aaeaef940b833a23415bd0a7525c81b2140706e47d2a235709a87d",
+    "report": "d0422615041003ca34fdab3f925589c1167a04df7ab22666fc0f14ad0fa439c5",
+    "history": "3f5bfcae723f7a141f0ddd6d5185aca2dc7cd4768d7a7a0dba6eafd755e205c1"
+  }
+}

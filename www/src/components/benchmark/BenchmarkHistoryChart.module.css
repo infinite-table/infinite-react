@@ -1,0 +1,126 @@
+/*
+ * BenchmarkHistoryChart - on BenchmarkChart's card and tokens (--bc-*, set by
+ * its .root): hairline solid grid, 2px lines, 8px markers with a surface ring.
+ */
+
+/* two charts a row where they fit, one on a phone */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+@media (min-width: 860px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.grid > .figure {
+  margin: 0;
+  max-width: none;
+  min-width: 0;
+}
+
+/* div: wins over BenchmarkChart's .root, whatever the order of the files */
+div.legendCard {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  max-width: none;
+}
+
+.key {
+  flex: none;
+  overflow: visible;
+}
+
+.plot {
+  position: relative;
+  outline: none;
+}
+
+.plot:focus-visible {
+  outline: 2px solid var(--bc-text-muted);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.svg {
+  display: block;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.gridline {
+  stroke: var(--bc-grid);
+  stroke-width: 1;
+}
+
+.baseline {
+  stroke: var(--bc-border);
+  stroke-width: 1;
+}
+
+.crosshair {
+  stroke: var(--bc-text-muted);
+  stroke-width: 1;
+}
+
+.tick {
+  fill: var(--bc-text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.endLabel {
+  fill: var(--bc-text);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltip {
+  position: absolute;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 0.7rem;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+  color: var(--bc-text-muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tooltipTitle {
+  color: var(--bc-text-secondary);
+  margin-bottom: 0.15rem;
+}
+
+.tooltipRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+/* the value leads, the grid follows */
+.tooltipRow strong {
+  min-width: 4.5rem;
+  color: var(--bc-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltipDetail {
+  margin-top: 0.15rem;
+}
+
+.tableScroll {
+  overflow-x: auto;
+}

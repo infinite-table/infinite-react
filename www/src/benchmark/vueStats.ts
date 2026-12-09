@@ -2,15 +2,16 @@
  * The Vue benchmark: five Vue DataGrids, measured by
  * https://github.com/infinite-table/vue-datagrid-performance-comparison (the
  * Vue counterpart of the React benchmark, with the same scenarios, measuring
- * code and statistics). The raw samples of its latest run are copied to
- * public/benchmarks/<run>/results.json, and read like the React ones.
+ * code and statistics). Its latest run and its history are downloaded to
+ * public/benchmarks/latest/vue/ (scripts/fetch-benchmarks.mjs), and read
+ * like the React ones.
  */
-import results from '../../public/benchmarks/2026-11-27-vue-tanstack-table-ag-grid-primevue-element-plus-infinite-table/results.json';
+import history from '../../public/benchmarks/latest/vue/history.json';
+import results from '../../public/benchmarks/latest/vue/results.json';
 
 import { createBenchmarkStats, type ChartGridInfo } from './stats';
 
-export const VUE_BENCHMARK_RUN_PATH =
-  '/benchmarks/2026-11-27-vue-tanstack-table-ag-grid-primevue-element-plus-infinite-table';
+export const VUE_BENCHMARK_RUN_PATH = '/benchmarks/latest/vue';
 
 export const VUE_BENCHMARK_REPO =
   'https://github.com/infinite-table/vue-datagrid-performance-comparison';
@@ -64,4 +65,4 @@ export const VUE_GRIDS: ChartGridInfo<VueGrid>[] = [
 export const vueBenchmark = createBenchmarkStats<
   VueGrid,
   ChartGridInfo<VueGrid>
->(results, VUE_GRIDS);
+>(results, VUE_GRIDS, history);

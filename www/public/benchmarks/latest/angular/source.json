@@ -1,0 +1,17 @@
+{
+  "repository": "https://github.com/infinite-table/angular-datagrid-performance-comparison",
+  "branch": "master",
+  "date": "2026-12-08T02:24:45.751Z",
+  "versions": {
+    "infinite": "12.0.0",
+    "primeng": "21.1.10",
+    "ag-grid": "36.3.0",
+    "tanstack": "9.3.2",
+    "ng-zorro": "22.2.1"
+  },
+  "sha256": {
+    "results": "11e34623e028732720dac8ae8470b59e2073f7c42e3d14ad5b9a8c4c2cdf23f4",
+    "report": "2a96173e5fabdc1abdcf22f291447c2e99592769595f0954a3dabfae51326c0e",
+    "history": "64f4ad2ed35917f4f4281931dc42326d2a23b033bfe5a13bcc11626951b79767"
+  }
+}
