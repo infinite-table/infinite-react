@@ -54,4 +54,4 @@ If you have multiple instances, each with a unique `debugId` property, they will
 <img src="https://raw.githubusercontent.com/infinite-table/infinite-react/refs/heads/master/devtools/screenshots/main.jpg" alt="Infinite Table DevTools Extension" width="100%" style={{minWidth: "100%"}} />
 
 
-The extension also shows what a grid logs, in its Logs, whether the output is turned on in the console or not, and the [development warnings](/docs/reference/error-codes) about it, in its Warnings. To see what a grid logs in the browser console, see [Debug Logging](/docs/learn/debug-logging).
+The extension also shows what a grid logs, in its Logs, whether the output is turned on in the console or not, and the [development warnings](/docs/learn/development-warnings) about it, in its Warnings. To see what a grid logs in the browser console, see [Debug Logging](/docs/learn/debug-logging).

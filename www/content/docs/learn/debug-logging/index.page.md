@@ -39,7 +39,7 @@ These channels log in the published packages:
 | --- | --- |
 | `IT:DebugID=<debugId>:DataSource:dataParams:TYPE=debug` | which data parameters changed (sorting, grouping, filtering and so on) and made the data source process or load the data again |
 | `IT:CSSVariableWatch:TYPE=debug` | the value of a CSS variable the grid depends on, such as the row height, when the grid reads it |
-| `IT:DebugID=<debugId>:DevWarning:<code>` | the [development warnings](/docs/reference/error-codes), like `LAYOUT001` for a grid with no height. In development builds only, and printed with `console.warn` whatever the pattern |
+| `IT:DebugID=<debugId>:DevWarning:<code>` | the [development warnings](/docs/learn/development-warnings), like `LAYOUT001` for a grid with no height. In development builds only, and printed with `console.warn` whatever the pattern |
 
 <FrameworkContent framework="react">
 
@@ -170,12 +170,12 @@ A listener can keep a message out of the console with `preventDefault()`, also w
 
 ### The development warnings
 
-In development builds, the grid warns about likely mistakes, like a grid with no height: see [Error Codes](/docs/reference/error-codes). The warnings are messages on the channels `IT:DebugID=<debugId>:DevWarning:<code>`, but unlike the other channels they are printed, with `console.warn`, whatever `localStorage.debug` and `debug.enable` say. A listener is the way to keep them out of the console:
+In development builds, the grid warns about likely mistakes, like a grid with no height: see [Development Warnings](/docs/learn/development-warnings). The warnings are messages on the channels `IT:DebugID=<debugId>:DevWarning:<code>`, but unlike the other channels they are printed, with `console.warn`, whatever `localStorage.debug` and `debug.enable` say. A listener is the way to keep them out of the console:
 
 ```ts file="index.snippet.tsx" region="mute-dev-warnings"
 ```
 
-`IT:*:DevWarning:LAYOUT001` mutes one of them. The listener gets the text of the warning in `args[0]`; the element of the grid or the rows that the console shows after it aren't passed to listeners. See [Muting the warnings](/docs/reference/error-codes#muting-the-warnings-or-sending-them-elsewhere) for more examples.
+`IT:*:DevWarning:LAYOUT001` mutes one of them. The listener gets the text of the warning in `args[0]`; the element of the grid or the rows that the console shows after it aren't passed to listeners. See [Muting the warnings](/docs/learn/development-warnings#muting-the-warnings-or-sending-them-elsewhere) for more examples.
 
 ## Your own loggers
 

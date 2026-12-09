@@ -348,6 +348,10 @@
         "badge": "new"
       },
       {
+        "title": "Development Warnings",
+        "path": "/docs/learn/development-warnings"
+      },
+      {
         "title": "Debug Logging",
         "path": "/docs/learn/debug-logging"
       }

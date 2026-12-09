@@ -3,11 +3,7 @@
 // templates included, by `npm run tsc:angular`.
 import { Component } from '@angular/core';
 
-import {
-  DataSource,
-  InfiniteTable,
-  debug,
-} from '@infinite-table/infinite-angular';
+import { DataSource, InfiniteTable } from '@infinite-table/infinite-angular';
 import type { InfiniteTablePropColumns } from '@infinite-table/infinite-angular';
 
 //#region css-import
@@ -95,35 +91,4 @@ export class ErrorCodesSnippets {
 
   // <infinite-data-source [primaryKey]="getOrderKey" [data]="orders" />
   //#endregion
-}
-
-declare const myLogger: { warn: (message: string) => void };
-
-export function muteWarnings() {
-  //#region mute-a-warning
-  // keep LAYOUT001 out of the console, for all the grids
-  debug.onLogIntent('IT:*:DevWarning:LAYOUT001', (intent) => {
-    intent.preventDefault();
-  });
-  //#endregion
-
-  //#region send-the-warnings-elsewhere
-  // all the warnings go to your logger, and none to the console
-  const stopListening = debug.onLogIntent('IT:*:DevWarning:*', (intent) => {
-    intent.preventDefault();
-    myLogger.warn(intent.args[0]);
-  });
-  //#endregion
-
-  //#region collect-the-warnings-in-a-test
-  const warnings: string[] = [];
-  debug.onLogIntent('IT:*:DevWarning:*', (intent) => {
-    warnings.push(intent.args[0]);
-  });
-
-  // render the grid, then
-  // expect(warnings).toEqual([]);
-  //#endregion
-
-  return { stopListening, warnings };
 }
