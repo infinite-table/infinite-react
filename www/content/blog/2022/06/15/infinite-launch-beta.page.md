@@ -1,5 +1,6 @@
 ---
 title: 'Infinite Table Beta Launch 🚀'
+description: "The Infinite Table beta is out, with better performance, light and dark themes, keyboard navigation, custom sorting and custom column rendering."
 author: [admin]
 date: 2022-06-15
 tags: product

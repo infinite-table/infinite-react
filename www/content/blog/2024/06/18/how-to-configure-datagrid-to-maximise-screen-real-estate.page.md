@@ -1,5 +1,6 @@
 ---
 title: How to configure the DataGrid to maximise screen real estate
+description: "Fit more data on the screen: make the React DataGrid denser by changing its cell padding and other CSS variables."
 author: admin
 date: 2024-06-18
 tags: customizing, theming

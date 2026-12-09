@@ -1,5 +1,6 @@
 ---
 title: How to customise the DataGrid default sorting
+description: "Sort a React DataGrid by one or more columns when it first renders, with the defaultSortInfo prop of the DataSource."
 author: admin
 date: 2024-02-02
 tags: sorting

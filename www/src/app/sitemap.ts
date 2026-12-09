@@ -59,6 +59,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       path === '/404' ||
       path.startsWith('/blog') ||
       route.frontmatter?.draft === true ||
+      // a moved page: its old URL redirects
+      route.frontmatter?.redirect_to ||
       // a docs page written only for other frameworks (`react: false`)
       (docsFrameworks.frameworkOf(path) != null &&
         !docsHasPage(path, docsFrameworks.default))
@@ -75,8 +77,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     .forEach((framework) => {
       add(DOCS_FRAMEWORK_HOME[framework]);
       getDocsPagePaths(framework).forEach((neutralPath) => {
-        // like the React pages above: drafts stay out
-        if (getDocsPage(neutralPath)?.frontmatter?.draft === true) {
+        // like the React pages above: drafts and moved pages stay out
+        const frontmatter = getDocsPage(neutralPath)?.frontmatter;
+        if (frontmatter?.draft === true || frontmatter?.redirect_to) {
           return;
         }
         add(docsFrameworks.pathFor(neutralPath, framework));

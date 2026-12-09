@@ -1,5 +1,6 @@
 ---
 title: Setting up a master-detail DataGrid with Infinite Table for React
+description: "A video tutorial, with full source code, for setting up a two-level master-detail React DataGrid."
 author: admin
 hide_in_homepage: true
 date: 2024-03-06
