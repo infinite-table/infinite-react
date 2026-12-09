@@ -20,7 +20,7 @@
   "vars": {
     // the pages that may call the API (CORS), and that Clerk tokens may come
     // from (their `azp` claim); `*` stands for one DNS label or a port
-    "ALLOWED_ORIGINS": "https://infinite-table.com,https://next.infinite-table.com,https://*--infinite-table.netlify.app,http://localhost:*"
+    "ALLOWED_ORIGINS": "https://infinite-table.com,https://next.infinite-table.com,https://*.previews.infinite-table.com,http://localhost:*"
   },
   "d1_databases": [
     {

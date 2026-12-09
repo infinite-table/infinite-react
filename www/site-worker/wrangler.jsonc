@@ -22,7 +22,17 @@
     // Switching the record to "DNS only" sends visitors to what it points at.
     { "pattern": "infinite-table.com/*", "zone_name": "infinite-table.com" },
     // the test address, kept out of search engines by prepare-assets.mjs
-    { "pattern": "next.infinite-table.com", "custom_domain": true }
+    { "pattern": "next.infinite-table.com", "custom_domain": true },
+    // Only for the previews of the branches (`wrangler preview`), which are at
+    // <branch>.previews.infinite-table.com. Like the test address, they are
+    // kept out of search engines. Cloudflare looks after the wildcard DNS
+    // record and the certificate.
+    {
+      "pattern": "previews.infinite-table.com",
+      "custom_domain": true,
+      "enabled": false,
+      "previews_enabled": true
+    }
   ],
   "assets": {
     "directory": "dist",
@@ -36,5 +46,9 @@
   "vars": {
     // where the functions in ../functions still run
     "FUNCTIONS_ORIGIN": "https://infinite-table.netlify.app"
+  },
+  // a preview gets nothing from the settings above, and none of the secrets
+  "previews": {
+    "vars": { "FUNCTIONS_ORIGIN": "https://infinite-table.netlify.app" }
   }
 }

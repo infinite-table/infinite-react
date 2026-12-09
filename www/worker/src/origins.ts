@@ -1,7 +1,7 @@
 /*
  * The pages allowed to call the API: ALLOWED_ORIGINS, a comma-separated list
  * of origins where `*` stands for one DNS label or a port
- * (`https://*--infinite-table.netlify.app`, `http://localhost:*`).
+ * (`https://*.previews.infinite-table.com`, `http://localhost:*`).
  *
  * The same list checks the `azp` claim of Clerk session tokens: the page the
  * token was issued to.

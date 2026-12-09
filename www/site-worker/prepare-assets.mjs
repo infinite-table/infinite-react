@@ -30,6 +30,8 @@ ${HASHED.map(
 ).join('\n')}
 https://next.infinite-table.com/*
   X-Robots-Tag: noindex
+https://:preview.previews.infinite-table.com/*
+  X-Robots-Tag: noindex
 `;
 
 /** The docs fallbacks that src/index.ts does: `/vue/docs/* /docs/:splat`. */

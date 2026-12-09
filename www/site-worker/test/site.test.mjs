@@ -104,7 +104,7 @@ before(async () => {
     worker.stdout.on('data', (data) => (output += data));
     worker.stderr.on('data', (data) => (output += data));
 
-    for (const end = Date.now() + 60_000; ; ) {
+    for (const end = Date.now() + 60_000; ;) {
       if (
         await fetch(url).then(
           (response) => response.ok,
@@ -146,15 +146,20 @@ test('pages are served without .html, and checked for changes', async () => {
   assert.equal(slash.headers.get('location'), '/docs/intro');
 });
 
-test('only the test address is kept out of search engines', async () => {
+test('the test address and the previews are kept out of search engines', async () => {
   const urls = ['/', '/docs/intro', '/no/such/page'];
   for (const url of urls) {
     assert.equal((await get(url)).headers.get('x-robots-tag'), null, url);
   }
-  const next = await startSite('next.infinite-table.com');
-  for (const url of urls) {
-    const response = await fetch(next + url);
-    assert.equal(response.headers.get('x-robots-tag'), 'noindex', url);
+  for (const host of [
+    'next.infinite-table.com',
+    'feat-x.previews.infinite-table.com',
+  ]) {
+    const other = await startSite(host);
+    for (const url of urls) {
+      const response = await fetch(other + url);
+      assert.equal(response.headers.get('x-robots-tag'), 'noindex', host + url);
+    }
   }
 });
 
