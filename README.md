@@ -23,6 +23,7 @@
 - [🤔 What is Infinite Table?](#-what-is-infinite-table)
 - [📦 Installation](#-installation)
 - [📄 Extensive documentation](#-extensive-documentation)
+- [🤖 Coding agents](#-coding-agents)
 - [⚖️ Compare](#-compare)
 - [❤️ TypeScript](#-typescript)
 - [🏢 Enterprise-ready](#-enterprise-ready)
@@ -78,6 +79,16 @@ npm install @infinite-table/infinite-react --save
 Our approach with the `InfiniteTable` is to go documentation first. From our developer experience we know that most software products lack a good documentation. So we want to be different and start with the documentation first since our purpose is to have an outstanding documentation that developers can actually use.
 
 **[Visit our docs and getting-started guide](https://infinite-table.com/docs)**
+
+## 🤖 Coding agents
+
+The docs are also available as Markdown. The index of all the pages is at https://infinite-table.com/llms.txt
+
+Our agent skill teaches coding agents how to build with Infinite Table, and the mistakes to avoid:
+
+```bash
+npx skills add https://infinite-table.com
+```
 
 ## ⚖️ Compare
 
