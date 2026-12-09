@@ -284,7 +284,16 @@ export const MainNavBar = () => {
         </div>
 
         {panelOpen ? (
-          <div className="site-menu-panel" ref={panelRef}>
+          <div
+            className="site-menu-panel"
+            ref={panelRef}
+            // a new page closes the panel (useMenu); a link to the page you
+            // are on doesn't change the path
+            onClick={(event) => {
+              const link = (event.target as Element).closest('a');
+              if (link?.getAttribute('aria-current') === 'page') hideSidebar();
+            }}
+          >
             <SiteNavLinks />
             <div className="site-menu-panel__row">
               <DocsFrameworkSwitcher />

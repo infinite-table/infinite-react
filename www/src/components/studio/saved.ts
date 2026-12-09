@@ -15,12 +15,30 @@ const API_URL = process.env.NEXT_PUBLIC_SITE_API_URL?.replace(/\/+$/, '');
 
 export const SAVING_AVAILABLE = !!API_URL;
 
+/** the longest name the API takes (www/worker/src/grids.ts) */
+export const MAX_NAME_LENGTH = 120;
+
+/** what the API tells about a grid's looks, to draw it without its spec */
+export type GridPreview = {
+  theme: {
+    name: string;
+    mode: 'light' | 'dark';
+    vars: Record<string, string>;
+  };
+  /** the first visible columns */
+  columns: { header: string; type: string; align: string }[];
+  grouped: boolean;
+  /** its groups start collapsed */
+  collapsed: boolean;
+};
+
 export type SavedGridSummary = {
   id: string;
   name: string;
   framework: string;
   createdAt: number;
   updatedAt: number;
+  preview?: GridPreview;
 };
 
 export type SavedGrid = SavedGridSummary & {
@@ -122,6 +140,18 @@ export function deleteGrid(account: Account, id: string) {
   return call<void>(`/grids/${encodeURIComponent(id)}`, account, {
     method: 'DELETE',
   });
+}
+
+/** the name of a duplicate: "Trades (copy)", then "Trades (copy 2)", … */
+export function copyName(name: string, taken: string[]) {
+  const suffix = / \(copy(?: \d+)?\)$/;
+  let base = name;
+  while (suffix.test(base)) base = base.replace(suffix, '');
+  for (let count = 1; ; count++) {
+    const end = count === 1 ? ' (copy)' : ` (copy ${count})`;
+    const copy = `${base.slice(0, MAX_NAME_LENGTH - end.length)}${end}`;
+    if (!taken.includes(copy)) return copy;
+  }
 }
 
 /** the short link of a saved grid */

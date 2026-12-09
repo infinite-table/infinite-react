@@ -212,6 +212,48 @@ function useShareLink(spec: GridSpec | null, saved: Saved | null) {
   return link;
 }
 
+/**
+ * Calls `onFollow` for a click on a link to this page itself: the site
+ * header's "Studio". The router would only change the address, and the open
+ * grid would stay. Clicks that open a new tab or window are left alone.
+ */
+function useLinksToThisPage(onFollow: () => void) {
+  const follow = React.useRef(onFollow);
+  follow.current = onFollow;
+  React.useEffect(() => {
+    const path = (pathname: string) => pathname.replace(/\/+$/, '');
+    const onClick = (event: MouseEvent) => {
+      if (
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const link =
+        event.target instanceof Element ? event.target.closest('a') : null;
+      if (
+        !link?.href ||
+        (link.target && link.target !== '_self') ||
+        link.origin !== window.location.origin ||
+        path(link.pathname) !== path(window.location.pathname) ||
+        link.search ||
+        link.hash
+      ) {
+        return;
+      }
+      // the router's links leave a click alone that is already handled: this
+      // runs before them (the capture phase)
+      event.preventDefault();
+      follow.current();
+    };
+    window.addEventListener('click', onClick, true);
+    return () => window.removeEventListener('click', onClick, true);
+  }, []);
+}
+
 /** the link to a spec, for a copy made before useShareLink caught up */
 async function shareUrlOf(spec: GridSpec) {
   const encoded = await encodeSpec(spec);
@@ -225,6 +267,11 @@ function Start(props: {
   onOpenSaved: (id: string) => void;
   error?: string;
 }) {
+  const account = useAccount();
+  // under "Your grids", the steps get a heading of their own
+  const hasGrids =
+    SAVING_AVAILABLE && !!account?.isLoaded && account.isSignedIn;
+  const StepHeading = hasGrids ? 'h3' : 'h2';
   return (
     <div className="studio-start">
       <header className="studio-start__head">
@@ -238,11 +285,12 @@ function Start(props: {
       </header>
       {props.error ? <p className="studio-error">{props.error}</p> : null}
       <SavedGrids onOpen={props.onOpenSaved} />
+      {hasGrids ? <h2 className="studio-start__new">New grid</h2> : null}
       <ol className="studio-start__steps">
         <li>
-          <h2>
+          <StepHeading>
             <span>1</span> Framework
-          </h2>
+          </StepHeading>
           <div className="studio-frameworks">
             {FRAMEWORKS.map((framework) => (
               <button
@@ -259,9 +307,9 @@ function Start(props: {
           </div>
         </li>
         <li>
-          <h2>
+          <StepHeading>
             <span>2</span> Data
-          </h2>
+          </StepHeading>
           <DataPicker onPick={props.onData} />
         </li>
       </ol>
@@ -379,6 +427,10 @@ export function Studio(props: {
   // the grid as it was opened or started: an untouched grid that was never
   // saved can be left without a question
   const baseline = React.useRef<GridSpec | null>(null);
+  // counts the times the visitor went to another grid or to the start screen
+  const generation = React.useRef(0);
+  // the address the page was opened with is still being read
+  const [reading, setReading] = React.useState(true);
 
   // a framework chosen in the docs is the default here
   React.useEffect(() => {
@@ -398,10 +450,14 @@ export function Studio(props: {
     setPromptError(null);
     setLeaving(null);
     setLocating(false);
+    setReading(false);
   }, []);
 
   React.useEffect(() => {
-    if (initial.status === 'ready') show(initial);
+    // not when the visitor went elsewhere in the meantime
+    if (initial.status === 'reading' || generation.current) return;
+    if (initial.status === 'error') setLoadError(initial.message);
+    show(initial.status === 'ready' ? initial : null);
   }, [initial, show]);
 
   // signing in or out changes who owns the open saved grid
@@ -440,7 +496,6 @@ export function Studio(props: {
    * Only the latest one applies: an earlier, slower load would show a grid
    * the address no longer points at.
    */
-  const generation = React.useRef(0);
   const followLocation = React.useCallback(() => {
     const current = ++generation.current;
     setLoadError(null);
@@ -470,6 +525,7 @@ export function Studio(props: {
     // a grid still being read (picked in the menu a moment ago) is dropped
     generation.current++;
     window.history.pushState(null, '', window.location.pathname);
+    setLoadError(null);
     show(null);
   };
 
@@ -606,6 +662,25 @@ export function Studio(props: {
     }
   };
 
+  useLinksToThisPage(() => {
+    // already on the start screen
+    if (!spec && !window.location.search) return;
+    if (
+      !signedIn &&
+      !saved &&
+      shareLink?.rowsOmitted &&
+      !window.confirm(
+        'Leave this grid? Your browser history keeps its columns and settings, but not the pasted rows: they are too many for a link.',
+      )
+    ) {
+      return;
+    }
+    leave(() => {
+      openStart();
+      window.scrollTo(0, 0);
+    });
+  });
+
   React.useEffect(() => {
     document.title = spec
       ? `${spec.title} · Infinite Table Studio`
@@ -664,7 +739,7 @@ export function Studio(props: {
   const rows = useSpecRows(frame || !spec ? PLACEHOLDER_SPEC : spec);
   const previewElement = frame ? frameGrid : frameElement;
 
-  if (initial.status === 'reading') {
+  if (reading) {
     return <div className="studio studio--loading" />;
   }
 
@@ -676,10 +751,7 @@ export function Studio(props: {
           onFramework={setFramework}
           onData={pickData}
           onOpenSaved={openSaved}
-          error={
-            loadError ??
-            (initial.status === 'error' ? initial.message : undefined)
-          }
+          error={loadError ?? undefined}
         />
       </div>
     );
