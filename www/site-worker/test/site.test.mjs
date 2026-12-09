@@ -27,6 +27,8 @@ const PAGES = {
   'gen/demo-ABCDEFGH.js': 'demo js',
   'gen/demos/className-example/index.html': 'a demo',
   'picture.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
+  'llms.md': '# the index',
+  'docs/intro.md': '# intro',
   _redirects: `
 # a comment
 /docs/moved /docs/intro 301!
@@ -34,7 +36,9 @@ const PAGES = {
 /react/docs/* /docs/:splat 301
 /vue/docs/* /docs/:splat 302
 /angular/docs/* /docs/:splat 302
-/devtools /docs/intro 302`,
+/devtools /docs/intro 302
+/docs/agents /docs/intro#agents 301
+/llms /llms.md 301`,
 };
 
 let folder;
@@ -203,10 +207,25 @@ test('the redirects keep the codes they have on Netlify', async () => {
     ['/start', 301, '/docs/intro'],
     ['/react/docs/intro', 301, '/docs/intro'],
     ['/devtools', 302, '/docs/intro'],
+    // to a section of a page
+    ['/docs/agents', 301, '/docs/intro#agents'],
+    ['/llms', 301, '/llms.md'],
   ]) {
     const response = await get(url);
     assert.equal(response.status, status, url);
     assert.equal(response.headers.get('location'), location, url);
+  }
+});
+
+test('the Markdown of a page is at its address + .md', async () => {
+  for (const [url, text] of [
+    ['/llms.md', '# the index'],
+    ['/docs/intro.md', '# intro'],
+  ]) {
+    const response = await get(url);
+    assert.equal(response.status, 200, url);
+    assert.match(response.headers.get('content-type'), /^text\/markdown/, url);
+    assert.equal(await response.text(), text);
   }
 });
 

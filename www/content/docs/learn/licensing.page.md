@@ -33,10 +33,10 @@ When using Infinite Table for free, you have access to **all the features** of I
 
 You can use it for free in any product, but make sure the footer is always visible when Infinite Table is visible. Check the demos below to see the license footer in action: the first one has no license key (`licenseKey=""`), so it shows the "Powered by Infinite Table" footer. The second one uses an invalid license key, so the footer is red and says the license is invalid (the details are logged to the console).
 
-```tsx file="missing-license.demo.tsx" title="Missing License Demo"
+```tsx file="/docs/learn/getting-started/missing-license.demo.tsx" title="Missing License Demo"
 ```
 
-```tsx file="invalid-license.demo.tsx" title="Invalid License Demo"
+```tsx file="/docs/learn/getting-started/invalid-license.demo.tsx" title="Invalid License Demo"
 ```
 
 ## Licensed Usage
@@ -49,7 +49,7 @@ We encourage companies 🙌 to purchase development licenses for their teams and
 
 After purchasing, you receive a license key. Provide it once, for every grid of your application, with `provideInfiniteTable` in your application config:
 
-```ts file="index.snippet.angular.ts" region="license-key"
+```ts file="/docs/learn/getting-started/index.snippet.angular.ts" region="license-key"
 ```
 
 A grid's own `[licenseKey]` input wins over it.

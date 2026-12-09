@@ -10,7 +10,7 @@ function HomepageHero(props: {
       <HeroCards
         cards={[
           {
-            title: 'Learn how to use Infinite Table',
+            title: 'Get Started with Infinite Table',
             description: 'Unleash the power of Infinite Table',
             link: linkFor('/docs/learn/getting-started'),
           },

@@ -10,6 +10,11 @@ import * as React from 'react';
 import { SidebarRouteTree } from '../Sidebar';
 
 import { inferSection } from './inferSection';
+import {
+  SidebarFilter,
+  SidebarFilterEmpty,
+} from '../Sidebar/SidebarFilter';
+import { filterRouteTree } from '../Sidebar/filterRouteTree';
 import { SiteNavLinks } from '@www/components/Header';
 import {
   DocsFrameworkSwitcher,
@@ -43,6 +48,10 @@ export function MobileNav(props: { routeTree: RouteItem[] }) {
     // on /vue/docs/...: the Vue pages (and the React ones it doesn't have yet)
     tree = docs.routesFor(tree);
   }
+
+  const [query, setQuery] = React.useState('');
+  const routes = tree ?? [];
+  const shownTree = filterRouteTree(routes, query);
 
   return (
     <>
@@ -90,7 +99,16 @@ export function MobileNav(props: { routeTree: RouteItem[] }) {
           <DocsFrameworkSwitcher />
         </div>
       )}
-      <SidebarRouteTree routeTree={tree ?? []} isMobile={true} />
+      <SidebarFilter
+        className="docs-side-filter--drawer"
+        routes={routes}
+        query={query}
+        onChange={setQuery}
+      />
+      <SidebarRouteTree routeTree={shownTree} isMobile={true} />
+      {query.trim() && !shownTree.length ? (
+        <SidebarFilterEmpty query={query} />
+      ) : null}
     </>
   );
 }

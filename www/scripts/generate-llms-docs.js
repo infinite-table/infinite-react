@@ -1,14 +1,21 @@
 // Generates LLM-friendly markdown versions of all docs pages and blog posts:
-//   - public/docs/**/<page>.md    one markdown file per docs page
+//   - public/docs/**/<page>.md    one markdown file per docs page: the page's
+//                                 address + `.md` (a section's page is also
+//                                 at <section>/index.md)
 //   - public/vue/docs/**/<page>.md the Vue version of each page that has one
 //                                 (and so on for every framework of
 //                                 www/frameworks.json, under its prefix)
 //   - public/blog/**/<post>.md    one markdown file per blog post
 //   - public/blog/index.md        blog index (all posts, recent first)
-//   - public/llms.txt             index of the React docs and the blog
-//                                 (llmstxt.org convention)
-//   - public/vue/llms.txt         index of the Vue docs (and so on per framework)
-//   - public/llms-full.txt        all docs + blog content concatenated
+//   - public/llms.md              the index of the indexes: one per framework
+//   - public/react/llms.md        index of the React docs and the blog
+//   - public/vue/llms.md          index of the Vue docs (and so on per framework)
+//   - public/llms.txt, public/vue/llms.txt, public/angular/llms.txt
+//                                 the indexes of React, Vue and Angular again,
+//                                 at the addresses they had first (the
+//                                 llmstxt.org convention)
+//   - public/llms-full.md         all docs + blog content concatenated (also at
+//                                 llms-full.txt, the address it had first)
 //
 // Runs after `index-content` (needs src/.gen/index.json). The generated
 // files are gitignored and copied into `out/` by the static export.
@@ -52,6 +59,9 @@ let DEFAULT_FRAMEWORK = null;
  * Angular page), as the links on the docs page show it.
  */
 let referenceNames = null;
+
+/** src/utils/agentPrompt.ts (loaded in `main`): the prompt of `<AgentSetup />`. */
+let agentPrompt = null;
 
 const packageOf = (framework) => frameworks.docsFramework(framework).package;
 const prefixOf = (framework) => frameworks.docsFramework(framework).prefix;
@@ -119,6 +129,7 @@ const STRIP_WRAPPERS = [
   'Description',
   'PropTable',
   'HeroCards',
+  'DocsFeatures',
   'TerminalBlock',
   // docs-kit demo cards (<DemoTitle> becomes an "Example" heading below)
   'Demo',
@@ -235,6 +246,18 @@ function resolveRelativeLink(href, routePath, framework) {
 function transformProse(text, framework, routePath) {
   let result = withPackageOf(framework, text);
 
+  // <AgentSetup /> (the "Copy AI prompt" panel) -> the prompt it copies
+  result = result.replace(/<AgentSetup\s*\/>/g, () => {
+    const entry = { id: framework, ...frameworks.docsFramework(framework) };
+    return [
+      'The prompt, to paste into your coding agent:',
+      '',
+      '```text',
+      agentPrompt(entry).trim(),
+      '```',
+    ].join('\n');
+  });
+
   // <YouWillLearnCard title="Theming" path="/docs/learn/theming">text</...>
   //   -> a list item with a link to the page
   result = result.replace(
@@ -244,6 +267,18 @@ function transformProse(text, framework, routePath) {
       const href = getAttr(attrs, 'path');
       const about = children.trim().replace(/\s+/g, ' ');
       return `\n- [${title}](${href})${about ? `: ${about}` : ''}\n`;
+    },
+  );
+
+  // <DocsFeature icon="sorting" title="Sorting" path="/docs/...">text</...>
+  //   -> a list item with a link to the page
+  result = result.replace(
+    new RegExp(`<DocsFeature\\b${ATTRS}>([\\s\\S]*?)</DocsFeature>`, 'g'),
+    (_all, attrs, children) => {
+      const about = children.trim().replace(/\s+/g, ' ');
+      return `- [${getAttr(attrs, 'title')}](${getAttr(attrs, 'path')})${
+        about ? `: ${about}` : ''
+      }`;
     },
   );
 
@@ -492,6 +527,14 @@ function writePage(route, framework = DEFAULT_FRAMEWORK) {
 
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   fs.writeFileSync(outFile, markdown);
+  // a section's page (docs/learn/filtering/index.md) is also at the page's
+  // address + `.md` (docs/learn/filtering.md), like every other page
+  if (mdRelativePath.endsWith('/index.md')) {
+    fs.writeFileSync(
+      path.join(PUBLIC_DIR, mdRelativePath.replace(/\/index\.md$/, '.md')),
+      markdown,
+    );
+  }
 
   const { title, description } = pageMeta(route, framework);
   return {
@@ -593,7 +636,17 @@ function run() {
   ].join('\n');
   fs.writeFileSync(path.join(PUBLIC_DIR, 'blog', 'index.md'), blogIndexMd);
 
-  const indexPath = (framework) => `${prefixOf(framework)}/llms.txt`.slice(1);
+  // Every framework has its index under its prefix, React's too:
+  // react/llms.md, vue/llms.md, angular/llms.md
+  const indexDir = (framework) =>
+    (prefixOf(framework) || `/${framework}`).slice(1);
+  const indexPath = (framework) => `${indexDir(framework)}/llms.md`;
+  const writePublic = (relativePath, content) => {
+    const outFile = path.join(PUBLIC_DIR, relativePath);
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    fs.writeFileSync(outFile, content);
+  };
+  const oneLiner = `Infinite Table is a DataGrid for React, Vue and Angular, with sorting, grouping, filtering, pivoting, aggregations, live pagination, lazy loading, tree data, master-detail, keyboard navigation, row and cell selection, editing, Excel and CSV export and theming.`;
 
   // one index per framework, so an agent that works on a Vue app reads only
   // the Vue pages
@@ -606,7 +659,7 @@ function run() {
     const lines = [
       `# Infinite Table for ${label}`,
       '',
-      `> Infinite Table is a DataGrid for React, Vue and Angular, with sorting, grouping, filtering, pivoting, aggregations, live pagination, lazy loading, tree data, master-detail, keyboard navigation, row and cell selection, editing, Excel and CSV export and theming. This is the index of its ${label} docs. The package is \`${packageOf(framework)}\`, with no dependencies besides ${label}.`,
+      `> ${oneLiner} This is the index of its ${label} docs. The package is \`${packageOf(framework)}\`, with no dependencies besides ${label}.`,
       '',
       `The docs are for version ${VERSION}. The types of the version you have installed are in \`node_modules/${packageOf(framework)}/index.d.ts\`.`,
       '',
@@ -614,6 +667,7 @@ function run() {
         (id) =>
           `- ${labelOf(id)} (\`${packageOf(id)}\`): ${BASE_URL}/${indexPath(id)}`,
       ),
+      `- All frameworks: ${BASE_URL}/llms.md`,
       '',
       '## Docs',
       '',
@@ -625,9 +679,10 @@ function run() {
       '',
       ...extraLines,
     ];
-    const outFile = path.join(PUBLIC_DIR, indexPath(framework));
-    fs.mkdirSync(path.dirname(outFile), { recursive: true });
-    fs.writeFileSync(outFile, lines.join('\n'));
+    const content = lines.join('\n');
+    writePublic(indexPath(framework), content);
+    // the address it had first: /llms.txt (React), /vue/llms.txt
+    writePublic(`${prefixOf(framework)}/llms.txt`.slice(1), content);
   };
 
   otherDocsEntries.forEach(({ framework, entries }) =>
@@ -641,22 +696,50 @@ function run() {
     '',
     '## Optional',
     '',
-    `- [All docs and blog posts in one file](${BASE_URL}/llms-full.txt): the React docs, over 2 MB`,
+    `- [All docs and blog posts in one file](${BASE_URL}/llms-full.md): the React docs, over 2 MB`,
     '',
   ]);
 
-  fs.writeFileSync(
-    path.join(PUBLIC_DIR, 'llms-full.txt'),
-    [...docsEntries, ...blogEntries]
-      .map((e) => e.markdown)
-      .join('\n\n---\n\n'),
-  );
+  // the index of the indexes: an agent picks the framework of its app
+  const rootIndex = [
+    '# Infinite Table',
+    '',
+    `> ${oneLiner} Its docs are written for each framework: read the index of the one your app uses.`,
+    '',
+    `The docs are for version ${VERSION}.`,
+    '',
+    '## Docs',
+    '',
+    ...frameworks.DOCS_FRAMEWORK_IDS.map(
+      (id) =>
+        `- [${labelOf(id)}](${BASE_URL}/${indexPath(id)}): the index of the ${labelOf(id)} docs, for \`${packageOf(id)}\``,
+    ),
+    '',
+    `Every docs page is also a Markdown file, with the code of its demos: add \`.md\` to its address, as in ${BASE_URL}/docs/learn/getting-started.md.`,
+    '',
+    '## Blog',
+    '',
+    `- [Blog index](${BASE_URL}/blog/index.md): all blog posts, most recent first`,
+    '',
+    '## Optional',
+    '',
+    `- [All docs and blog posts in one file](${BASE_URL}/llms-full.md): the React docs, over 2 MB`,
+    '',
+  ].join('\n');
+  writePublic('llms.md', rootIndex);
+
+  const full = [...docsEntries, ...blogEntries]
+    .map((e) => e.markdown)
+    .join('\n\n---\n\n');
+  writePublic('llms-full.md', full);
+  // the address it had first
+  writePublic('llms-full.txt', full);
 
   const otherDocsCounts = otherDocsEntries
     .map(({ framework, entries }) => ` + ${entries.length} ${labelOf(framework)} docs`)
     .join('');
   console.log(
-    `generate-llms-docs: wrote ${docsEntries.length} docs${otherDocsCounts} + ${blogEntries.length} blog .md pages, blog/index.md, an llms.txt per framework and llms-full.txt`,
+    `generate-llms-docs: wrote ${docsEntries.length} docs${otherDocsCounts} + ${blogEntries.length} blog .md pages, blog/index.md, llms.md with an llms.md per framework (and their .txt copies) and llms-full.md`,
   );
 }
 
@@ -667,9 +750,11 @@ Promise.all([
   import('../src/utils/docsFrameworkPages.ts'),
   import('../src/utils/docsFrameworksRegistry.ts'),
   import('../src/utils/docsReferenceNames.ts'),
+  import('../src/utils/agentPrompt.ts'),
 ])
-  .then(([code, frameworkPages, registry, names]) => {
+  .then(([code, frameworkPages, registry, names, agent]) => {
     referenceNames = names;
+    agentPrompt = agent.agentPrompt;
     docsKitCode = code;
     contentForFramework = frameworkPages.contentForFramework;
     frontmatterHasFramework = frameworkPages.frontmatterHasFramework;

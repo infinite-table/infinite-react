@@ -28,6 +28,35 @@
 /comparison /compare 301
 /comparison/* /compare 301
 
+# the Coding Agents page is a section of Getting Started
+/docs/learn/getting-started/coding-agents /docs/learn/getting-started#build-with-a-coding-agent 301
+/vue/docs/learn/getting-started/coding-agents /vue/docs/learn/getting-started#build-with-a-coding-agent 301
+/angular/docs/learn/getting-started/coding-agents /angular/docs/learn/getting-started#build-with-a-coding-agent 301
+/docs/learn/getting-started/coding-agents.md /docs/learn/getting-started.md 301
+/vue/docs/learn/getting-started/coding-agents.md /vue/docs/learn/getting-started.md 301
+/angular/docs/learn/getting-started/coding-agents.md /angular/docs/learn/getting-started.md 301
+
+# Licensing is a page of its own; TypeScript Types is a section of Getting Started
+/docs/learn/getting-started/licensing /docs/learn/licensing 301
+/vue/docs/learn/getting-started/licensing /vue/docs/learn/licensing 301
+/angular/docs/learn/getting-started/licensing /angular/docs/learn/licensing 301
+/docs/learn/getting-started/licensing.md /docs/learn/licensing.md 301
+/vue/docs/learn/getting-started/licensing.md /vue/docs/learn/licensing.md 301
+/angular/docs/learn/getting-started/licensing.md /angular/docs/learn/licensing.md 301
+/docs/learn/getting-started/typescript-types /docs/learn/getting-started#typescript-types 301
+/vue/docs/learn/getting-started/typescript-types /vue/docs/learn/getting-started#typescript-types 301
+/angular/docs/learn/getting-started/typescript-types /angular/docs/learn/getting-started#typescript-types 301
+/docs/learn/getting-started/typescript-types.md /docs/learn/getting-started.md 301
+/vue/docs/learn/getting-started/typescript-types.md /vue/docs/learn/getting-started.md 301
+/angular/docs/learn/getting-started/typescript-types.md /angular/docs/learn/getting-started.md 301
+
+# the indexes of the docs as Markdown, without the extension
+/llms /llms.md 301
+/llms-full /llms-full.md 301
+/react/llms /react/llms.md 301
+/vue/llms /vue/llms.md 301
+/angular/llms /angular/llms.md 301
+
 # Per framework (www/frameworks.json), the next lines: React docs have no
 # prefix (/docs/...), the docs of every other framework are under its prefix
 # (/vue/docs/...) and need a 302 line like Vue's

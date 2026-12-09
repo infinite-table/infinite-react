@@ -1,12 +1,15 @@
 <!--
-  Code shown on the Vue version of the "TypeScript Types" page: the sibling of
-  typescript-types.snippet.tsx, with the same `#region` names. Type-checked
-  with vue-tsc against the current source.
+  Code shown in the "TypeScript Types" section of the Vue "Getting Started"
+  page: the sibling of typescript-types.snippet.tsx, with the same `#region`
+  names. Type-checked with vue-tsc against the current source.
 -->
 <script setup lang="ts">
-//#region importing-infinitetable-and-datasource
 import { InfiniteTable, DataSource } from '@infinite-table/infinite-vue';
-//#endregion
+import type {
+  InfiniteTablePropColumns,
+  InfiniteTableProps,
+  DataSourceProps,
+} from '@infinite-table/infinite-vue';
 
 declare const data: Developer[];
 
@@ -32,25 +35,9 @@ const columns: InfiniteTablePropColumns<Developer> = {
 // </DataSource>
 //#endregion
 
-//#region prop-types
-import type {
-  InfiniteTablePropColumns,
-  // corresponding to the `columns` prop
-  DataSourcePropGroupBy,
-  // corresponding to the `groupBy` prop
-} from '@infinite-table/infinite-vue';
-//#endregion
-
-//#region aggregation-reducers-type
-import type { DataSourcePropAggregationReducers } from '@infinite-table/infinite-vue';
-//#endregion
-
-//#region row-style-type
-import type { InfiniteTablePropRowStyle } from '@infinite-table/infinite-vue';
-//#endregion
-
-//#region column-groups-type
-import type { InfiniteTablePropColumnGroups } from '@infinite-table/infinite-vue';
+//#region props-by-name
+type ColumnSizing = InfiniteTableProps<Developer>['columnSizing'];
+type Data = DataSourceProps<Developer>['data'];
 //#endregion
 </script>
 

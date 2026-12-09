@@ -9,6 +9,8 @@ import { SidebarLink } from './SidebarLink';
 
 interface SidebarRouteTreeProps {
   isMobile?: boolean;
+  /** every group open, as while the sidebar is filtered */
+  expandAll?: boolean;
   routeTree: RouteItem[];
   level?: number;
 }
@@ -101,6 +103,7 @@ function isRouteExpanded(route: RouteItem, pathname: string) {
 }
 export function SidebarRouteTree({
   isMobile,
+  expandAll,
   routeTree,
   level = 0,
 }: SidebarRouteTreeProps) {
@@ -126,10 +129,12 @@ export function SidebarRouteTree({
           // if route has a path and child routes, treat it as an expandable sidebar item
           if (routes) {
             // console.log({ expanded, path });
-            const isExpanded = isMobile || isRouteExpanded(route, pathname); //expanded === path;
+            const isExpanded =
+              isMobile || expandAll || isRouteExpanded(route, pathname);
             const content = (
               <SidebarRouteTree
                 isMobile={isMobile}
+                expandAll={expandAll}
                 routeTree={routes}
                 level={level + 1}
               />

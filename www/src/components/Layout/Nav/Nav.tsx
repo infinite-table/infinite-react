@@ -3,6 +3,12 @@ import { useDocsFramework } from '@www/components/DocsFrameworks';
 
 import { inferSection } from './inferSection';
 import NavLink from './NavLink';
+import * as React from 'react';
+import { SidebarContext } from '../useRouteMeta';
+import {
+  SidebarFilter,
+  SidebarFilterContext,
+} from '../Sidebar/SidebarFilter';
 
 declare global {
   interface Window {
@@ -59,6 +65,8 @@ export default function Nav() {
   const docs = useDocsFramework();
 
   const section = inferSection(docs.neutralPath);
+  const routes = React.useContext(SidebarContext);
+  const filter = React.useContext(SidebarFilterContext);
 
   return (
     <nav
@@ -120,6 +128,12 @@ export default function Nav() {
           Releases
         </NavLink>
       </div>
+      <SidebarFilter
+        className="hidden lg:flex"
+        routes={routes}
+        query={filter.query}
+        onChange={filter.setQuery}
+      />
       {/* this is hidden on large screens, since the Buy button is on sidebar for >= large  */}
       {/* <div
         className="flex items-center h-10 mx-0 w-full lg:hidden justify-end slg:max-w-sm pt-5"

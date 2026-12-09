@@ -1,9 +1,12 @@
-// Snippets shown on typescript-types.page.md, one `#region` per code block.
-// Type-checked against the library source (`npm run tsc:content`).
-
-//#region importing-infinitetable-and-datasource
+// Snippets shown in the "TypeScript Types" section of index.page.md, one
+// `#region` per code block. Type-checked against the library source
+// (`npm run tsc:content`).
 import { InfiniteTable, DataSource } from '@infinite-table/infinite-react';
-//#endregion
+import type {
+  InfiniteTablePropColumns,
+  InfiniteTableProps,
+  DataSourceProps,
+} from '@infinite-table/infinite-react';
 
 //#region generic-components
 type Developer = {
@@ -28,25 +31,10 @@ const App = () => {
 declare const data: Developer[];
 declare const columns: InfiniteTablePropColumns<Developer>;
 
-//#region prop-types
-import type {
-  InfiniteTablePropColumns,
-  // corresponding to the `columns` prop
-  DataSourcePropGroupBy,
-  // corresponding to the `groupBy` prop
-} from '@infinite-table/infinite-react';
-//#endregion
-
-//#region aggregation-reducers-type
-import type { DataSourcePropAggregationReducers } from '@infinite-table/infinite-react';
-//#endregion
-
-//#region row-style-type
-import type { InfiniteTablePropRowStyle } from '@infinite-table/infinite-react';
-//#endregion
-
-//#region column-groups-type
-import type { InfiniteTablePropColumnGroups } from '@infinite-table/infinite-react';
+//#region props-by-name
+type ColumnSizing = InfiniteTableProps<Developer>['columnSizing'];
+type Data = DataSourceProps<Developer>['data'];
 //#endregion
 
 export { App };
+export type { ColumnSizing, Data };

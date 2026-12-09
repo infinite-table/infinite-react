@@ -13,6 +13,7 @@ declare const columns: InfiniteTablePropColumns<Person>;
 
 //#region grid-size
 // outside of the component, so it's the same object on every render
+// #highlight
 const domProps = { style: { height: '100%' } };
 
 export function People() {

@@ -73,6 +73,12 @@
   background: var(--accent-soft);
   color: var(--accent-text);
 }
+/* inside the tab: .docs-tabs clips what is drawn outside */
+.docs-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  color: var(--heading);
+}
 
 /* the phone drawer (components/Layout/Nav/MobileNav.tsx) */
 .docs-tabs--drawer {
@@ -82,6 +88,78 @@
 .docs-drawer-switcher {
   display: flex;
   padding: 0 20px 10px;
+}
+
+/* the filter of the tree (components/Layout/Sidebar/SidebarFilter.tsx) */
+.docs-side-filter {
+  position: relative;
+  align-items: center;
+  margin: 8px 0 10px;
+}
+.docs-side-filter--drawer {
+  display: flex;
+  margin: 0 20px 6px;
+}
+.docs-side-filter input {
+  width: 100%;
+  height: 34px;
+  padding: 0 30px 0 32px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: var(--bg);
+  color: var(--heading);
+  font: 500 12.5px/1 var(--font-mono);
+}
+/* 16px: iOS zooms the page on a smaller input */
+.docs-side-filter--drawer input {
+  height: 38px;
+  font-size: 16px;
+}
+.docs-side-filter input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.docs-side-filter input:hover {
+  border-color: var(--muted);
+}
+.docs-side-filter input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.docs-side-filter svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.docs-side-filter__icon {
+  position: absolute;
+  left: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.docs-side-filter__clear {
+  position: absolute;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 2px;
+  color: var(--muted);
+}
+.docs-side-filter__clear:hover,
+.docs-side-filter__clear:focus-visible {
+  color: var(--heading);
+  background: var(--raised);
+}
+.docs-side-filter-empty {
+  margin: 0;
+  padding: 14px 18px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
 }
 
 /* the tree */
@@ -101,6 +179,15 @@
   text-align: left;
 }
 .docs-side-link:hover {
+  color: var(--heading);
+  background: var(--raised);
+}
+/* keyboard focus, drawn inside the link: the groups of the tree clip what is
+   drawn outside it, which left one edge of the browser's ring, or none */
+.docs-side-link:focus-visible,
+.docs-side-link[data-level]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
   color: var(--heading);
   background: var(--raised);
 }
@@ -387,6 +474,298 @@ a > .docs-code-inline {
 }
 .docs-article .docs-note [role='paragraph'] {
   font-size: 15px;
+}
+
+/* ---- the list of features (components/MDX/DocsFeatures.tsx) -------------- */
+
+.docs-features {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 24px 0 40px;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 1024px) {
+  .docs-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.docs-feature {
+  margin: 0;
+  padding: 0;
+}
+.docs-feature__link {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  padding: 14px 16px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.docs-feature__link:hover,
+.docs-feature__link:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.docs-feature__link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* the icon: a lit cell of the grid behind it */
+.docs-feature__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 2px;
+  background:
+    linear-gradient(var(--accent-soft), var(--accent-soft)),
+    linear-gradient(
+        to right,
+        color-mix(in srgb, var(--accent) 14%, transparent) 1px,
+        transparent 1px
+      )
+      0 0 / 13px 13px,
+    linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--accent) 14%, transparent) 1px,
+        transparent 1px
+      )
+      0 0 / 13px 13px,
+    var(--bg);
+  color: var(--accent-text);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.docs-feature__icon svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.docs-feature__icon .dim {
+  stroke-opacity: 0.45;
+}
+.docs-feature__icon .on {
+  fill: currentColor;
+  fill-opacity: 0.22;
+}
+.docs-feature__icon .solid {
+  fill: currentColor;
+  stroke: none;
+}
+.docs-feature__link:hover .docs-feature__icon,
+.docs-feature__link:focus-visible .docs-feature__icon {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.docs-feature__body {
+  flex: 1;
+  min-width: 0;
+}
+.docs-feature__title {
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--heading);
+}
+.docs-feature__text {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.docs-article .docs-feature__text [role='paragraph'],
+.docs-feature__text p {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.docs-feature__arrow {
+  flex: none;
+  font: 500 14px/1 var(--font-mono);
+  color: var(--muted);
+  transition:
+    transform 0.15s,
+    color 0.15s;
+}
+.docs-feature__link:hover .docs-feature__arrow,
+.docs-feature__link:focus-visible .docs-feature__arrow {
+  color: var(--accent-text);
+  transform: translateX(3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .docs-feature__link,
+  .docs-feature__icon,
+  .docs-feature__arrow {
+    transition: none;
+  }
+}
+
+/* ---- the coding agent panel (components/MDX/AgentSetup.tsx) -------------- */
+
+.docs-agent {
+  position: relative;
+  margin: 28px 0 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: var(--surface);
+}
+/* the accent line of a note, on top */
+.docs-agent::before {
+  content: '';
+  position: absolute;
+  inset: -1px -1px auto;
+  height: 2px;
+  background: var(--accent);
+}
+.docs-agent__main {
+  padding: 22px 24px 24px;
+}
+.docs-agent__eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  font: 600 11px/1.6 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.docs-agent__agents {
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.docs-agent__title {
+  margin-top: 10px;
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--heading);
+}
+.docs-agent__text {
+  max-width: 64ch;
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.docs-agent__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+/* "Copy AI prompt" and "Copied" in one cell: the button keeps its width */
+.docs-agent__swap {
+  display: inline-grid;
+}
+.docs-agent__swap > * {
+  grid-area: 1 / 1;
+}
+.docs-agent__swap > [aria-hidden='true'] {
+  visibility: hidden;
+}
+.docs-agent__prompt {
+  max-height: 360px;
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 12.5px/1.7 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.docs-agent__rows {
+  margin: 0;
+  border-top: 1px solid var(--line-strong);
+}
+.docs-agent__row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 24px;
+}
+.docs-agent__row + .docs-agent__row {
+  border-top: 1px solid var(--line);
+}
+.docs-agent__row dt {
+  font: 600 11px/1.6 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.docs-agent__row dd {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--heading);
+  font: 13px/1.6 var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docs-agent__row-actions {
+  display: flex;
+  gap: 8px;
+}
+.docs-agent__dollar {
+  margin-right: 0.6em;
+  color: var(--muted);
+  user-select: none;
+}
+.docs-agent__note {
+  margin-left: 1.2em;
+  color: var(--muted);
+  font-family: var(--font-sans);
+}
+@media (max-width: 640px) {
+  .docs-agent__main {
+    padding: 18px 16px 20px;
+  }
+  .docs-agent__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 10px 16px;
+  }
+  .docs-agent__row dt {
+    grid-column: 1 / -1;
+  }
+  /* the whole command and address, on as many lines as they need */
+  .docs-agent__row dd {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .docs-agent__note {
+    display: none;
+  }
+  /* two buttons: under the address, which keeps the width of the row */
+  .docs-agent__row:has(.docs-agent__row-actions) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .docs-agent__row-actions {
+    margin: 6px 0 2px;
+  }
 }
 
 /* ---- TOC (components/Layout/Toc.tsx) ------------------------------------ */

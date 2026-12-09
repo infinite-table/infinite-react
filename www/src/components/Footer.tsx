@@ -29,7 +29,7 @@ const COLUMNS: { title: string; items: FooterItem[] }[] = [
       { label: 'Props', href: '/docs/reference' },
       { label: 'API', href: '/docs/reference/api' },
       { label: 'Releases', href: '/docs/releases' },
-      { label: 'llms.txt', href: '/llms.txt' },
+      { label: 'llms.md', href: '/llms.md' },
     ],
   },
   {
@@ -57,6 +57,10 @@ function FooterLink({ label, href }: FooterItem) {
   const docs = useDocsFramework();
   if (/^(https:|mailto:)/.test(href)) {
     return <ExternalLink href={href}>{label}</ExternalLink>;
+  }
+  // a file, not a page: a Next link would prefetch it as a page, and 404
+  if (/\.(md|txt)$/.test(href)) {
+    return <a href={href}>{label}</a>;
   }
   return <Link href={docs.hrefFor(href)}>{label}</Link>;
 }

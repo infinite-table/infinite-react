@@ -6,7 +6,7 @@
 npx skills add https://infinite-table.com
 ```
 
-The site's build copies it there (`www/scripts/generate-skills.mjs`), and fails when the skill names a docs page that doesn't exist. The docs page about it is `www/content/docs/learn/getting-started/coding-agents.page.md`.
+The site's build copies it there (`www/scripts/generate-skills.mjs`), and fails when the skill names a docs page that doesn't exist. The docs section about it is "Build with a Coding Agent" in `www/content/docs/learn/getting-started/index.page.md`.
 
 ## Changing the skill
 

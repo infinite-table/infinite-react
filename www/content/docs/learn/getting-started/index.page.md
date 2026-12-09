@@ -35,6 +35,91 @@ It's built specifically for React from the ground up and with performance in min
 npm i @infinite-table/infinite-react
 ```
 
+## Build with a Coding Agent
+
+Coding agents like Claude Code, Cursor and Codex can add Infinite Table to your app, and build with it. They do it better with a prompt for the first grid, our agent skill, and docs that they can read.
+
+<AgentSetup />
+
+### The Prompt
+
+**Copy AI prompt** copies a prompt for your framework. Paste it into your agent, in your project. The agent installs the package, finds a table your app already has, and replaces it with a grid on your real data. It turns on the features that fit that data, and matches the look of your app.
+
+### The Skill
+
+A [skill](https://agentskills.io) is a set of instructions that an agent loads when a task needs it. Add ours, `infinite-dev`, to your project:
+
+```bash
+npx skills add https://infinite-table.com
+```
+
+The command asks which agents you use, and copies the skill into the folders that they read. Commit the files, so the agents of your whole team have them. `npx skills update` gets the latest version of the skill.
+
+The skill is for React, Vue and Angular. It has:
+
+- a complete grid to start from, for your framework
+- where to look things up: the types of the version you have installed, and these docs
+- the mistakes that compile but don't work, like a grid without a height or numbers that sort as text
+- what to check before the work is done
+
+You don't have to name the skill. The agent loads it when you ask for something with Infinite Table:
+
+```text
+Show the orders in an Infinite Table grid, grouped by country. Each group shows the total of its amounts.
+```
+
+### The Docs as Markdown
+
+Every page of these docs is also a Markdown file, with the code of its demos: add `.md` to the address of the page. At the top of a page, **Copy as Markdown** copies it, to paste into your chat, and the link next to it opens the file.
+
+An index of all the pages, for agents that look for one:
+
+- React: [infinite-table.com/react/llms.md](https://infinite-table.com/react/llms.md)
+- Vue: [infinite-table.com/vue/llms.md](https://infinite-table.com/vue/llms.md)
+- Angular: [infinite-table.com/angular/llms.md](https://infinite-table.com/angular/llms.md)
+
+[infinite-table.com/llms.md](https://infinite-table.com/llms.md) lists the three.
+
+### Without the Skill
+
+If your agent doesn't support skills, add this to the file with your project's instructions, like `AGENTS.md`:
+
+<FrameworkContent framework="react">
+
+```md
+This project uses Infinite Table, the data grid in `@infinite-table/infinite-react`.
+Before you write code for it:
+
+- read the types you need in `node_modules/@infinite-table/infinite-react/index.d.ts`
+- find the page for your task in https://infinite-table.com/react/llms.md and read it
+```
+
+</FrameworkContent>
+
+<FrameworkContent framework="vue">
+
+```md
+This project uses Infinite Table, the data grid in `@infinite-table/infinite-react`.
+Before you write code for it:
+
+- read the types you need in `node_modules/@infinite-table/infinite-react/index.d.ts`
+- find the page for your task in https://infinite-table.com/vue/llms.md and read it
+```
+
+</FrameworkContent>
+
+<FrameworkContent framework="angular">
+
+```md
+This project uses Infinite Table, the data grid in `@infinite-table/infinite-react`.
+Before you write code for it:
+
+- read the types you need in `node_modules/@infinite-table/infinite-react/index.d.ts`
+- find the page for your task in https://infinite-table.com/angular/llms.md and read it
+```
+
+</FrameworkContent>
+
 ## Meet the Code
 
 <DemoDescription>
@@ -100,21 +185,44 @@ In a template they are the `<infinite-data-source>` and `<infinite-table>` eleme
 
 ## TypeScript Types
 
-Our `TypeScript` types are published as part of the package, as named exports from the root of the package.
+The types of Infinite Table are published as part of the package, as named exports from its root.
 
-There are 2 components that you can use and import:
+<FrameworkContent framework="react">
 
-- `InfiniteTable`
-- `DataSource`
+`InfiniteTable` and `DataSource` are generic components: bind them to the type of the data they are rendering.
 
-Each of those has types provided for all the props it exposes, with the pattern of `<COMPONENT_NAME>Prop<PROP_NAME>`, so here are a few examples to clarify the rule:
+</FrameworkContent>
+
+<FrameworkContent framework="vue">
+
+The Vue components are not generic: the types of their props are. Bind those types to the type of the data you are rendering, in `<script setup>`, where you define the values you pass as props - that is where TypeScript checks them.
+
+</FrameworkContent>
+
+<FrameworkContent framework="angular">
+
+The Angular components are generic classes (`InfiniteTable<T>`, `DataSource<T>`): with `strictTemplates`, Angular infers the type of the data from the inputs you bind in the template. Bind the types of the values you pass as inputs - the fields of your component - to the type of the data you are rendering: that is where TypeScript checks them.
+
+</FrameworkContent>
+
+```tsx file="typescript-types.snippet.tsx" region="generic-components" title="Binding the grid to the type of your data"
+```
+
+Throughout the documentation, `DATA_TYPE` stands for that type.
+
+Each prop of `InfiniteTable` and `DataSource` has a type, named `<COMPONENT_NAME>Prop<PROP_NAME>`:
 
 ```ts file="index.snippet.tsx" region="typescript-types"
 ```
 
+Not every prop has a type exported under that name. You can always get to it through `InfiniteTableProps<DATA_TYPE>` and `DataSourceProps<DATA_TYPE>`, the types of all the props:
+
+```ts file="typescript-types.snippet.tsx" region="props-by-name"
+```
+
 <HeroCards>
-<YouWillLearnCard title="Learn about our TypeScript typings" path="/docs/learn/getting-started/typescript-types">
-Read more about how to use our TypeScript types.
+<YouWillLearnCard title="Type Definitions" path="/docs/reference/type-definitions">
+Look up the public types of Infinite Table.
 </YouWillLearnCard>
 
 </HeroCards>
@@ -221,7 +329,7 @@ You can use `@infinite-table/infinite-react` in 2 ways:
 </FrameworkContent>
 
 <HeroCards>
-<YouWillLearnCard title="More on Licensing" path="/docs/learn/getting-started/licensing">
+<YouWillLearnCard title="More on Licensing" path="/docs/learn/licensing">
 Read more about our licensing model and how you can use Infinite Table.
 </YouWillLearnCard>
 

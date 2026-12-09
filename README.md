@@ -82,7 +82,7 @@ Our approach with the `InfiniteTable` is to go documentation first. From our dev
 
 ## 🤖 Coding agents
 
-The docs are also available as Markdown. The index of all the pages is at https://infinite-table.com/llms.txt
+The docs are also available as Markdown: add `.md` to the address of a page. The index of all the pages is at https://infinite-table.com/llms.md, with one for [React](https://infinite-table.com/react/llms.md), [Vue](https://infinite-table.com/vue/llms.md) and [Angular](https://infinite-table.com/angular/llms.md).
 
 Our agent skill teaches coding agents how to build with Infinite Table, and the mistakes to avoid:
 
