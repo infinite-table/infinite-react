@@ -19,25 +19,25 @@
       "cells": {
         "A1": {
           "type": "text",
-          "value": "team",
+          "value": "Team",
           "numFmtId": 0,
           "numberFormat": "General"
         },
         "B1": {
           "type": "text",
-          "value": "country",
+          "value": "Country",
           "numFmtId": 0,
           "numberFormat": "General"
         },
         "C1": {
           "type": "text",
-          "value": "name",
+          "value": "Name",
           "numFmtId": 0,
           "numberFormat": "General"
         },
         "D1": {
           "type": "text",
-          "value": "year",
+          "value": "Year",
           "numFmtId": 0,
           "numberFormat": "General"
         },
@@ -685,7 +685,7 @@
   "pivots": [
     {
       "items": {
-        "team": {
+        "Team": {
           "order": [
             "Blue",
             "Red",
@@ -695,7 +695,7 @@
             "Blue"
           ]
         },
-        "country": {
+        "Country": {
           "order": [
             "USA",
             "Canada"
@@ -706,12 +706,12 @@
       "sheet": "Sheet1",
       "source": "Data",
       "rowFields": [
-        "team",
-        "country",
-        "name"
+        "Team",
+        "Country",
+        "Name"
       ],
       "columnFields": [
-        "year",
+        "Year",
         "remote"
       ],
       "dataFields": [
