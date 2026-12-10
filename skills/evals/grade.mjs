@@ -67,8 +67,14 @@ export function readAnswer(file) {
   }
   const result = text
     .split('\n')
-    .filter(Boolean)
-    .map((line) => JSON.parse(line))
+    .flatMap((line) => {
+      // a run that was stopped may end in half a line
+      try {
+        return [JSON.parse(line)];
+      } catch {
+        return [];
+      }
+    })
     .findLast((event) => event.type === 'result');
   return result?.result ?? '';
 }
