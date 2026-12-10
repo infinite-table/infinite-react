@@ -1,15 +1,22 @@
 // Builds the examples of the skill (the first code block of each file in
-// infinite-dev/references) with the published packages, and opens them in a
-// browser: an agent copies these, so they have to work.
+// infinite-dev/references) with the published packages, or with local ones,
+// and opens them in a browser: an agent copies these, so they have to work.
 //
 //   node skills/evals/examples.mjs <a folder outside of this repo>
+//                                  [--package <tarball or folder of tarballs>]
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 
 import { serve } from './grade.mjs';
-import { createWorkspace } from './workspace.mjs';
+import {
+  checkPackages,
+  createWorkspace,
+  installedSpec,
+  localPackages,
+} from './workspace.mjs';
 
 const require = createRequire(
   path.join(import.meta.dirname, '../../examples/package.json'),
@@ -77,9 +84,26 @@ export class App {
   },
 };
 
-const out = path.resolve(process.argv[2] ?? '');
-if (!process.argv[2]) {
-  console.error('Usage: examples.mjs <a folder outside of this repo>');
+const { values: options, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    // packages made with npm pack, instead of the published ones
+    package: { type: 'string', multiple: true, default: [] },
+  },
+});
+if (positionals.length !== 1) {
+  console.error(
+    'Usage: examples.mjs <a folder outside of this repo> [--package <tarball or folder of tarballs>]',
+  );
+  process.exit(2);
+}
+const out = path.resolve(positionals[0]);
+let packages;
+try {
+  packages = localPackages(options.package);
+  checkPackages(packages, Object.keys(APPS));
+} catch (error) {
+  console.error(error.message);
   process.exit(2);
 }
 
@@ -95,7 +119,7 @@ for (const [framework, { file, fence, app }] of Object.entries(APPS)) {
     orders: 'src/orders.ts',
     installed: true,
   };
-  createWorkspace(task, folder, { skill: false });
+  createWorkspace(task, folder, { skill: false, packages });
   const markdown = fs.readFileSync(
     path.join(REFERENCES, `${framework}.md`),
     'utf8',
@@ -201,7 +225,10 @@ for (const [framework, { file, fence, app }] of Object.entries(APPS)) {
     wrong.push(['background', 'a dark color']);
   }
   console.log(
-    `${wrong.length ? '✗' : '✓'} ${framework}`,
+    `${wrong.length ? '✗' : '✓'} ${framework} (${installedSpec(
+      folder,
+      framework,
+    )})`,
     ...wrong.map(
       ([name, value]) =>
         `\n  ${name}: ${JSON.stringify(found[name])}, not ${JSON.stringify(

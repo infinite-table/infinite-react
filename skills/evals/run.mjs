@@ -2,15 +2,22 @@
 // skill, and checks the result (see README.md).
 //
 //   node skills/evals/run.mjs --out <folder> [--tasks setup-vue,grouping]
-//                             [--without-skill] [--model sonnet]
+//                             [--without-skill] [--model sonnet] [--reps 3]
+//                             [--package <tarball or folder of tarballs>]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { grade, printResults } from './grade.mjs';
+import { printSummary, readResults } from './summary.mjs';
 import { TASKS } from './tasks.mjs';
-import { createWorkspace } from './workspace.mjs';
+import {
+  checkPackages,
+  createWorkspace,
+  installedSpec,
+  localPackages,
+} from './workspace.mjs';
 
 const { values: options } = parseArgs({
   options: {
@@ -18,21 +25,46 @@ const { values: options } = parseArgs({
     tasks: { type: 'string', default: Object.keys(TASKS).join(',') },
     'without-skill': { type: 'boolean', default: false },
     model: { type: 'string', default: 'sonnet' },
+    // each task this many times
+    reps: { type: 'string', default: '1' },
+    // packages made with npm pack, instead of the published ones
+    package: { type: 'string', multiple: true, default: [] },
   },
 });
+const fail = (message) => {
+  console.error(message);
+  process.exit(2);
+};
 const taskIds = options.tasks.split(',');
 const unknown = taskIds.filter((id) => !TASKS[id]);
-if (!options.out || unknown.length) {
-  console.error(
-    unknown.length
-      ? `Unknown tasks: ${unknown.join(', ')}. Known: ${Object.keys(TASKS).join(
-          ', ',
-        )}`
-      : 'Pass --out <folder>, outside of this repo: the agent would read our files.',
+if (unknown.length) {
+  fail(
+    `Unknown tasks: ${unknown.join(', ')}. Known: ${Object.keys(TASKS).join(
+      ', ',
+    )}`,
   );
-  process.exit(2);
+}
+if (!options.out) {
+  fail(
+    'Pass --out <folder>, outside of this repo: the agent would read our files.',
+  );
+}
+const reps = Number(options.reps);
+if (!Number.isInteger(reps) || reps < 1) {
+  fail('--reps takes a whole number, 1 or more');
+}
+let packages;
+try {
+  packages = localPackages(options.package);
+  checkPackages(
+    packages,
+    taskIds.map((id) => TASKS[id].framework),
+  );
+} catch (error) {
+  fail(error.message);
 }
 const out = path.resolve(options.out);
+const skill = !options['without-skill'];
 
 // The agent runs its commands in a sandbox: it writes only in its project, and
 // it can't stop the processes of other projects on this machine.
@@ -132,24 +164,38 @@ function readTranscript(file) {
   };
 }
 
-async function runTask(taskId) {
+/** A new folder for a run, next to the earlier ones: <task>-with-skill-2 */
+function runFolder(taskId) {
+  fs.mkdirSync(out, { recursive: true });
+  for (let n = 1; ; n++) {
+    const folder = path.join(
+      out,
+      `${taskId}-${skill ? 'with' : 'without'}-skill-${n}`,
+    );
+    try {
+      fs.mkdirSync(folder);
+      return folder;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+    }
+  }
+}
+
+async function runTask({ taskId, folder, workspace }) {
   const task = TASKS[taskId];
-  const skill = !options['without-skill'];
-  const folder = path.join(
-    out,
-    `${taskId}-${skill ? 'with' : 'without'}-skill`,
-  );
-  const workspace = path.join(folder, 'orders-app');
-  createWorkspace(task, workspace, { skill });
   await runAgent(task, workspace, folder);
   const agent = readTranscript(path.join(folder, 'transcript.jsonl'));
   const checks = await grade(taskId, workspace, {
     screenshot: path.join(folder, 'screenshot.png'),
+    answer: agent.answer ?? '',
   });
   const result = {
     task: taskId,
     skill,
     model: options.model,
+    packages: Object.keys(packages).length ? 'local' : 'npm',
+    // what the project installs at the end: the agent may have changed it
+    installed: installedSpec(workspace, task.framework),
     ...agent,
     checks,
   };
@@ -157,13 +203,22 @@ async function runTask(taskId) {
     path.join(folder, 'result.json'),
     `${JSON.stringify(result, null, 2)}\n`,
   );
-  return result;
+  return { ...result, folder };
 }
 
+// the projects first: npm install blocks, and would hold up running agents
+const runs = taskIds.flatMap((taskId) =>
+  Array.from({ length: reps }, () => {
+    const folder = runFolder(taskId);
+    const workspace = path.join(folder, 'orders-app');
+    createWorkspace(TASKS[taskId], workspace, { skill, packages });
+    return { taskId, folder, workspace };
+  }),
+);
 // the agents work at the same time: they wait mostly for the model
-const results = await Promise.all(taskIds.map(runTask));
+const results = await Promise.all(runs.map(runTask));
 for (const result of results) {
-  const { task, skill, usedSkill, turns, minutes, cost, checks } = result;
+  const { usedSkill, turns, minutes, cost, checks, folder } = result;
   const passed = checks.filter((check) => check.passed).length;
   const how = !skill
     ? 'without the skill'
@@ -171,7 +226,11 @@ for (const result of results) {
     ? 'with the skill'
     : "with the skill, which it didn't use";
   console.log(
-    `\n${task} ${how}: ${passed} of ${checks.length} checks (${turns} turns, ${minutes} min, $${cost})`,
+    `\n${path.basename(folder)}, ${how}: ${passed} of ${
+      checks.length
+    } checks (${turns} turns, ${minutes} min, $${cost})`,
   );
   printResults(checks);
 }
+console.log(`\nAll the runs in ${out}:\n`);
+printSummary(readResults(out));
