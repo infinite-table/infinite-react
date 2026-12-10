@@ -334,9 +334,3 @@ Read more about our licensing model and how you can use Infinite Table.
 </YouWillLearnCard>
 
 </HeroCards>
-
-## About the Docs
-
-> We're grateful for the work done by the [team behind reactjs.org](https://github.com/reactjs/reactjs.org) and the new React documentation found at [beta.reactjs.org](https://beta.reactjs.org/) - we've built our documentation on their excellent work 🙏 and we're grateful for that.
-
-The documentation is versioned, and we will publish a new version of the documentation when there are any significant changes in the corresponding `@infinite-table/infinite-react` version.
