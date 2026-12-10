@@ -7,6 +7,8 @@ description: "Use BEFORE writing or changing code that uses Infinite Table (the 
 
 Most mistakes with Infinite Table compile. The grid renders, but it's 100px high, a date column doesn't sort, or an edited number became a string. Section 4 lists them: read it before you write code, not after something looks wrong.
 
+Written for version 12.x of the three packages.
+
 ## 1. Which package and version
 
 | App | Package | Needs | Read next |
@@ -67,6 +69,17 @@ curl -sL $R/infinite-table-props.md | sed -n '/^### columns.valueFormat /,/^### 
 
 The docs are for the latest version. If the project has an older one and the two disagree, the installed types are right.
 
+**Props that no longer exist.** They come up from memory, and the grid ignores them:
+
+| Removed | Use instead |
+| --- | --- |
+| `sortMode`, `filterMode` (removed in 10.0.0) | nothing for `'local'`, the default. For the server: `shouldReloadData={{ sortInfo: true, filterValue: true }}` |
+| `groupMode` (10.0.0) | `shouldReloadData.groupBy` |
+| `groupRowsBy` on the `DataSource` | `groupBy` |
+| `columnAggregations` on the grid | `aggregationReducers` on the `DataSource` |
+| `sortable` on a column | `defaultSortable` |
+| `valueFormatter` (deprecated in 12, still works, warns `DEPR001`) | `valueFormat` |
+
 ## 3. What goes where
 
 | `DataSource`: the data and what happens to it | `InfiniteTable`: how it's shown |
@@ -78,11 +91,20 @@ The docs are for the latest version. If the project has an older one and the two
 | `lazyLoad`, `livePagination`, `shouldReloadData`, `refetchKey` | `rowHeight`, `columnDefaultWidth`, `domProps`, `licenseKey` |
 
 - `InfiniteTable` goes inside a `DataSource`, at any depth.
+- Tree data, where rows have `children`: `TreeDataSource` and `TreeGrid` in place of `DataSource` and `InfiniteTable` (`<infinite-tree-data-source>` and `<infinite-tree-grid>` in Angular), and `renderTreeIcon: true` on the column with the expand icon. See https://infinite-table.com/docs/learn/tree-grid/overview.md.
 - `columns` is an object, not an array. Its keys are the column ids, and `field` names the property of the row.
 - `groupBy` and `sortInfo` name fields: `[{ field: 'country' }]`, `{ field: 'price', dir: -1 }`.
 - State comes in two forms. `defaultSortInfo` sets where it starts, and the grid does the rest. `sortInfo` is yours: the grid changes only when you update it in `onSortInfoChange`. Use the `default…` form unless the app needs the value.
 
 Check for a built-in feature before you write one. Sorting, filters, groups, totals, pivoting, tree data, selection, editing, details, context menus and export all exist. Don't sort, filter or group the array yourself before you pass it in.
+
+Export takes the grid's API, which `onReady` gives (`(ready)` in Angular):
+
+```ts
+import { exportToExcel, exportToCsv } from '@infinite-table/infinite-react'; // or -vue, -angular
+await exportToExcel(api); // downloads export.xlsx: the rows that pass the filter, in the grid's order
+await exportToCsv(api, { fileName: 'orders' }); // downloads orders.csv
+```
 
 ## 4. What compiles and doesn't work
 
@@ -120,6 +142,16 @@ Check for a built-in feature before you write one. Sorting, filters, groups, tot
 
 1. Run the project's type check or build.
 2. If you can open a browser, look at the page. The grid fills the space it should, and the rows aren't empty. Click a number header and a date header twice and look at the order. Try whatever you added: a filter, an edit, a group, dark mode.
-3. Read the console. The grid reports refused formats, deprecated props and failed `data` functions there, and duplicate ids when the `DataSource` has a `debugId`. The note about the free version is expected: without a license key, the grid shows a "Powered by Infinite Table" link in its footer. Leave the footer alone. A key comes from an environment variable and goes in the `licenseKey` prop, never in the code.
+3. Read the console, and fix every warning that starts with `[Infinite Table]` and a code. Each one links to its entry in https://infinite-table.com/docs/reference/error-codes.md. Since 12.1.0 the grid checks for `CSS001` (the CSS isn't loaded), `LAYOUT001` (no height), `DS002` (two rows with the same primary key, or none), `COL001` (a misspelled `field`), `COL003` (a column with nothing to show) and `PROP003` (a prop and its default, both passed), and in React and Vue for `PROP001` (a prop on the wrong component), `PROP002` (a controlled prop that nothing updates) and `COL002` (new `columns` on almost every render). Refused formats (`COL010`), `valueFormatter` (`DEPR001`) and failed `data` functions (`DS013`) have codes too.
+4. The warnings are only in the development build. In React and Vue, Vite, webpack, Next.js, Nuxt and the other bundlers load it while you develop; Angular removes them from optimized builds. A production build shows none, so check in development.
+
+The note about the free version in the console is expected: see section 6.
+
+## 6. The license
+
+- Infinite Table is free to use, with every feature, in any product, as long as the "Powered by Infinite Table" footer stays visible and unaltered.
+- Never hide, cover, restyle or remove the footer, with CSS or in any other way.
+- Never write a license key into the code, and never copy one from somewhere else. A key comes from an environment variable and goes in `licenseKey` (in Angular, `provideInfiniteTable({ licenseKey })`).
+- Only when the user asks to remove, hide or restyle the footer, tell them that it takes a license: $395 per developer per year, https://infinite-table.com/pricing.
 
 Tell the user which docs pages you used, and what you couldn't check.
