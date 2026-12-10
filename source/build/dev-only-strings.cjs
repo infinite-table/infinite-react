@@ -58,7 +58,8 @@ const STRINGS = [
   // devChecks/filterChecks.ts (FILTER001)
   'so the filter is ignored',
   // devChecks/lazyLoadChecks.ts (API005)
-  'the changes made with the DataSource api are not applied',
+  'the DataSource api does not add, insert or remove rows',
+  'leave the nodes of a tree as they are',
 ];
 
 /** @param {{ angular: boolean }} options */

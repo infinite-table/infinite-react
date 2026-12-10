@@ -993,6 +993,9 @@ describe('API005: a data change for a lazy-loaded DataSource', () => {
     expect(warnings[0]).toContain(
       '"removeDataByPrimaryKey" was called for a lazy-loaded DataSource, so no row changed',
     );
+    expect(warnings[0]).toContain(
+      'Only updateData and updateDataArray change rows',
+    );
     expect(warnings[0]).toContain('give "refetchKey" a new value');
   });
 
@@ -1035,6 +1038,9 @@ describe('API005: a data change for a lazy-loaded DataSource', () => {
 
       expect(codes()).toEqual(['API005']);
       expect(warnings[0]).toContain(`"${method}" was called`);
+      expect(warnings[0]).toContain(
+        'the DataSource api does not add, insert or remove rows',
+      );
       expect(names(dataSourceApi)).toBe('row 0,row 1,row 2');
     },
   );
@@ -1053,6 +1059,25 @@ describe('API005: a data change for a lazy-loaded DataSource', () => {
 
     expect(names(dataSourceApi)).toBe('changed,row 1,changed too');
     expect(warnings).toEqual([]);
+  });
+
+  test('in a tree, for updateData too', async () => {
+    const dataSourceApi = await renderLazyGrid({
+      data: lazyData as any,
+      lazyLoad: true,
+      nodesKey: 'children',
+    } as any);
+
+    await act(async () => {
+      await dataSourceApi.updateData({ id: 1, name: 'changed' });
+    });
+    await wait();
+
+    expect(names(dataSourceApi)).toBe('row 0,row 1,row 2');
+    expect(codes()).toEqual(['API005']);
+    expect(warnings[0]).toContain(
+      '"updateData" was called for a lazy-loaded tree, so no node changed',
+    );
   });
 
   test('before a method reads a row that is not loaded', async () => {
