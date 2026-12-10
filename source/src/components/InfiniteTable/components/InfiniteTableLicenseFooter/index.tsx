@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Ref, useEffect } from 'react';
+import { Ref, useEffect, useLayoutEffect } from 'react';
 
 import { useInternalProps } from '../../hooks/useInternalProps';
 import { join } from '../../../../utils/join';
@@ -12,6 +12,12 @@ import {
   LICENSE_FOOTER_INVALID_MESSAGE,
   LICENSE_FOOTER_LINK,
 } from './licenseFooterShared';
+
+// in the browser, a layout effect: the footer gets the colours of the grid's
+// mode before it is painted. On the server a plain effect, which React skips
+// there (React 18 warns about a layout effect on the server)
+const useBrowserLayoutEffect =
+  typeof document !== 'undefined' ? useLayoutEffect : useEffect;
 
 export type InfiniteTableLicenseFooterProps =
   React.HTMLAttributes<HTMLDivElement> & {
@@ -42,7 +48,7 @@ export const InfiniteTableLicenseFooter = React.forwardRef(
       }
     }, []);
 
-    useEffect(() => {
+    useBrowserLayoutEffect(() => {
       return enforceLicenseFooterStyle(() => domRef.current, invalid);
     }, [invalid]);
 

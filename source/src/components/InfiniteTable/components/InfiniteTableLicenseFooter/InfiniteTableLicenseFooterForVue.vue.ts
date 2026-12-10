@@ -1,7 +1,7 @@
 /**
  * Vue sibling of InfiniteTableLicenseFooter.
  */
-import { defineComponent, h, onBeforeUnmount, watch } from 'vue';
+import { defineComponent, h, onBeforeUnmount, onMounted, watch } from 'vue';
 
 import { join } from '../../../../utils/join';
 import { FooterCls } from '../../InfiniteCls.css';
@@ -24,17 +24,20 @@ export const InfiniteTableLicenseFooter = defineComponent({
     let domNode: HTMLElement | null = null;
     let stopEnforcing: (() => void) | undefined;
 
-    watch(
-      () => props.invalid,
-      (invalid) => {
-        stopEnforcing?.();
-        stopEnforcing = enforceLicenseFooterStyle(() => domNode, invalid);
-      },
-      { immediate: true },
-    );
+    const startEnforcing = () => {
+      stopEnforcing?.();
+      stopEnforcing = enforceLicenseFooterStyle(() => domNode, props.invalid);
+    };
+
+    // once the footer is in the page, before it is painted: it gets the
+    // colours of the grid's mode (in the browser only, not in SSR)
+    onMounted(startEnforcing);
+    // after the render that changed the styles
+    watch(() => props.invalid, startEnforcing, { flush: 'post' });
 
     onBeforeUnmount(() => {
       stopEnforcing?.();
+      stopEnforcing = undefined;
     });
 
     return () => {
