@@ -195,11 +195,11 @@ const ENFORCED_FOOTER_STYLE: StyleMap = {
   'letter-spacing': 'normal',
   'word-spacing': 'normal',
   'font-size-adjust': 'none',
-  '-webkit-text-stroke': '0px',
+  '-webkit-text-stroke-width': '0px',
   'text-shadow': 'none',
   content: 'normal',
   // no outline, which is drawn over the content: the footer can't be focused
-  outline: 'none',
+  'outline-style': 'none',
 };
 
 /** The same for the "Infinite Table" link. */
@@ -237,14 +237,11 @@ const ENFORCED_LINK_STYLE: StyleMap = {
   'letter-spacing': 'normal',
   'word-spacing': 'normal',
   'font-size-adjust': 'none',
-  '-webkit-text-stroke': '0px',
+  '-webkit-text-stroke-width': '0px',
   'text-shadow': 'none',
   content: 'normal',
-  // the outline is the app's or the browser's, as it shows the keyboard
-  // focus. With an offset of 0 it is drawn around the link, not over its
-  // text (the default offset, so the focus ring looks the same unless the
-  // app moves it in or out)
-  'outline-offset': '0px',
+  // the outline stays the app's or the browser's, as it shows the keyboard
+  // focus: see `applyLicenseFooterStyle`
 };
 
 const HEX_COLOR = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
@@ -308,6 +305,17 @@ export function applyLicenseFooterStyle(
       color: colors.link,
       '-webkit-text-fill-color': colors.link,
     });
+    // the outline of the link shows the keyboard focus, so it stays, but it
+    // isn't drawn over the text: a negative offset becomes 0, around the
+    // link. A positive one is left as it is (the focus ring of the browser
+    // has 1px)
+    const view = node.ownerDocument?.defaultView;
+    if (
+      typeof view?.getComputedStyle === 'function' &&
+      parseFloat(view.getComputedStyle(link).outlineOffset) < 0
+    ) {
+      setImportant(link, { 'outline-offset': '0px' });
+    }
   }
 }
 

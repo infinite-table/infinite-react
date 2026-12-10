@@ -116,4 +116,53 @@ export default test.describe.parallel('License footer CSS tricks', () => {
       }
     });
   }
+
+  test('the link keeps the focus ring of the browser', async ({ page }) => {
+    await page.waitForInfinite();
+
+    const focusRing = () =>
+      page.evaluate(() => {
+        const read = (link: HTMLElement) => {
+          link.focus({ focusVisible: true } as FocusOptions);
+          const style = getComputedStyle(link);
+          return [
+            style.outlineStyle,
+            style.outlineWidth,
+            style.outlineColor,
+            style.outlineOffset,
+          ].join(' ');
+        };
+        // a link the license check doesn't know about
+        const other = document.createElement('a');
+        other.href = '#';
+        other.textContent = 'Other link';
+        document.body.appendChild(other);
+        const expected = read(other);
+        other.remove();
+        return {
+          expected,
+          footerLink: read(document.querySelector('.Infinite-Footer a')!),
+        };
+      });
+
+    const { expected, footerLink } = await focusRing();
+    expect(expected).not.toMatch(/^none /);
+    expect(footerLink).toBe(expected);
+
+    // after a check, with the link focused
+    await page.waitForTimeout(1200);
+    expect(
+      await page.evaluate(() => {
+        const style = getComputedStyle(
+          document.querySelector('.Infinite-Footer a')!,
+        );
+        return [
+          style.outlineStyle,
+          style.outlineWidth,
+          style.outlineColor,
+          style.outlineOffset,
+        ].join(' ');
+      }),
+    ).toBe(expected);
+  });
 });
