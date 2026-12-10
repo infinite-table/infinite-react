@@ -384,6 +384,29 @@ export interface DataSourceSetupState<T> {
    * changes - see `releaseFailedLazyBatches`.
    */
   lazyLoadCacheOfLoadedBatches: DeepMap<string, true | 'failed'>;
+  /**
+   * The requests of the `data` function, so an answer that arrives after its
+   * params were superseded (eg the sort changed again) is dropped - see
+   * `loadData`. Mutated in place, like `lazyLoadCacheOfLoadedBatches`.
+   */
+  dataLoadRequests: {
+    /**
+     * Changes when the loaded rows are replaced: a load without lazyLoad
+     * (that doesn't append), or the reset of the lazily loaded data when the
+     * sort, filter, group or pivot change. Answers for an older generation
+     * are dropped.
+     */
+    generation: number;
+    /** the id of the last request */
+    lastId: number;
+    /**
+     * With lazyLoad: the id of the last request for each batch and group
+     * level, by its cache key. An older request for the same key is dropped.
+     */
+    lazy: DeepMap<any, number>;
+    /** the request that turned `loading` on */
+    loading: { id: number; generation: number } | null;
+  };
   pivotMappings?: DataSourceMappings;
   propsCache: Map<
     keyof (DataSourceProps<T> & TreeDataSourceProps<T>),

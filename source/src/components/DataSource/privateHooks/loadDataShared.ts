@@ -168,13 +168,53 @@ export function buildDataSourceDataParams<T>(
   return dataSourceParams;
 }
 
+/**
+ * Starts a new generation of lazily loaded data: the batches and group
+ * levels loaded so far are forgotten, and the answers still on their way are
+ * dropped when they arrive. Called when the sort, filter, group or pivot
+ * change.
+ */
+export function resetLazyData<T>(componentState: DataSourceState<T>) {
+  // clear the cache of loaded batches, as the changes in
+  // sorting/filtering/grouping/pivoting need to reload new data,
+  // but they won't if we don't clear the cache
+  componentState.lazyLoadCacheOfLoadedBatches.clear();
+
+  // it's crucial to also clear the originalLazyGroupData
+  // as otherwise, previously loaded data will be kept in memory
+  // eg - from another sort/group configuration
+  // see #make-sure-old-lazy-data-is-cleared
+  componentState.originalLazyGroupData.clear();
+
+  const requests = componentState.dataLoadRequests;
+  requests.generation++;
+  requests.lazy.clear();
+}
+
 export function loadData<T>(
   data: DataSourceData<T>,
   componentState: DataSourceState<T>,
   actions: ComponentStateGeneratedActions<DataSourceState<T>>,
   overrides?: Partial<DataSourceDataParams<T>>,
   masterContext?: DataSourceMasterDetailContextValue<any> | undefined,
+  options?: {
+    /**
+     * The generation of the data the call was planned for (lazyLoadRange
+     * waits a frame before each batch): when the data was reset since, the
+     * call is not made.
+     */
+    generation?: number;
+  },
 ) {
+  const requests = componentState.dataLoadRequests;
+
+  if (
+    options?.generation !== undefined &&
+    options.generation !== requests.generation
+  ) {
+    return Promise.resolve<any>(true);
+  }
+
   const dataParams = buildDataSourceDataParams(
     componentState,
     overrides,
@@ -231,6 +271,27 @@ export function loadData<T>(
     actions.originalLazyGroupDataChangeDetect = getChangeDetect();
   }
 
+  // #stale-answers: an answer is only used while its params are the latest.
+  // Without lazyLoad, a load that replaces the rows starts a new generation
+  // (an append, for livePagination, adds to the rows of the current one).
+  // With lazyLoad, the generation changes when the lazy data is reset (see
+  // resetLazyData), and a newer request for the same batch or group level
+  // supersedes an older one.
+  const requestId = ++requests.lastId;
+  if (!componentState.lazyLoad && !append) {
+    requests.generation++;
+  }
+  const generation = requests.generation;
+  const lazyRequestKey = componentState.lazyLoad
+    ? [...(dataParams.groupKeys || []), dataParams.lazyLoadStartIndex ?? 0]
+    : null;
+  if (lazyRequestKey) {
+    requests.lazy.set(lazyRequestKey, requestId);
+  }
+  const isCurrentRequest = () =>
+    generation === requests.generation &&
+    (!lazyRequestKey || requests.lazy.get(lazyRequestKey) === requestId);
+
   if (typeof data === 'function') {
     try {
       data = data(dataParams);
@@ -251,10 +312,33 @@ export function loadData<T>(
     (!componentState.lazyLoad || (!append && !dataParams.groupKeys?.length));
 
   if (togglesLoading) {
+    requests.loading = { id: requestId, generation };
     actions.loading = true;
   }
 
+  // the latest request that turned loading on turns it off, whether its
+  // answer is used or dropped. An answer that is used also ends the loading
+  // of a request from an older generation (its answer will be dropped)
+  const endLoading = (answerUsed: boolean) => {
+    const loadingRequest = requests.loading;
+    if (
+      loadingRequest &&
+      (loadingRequest.id === requestId ||
+        (answerUsed && loadingRequest.generation !== generation))
+    ) {
+      requests.loading = null;
+      // if on the same raf as the actions.loading = true above
+      // this could fail if #samevaluecheckfailswhennotflushed is present
+      actions.loading = false;
+    }
+  };
+
   const onError = (error: unknown) => {
+    if (!isCurrentRequest()) {
+      // nobody waits for this answer anymore
+      endLoading(false);
+      return;
+    }
     // the previous rows are kept; a failed batch or group level is requested
     // again the next time it is needed
     if (__DEV_CHECKS__) {
@@ -307,13 +391,16 @@ export function loadData<T>(
       }
     }
 
-    if (togglesLoading) {
-      actions.loading = false;
-    }
+    endLoading(false);
   };
 
   return Promise.resolve(data)
     .then((dataParam) => {
+      if (!isCurrentRequest()) {
+        // the params changed since the request: a newer one gives the rows
+        endLoading(false);
+        return;
+      }
       // dataParam can either be an array or an object with a `data` array property
       let dataArray: T[] | LazyGroupDataItem<T>[] = [] as T[];
       let skipAssign = false;
@@ -479,11 +566,7 @@ export function loadData<T>(
           : (dataArray as any as T[]);
       }
 
-      if (togglesLoading) {
-        // if on the same raf as the actions.loading = true above
-        // this could fail if #samevaluecheckfailswhennotflushed is present
-        actions.loading = false;
-      }
+      endLoading(true);
     })
     .catch(onError);
 }
@@ -777,6 +860,10 @@ export function lazyLoadRange<T>(
 
   const initialPromise: Promise<any> = Promise.resolve(true);
 
+  // the calls wait a frame each: those still waiting when the lazy data is
+  // reset (eg the sort changed) are not made - see loadData
+  const generation = componentState.dataLoadRequests.generation;
+
   const allFnCalls: FnCall[] = [];
   perGroupFnCalls.topDownValues().forEach((record) => {
     allFnCalls.push(...Object.values(record));
@@ -799,6 +886,8 @@ export function lazyLoadRange<T>(
 
     // TODO make this whole function testable, so we can properly test multiple calls are not issued for the same batch (in the same group)
     // TODO should replace raf with setTimeout
-    return promise.then(() => getRafPromise()).then(() => loadData(...args));
+    return promise
+      .then(() => getRafPromise())
+      .then(() => loadData(...args, undefined, { generation }));
   }, initialPromise);
 }
