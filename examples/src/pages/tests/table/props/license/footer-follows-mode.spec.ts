@@ -36,6 +36,10 @@ async function setModeClassName(page: Page, className: string) {
 }
 
 export default test.describe.parallel('License footer follows the mode', () => {
+  // each mode change waits for a check of the footer (every second), up to
+  // three times in a test: more than the 5 s local timeout on a busy machine
+  test.describe.configure({ timeout: 15_000 });
+
   test('of the OS, without a mode className', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.waitForInfinite();
