@@ -339,6 +339,7 @@ export function createDataSourceEffects<T>(ctx: DataSourceEffectsContext<T>): {
         // as otherwise, previously loaded data will be kept in memory
         // see #make-sure-old-lazy-data-is-cleared
         getState().originalLazyGroupData.clear();
+        getState().lazyRowIndex.clear();
 
         loadRange(notifyRenderRangeChange.get(), {
           dismissLoadedRows: true,

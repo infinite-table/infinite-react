@@ -21,6 +21,7 @@ import { rowSelectionStateConfigGetter } from '../../InfiniteTable/api/getRowSel
 import { CellSelectionState } from '../CellSelectionState';
 import { DataSourceCache, DataSourceMutation } from '../DataSourceCache';
 import { getCacheAffectedParts } from '../getDataSourceApi';
+import { applyUpdatesToLazyRows } from '../LazyRowIndex';
 import { RowSelectionState } from '../RowSelectionState';
 import type {
   DataSourceState,
@@ -475,8 +476,13 @@ export function concludeReducer<T>(params: {
   if (shouldIndex) {
     state.indexer.clear();
 
-    // why only when not lazyLoad?
-    if (!state.lazyLoad) {
+    // with lazyLoad, the rows are in their batches (originalLazyGroupData),
+    // and only updates are applied, to the rows that are loaded
+    if (state.lazyLoad) {
+      if (cache && !cache.isEmpty()) {
+        mutations = applyUpdatesToLazyRows(state, cache);
+      }
+    } else {
       mutations = cache?.getMutations();
       treeMutations = cache?.getTreeMutations();
       state.originalDataArray = state.indexer.indexArray(

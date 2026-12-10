@@ -48,6 +48,7 @@ import { RowInfoStore } from './RowInfoStore';
 import { TreeApi } from './TreeApi';
 import { GroupRowsState } from './GroupRowsState';
 import { Indexer } from './Indexer';
+import type { LazyRowIndex } from './LazyRowIndex';
 import { RowDisabledState } from './RowDisabledState';
 import {
   RowSelectionState,
@@ -335,6 +336,10 @@ export interface DataSourceSetupState<T> {
   debugTimings: Map<DebugTimingKey, number>;
   debugWarnings: Map<DataSourceDebugWarningKey, DebugWarningPayload>;
   indexer: Indexer<T, any>;
+  /**
+   * With `lazyLoad`: the loaded rows, by primary key (see LazyRowIndex.ts)
+   */
+  lazyRowIndex: LazyRowIndex<T>;
   getDataSourceMasterContextRef: MutableRef<
     () => DataSourceMasterDetailContextValue<any> | undefined
   >;

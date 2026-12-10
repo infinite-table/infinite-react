@@ -48,6 +48,7 @@ import {
 import { defaultFilterTypes } from '../defaultFilterTypes';
 import { GroupRowsState } from '../GroupRowsState';
 import { Indexer } from '../Indexer';
+import { LazyRowIndex } from '../LazyRowIndex';
 import { buildDataSourceDataParams } from '../privateHooks/loadDataShared';
 import { RowSelectionStateObject } from '../RowSelectionState';
 import {
@@ -119,6 +120,7 @@ export function initSetupState<T>(
     rowInfoStore: createRowInfoStore<T>(),
     // TODO cleanup indexer on unmount
     indexer: new Indexer<T, any>(),
+    lazyRowIndex: new LazyRowIndex<T>(),
     totalLeafNodesCount: 0,
     __apiRef: { current: null },
 
@@ -256,6 +258,7 @@ export const cleanupDataSource = <T>(state: DataSourceState<T>) => {
   state.treeSelectionState?.destroy();
   state.idToPathMap.clear();
   state.idToIndexMap.clear();
+  state.lazyRowIndex.clear();
   state.rowInfoStore.clear();
 };
 
@@ -325,6 +328,15 @@ export const forwardProps = <T>(
             state.idToIndexMap.has(rowInfo.id)
           ) {
             console.warn(`Duplicate id found in data source: ${rowInfo.id}`);
+          }
+          if (
+            rowInfo.data == null &&
+            !rowInfo.isGroupRow &&
+            state.idToIndexMap.has(rowInfo.id)
+          ) {
+            // with lazyLoad, a row that isn't loaded yet has its index for an
+            // id: it doesn't take the place of a loaded row with that key
+            return;
           }
           state.idToIndexMap.set(rowInfo.id, rowInfo.indexInAll);
         },

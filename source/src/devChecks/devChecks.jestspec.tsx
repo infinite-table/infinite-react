@@ -971,7 +971,7 @@ describe('API005: a data change for a lazy-loaded DataSource', () => {
     return apis.dataSourceApi;
   }
 
-  test('once for each data source, naming the method, and no row changes', async () => {
+  test('once for each data source, naming the method, and no row is added or removed', async () => {
     const dataSourceApi = await renderLazyGrid({
       data: lazyData as any,
       lazyLoad: { batchSize: 10 },
@@ -979,7 +979,6 @@ describe('API005: a data change for a lazy-loaded DataSource', () => {
     expect(names(dataSourceApi)).toBe('row 0,row 1,row 2');
 
     await act(async () => {
-      await dataSourceApi.updateData({ id: 1, name: 'changed' });
       await dataSourceApi.removeDataByPrimaryKey(2);
       await dataSourceApi.insertData(
         { id: 200, name: 'inserted' },
@@ -992,10 +991,68 @@ describe('API005: a data change for a lazy-loaded DataSource', () => {
     expect(names(dataSourceApi)).toBe('row 0,row 1,row 2');
     expect(codes()).toEqual(['API005']);
     expect(warnings[0]).toContain(
-      '"updateData" was called for a lazy-loaded DataSource, so no row changed',
+      '"removeDataByPrimaryKey" was called for a lazy-loaded DataSource, so no row changed',
     );
     expect(warnings[0]).toContain('give "refetchKey" a new value');
-    expect(warnings[0]).toContain('give the grid a "persistEdit"');
+  });
+
+  const row = { id: 300, name: 'new' };
+  // a test each: the warnings of a code stop after a few
+  test.each<[string, (dataSourceApi: any) => Promise<unknown>]>([
+    ['addData', (api) => api.addData(row)],
+    ['addDataArray', (api) => api.addDataArray([row])],
+    [
+      'insertData',
+      (api) => api.insertData(row, { position: 'before', primaryKey: 1 }),
+    ],
+    [
+      'insertDataArray',
+      (api) => api.insertDataArray([row], { position: 'after', primaryKey: 1 }),
+    ],
+    ['removeData', (api) => api.removeData({ id: 1 })],
+    ['removeDataArray', (api) => api.removeDataArray([{ id: 1 }])],
+    ['removeDataByPrimaryKey', (api) => api.removeDataByPrimaryKey(1)],
+    [
+      'removeDataArrayByPrimaryKeys',
+      (api) => api.removeDataArrayByPrimaryKeys([1]),
+    ],
+    ['replaceAllData', (api) => api.replaceAllData([row])],
+    ['clearAllData', (api) => api.clearAllData()],
+  ])(
+    'for %s, which adds, inserts, removes or replaces rows',
+    async (method, call) => {
+      const dataSourceApi = await renderLazyGrid({
+        data: lazyData as any,
+        lazyLoad: { batchSize: 10 },
+      });
+      await act(async () => {
+        try {
+          // addData and addDataArray can fail: the last row isn't loaded
+          await call(dataSourceApi);
+        } catch {}
+      });
+      await wait();
+
+      expect(codes()).toEqual(['API005']);
+      expect(warnings[0]).toContain(`"${method}" was called`);
+      expect(names(dataSourceApi)).toBe('row 0,row 1,row 2');
+    },
+  );
+
+  test('not for updateData and updateDataArray, which change the loaded rows', async () => {
+    const dataSourceApi = await renderLazyGrid({
+      data: lazyData as any,
+      lazyLoad: { batchSize: 10 },
+    });
+
+    await act(async () => {
+      await dataSourceApi.updateData({ id: 1, name: 'changed' });
+      await dataSourceApi.updateDataArray([{ id: 3, name: 'changed too' }]);
+    });
+    await wait();
+
+    expect(names(dataSourceApi)).toBe('changed,row 1,changed too');
+    expect(warnings).toEqual([]);
   });
 
   test('before a method reads a row that is not loaded', async () => {
@@ -1039,12 +1096,13 @@ describe('API005: a data change for a lazy-loaded DataSource', () => {
     });
     await act(async () => {
       await dataSourceApi.updateDataArray([{ id: 1, name: 'changed' }]);
+      await dataSourceApi.removeDataArray([{ id: 2 }]);
     });
     await wait();
 
-    expect(names(dataSourceApi)).toBe('row 0,row 1,row 2');
+    expect(names(dataSourceApi)).toBe('changed,row 1,row 2');
     expect(codes()).toEqual(['API005']);
-    expect(warnings[0]).toContain('"updateDataArray" was called');
+    expect(warnings[0]).toContain('"removeDataArray" was called');
   });
 
   test('not without lazyLoad', async () => {

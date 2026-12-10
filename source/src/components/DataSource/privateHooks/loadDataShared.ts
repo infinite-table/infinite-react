@@ -361,6 +361,13 @@ export function loadData<T>(
 
           const lazyGroupData = componentState.originalLazyGroupData;
 
+          // the level with the data rows: the top level without grouping,
+          // the last level of the groups with it. A pivot without groups has
+          // only group rows
+          const { lazyRowIndex, toPrimaryKey, groupBy, pivotBy } =
+            componentState;
+          const rowsLevel = pivotBy && !groupBy.length ? -1 : groupBy.length;
+
           function resolveRemoteData(
             keys: any[],
             remoteData: DataSourceRemoteData<T>,
@@ -386,6 +393,9 @@ export function loadData<T>(
               keys: KeyType[];
               dataset: DataSourceRemoteData<T>;
             }[] = [];
+
+            // so updateData finds the loaded rows (LazyRowIndex.ts)
+            const rowsOfLevel = keys.length === rowsLevel;
 
             if (dataParams.lazyLoadBatchSize && !parentKeys) {
               const existingGroupRowInfo = lazyGroupData.get(theKey);
@@ -423,6 +433,10 @@ export function loadData<T>(
                 }
                 currentGroupRowInfo.children[i] = it;
 
+                if (rowsOfLevel) {
+                  lazyRowIndex.set(toPrimaryKey(it as any as T), theKey, i);
+                }
+
                 if (it.dataset) {
                   childDatasets.push({
                     keys: it.keys,
@@ -450,6 +464,19 @@ export function loadData<T>(
               // }
 
               lazyGroupData.set(theKey, newGroupRowInfo);
+
+              if (rowsOfLevel) {
+                const rows = newGroupRowInfo.children;
+                for (let i = 0, len = rows.length; i < len; i++) {
+                  if (rows[i] != null) {
+                    lazyRowIndex.set(
+                      toPrimaryKey(rows[i] as any as T),
+                      theKey,
+                      i,
+                    );
+                  }
+                }
+              }
             }
 
             let skipTriggerChangeAsAlreadyOriginalArrayWasUpdated = false;
@@ -521,6 +548,22 @@ export function loadData<T>(
         actions.originalDataArray = append
           ? componentState.originalDataArray.concat(dataArray as any as T[])
           : (dataArray as any as T[]);
+
+        if (componentState.lazyLoad && Array.isArray(dataArray)) {
+          // the `data` function returned an array (or `data` is one): the
+          // rows are in originalDataArray, so updateData finds them there
+          const { lazyRowIndex, toPrimaryKey } = componentState;
+          const offset = append ? componentState.originalDataArray.length : 0;
+          if (!append) {
+            lazyRowIndex.clear();
+          }
+          for (let i = 0, len = dataArray.length; i < len; i++) {
+            const row = dataArray[i] as any as T;
+            if (row != null) {
+              lazyRowIndex.set(toPrimaryKey(row), null, offset + i);
+            }
+          }
+        }
       }
 
       if (togglesLoading) {

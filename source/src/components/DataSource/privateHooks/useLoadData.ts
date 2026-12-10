@@ -437,6 +437,7 @@ function useLazyLoadRange<T>(
           // eg - from another sort/group configuration
           // see #make-sure-old-lazy-data-is-cleared
           getDataSourceState().originalLazyGroupData.clear();
+          getDataSourceState().lazyRowIndex.clear();
           //
           loadRange(notifyRenderRangeChange.get(), {
             dismissLoadedRows: true,

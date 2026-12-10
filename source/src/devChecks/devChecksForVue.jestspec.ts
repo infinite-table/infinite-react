@@ -211,6 +211,35 @@ test('DS003: lazyLoad with a batchSize, and no totalCount', async () => {
   );
 });
 
+test('API005: for removeData with lazyLoad, not for updateData', async () => {
+  let dataSourceApi: any;
+  await renderGrid({
+    lazyLoad: { batchSize: 10 },
+    onReady: (api: any) => (dataSourceApi = api),
+    data: ({ lazyLoadStartIndex = 0 }: any) =>
+      Promise.resolve({
+        data: Array.from({ length: 10 }, (_, index) => ({
+          id: lazyLoadStartIndex + index,
+          name: `row ${lazyLoadStartIndex + index}`,
+        })),
+        totalCount: 100,
+      }),
+  });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+
+  await dataSourceApi.updateData({ id: 1, name: 'changed' });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  expect(warnings).toEqual([]);
+  expect(dataSourceApi.getRowInfoByIndex(1).data.name).toBe('changed');
+
+  await dataSourceApi.removeData({ id: 2 });
+  expect(codes()).toEqual(['API005']);
+  expect(warnings[0]).toContain('"removeData" was called');
+  expect(warnings[0]).toContain(
+    'https://infinite-table.com/vue/docs/reference/error-codes#API005',
+  );
+});
+
 test('FILTER001: an operator that the filter type does not have', async () => {
   await renderGrid({
     data: [{ id: 1, name: 'a' }],

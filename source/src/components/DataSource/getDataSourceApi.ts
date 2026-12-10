@@ -414,8 +414,15 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   };
 
   getDataByPrimaryKey = (id: any): T | null => {
-    const { indexer } = this.getState();
-    return indexer.getDataForPrimaryKey(id) ?? null;
+    const state = this.getState();
+    if (state.lazyLoad) {
+      // a row that is loaded, in its batch
+      const found = state.lazyRowIndex.find(id, state);
+      if (found) {
+        return found.data;
+      }
+    }
+    return state.indexer.getDataForPrimaryKey(id) ?? null;
   };
 
   isNodePathAvailable = (nodePath: NodePath): boolean => {
@@ -440,8 +447,9 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     return data;
   };
 
-  // Each method that changes the data checks first, before it reads any row,
-  // for API005: with lazyLoad, the change is not applied.
+  // Each method that changes the data and does nothing with lazyLoad checks
+  // first, before it reads any row, for API005. With lazyLoad, updateData and
+  // updateDataArray change the rows that are loaded, except in a tree.
 
   /**
    * Replaces all data in the DataSource with the provided data.
@@ -479,16 +487,16 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   };
 
   updateData = (data: Partial<T>, options?: DataSourceUpdateParam) => {
-    if (__DEV_CHECKS__) {
+    if (__DEV_CHECKS__ && this.getState().isTree) {
       checkDataChangeWithLazyLoad(this, this.getState(), 'updateData');
     }
     return this.updateDataArray([data], options);
   };
   updateDataArray = (data: Partial<T>[], options?: DataSourceCRUDParam) => {
-    if (__DEV_CHECKS__) {
+    const isTree = this.getState().isTree;
+    if (__DEV_CHECKS__ && isTree) {
       checkDataChangeWithLazyLoad(this, this.getState(), 'updateDataArray');
     }
-    const isTree = this.getState().isTree;
     let primaryKeys: any[] | undefined = !isTree
       ? data.map((d) => {
           return this.toPrimaryKey(d as T);
