@@ -1,0 +1,54 @@
+name: 'Post the release to Basecamp'
+description: >-
+  Posts "📦 <product> <version> published to npm" to the team Basecamp Campfire, through the
+  team's release-notification Worker (POST /release).
+  Does nothing, with a warning, when the two secrets are not set.
+
+inputs:
+  product:
+    description: 'Display name, e.g. Infinite Table'
+    required: true
+  version:
+    description: 'The version just published'
+    required: true
+  tag:
+    description: 'The npm dist-tag it was published under (latest, canary, ...)'
+    required: true
+  packages:
+    description: 'Published package names, space separated, the main one first'
+    required: true
+  url:
+    description: 'The Worker URL ending in /release (secrets.BASECAMP_RELEASE_URL)'
+    required: true
+  token:
+    description: 'The Worker bearer token (secrets.BASECAMP_RELEASE_TOKEN)'
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PRODUCT: ${{ inputs.product }}
+        VERSION: ${{ inputs.version }}
+        TAG: ${{ inputs.tag }}
+        PACKAGES: ${{ inputs.packages }}
+        URL: ${{ inputs.url }}
+        TOKEN: ${{ inputs.token }}
+        BRANCH: ${{ github.ref_name }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        if [ -z "$URL" ] || [ -z "$TOKEN" ]; then
+          echo "::warning::BASECAMP_RELEASE_URL or BASECAMP_RELEASE_TOKEN is not set: the release is not posted to Basecamp"
+          exit 0
+        fi
+        body=$(jq -n \
+          --arg product "$PRODUCT" --arg version "$VERSION" --arg tag "$TAG" \
+          --arg branch "$BRANCH" --arg runUrl "$RUN_URL" --arg packages "$PACKAGES" \
+          '{product: $product, version: $version, tag: $tag, branch: $branch, runUrl: $runUrl,
+            packages: ($packages | split(" ") | map(select(length > 0)))}')
+        # The Worker answers 503 when Basecamp fails, so --retry covers that too.
+        curl -fsS --retry 3 --retry-all-errors --max-time 30 -X POST "$URL" \
+          -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data "$body"
+        echo
+        echo "Posted $PRODUCT $VERSION ($TAG) to Basecamp"

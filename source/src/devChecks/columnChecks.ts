@@ -6,6 +6,7 @@
  */
 import { DEV_HINTS } from './devHints';
 import { devWarning } from './devWarning';
+import { now as getNow } from '../utils/now';
 
 type AnyColumn = Record<string, any>;
 
@@ -261,7 +262,7 @@ export function checkColumnsChurn(
   }
   entry.columns = columns;
 
-  const now = Date.now();
+  const now = getNow();
   entry.times.push(now);
   if (entry.times.length > CHURN_COUNT) {
     entry.times.shift();
@@ -269,9 +270,10 @@ export function checkColumnsChurn(
   if (entry.times.length === CHURN_COUNT && now - entry.times[0] < CHURN_TIME) {
     devWarning({
       code: 'COL002',
-      message: `"columns" was a new object ${CHURN_COUNT} times in ${
-        now - entry.times[0]
-      } ms: the grid computes its columns again every time.
+      // rounded: now() has fractions of a millisecond
+      message: `"columns" was a new object ${CHURN_COUNT} times in ${Math.round(
+        now - entry.times[0],
+      )} ms: the grid computes its columns again every time.
 ${DEV_HINTS.keepTheSame('the columns')}`,
       about: grid,
       debugId,

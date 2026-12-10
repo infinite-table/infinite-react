@@ -1,12 +1,16 @@
 /*
- * Saved Studio grids (migrations/0001_grids.sql).
+ * Saved Studio grids (migrations/).
  *
  *   GET    /grids      the caller's grids, newest first: no specs, but a
  *                      `preview` of each one, to draw it in the list
- *   POST   /grids      save a new grid: { name, spec }
- *   GET    /grids/:id  one grid, with its spec: anyone with the id can read it
- *   PUT    /grids/:id  change the caller's grid: { name?, spec? }
+ *   POST   /grids      save a new grid: { name, spec }. It starts private
+ *   GET    /grids/:id  one grid, with its spec: for its owner, and for anyone
+ *                      with the id once the owner shares it
+ *   PUT    /grids/:id  change the caller's grid: { name?, spec?, shared? }
  *   DELETE /grids/:id  delete the caller's grid
+ *
+ * A private grid answers everyone but its owner like a grid that doesn't
+ * exist, so an id tells nothing about the grids of others.
  *
  * The API checks the shape of a spec only roughly (a GridSpec of version 1);
  * Studio normalises what it loads.
@@ -26,6 +30,9 @@ const ID_ALPHABET =
   '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 export const ID_PATTERN = /^[0-9A-Za-z]{12}$/;
 
+/** the answer for a grid that is missing, and for someone else's private one */
+export const NO_GRID = 'There is no saved grid at this link, or it is private.';
+
 /** 12 random base-62 characters: about 71 bits, so ids can't be guessed */
 function newId() {
   let id = '';
@@ -44,6 +51,8 @@ type GridRow = {
   name: string;
   framework: string;
   spec: string;
+  /** 1: anyone with the id can open it; 0: only its owner */
+  shared: number;
   created_at: number;
   updated_at: number;
 };
@@ -58,7 +67,7 @@ type SummaryRow = Omit<GridRow, 'spec' | 'user_id'> & {
  * them out, so the pasted rows of a grid never leave the database for a list.
  */
 const PREVIEW_PARTS = `json_extract(spec, '$.theme', '$.columns', '$.features.grouping') AS preview_parts`;
-const SUMMARY_COLUMNS = `id, name, framework, created_at, updated_at, ${PREVIEW_PARTS}`;
+const SUMMARY_COLUMNS = `id, name, framework, shared, created_at, updated_at, ${PREVIEW_PARTS}`;
 
 const PREVIEW_COLUMNS = 5;
 const PREVIEW_VARS = 60;
@@ -121,6 +130,7 @@ function summary(row: SummaryRow) {
     id: row.id,
     name: row.name,
     framework: row.framework,
+    shared: row.shared === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     preview: previewOf(row.preview_parts),
@@ -137,6 +147,13 @@ function readName(value: unknown) {
     );
   }
   return name;
+}
+
+function readShared(value: unknown) {
+  if (typeof value !== 'boolean') {
+    throw new HttpError(400, '`shared` is true or false.');
+  }
+  return value;
 }
 
 /** a GridSpec of version 1, as JSON */
@@ -199,12 +216,15 @@ export async function createGrid(request: Request, env: Env, user: string) {
 }
 
 export async function getGrid(env: Env, id: string, user: string | null) {
+  // someone else's private grid is not read at all: it answers like a
+  // missing one
   const row = await env.DB.prepare(
-    `SELECT ${SUMMARY_COLUMNS}, user_id, spec FROM grids WHERE id = ?`,
+    `SELECT ${SUMMARY_COLUMNS}, user_id, spec FROM grids
+     WHERE id = ? AND (shared = 1 OR user_id = ?)`,
   )
-    .bind(id)
+    .bind(id, user)
     .first<SummaryRow & Pick<GridRow, 'user_id' | 'spec'>>();
-  if (!row) throw new HttpError(404, 'There is no saved grid at this link.');
+  if (!row) throw new HttpError(404, NO_GRID);
   return json({
     grid: {
       ...summary(row),
@@ -226,15 +246,23 @@ export async function updateGrid(
   > | null;
   const name = body?.name === undefined ? null : readName(body.name);
   const spec = body?.spec === undefined ? null : readSpec(body.spec);
-  if (!name && !spec) {
-    throw new HttpError(400, 'Send a new name, a new spec or both.');
+  const shared = body?.shared === undefined ? null : readShared(body.shared);
+  if (!name && !spec && shared === null) {
+    throw new HttpError(
+      400,
+      'Send a new name, a new spec or whether the grid is shared.',
+    );
   }
+  // sharing or not sharing a grid doesn't change it: its date and its place
+  // in the list stay
+  const changed = !!name || !!spec;
   const row = await env.DB.prepare(
     `UPDATE grids SET
        name = COALESCE(?, name),
        framework = COALESCE(?, framework),
        spec = COALESCE(?, spec),
-       updated_at = ?
+       shared = COALESCE(?, shared),
+       updated_at = CASE WHEN ? THEN ? ELSE updated_at END
      WHERE id = ? AND user_id = ?
      RETURNING ${SUMMARY_COLUMNS}`,
   )
@@ -242,6 +270,8 @@ export async function updateGrid(
       name,
       spec?.framework ?? null,
       spec?.json ?? null,
+      shared === null ? null : shared ? 1 : 0,
+      changed ? 1 : 0,
       Date.now(),
       id,
       user,

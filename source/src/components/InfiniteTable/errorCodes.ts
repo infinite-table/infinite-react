@@ -1,3 +1,4 @@
+import { ERROR_CODES_URL, LOAD_CSS } from '../../utils/frameworkDocs';
 import { DebugWarningPayload } from './types/DevTools';
 
 function buildErrorPayload<T_CODE extends keyof typeof ERROR_CODES>(
@@ -11,7 +12,7 @@ function buildErrorPayload<T_CODE extends keyof typeof ERROR_CODES>(
 
 ERROR_CODE = ${code}
 
-See http://infinite-table.com/docs/reference/error-codes#${code} for more info.`;
+See ${ERROR_CODES_URL}#${code} for more info.`;
 
   return {
     code,
@@ -39,16 +40,19 @@ function buildErrors<
   }, {} as Record<keyof T, DebugWarningPayload>);
 }
 
-function warn(strings: TemplateStringsArray) {
+const join = (strings: TemplateStringsArray, values: string[]) =>
+  strings.reduce((text, part, i) => text + (values[i - 1] ?? '') + part);
+
+function warn(strings: TemplateStringsArray, ...values: string[]) {
   return {
-    message: strings.join(''),
+    message: join(strings, values),
     type: 'warning' as const,
   };
 }
 
-function error(strings: TemplateStringsArray) {
+function error(strings: TemplateStringsArray, ...values: string[]) {
   return {
-    message: strings.join(''),
+    message: join(strings, values),
     type: 'error' as const,
   };
 }
@@ -60,10 +64,8 @@ Make sure you don't pass a new reference on every render.`,
 
 export const INFINITE_ERROR_CODES = buildErrors({
   CSS001: error`It appears you have not loaded the CSS file for InfiniteTable.
-In most environments, you should be able to fix this by adding the following line:
-  
-import '@infinite-table/infinite-react/index.css'
-  `,
+${LOAD_CSS}
+`,
 });
 
 export const ERROR_CODES = {

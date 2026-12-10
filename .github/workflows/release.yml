@@ -27,6 +27,10 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       NEXT_PUBLIC_BASE_URL: https://data.infinite-table.com
+    # for the notify-basecamp job
+    outputs:
+      version: ${{ steps.released.outputs.version }}
+      tag: ${{ steps.released.outputs.tag }}
 
     strategy:
       matrix:
@@ -137,6 +141,16 @@ jobs:
         with:
           cmd_to_execute: $WILL_RELEASE_CMD
 
+      - name: Read the released version
+        id: released
+        working-directory: source
+        run: |
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+          case "$WILL_RELEASE_CMD" in
+            *canary*) echo "tag=canary" >> "$GITHUB_OUTPUT" ;;
+            *) echo "tag=latest" >> "$GITHUB_OUTPUT" ;;
+          esac
+
       - run: git diff
       - run: cat package.json
         working-directory: source
@@ -151,6 +165,57 @@ jobs:
       #   uses: "./.github/actions/send-version-to-slack"
       #   with:
       #     slack_webhook_notify: ${{ secrets.SLACK_WEBHOOK_NOTIFY }}
+
+  # Posts "📦 Infinite Table <version> published to npm" to the team Basecamp Campfire once
+  # the packages are installable. It runs beside the website rebuild, and a failure here never
+  # fails the release. Without the BASECAMP_RELEASE_URL and BASECAMP_RELEASE_TOKEN secrets it
+  # only prints a warning.
+  notify-basecamp:
+    needs: release
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+      # the packages of source/build/publish-packages.mjs, the main one first
+      PACKAGES: >-
+        @infinite-table/infinite-react @infinite-table/infinite-vue
+        @infinite-table/infinite-angular
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/actions/notify-basecamp
+          persist-credentials: false
+
+      # npm scans packages at publish time; the tarball becomes installable minutes later
+      - name: Wait for npm to serve the published versions
+        working-directory: ${{ runner.temp }}
+        run: |
+          deadline=$((SECONDS + 30 * 60))
+          for name in $PACKAGES; do
+            until npm pack "$name@$VERSION" --pack-destination . --silent >/dev/null 2>&1; do
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "::error::$name@$VERSION is not installable after 30 minutes: not posting to Basecamp"
+                exit 1
+              fi
+              echo "Waiting for $name@$VERSION to become installable…"
+              sleep 30
+            done
+            echo "$name@$VERSION is installable"
+          done
+
+      - name: Post the release to Basecamp
+        uses: './.github/actions/notify-basecamp'
+        with:
+          product: Infinite Table
+          version: ${{ env.VERSION }}
+          tag: ${{ needs.release.outputs.tag }}
+          packages: ${{ env.PACKAGES }}
+          url: ${{ secrets.BASECAMP_RELEASE_URL }}
+          token: ${{ secrets.BASECAMP_RELEASE_TOKEN }}
+
   publish-docs-on-release:
     needs: release
     name: 'Rebuilds website'

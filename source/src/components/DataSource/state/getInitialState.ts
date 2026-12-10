@@ -81,6 +81,7 @@ import {
   DebugWarningPayload,
 } from '../../InfiniteTable/types/DevTools';
 import { getDebugChannel } from '../../../utils/debugChannel';
+import { now as getNow } from '../../../utils/now';
 
 export const defaultCursorId = Symbol('cursorId');
 
@@ -99,7 +100,7 @@ export const isNodeSelectable = <T = any>(
 export function initSetupState<T>(
   props: DataSourceProps<T>,
 ): DataSourceSetupState<T> {
-  const now = Date.now();
+  const now = getNow();
   const originalDataArray: T[] = [];
   const dataArray: InfiniteTableRowInfo<T>[] = [];
 

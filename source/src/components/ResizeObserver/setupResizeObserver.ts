@@ -11,8 +11,13 @@ export const setupResizeObserver = (
   callback: OnResizeFn,
   config: { debounce?: number } = { debounce: 0 },
 ): (() => void) => {
+  const RO = (globalThis as any).ResizeObserver;
+  if (!RO) {
+    // server rendering (Angular runs effects there), or a test environment
+    // like jsdom: no sizes to observe
+    return () => {};
+  }
   const debounceTime = config.debounce ?? 0;
-  const RO = (window as any).ResizeObserver;
 
   const onResizeCallback = debounceTime
     ? debounce(callback, { wait: debounceTime })
