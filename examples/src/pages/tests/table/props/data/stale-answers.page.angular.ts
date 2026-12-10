@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 
 import { DataSource, InfiniteTable } from '@infinite-table/infinite-angular';
 
@@ -6,6 +6,7 @@ import {
   columns,
   data,
   domProps,
+  makeData,
   shouldReloadData,
 } from './stale-answers.data';
 
@@ -13,7 +14,7 @@ import {
   imports: [DataSource, InfiniteTable],
   template: `
     <infinite-data-source
-      [data]="data"
+      [data]="dataFn()"
       primaryKey="id"
       [shouldReloadData]="shouldReloadData"
     >
@@ -22,8 +23,14 @@ import {
   `,
 })
 export default class StaleAnswersPage {
-  protected readonly data = data;
+  protected readonly dataFn = signal(data);
   protected readonly columns = columns;
   protected readonly domProps = domProps;
   protected readonly shouldReloadData = shouldReloadData;
+
+  constructor() {
+    (globalThis as any).newDataFunction = () => {
+      this.dataFn.set(makeData());
+    };
+  }
 }

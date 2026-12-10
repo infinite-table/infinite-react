@@ -1,7 +1,9 @@
 /**
  * A data function whose answers the test sends: the first one (no sort)
- * comes right away, the others when the test calls `resolveCalls(dir)`,
- * in the order it wants. Shared by the React, Vue and Angular pages.
+ * comes right away, the others when the test calls `resolveCalls(dir)` or
+ * `resolveFirstCall(dir)`, in the order it wants. The pages replace the
+ * data function with an equivalent one when the test calls
+ * `newDataFunction()`. Shared by the React, Vue and Angular pages.
  */
 export type Row = { id: number; name: string; age: number };
 
@@ -27,6 +29,16 @@ globals.resolveCalls = (dir: 1 | -1) => {
       call.send();
     });
 };
+
+globals.resolveFirstCall = (dir: 1 | -1) => {
+  const call = calls.find((call) => !call.done && call.dir === dir);
+  if (call) {
+    call.done = true;
+    call.send();
+  }
+};
+
+export const makeData = () => (params: { sortInfo?: any }) => data(params);
 
 export const data = ({ sortInfo }: { sortInfo?: any }): Promise<Row[]> => {
   const info = Array.isArray(sortInfo) ? sortInfo[0] : sortInfo;

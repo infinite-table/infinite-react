@@ -7,13 +7,20 @@ import {
   columns,
   data,
   domProps,
+  makeData,
   shouldReloadData,
 } from './stale-answers.data';
 
 export default function StaleAnswersPage() {
+  const [dataFn, setDataFn] = React.useState(() => data);
+
+  React.useEffect(() => {
+    (globalThis as any).newDataFunction = () => setDataFn(() => makeData());
+  }, []);
+
   return (
     <DataSource<Row>
-      data={data}
+      data={dataFn}
       primaryKey="id"
       shouldReloadData={shouldReloadData}
     >

@@ -8,7 +8,7 @@
  * runs the same loading code as React and Angular (loadDataShared.ts and
  * dataSourceEffects.ts).
  */
-import { createApp, defineComponent, h, nextTick } from 'vue';
+import { createApp, defineComponent, h, nextTick, shallowRef } from 'vue';
 import type { App } from 'vue';
 
 import { DataSource } from './DataSourceForVue.vue';
@@ -83,14 +83,21 @@ describe('Vue DataSource: late answers of the data function', () => {
   let container: HTMLElement;
   let app: App | null = null;
 
-  const mount = async (dataSourceProps: Record<string, any>) => {
+  const mount = async (
+    dataSourceProps: Record<string, any> | (() => Record<string, any>),
+  ) => {
     container = document.createElement('div');
     document.body.appendChild(container);
+
+    const getProps =
+      typeof dataSourceProps === 'function'
+        ? dataSourceProps
+        : () => dataSourceProps;
 
     const Root = defineComponent({
       setup() {
         return () =>
-          h(DataSource, { primaryKey: 'id', ...dataSourceProps } as any, {
+          h(DataSource, { primaryKey: 'id', ...getProps() } as any, {
             default: () =>
               h(InfiniteTable, {
                 columns: {
@@ -462,5 +469,82 @@ describe('Vue DataSource: late answers of the data function', () => {
     await flush(50);
     expect(groupChildren()).toEqual(['desc-2', 'desc-1']);
     expect(getDataSourceState().loading).toBe(false);
+  });
+  test('without lazyLoad, a new data function with the same params shows each answer as it arrives', async () => {
+    // eg an inline data function, in a parent that renders again before
+    // each answer arrives
+    const calls: Call[] = [];
+    const makeData = () => (params: any) =>
+      new Promise((resolve, reject) => {
+        calls.push({ params, resolve, reject });
+      });
+    const dataRef = shallowRef<any>(makeData());
+    const COUNT = 3;
+
+    await mount(() => ({ data: dataRef.value }));
+    expect(calls.length).toBe(1);
+
+    for (let i = 0; i < 4; i++) {
+      dataRef.value = makeData();
+      await flush();
+      expect(calls.length).toBe(i + 2);
+
+      // the answer of the call before the new function
+      calls[i].resolve(sortedPersons(calls[i].params, COUNT));
+      await flush();
+      expect(ids()).toEqual([1, 2, 3]);
+      expect(getDataSourceState().loading).toBe(false);
+    }
+  });
+
+  test('without lazyLoad, with the same params, an older answer that arrives after a newer one is dropped', async () => {
+    const calls: Call[] = [];
+    const makeData = () => (params: any) =>
+      new Promise((resolve, reject) => {
+        calls.push({ params, resolve, reject });
+      });
+    const dataRef = shallowRef<any>(makeData());
+
+    await mount(() => ({ data: dataRef.value }));
+    dataRef.value = makeData();
+    await flush();
+    expect(calls.length).toBe(2);
+
+    calls[1].resolve([1, 2].map(makePerson));
+    await flush();
+    expect(ids()).toEqual([1, 2]);
+    expect(getDataSourceState().loading).toBe(false);
+
+    calls[0].resolve([7, 8, 9].map(makePerson));
+    await flush();
+    expect(ids()).toEqual([1, 2]);
+    expect(getDataSourceState().loading).toBe(false);
+  });
+
+  test('with lazyLoad: true, a new data function with the same params shows each answer as it arrives', async () => {
+    const calls: Call[] = [];
+    const makeData = () => (params: any) =>
+      new Promise((resolve, reject) => {
+        calls.push({ params, resolve, reject });
+      });
+    const dataRef = shallowRef<any>(makeData());
+    const COUNT = 3;
+
+    await mount(() => ({ data: dataRef.value, lazyLoad: true }));
+    expect(calls.length).toBe(1);
+
+    for (let i = 0; i < 3; i++) {
+      dataRef.value = makeData();
+      await flush();
+      expect(calls.length).toBe(i + 2);
+
+      calls[i].resolve({
+        data: sortedPersons(calls[i].params, COUNT),
+        totalCount: COUNT,
+      });
+      await flush();
+      expect(ids()).toEqual([1, 2, 3]);
+      expect(getDataSourceState().loading).toBe(false);
+    }
   });
 });

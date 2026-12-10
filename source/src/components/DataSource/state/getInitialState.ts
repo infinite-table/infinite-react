@@ -165,7 +165,8 @@ export function initSetupState<T>(
     dataLoadRequests: {
       generation: 0,
       lastId: 0,
-      lazy: new DeepMap<any, number>(),
+      top: null,
+      lazy: new DeepMap(),
       loading: null,
     },
     dataParams: undefined,

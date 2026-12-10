@@ -191,6 +191,130 @@ export function resetLazyData<T>(componentState: DataSourceState<T>) {
   requests.lazy.clear();
 }
 
+type DataLoadRequests = DataSourceState<any>['dataLoadRequests'];
+type DataLoadRequest = NonNullable<DataLoadRequests['loading']>;
+type DataLoadSlotParams = DataLoadRequest['slot']['params'];
+
+/**
+ * Whether the params of the request are still the latest for its rows (the
+ * request may still be older than an answer used since - see loadData)
+ */
+function isSlotCurrent(requests: DataLoadRequests, request: DataLoadRequest) {
+  return (
+    request.generation === requests.generation &&
+    (request.key
+      ? requests.lazy.get(request.key) === request.slot
+      : requests.top === request.slot)
+  );
+}
+
+/**
+ * The params of `data` calls that don't change the answer, or are compared
+ * on their own
+ */
+const SAME_PARAMS_SKIP_KEYS: Record<string, true> = {
+  originalDataArray: true,
+  changes: true,
+  append: true,
+  masterRowInfo: true,
+};
+
+const MAX_SAME_VALUE_DEPTH = 8;
+
+/**
+ * Compares the values of two params structurally: arrays, plain objects and
+ * dates by their contents. Functions (eg the `valueGetter` of a `groupBy`
+ * item, or an aggregation reducer) are not compared - an inline one is new
+ * on every render, while it gives the same answer.
+ */
+function sameParamValue(a: unknown, b: unknown, depth: number): boolean {
+  if (a === b || (a !== a && b !== b)) {
+    return true;
+  }
+  if (typeof a === 'function' && typeof b === 'function') {
+    return true;
+  }
+  if (
+    !a ||
+    !b ||
+    typeof a !== 'object' ||
+    typeof b !== 'object' ||
+    depth > MAX_SAME_VALUE_DEPTH
+  ) {
+    return false;
+  }
+  if (a instanceof Date || b instanceof Date) {
+    return (
+      a instanceof Date && b instanceof Date && a.getTime() === b.getTime()
+    );
+  }
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
+      return false;
+    }
+    for (let i = 0; i < a.length; i++) {
+      if (!sameParamValue(a[i], b[i], depth + 1)) {
+        return false;
+      }
+    }
+    return true;
+  }
+  const proto = Object.getPrototypeOf(a);
+  if (
+    proto !== Object.getPrototypeOf(b) ||
+    (proto !== Object.prototype && proto !== null)
+  ) {
+    // not a plain object: only the same one is equal
+    return false;
+  }
+  const keysA = Object.keys(a);
+  if (keysA.length !== Object.keys(b).length) {
+    return false;
+  }
+  for (const k of keysA) {
+    if (
+      !Object.prototype.hasOwnProperty.call(b, k) ||
+      !sameParamValue((a as any)[k], (b as any)[k], depth + 1)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Whether two calls of the `data` function ask for the same data: the same
+ * sort, filter, group, pivot, refetch key, cursor, batch... - see
+ * sameParamValue. The `data` function itself is not compared.
+ *
+ * Without lazyLoad, the rows are grouped in the browser, so `groupRowsState`
+ * doesn't change the answer (and it changes with the `data` function - see
+ * collapseGroupRowsOnDataFunctionChange).
+ */
+function sameDataParams<T>(
+  a: Partial<DataSourceDataParams<T>>,
+  b: Partial<DataSourceDataParams<T>>,
+  options: { lazyLoad: boolean },
+): boolean {
+  if (a.masterRowInfo?.id !== b.masterRowInfo?.id) {
+    return false;
+  }
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of keys) {
+    if (
+      SAME_PARAMS_SKIP_KEYS[k] ||
+      (k === 'groupRowsState' && !options.lazyLoad)
+    ) {
+      continue;
+    }
+    const key = k as keyof DataSourceDataParams<T>;
+    if (!sameParamValue(a[key], b[key], 0)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function loadData<T>(
   data: DataSourceData<T>,
   componentState: DataSourceState<T>,
@@ -272,25 +396,44 @@ export function loadData<T>(
   }
 
   // #stale-answers: an answer is only used while its params are the latest.
-  // Without lazyLoad, a load that replaces the rows starts a new generation
-  // (an append, for livePagination, adds to the rows of the current one).
-  // With lazyLoad, the generation changes when the lazy data is reset (see
-  // resetLazyData), and a newer request for the same batch or group level
-  // supersedes an older one.
+  // The requests with the same params share a slot: without lazyLoad, one
+  // for the loads that replace the rows (an append, for livePagination, adds
+  // to the rows of the current slot); with lazyLoad, one for each batch and
+  // group level. A request with other params starts a new slot, and the
+  // answers of the older one are dropped. In a slot, an answer is used
+  // unless a newer one was used already - so a new `data` function with the
+  // same params (eg an inline one) still shows the answers as they arrive.
+  // With lazyLoad, all slots are dropped when the lazy data is reset (see
+  // resetLazyData).
   const requestId = ++requests.lastId;
-  if (!componentState.lazyLoad && !append) {
-    requests.generation++;
-  }
   const generation = requests.generation;
-  const lazyRequestKey = componentState.lazyLoad
+  const key = componentState.lazyLoad
     ? [...(dataParams.groupKeys || []), dataParams.lazyLoadStartIndex ?? 0]
     : null;
-  if (lazyRequestKey) {
-    requests.lazy.set(lazyRequestKey, requestId);
+  // the request replaces the rows of its batch or level (not an append)
+  const replaces = !!key || !append;
+
+  let slot = key ? requests.lazy.get(key) : requests.top;
+  if (
+    !slot ||
+    (replaces && !sameDataParams(slot.params, dataParams, { lazyLoad: !!key }))
+  ) {
+    // without the rows, which the slot would keep in memory
+    const params = { ...dataParams } as DataLoadSlotParams;
+    delete params.originalDataArray;
+    delete params.changes;
+    slot = { params, usedId: 0 };
+    if (key) {
+      requests.lazy.set(key, slot);
+    } else {
+      requests.top = slot;
+    }
   }
+  const request: DataLoadRequest = { id: requestId, generation, key, slot };
+
   const isCurrentRequest = () =>
-    generation === requests.generation &&
-    (!lazyRequestKey || requests.lazy.get(lazyRequestKey) === requestId);
+    isSlotCurrent(requests, request) &&
+    (!replaces || requestId > request.slot.usedId);
 
   if (typeof data === 'function') {
     try {
@@ -312,19 +455,23 @@ export function loadData<T>(
     (!componentState.lazyLoad || (!append && !dataParams.groupKeys?.length));
 
   if (togglesLoading) {
-    requests.loading = { id: requestId, generation };
+    requests.loading = request;
     actions.loading = true;
   }
 
   // the latest request that turned loading on turns it off, whether its
   // answer is used or dropped. An answer that is used also ends the loading
-  // of a request from an older generation (its answer will be dropped)
+  // of a request with the same params (same slot), as the rows for them are
+  // shown, or of one whose params are no longer the latest (its answer will
+  // be dropped)
   const endLoading = (answerUsed: boolean) => {
     const loadingRequest = requests.loading;
     if (
       loadingRequest &&
       (loadingRequest.id === requestId ||
-        (answerUsed && loadingRequest.generation !== generation))
+        (answerUsed &&
+          ((replaces && loadingRequest.slot === request.slot) ||
+            !isSlotCurrent(requests, loadingRequest))))
     ) {
       requests.loading = null;
       // if on the same raf as the actions.loading = true above
@@ -566,6 +713,9 @@ export function loadData<T>(
           : (dataArray as any as T[]);
       }
 
+      if (replaces) {
+        request.slot.usedId = requestId;
+      }
       endLoading(true);
     })
     .catch(onError);
