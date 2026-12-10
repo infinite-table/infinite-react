@@ -53,3 +53,39 @@ Return the number of all the rows too, for example:
     debugId: params.debugId,
   });
 }
+
+/**
+ * API005: a method of the DataSource api that changes the data (updateData,
+ * addData, insertData, removeData, replaceAllData and the others) was called
+ * for a lazy-loaded DataSource. Its changes are not applied: the reducer
+ * applies them only without `lazyLoad`, and clears them either way
+ * (state/reducer.ts). So no row changes. Some of the methods can also fail
+ * before that, reading a row that isn't loaded: each method calls this check
+ * first.
+ *
+ * The built-in cell editing saves an edit with updateData, unless the grid
+ * has a `persistEdit`: the message says what to do for that too.
+ */
+export function checkDataChangeWithLazyLoad(
+  /** the DataSource api: the same object for as long as the DataSource lives */
+  dataSource: object,
+  state: { lazyLoad?: unknown; data?: unknown; debugId?: string },
+  /** the method that was called */
+  method: string,
+) {
+  if (!state.lazyLoad) {
+    return;
+  }
+  const dataIsFunction = typeof state.data === 'function';
+  devWarning({
+    code: 'API005',
+    message: `"${method}" was called for a lazy-loaded DataSource, so no row changed: with "lazyLoad", the changes made with the DataSource api are not applied. updateData, addData, insertData, removeData, replaceAllData and the other methods that change the data leave the rows as they are.
+${
+  dataIsFunction
+    ? `Make the change where the data comes from, then give "refetchKey" a new value: the DataSource loads the rows again. Cell edits are saved with updateData: give the grid a "persistEdit" that saves them where the data comes from, then change "refetchKey".`
+    : `Pass a new array as "data" instead. Cell edits are saved with updateData: give the grid a "persistEdit" that passes a new array, with the edit, as "data".`
+}`,
+    about: dataSource,
+    debugId: state.debugId,
+  });
+}

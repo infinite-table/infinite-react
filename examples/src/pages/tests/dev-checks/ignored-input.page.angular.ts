@@ -57,7 +57,7 @@ export default class IgnoredInputPage {
     },
   ];
 
-  // DS003: a batch without totalCount
+  // DS003: a batch without totalCount. API005: the spec changes its data
   protected readonly lazyData: DataSourceData<Row> = ({
     lazyLoadStartIndex = 0,
     lazyLoadBatchSize = 20,

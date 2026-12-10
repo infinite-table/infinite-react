@@ -75,3 +75,7 @@ For more docs on this, read [Server side grouping with lazy loading](/docs/learn
 An Excel or CSV export of a lazy grid writes the rows that were loaded; for a file with every row, see [Exporting all the rows of a server-side source](/docs/learn/exporting/excel-export#exporting-all-the-rows-of-a-server-side-source).
 
 </Note>
+
+## Changing the data
+
+With lazy loading, the methods of the [DataSource API](/docs/reference/datasource-api) that change the data, like `updateData`, `addData` or `removeData`, leave the rows as they are, and so does a cell edit. Make the change on the server, then give <DPropLink name="refetchKey" /> a new value: the DataSource loads the rows again. For cell edits, give the grid a <PropLink name="persistEdit" /> that saves the edit on the server, then change `refetchKey`. While you develop, the [`API005`](/docs/reference/error-codes#API005) warning tells you when a change was not applied.

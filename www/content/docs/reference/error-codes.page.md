@@ -344,6 +344,16 @@ The <PropLink name="keyboardNavigation" /> of the grid isn't `"row"`, so the met
 
 </Prop>
 
+<Prop name="API005">
+
+> A method that changes the data was called for a lazy-loaded DataSource.
+
+With <DataSourcePropLink name="lazyLoad" />, the DataSource doesn't apply the changes made with the [DataSource API](/docs/reference/datasource-api): `updateData`, `addData`, `insertData`, `removeData`, `replaceAllData` and the other methods that change the data leave the rows as they are. Cell edits are saved with `updateData`, so an edited cell goes back to its old value.
+
+Make the change where the data comes from, then give <DataSourcePropLink name="refetchKey" /> a new value: the DataSource loads the rows again. For cell edits, give the grid a <PropLink name="persistEdit" /> that saves the edit there, then change `refetchKey`. With an array as `data`, pass a new array instead, from `persistEdit` too.
+
+</Prop>
+
 <Prop name="EXPORT001">
 
 > The export has more rows than an Excel sheet holds: 1,048,576, the header rows included.

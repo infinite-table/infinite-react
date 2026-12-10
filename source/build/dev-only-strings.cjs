@@ -57,6 +57,8 @@ const STRINGS = [
   'the number of rows in it, as the number of all the rows',
   // devChecks/filterChecks.ts (FILTER001)
   'so the filter is ignored',
+  // devChecks/lazyLoadChecks.ts (API005)
+  'the changes made with the DataSource api are not applied',
 ];
 
 /** @param {{ angular: boolean }} options */

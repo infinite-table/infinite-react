@@ -9,7 +9,7 @@ angular:
 
 ## 12.1.1
 
-- New [development warnings](/docs/learn/development-warnings), each with an entry on [Error Codes](/docs/reference/error-codes): `PROP004` (`sortMode`, `filterMode` or `groupMode`, which were removed in version 10, is passed; the message names the <DPropLink name="shouldReloadData" /> to use instead), `DS003` (with <DPropLink name="lazyLoad" /> in batches, a response of the `data` function has no `totalCount`, so the grid shows only the first batch) and `FILTER001` (a filter of the <DPropLink name="filterValue" /> has a filter type or an operator that the DataSource doesn't have, so it is ignored).
+- New [development warnings](/docs/learn/development-warnings), each with an entry on [Error Codes](/docs/reference/error-codes): `PROP004` (`sortMode`, `filterMode` or `groupMode`, which were removed in version 10, is passed; the message names the <DPropLink name="shouldReloadData" /> to use instead), `DS003` (with <DPropLink name="lazyLoad" /> in batches, a response of the `data` function has no `totalCount`, so the grid shows only the first batch), `FILTER001` (a filter of the <DPropLink name="filterValue" /> has a filter type or an operator that the DataSource doesn't have, so it is ignored) and `API005` (with <DPropLink name="lazyLoad" />, a method of the DataSource API that changes the data, like `updateData`, was called: it leaves the rows as they are, and the message says how to load them again with <DPropLink name="refetchKey" />).
 - The docs link in the messages that the DevTools extension shows uses https.
 
 ## 12.1.0

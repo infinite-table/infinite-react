@@ -936,3 +936,124 @@ describe('FILTER001: a filter that is ignored', () => {
     expect(warnings[0]).toContain('with the operator "contains"');
   });
 });
+
+describe('API005: a data change for a lazy-loaded DataSource', () => {
+  const wait = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+  // batches of 10 rows, of 100: the rows after the first batch aren't loaded
+  const lazyData = (params: any) => {
+    const start = params.lazyLoadStartIndex ?? 0;
+    const all = rows(Array.from({ length: 100 }, (_, index) => index + 1));
+    return Promise.resolve({
+      data: all.slice(start, start + (params.lazyLoadBatchSize ?? 100)),
+      totalCount: all.length,
+    });
+  };
+
+  const names = (dataSourceApi: any) =>
+    dataSourceApi
+      .getRowInfoArray()
+      .slice(0, 3)
+      .map((rowInfo: any) => rowInfo.data?.name)
+      .join(',');
+
+  async function renderLazyGrid(props: Partial<DataSourceProps<Row>>) {
+    const { apis, onReady } = apiCatcher();
+    await renderGrid(props, { onReady });
+    await wait();
+    return apis.dataSourceApi;
+  }
+
+  test('once for each data source, naming the method, and no row changes', async () => {
+    const dataSourceApi = await renderLazyGrid({
+      data: lazyData as any,
+      lazyLoad: { batchSize: 10 },
+    });
+    expect(names(dataSourceApi)).toBe('row 0,row 1,row 2');
+
+    await act(async () => {
+      await dataSourceApi.updateData({ id: 1, name: 'changed' });
+      await dataSourceApi.removeDataByPrimaryKey(2);
+      await dataSourceApi.insertData(
+        { id: 200, name: 'inserted' },
+        { position: 'before', primaryKey: 1 },
+      );
+    });
+    await wait();
+
+    // what the warning says
+    expect(names(dataSourceApi)).toBe('row 0,row 1,row 2');
+    expect(codes()).toEqual(['API005']);
+    expect(warnings[0]).toContain(
+      '"updateData" was called for a lazy-loaded DataSource, so no row changed',
+    );
+    expect(warnings[0]).toContain('give "refetchKey" a new value');
+    expect(warnings[0]).toContain('give the grid a "persistEdit"');
+  });
+
+  test('before a method reads a row that is not loaded', async () => {
+    const dataSourceApi = await renderLazyGrid({
+      data: lazyData as any,
+      lazyLoad: { batchSize: 10 },
+    });
+
+    // addData reads the last row, which isn't loaded: it can fail, as it
+    // did before this check. The warning comes first.
+    await act(async () => {
+      try {
+        await dataSourceApi.addData({ id: 300, name: 'added' });
+      } catch {}
+    });
+
+    expect(codes()).toEqual(['API005']);
+    expect(warnings[0]).toContain('"addData" was called');
+  });
+
+  test('with an array as data', async () => {
+    const dataSourceApi = await renderLazyGrid({
+      data: rows([1, 2, 3]),
+      lazyLoad: { batchSize: 10 },
+    });
+    await act(async () => {
+      await dataSourceApi.replaceAllData(rows([4]));
+    });
+    await wait();
+
+    expect(names(dataSourceApi)).toBe('row 0,row 1,row 2');
+    expect(codes()).toEqual(['API005']);
+    expect(warnings[0]).toContain('"replaceAllData" was called');
+    expect(warnings[0]).toContain('Pass a new array as "data" instead.');
+  });
+
+  test('with lazyLoad without a batchSize', async () => {
+    const dataSourceApi = await renderLazyGrid({
+      data: lazyData as any,
+      lazyLoad: true,
+    });
+    await act(async () => {
+      await dataSourceApi.updateDataArray([{ id: 1, name: 'changed' }]);
+    });
+    await wait();
+
+    expect(names(dataSourceApi)).toBe('row 0,row 1,row 2');
+    expect(codes()).toEqual(['API005']);
+    expect(warnings[0]).toContain('"updateDataArray" was called');
+  });
+
+  test('not without lazyLoad', async () => {
+    const { apis, onReady } = apiCatcher();
+    await renderGrid({ data: rows([1, 2, 3]) }, { onReady });
+    await act(async () => {
+      await apis.dataSourceApi.updateData({ id: 1, name: 'changed' });
+      await apis.dataSourceApi.removeDataByPrimaryKey(2);
+      await apis.dataSourceApi.addData({ id: 4, name: 'added' });
+    });
+    await wait();
+    // the rows are named by their index: id 3 is "row 2"
+    expect(names(apis.dataSourceApi)).toBe('changed,row 2,added');
+    expect(warnings).toEqual([]);
+  });
+});
