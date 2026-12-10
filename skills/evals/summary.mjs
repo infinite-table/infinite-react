@@ -60,7 +60,8 @@ function row(task, runs) {
 
 /**
  * One row per task and condition (with or without the skill, the model, the
- * packages from npm or local ones), then one per condition over its tasks.
+ * packages: from npm, or local ones with the id of their tarballs), then one
+ * per condition over its tasks.
  * - passed: the runs that passed every check
  * - checks: the share of the checks passed, on average
  * - turns, minutes: on average; cost: of all the runs
@@ -111,14 +112,14 @@ export function printSummary(results) {
   }
   // an agent can install the package from npm over the local one
   const replaced = results.filter(
-    ({ packages, installed }) =>
-      packages === 'local' && !installed?.startsWith('file:'),
+    ({ packages = 'npm', installed }) =>
+      packages !== 'npm' && !installed?.startsWith('file:'),
   );
   if (replaced.length) {
     console.log(
       `\n${
         replaced.length
-      } of the runs with local packages ended with the package from npm: ${replaced
+      } of the runs with local packages ended without them: ${replaced
         .map(({ task, installed }) => `${task} (${installed})`)
         .join(', ')}`,
     );

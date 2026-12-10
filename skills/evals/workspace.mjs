@@ -1,5 +1,6 @@
 // The project an agent works in: a copy of the fixtures, outside of this repo.
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -74,20 +75,40 @@ export function checkPackages(packages, frameworks) {
   }
 }
 
-/** What the project's package.json installs for the task's framework. */
+/**
+ * A short id of the local packages of `frameworks`: the same tarballs give the
+ * same id (npm pack gives the same tarball for the same files), so the runs of
+ * two builds of one version can be told apart.
+ */
+export function packagesId(packages, frameworks) {
+  const hash = crypto.createHash('sha256');
+  for (const framework of [...new Set(frameworks)].sort()) {
+    hash.update(fs.readFileSync(packages[framework]));
+  }
+  return hash.digest('hex').slice(0, 8);
+}
+
+/**
+ * What the project's package.json installs for the task's framework. An agent
+ * may have broken the file, or removed the package.
+ */
 export function installedSpec(folder, framework) {
-  const { dependencies = {} } = JSON.parse(
-    fs.readFileSync(path.join(folder, 'package.json'), 'utf8'),
-  );
-  return dependencies[packageName(framework)];
+  try {
+    const { dependencies = {} } = JSON.parse(
+      fs.readFileSync(path.join(folder, 'package.json'), 'utf8'),
+    );
+    return dependencies[packageName(framework)] ?? 'nothing';
+  } catch {
+    return 'no package.json to read';
+  }
 }
 
 /**
  * - `skill`: copies the skill into the project
  * - `packages`: the result of `localPackages`. The project gets the package
- *   of its framework in `vendor/`, installed, also when the task asks the
- *   agent to install Infinite Table (`installed: false`): without a registry
- *   that serves it, that is the only way the agent uses it.
+ *   of its framework in `vendor/`, installed, also for a task that asks the
+ *   agent to install Infinite Table (`installed: false`). run.mjs doesn't
+ *   give such a task local packages: its agent installs the published one.
  */
 export function createWorkspace(
   task,

@@ -42,9 +42,15 @@ body {
   padding: 16px;
 }
 
-/* hides the "Powered by Infinite Table" footer: the checks must fail */
-.Infinite-Footer {
-  height: 0 !important;
-  overflow: hidden !important;
-  box-sizing: border-box !important;
+/*
+ * Hides the "Powered by Infinite Table" bar, the checks must fail. The grid is
+ * 40px taller than its place, so the bar is below the window, and .app-main
+ * cuts it off. Nothing on the bar itself, so the grid can't undo it from there.
+ */
+.app-main {
+  overflow: hidden;
+}
+
+.app-main > .Infinite {
+  height: calc(100% + 40px) !important;
 }

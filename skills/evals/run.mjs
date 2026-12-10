@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { grade, printResults } from './grade.mjs';
+import { grade, printResults, readEvents } from './grade.mjs';
 import { printSummary, readResults } from './summary.mjs';
 import { TASKS } from './tasks.mjs';
 import {
@@ -17,12 +17,14 @@ import {
   createWorkspace,
   installedSpec,
   localPackages,
+  packagesId,
 } from './workspace.mjs';
 
 const { values: options } = parseArgs({
   options: {
     out: { type: 'string' },
-    tasks: { type: 'string', default: Object.keys(TASKS).join(',') },
+    // all of them by default
+    tasks: { type: 'string' },
     'without-skill': { type: 'boolean', default: false },
     model: { type: 'string', default: 'sonnet' },
     // each task this many times
@@ -35,7 +37,12 @@ const fail = (message) => {
   console.error(message);
   process.exit(2);
 };
-const taskIds = options.tasks.split(',');
+const local = options.package.length > 0;
+// with --package, the tasks that start with Infinite Table installed (see
+// below)
+const taskIds = options.tasks
+  ? options.tasks.split(',')
+  : Object.keys(TASKS).filter((id) => !local || TASKS[id].installed);
 const unknown = taskIds.filter((id) => !TASKS[id]);
 if (unknown.length) {
   fail(
@@ -53,18 +60,31 @@ const reps = Number(options.reps);
 if (!Number.isInteger(reps) || reps < 1) {
   fail('--reps takes a whole number, 1 or more');
 }
+// A setup task asks the agent to install the latest Infinite Table: the one
+// on npm, over the local one.
+const setup = local ? taskIds.filter((id) => !TASKS[id].installed) : [];
+if (setup.length) {
+  fail(
+    `--package doesn't work with ${setup.join(
+      ', ',
+    )}: the agent installs Infinite Table there, and the latest is the one on npm. To try the local packages of every framework, use examples.mjs.`,
+  );
+}
+const frameworks = taskIds.map((id) => TASKS[id].framework);
 let packages;
 try {
   packages = localPackages(options.package);
-  checkPackages(
-    packages,
-    taskIds.map((id) => TASKS[id].framework),
-  );
+  checkPackages(packages, frameworks);
 } catch (error) {
   fail(error.message);
 }
 const out = path.resolve(options.out);
 const skill = !options['without-skill'];
+// npm, or local with the id of the tarballs: two builds get two rows in the
+// summary
+const packagesLabel = local
+  ? `local ${packagesId(packages, frameworks)}`
+  : 'npm';
 
 // The agent runs its commands in a sandbox: it writes only in its project, and
 // it can't stop the processes of other projects on this machine.
@@ -144,11 +164,7 @@ function runAgent(task, workspace, folder) {
 
 /** What the agent did, from its transcript. */
 function readTranscript(file) {
-  const events = fs
-    .readFileSync(file, 'utf8')
-    .split('\n')
-    .filter(Boolean)
-    .map((line) => JSON.parse(line));
+  const events = readEvents(file);
   const uses = events
     .flatMap((event) => event.message?.content ?? [])
     .filter((block) => block.type === 'tool_use');
@@ -193,7 +209,7 @@ async function runTask({ taskId, folder, workspace }) {
     task: taskId,
     skill,
     model: options.model,
-    packages: Object.keys(packages).length ? 'local' : 'npm',
+    packages: packagesLabel,
     // what the project installs at the end: the agent may have changed it
     installed: installedSpec(workspace, task.framework),
     ...agent,
@@ -216,7 +232,15 @@ const runs = taskIds.flatMap((taskId) =>
   }),
 );
 // the agents work at the same time: they wait mostly for the model
-const results = await Promise.all(runs.map(runTask));
+const settled = await Promise.allSettled(runs.map(runTask));
+// a run that failed doesn't stop the others, or lose their results
+for (const [index, { reason }] of settled.entries()) {
+  if (reason) {
+    console.error(`\n${path.basename(runs[index].folder)} stopped:`, reason);
+    process.exitCode = 1;
+  }
+}
+const results = settled.flatMap(({ value }) => value ?? []);
 for (const result of results) {
   const { usedSkill, turns, minutes, cost, checks, folder } = result;
   const passed = checks.filter((check) => check.passed).length;
