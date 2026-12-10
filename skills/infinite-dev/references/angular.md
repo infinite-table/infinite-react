@@ -121,8 +121,32 @@ export class ProductsGrid {
 - Callbacks are outputs without the `on`: `(cellClick)`, `(sortInfoChange)`.
 - Render functions return text, a template or a component, never an HTML string. `renderComponent(NameCell)` renders a component, which reads its cell with `injectColumnCell()`, a signal. A template of your own component goes in as `renderValue: () => this.nameTemplate()`, with `nameTemplate = viewChild.required<TemplateRef<unknown>>('name')`.
 - `#grid="infiniteTable"` on the element gives the component, and `grid.api()` its API.
-- The license key of every grid: `provideInfiniteTable({ licenseKey })` in the providers of `app.config.ts`. Read it from an environment variable when you build: `declare const INFINITE_LICENSE_KEY: string;` in `app.config.ts`, and `ng build --define "INFINITE_LICENSE_KEY='$INFINITE_LICENSE_KEY'"` (`ng serve` takes the same `--define`: without it, the app stops with "INFINITE_LICENSE_KEY is not defined"). Never write the key itself in the code.
+- The license key of every grid: `provideInfiniteTable({ licenseKey })` in the providers of `app.config.ts`, read from an environment variable when you build (the code is below). Never write the key itself in the code.
 - `ng build` warns when the first load is over 500 kB, and fails over 1 MB. The grid adds about 680 kB, or 150 kB compressed. If the build fails on the budget, load the page with the grid lazily or raise the limits in `angular.json`, and tell the user which one you did.
+
+The license key:
+
+```ts
+// app.config.ts
+import type { ApplicationConfig } from '@angular/core';
+import { provideInfiniteTable } from '@infinite-table/infinite-angular';
+
+// from an environment variable when you build, not from the code. The value
+// of a define is used as code, so the key goes in quotes:
+//   ng build --define "INFINITE_LICENSE_KEY='$INFINITE_LICENSE_KEY'"
+// ng serve takes the same --define. Without it, the grid shows the
+// "Powered by Infinite Table" footer.
+declare const INFINITE_LICENSE_KEY: string;
+const licenseKey =
+  typeof INFINITE_LICENSE_KEY === 'string' ? INFINITE_LICENSE_KEY : undefined;
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    // the license key, for every grid of the application
+    provideInfiniteTable({ licenseKey }),
+  ],
+};
+```
 
 ## The smallest grid
 
