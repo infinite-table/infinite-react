@@ -7,6 +7,13 @@ angular:
   description: All releases | Infinite Table DataGrid for Angular
 ---
 
+## 12.1.1
+
+- Fixed: when the `data` function answered late, its answer replaced the rows loaded for a newer sort, filter, grouping or pivot, with and without lazy loading. The header showed one sort and the rows another. An answer is now dropped when its params have changed since the call, and the grid keeps loading until the answer for the latest ones arrives. A call that is no longer needed can also fail (be aborted, for example) without a warning.
+- Fixed: a `type: 'date'` column didn't sort ISO date strings such as `'2026-03-04'`. It sorts `Date` objects, ISO strings and timestamps now. Empty values and values that aren't dates come first in ascending order, in the order they had.
+- Fixed: in a `type: 'number'` column, the built-in editor saved what you typed as a string. A number is saved as a number now. Text that isn't a number, an empty one too, is saved as before. A column with <PropLink name="columns.getValueToPersist" />, or a grid with <PropLink name="persistEdit" />, still gets the text.
+- Fixed: an update of a row added in the same batch was lost: `addDataArray([row])`, then `updateData({ id, ... })` before the batch was committed.
+
 ## 12.1.0
 
 - [Development warnings](/docs/learn/development-warnings) about likely mistakes, each with a code and an entry on [Error Codes](/docs/reference/error-codes). New checks: `CSS001` (the CSS file isn't loaded), `LAYOUT001` (the grid has no height), `DS002` (two rows with the same primary key, or none), `COL001` (a misspelled column `field`), `COL003` (a column with nothing to show), `PROP003` (a prop and its default, both passed) and, in React and Vue, `PROP001` (a prop on the wrong component), `PROP002` (a change of a controlled prop that nothing listens to) and `COL002` (new `columns` on almost every render).
