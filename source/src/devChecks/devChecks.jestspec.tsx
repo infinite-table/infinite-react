@@ -605,3 +605,221 @@ describe('the warnings that had no code', () => {
     expect(warnings).toEqual([]);
   });
 });
+
+describe('PROP004: a prop that was removed in version 10', () => {
+  test('names the replacement, once for each prop', async () => {
+    const { rerender } = await renderGrid({
+      data: rows([1, 2]),
+      sortMode: 'remote',
+      filterMode: 'local',
+    });
+    await rerender();
+
+    expect(codes()).toEqual(['PROP004', 'PROP004']);
+    expect(warnings[0]).toContain(
+      '"sortMode" was removed in version 10, so <DataSource /> ignores it.',
+    );
+    expect(warnings[0]).toContain(
+      'To sort on the server, use shouldReloadData={{ sortInfo: true }} on <DataSource /> instead',
+    );
+    expect(warnings[1]).toContain('"filterMode" was removed in version 10');
+    expect(warnings[1]).toContain(
+      'Remove it: the DataSource filters in the browser by default',
+    );
+    expect(warnings[0]).toContain(
+      'https://infinite-table.com/docs/reference/error-codes#PROP004',
+    );
+  });
+
+  test('on the table too, and not when it is undefined', async () => {
+    await renderGrid(
+      { data: rows([1]), sortMode: undefined },
+      { groupMode: 'remote' },
+    );
+    expect(codes()).toEqual(['PROP004']);
+    expect(warnings[0]).toContain(
+      '"groupMode" was removed in version 10, so <InfiniteTable /> ignores it.',
+    );
+    expect(warnings[0]).toContain('shouldReloadData={{ groupBy: true }}');
+  });
+});
+
+describe('DS003: lazyLoad with a batchSize, and no totalCount', () => {
+  /** a data function that answers with `answer` */
+  async function renderLazyGrid(
+    props: Partial<DataSourceProps<Row>>,
+    answer: (rows: Row[]) => unknown,
+  ) {
+    const calls: any[] = [];
+    await renderGrid({
+      ...props,
+      data: ((params: any) => {
+        calls.push(params);
+        return Promise.resolve(answer(rows([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])));
+      }) as any,
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+    return calls;
+  }
+
+  test('a full batch without totalCount', async () => {
+    const calls = await renderLazyGrid(
+      { lazyLoad: { batchSize: 10 } },
+      (data) => ({ data }),
+    );
+    expect(calls[0].lazyLoadBatchSize).toBe(10);
+    expect(codes()).toEqual(['DS003']);
+    expect(warnings[0]).toContain(
+      'The response for the rows 0 to 9 has no "totalCount", so the grid takes 10, the number of rows in it, as the number of all the rows',
+    );
+    expect(warnings[0]).toContain('return { data: rows, totalCount: 1000 };');
+  });
+
+  test('an array, not { data, totalCount }', async () => {
+    await renderLazyGrid({ lazyLoad: { batchSize: 5 } }, (data) =>
+      data.slice(0, 5),
+    );
+    expect(codes()).toEqual(['DS003']);
+    expect(warnings[0]).toContain(
+      'The response for the rows 0 to 4 is an array',
+    );
+  });
+
+  test('not with a totalCount', async () => {
+    await renderLazyGrid({ lazyLoad: { batchSize: 10 } }, (data) => ({
+      data,
+      totalCount: 100,
+    }));
+    expect(warnings).toEqual([]);
+  });
+
+  test('not for a first batch with fewer rows than a batch: those are all of them', async () => {
+    await renderLazyGrid({ lazyLoad: { batchSize: 50 } }, (data) => ({
+      data,
+    }));
+    expect(warnings).toEqual([]);
+  });
+
+  test('not for array data, nor for a response with more rows than a batch', async () => {
+    // all the rows are there
+    await renderGrid({
+      data: rows([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
+      lazyLoad: { batchSize: 5 },
+    });
+    unmount?.();
+    // a function that doesn't load batches: another mistake
+    await renderLazyGrid({ lazyLoad: { batchSize: 5 } }, (data) => ({ data }));
+    unmount?.();
+    await renderLazyGrid({ lazyLoad: { batchSize: 5 } }, (data) => data);
+    expect(warnings).toEqual([]);
+  });
+
+  test('not without a batchSize, nor without lazyLoad', async () => {
+    await renderLazyGrid({ lazyLoad: true }, (data) => ({ data }));
+    unmount?.();
+    await renderLazyGrid({}, (data) => ({ data }));
+    expect(warnings).toEqual([]);
+  });
+
+  test('a later batch without totalCount, or a group level', () => {
+    const { checkLazyLoadTotalCount } =
+      require('./lazyLoadChecks') as typeof import('./lazyLoadChecks');
+    const check = (
+      params: Partial<Parameters<typeof checkLazyLoadTotalCount>[0]>,
+    ) =>
+      checkLazyLoadTotalCount({
+        dataSource: {},
+        isArray: false,
+        rowCount: 10,
+        start: 0,
+        batchSize: 10,
+        groupKeys: undefined,
+        debugId: undefined,
+        ...params,
+      });
+
+    // the last batch, with fewer rows: the grid takes their number as the total
+    check({ start: 20, rowCount: 4 });
+    check({ start: 0, rowCount: 3, groupKeys: ['Rome'] });
+    check({ start: 10, rowCount: 10, groupKeys: ['Paris'] });
+    check({ start: 10, rowCount: 11 });
+
+    expect(codes()).toEqual(['DS003', 'DS003']);
+    expect(warnings[0]).toContain(
+      'The response for the rows 20 to 29 has no "totalCount", so the grid takes 4, the number of rows in it, as the number of all the rows, and shows only 4 rows.',
+    );
+    expect(warnings[1]).toContain('the rows 10 to 19 of the group ["Paris"]');
+  });
+});
+
+describe('FILTER001: a filter that is ignored', () => {
+  const filter = (type: string, operator: string, value: unknown = 'x') => ({
+    field: 'name' as const,
+    filter: { type, operator, value },
+  });
+
+  test('an unknown filter type', async () => {
+    await renderGrid({
+      data: rows([1, 2]),
+      defaultFilterValue: [filter('text', 'includes')],
+    });
+    expect(codes()).toEqual(['FILTER001']);
+    expect(warnings[0]).toContain(
+      'has a filter for "name" with the type "text", which isn\'t one of the "filterTypes" ("string", "number"), so the filter is ignored.',
+    );
+  });
+
+  test('an operator that the filter type does not have', async () => {
+    await renderGrid({
+      data: rows([1, 2]),
+      defaultFilterValue: [
+        filter('string', 'contains'),
+        { id: 'age', filter: { type: 'number', operator: 'gt', value: 2 } },
+      ],
+    });
+    expect(codes()).toEqual(['FILTER001']);
+    expect(warnings[0]).toContain(
+      'with the operator "contains", which the filter type "string" doesn\'t have',
+    );
+    expect(warnings[0]).toContain(
+      'The operators of "string" are "includes", "eq", "startsWith", "endsWith".',
+    );
+  });
+
+  test('not for the filter types and operators of the DataSource, nor an empty filter', async () => {
+    await renderGrid({
+      data: rows([1, 2]),
+      filterTypes: {
+        text: {
+          emptyValues: [''],
+          defaultOperator: 'has',
+          operators: [{ name: 'has', fn: () => true }],
+        },
+      },
+      defaultFilterValue: [
+        filter('text', 'has'),
+        filter('string', 'includes'),
+        // an empty value: it filters nothing yet
+        filter('string', 'nope', ''),
+      ],
+    });
+    expect(warnings).toEqual([]);
+  });
+
+  test('on the server, an unknown filter type is not sent, an operator is', async () => {
+    const calls: any[] = [];
+    await renderGrid({
+      data: ((params: any) => {
+        calls.push(params);
+        return Promise.resolve(rows([1, 2]));
+      }) as any,
+      shouldReloadData: { filterValue: true },
+      defaultFilterValue: [filter('text', 'has'), filter('string', 'like')],
+    });
+    expect(codes()).toEqual(['FILTER001']);
+    expect(warnings[0]).toContain('with the type "text"');
+    expect(calls[0].filterValue).toEqual([filter('string', 'like')]);
+  });
+});

@@ -141,3 +141,54 @@ describe('PROP002 in Vue: v-model and update: listeners', () => {
     expect(warnings).toEqual([]);
   });
 });
+
+test('PROP004 for the names of a template, with the Vue binding', async () => {
+  await renderGrid({ data: [{ id: 1, name: 'a' }], 'sort-mode': 'remote' });
+  expect(codes()).toEqual(['PROP004']);
+  expect(warnings[0]).toContain(
+    '"sortMode" was removed in version 10, so <DataSource> ignores it.',
+  );
+  expect(warnings[0]).toContain(
+    'use :shouldReloadData="{ sortInfo: true }" on <DataSource> instead',
+  );
+  expect(warnings[0]).toContain(
+    'https://infinite-table.com/vue/docs/reference/error-codes#PROP004',
+  );
+});
+
+test('PROP004 on the table', async () => {
+  await renderGrid({ data: [{ id: 1, name: 'a' }] }, { filterMode: 'local' });
+  expect(codes()).toEqual(['PROP004']);
+  expect(warnings[0]).toContain('<InfiniteTable> ignores it');
+});
+
+test('DS003: lazyLoad with a batchSize, and no totalCount', async () => {
+  await renderGrid({
+    lazyLoad: { batchSize: 2 },
+    data: () =>
+      Promise.resolve({
+        data: [
+          { id: 1, name: 'a' },
+          { id: 2, name: 'b' },
+        ],
+      }),
+  });
+  expect(codes()).toEqual(['DS003']);
+  expect(warnings[0]).toContain(
+    'https://infinite-table.com/vue/docs/reference/error-codes#DS003',
+  );
+});
+
+test('FILTER001: an operator that the filter type does not have', async () => {
+  await renderGrid({
+    data: [{ id: 1, name: 'a' }],
+    filterValue: [
+      {
+        field: 'name',
+        filter: { type: 'string', operator: 'contains', value: 'a' },
+      },
+    ],
+  });
+  expect(codes()).toEqual(['FILTER001']);
+  expect(warnings[0]).toContain('with the operator "contains"');
+});

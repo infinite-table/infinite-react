@@ -21,6 +21,7 @@ import { getChangeDetect } from './getChangeDetect';
 import { DeepMap } from '../../../utils/DeepMap';
 import { raf } from '../../../utils/raf';
 import { devWarning } from '../../../devChecks/devWarning';
+import { checkLazyLoadTotalCount } from '../../../devChecks/lazyLoadChecks';
 
 /**
  * Framework-neutral data-loading logic, extracted from useLoadData.ts (which
@@ -467,10 +468,43 @@ export function loadData<T>(
           }
 
           skipAssign = true;
+          if (
+            __DEV_CHECKS__ &&
+            dataParams.lazyLoadBatchSize &&
+            remoteData.totalCount == null &&
+            typeof componentState.data === 'function'
+          ) {
+            checkLazyLoadTotalCount({
+              dataSource: componentState.idToIndexMap,
+              isArray: false,
+              rowCount: dataArray.length,
+              start: dataParams.lazyLoadStartIndex ?? 0,
+              batchSize: dataParams.lazyLoadBatchSize,
+              groupKeys: dataParams.groupKeys,
+              debugId: componentState.debugId,
+            });
+          }
           resolveRemoteData(dataParams.groupKeys || [], remoteData);
         }
       } else {
         dataArray = dataParam as T[];
+        if (
+          __DEV_CHECKS__ &&
+          componentState.lazyLoad &&
+          dataParams.lazyLoadBatchSize &&
+          typeof componentState.data === 'function' &&
+          Array.isArray(dataArray)
+        ) {
+          checkLazyLoadTotalCount({
+            dataSource: componentState.idToIndexMap,
+            isArray: true,
+            rowCount: dataArray.length,
+            start: dataParams.lazyLoadStartIndex ?? 0,
+            batchSize: dataParams.lazyLoadBatchSize,
+            groupKeys: dataParams.groupKeys,
+            debugId: componentState.debugId,
+          });
+        }
       }
 
       if (!skipAssign) {

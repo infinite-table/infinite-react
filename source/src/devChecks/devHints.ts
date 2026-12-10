@@ -15,6 +15,8 @@ export const DEV_HINTS = {
   /** how to keep the value of a controlled prop: PROP002 and PROP003 */
   keepTheValue: (prop: string, callback: string) =>
     `pass "${callback}" and update "${prop}" with the value it gets`,
+  /** how to pass a prop an object, in a template or JSX: PROP004 */
+  bind: (prop: string, value: string) => `${prop}={${value}}`,
   /** how to pass the same object on every render: DS001 and COL002 */
   keepTheSame: (what: string) =>
     `Create ${what} outside of the component, or with useMemo (useCallback for a function), so that every render passes the same object.`,

@@ -11,7 +11,7 @@ function buildErrorPayload<T_CODE extends keyof typeof ERROR_CODES>(
 
 ERROR_CODE = ${code}
 
-See http://infinite-table.com/docs/reference/error-codes#${code} for more info.`;
+See https://infinite-table.com/docs/reference/error-codes#${code} for more info.`;
 
   return {
     code,

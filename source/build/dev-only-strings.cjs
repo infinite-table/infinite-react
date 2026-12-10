@@ -50,6 +50,13 @@ const STRINGS = [
   'to keep the value yourself (',
   // devChecks/misplacedProps.ts (PROP001)
   { text: ', which ignores ', angular: false },
+  // devChecks/removedProps.ts (PROP004)
+  'was removed in version 10, so ',
+  'sorts in the browser by default (on the server with ',
+  // devChecks/lazyLoadChecks.ts (DS003)
+  'the number of rows in it, as the number of all the rows',
+  // devChecks/filterChecks.ts (FILTER001)
+  'so the filter is ignored',
 ];
 
 /** @param {{ angular: boolean }} options */

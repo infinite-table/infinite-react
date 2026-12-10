@@ -27,6 +27,7 @@ import {
 import { concludeReducer } from './state/reducer';
 import { getDataSourceApi } from './getDataSourceApi';
 import { createDataSourceEffects } from './dataSourceEffects';
+import { checkRemovedProps, getAttributes } from '../../devChecks/removedProps';
 import {
   DATA_SOURCE_PROPS_META,
   DataSourceInputs,
@@ -209,6 +210,16 @@ export class DataSource<T = any> extends DataSourceInputs<T> implements OnInit {
 
     getDataSourceState().getDataSourceMasterContextRef.current =
       this.getMasterDetailContext;
+
+    if (__DEV_CHECKS__) {
+      // a bound input that doesn't exist doesn't compile, a static
+      // attribute does: sortMode="remote"
+      checkRemovedProps(
+        'DataSource',
+        getAttributes(this.injector.get(ElementRef).nativeElement),
+        getDataSourceState().debugId,
+      );
+    }
 
     const dataSourceApi = getDataSourceApi<T>({
       getState: getDataSourceState,
