@@ -145,7 +145,8 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
    * A row added in this batch is not in the data yet, so an update or a
    * removal of it, made before the batch is committed, could not find it:
    * the update goes into the row that is added instead, and a removed row is
-   * not added (the rows inserted before or after it go where it was).
+   * not added. The rows inserted before or after a removed row take its
+   * place, in the order they would have with the row there.
    */
   private applyToRowsAddedInBatch(
     operations: DataSourceOperation<T>[],
@@ -161,25 +162,34 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
       DataSourceOperation<T>,
       { type: 'insert'; nodePath?: never }
     >;
+    type AddedRow = {
+      data: T;
+      metadata: any;
+      // the inserts made before or after it, once it was added
+      anchored: AddedInsert[] | null;
+      removed: boolean;
+      // the rows that take the place of a removed row
+      replacedBy: AddedRow[] | null;
+    };
+    type AddedInsert = {
+      operation: Insert;
+      rows: AddedRow[];
+      // its rows took the place of the row it was inserted next to
+      moved: boolean;
+    };
 
     // the rows added so far in the batch, by primary key
-    const addedRows = new Map<any, { insert: Insert; index: number }>();
-    // the inserts of the batch, by the row they go before or after
-    const insertsByAnchor = new Map<any, Insert[]>();
-    const addInsert = (insert: Insert) => {
-      const anchored = insertsByAnchor.get(insert.primaryKey);
-      if (anchored) {
-        anchored.push(insert);
-      } else {
-        insertsByAnchor.set(insert.primaryKey, [insert]);
-      }
-    };
-    const result: DataSourceOperation<T>[] = [];
+    const addedRows = new Map<any, AddedRow>();
+    const result: (DataSourceOperation<T> | AddedInsert)[] = [];
     // after a replace-all, the rows in the data now are gone
     let replacedAll = false;
-    // the slot of a removed row, until the end
-    const REMOVED = {} as T;
-    let removedSome = false;
+    // a row in the data is not one of the rows added
+    const addedRow = (primaryKey: any) => {
+      const row = addedRows.get(primaryKey);
+      return row && (replacedAll || !this.getDataByPrimaryKey(primaryKey))
+        ? row
+        : undefined;
+    };
 
     for (const operation of operations) {
       if (operation.type === 'replace-all') {
@@ -189,12 +199,26 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
         continue;
       }
       if (operation.type === 'insert' && !operation.nodePath) {
-        // a copy, so the array given to the api is not changed
-        const insert: Insert = { ...operation, array: [...operation.array] };
-        insert.array.forEach((data, index) => {
-          addedRows.set(this.toPrimaryKey(data), { insert, index });
+        const insert: AddedInsert = {
+          operation,
+          rows: operation.array.map((data) => ({
+            data,
+            metadata: operation.metadata,
+            anchored: null,
+            removed: false,
+            replacedBy: null,
+          })),
+          moved: false,
+        };
+        // after a replace-all, the rows inserted go at the end, in the order
+        // of the changes, whatever row they were inserted next to
+        const anchor = replacedAll ? undefined : addedRow(operation.primaryKey);
+        if (anchor) {
+          (anchor.anchored ??= []).push(insert);
+        }
+        insert.rows.forEach((row) => {
+          addedRows.set(this.toPrimaryKey(row.data), row);
         });
-        addInsert(insert);
         result.push(insert);
         continue;
       }
@@ -210,8 +234,8 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
       const primaryKeys: any[] = [];
 
       operation.primaryKeys.forEach((primaryKey, index) => {
-        const added = addedRows.get(primaryKey);
-        if (!added || (!replacedAll && this.getDataByPrimaryKey(primaryKey))) {
+        const added = addedRow(primaryKey);
+        if (!added) {
           if (operation.type === 'update') {
             array.push(operation.array[index]);
           }
@@ -219,57 +243,34 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           return;
         }
 
-        const { insert, index: addedIndex } = added;
-
         if (operation.type === 'update') {
-          insert.array[addedIndex] = {
-            ...insert.array[addedIndex],
-            ...operation.array[index],
-          };
+          added.data = { ...added.data, ...operation.array[index] };
           return;
         }
 
-        // removed: the rows inserted before or after it go where it was
-        const anchoredToIt = insertsByAnchor.get(primaryKey);
-        if (anchoredToIt) {
-          const nearestRow = (step: 1 | -1) => {
-            for (
-              let i = addedIndex + step;
-              i >= 0 && i < insert.array.length;
-              i += step
-            ) {
-              if (insert.array[i] !== REMOVED) {
-                return i;
-              }
-            }
-            return -1;
-          };
-          // after the row before it in its insert, or else where its insert
-          // goes
-          let anchor = insert.primaryKey;
-          let position = insert.position;
-          const previous = nearestRow(-1);
-          const next =
-            previous === -1 && position === 'before' ? nearestRow(1) : -1;
-          if (previous !== -1) {
-            anchor = this.toPrimaryKey(insert.array[previous]);
-            position = 'after';
-          } else if (next !== -1) {
-            // before the next row of its insert, not before the row the
-            // insert goes before: two rows inserted before the same row in a
-            // batch are not placed right
-            anchor = this.toPrimaryKey(insert.array[next]);
-          }
-          insertsByAnchor.delete(primaryKey);
-          anchoredToIt.forEach((other) => {
-            other.primaryKey = anchor;
-            other.position = position;
-            addInsert(other);
-          });
-        }
-        insert.array[addedIndex] = REMOVED;
+        added.removed = true;
         addedRows.delete(primaryKey);
-        removedSome = true;
+
+        const anchored = added.anchored;
+        if (anchored) {
+          // as with the row there: the rows inserted before it, in the order
+          // of the calls, then the rows inserted after it, the last call first
+          const replacedBy: AddedRow[] = [];
+          anchored.forEach((insert) => {
+            if (insert.operation.position === 'before') {
+              insert.moved = true;
+              replacedBy.push(...insert.rows);
+            }
+          });
+          for (let i = anchored.length - 1; i >= 0; i--) {
+            const insert = anchored[i];
+            if (insert.operation.position === 'after') {
+              insert.moved = true;
+              replacedBy.push(...insert.rows);
+            }
+          }
+          added.replacedBy = replacedBy;
+        }
       });
 
       if (primaryKeys.length === operation.primaryKeys.length) {
@@ -283,17 +284,59 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
       }
     }
 
-    if (!removedSome) {
-      return result;
-    }
-
-    return result.filter((operation) => {
-      if (operation.type !== 'insert' || operation.nodePath) {
-        return true;
+    // the rows of an insert, a removed row replaced by the rows that take its
+    // place
+    const rowsOf = (insert: AddedInsert) => {
+      const rows: AddedRow[] = [];
+      const stack = insert.rows.slice().reverse();
+      while (stack.length) {
+        const row = stack.pop()!;
+        if (!row.removed) {
+          rows.push(row);
+        } else if (row.replacedBy) {
+          for (let i = row.replacedBy.length - 1; i >= 0; i--) {
+            stack.push(row.replacedBy[i]);
+          }
+        }
       }
-      operation.array = operation.array.filter((data) => data !== REMOVED);
-      return operation.array.length > 0;
+      return rows;
+    };
+
+    const operationsToCommit: DataSourceOperation<T>[] = [];
+
+    result.forEach((item) => {
+      if (!('rows' in item)) {
+        operationsToCommit.push(item);
+        return;
+      }
+      if (item.moved) {
+        return;
+      }
+      // a new array, so the one given to the api is not changed. The rows
+      // that came from another insert keep its metadata: one insert for each
+      // run of rows with the same metadata, after the last row of the one
+      // before
+      let insert: Insert | null = null;
+      rowsOf(item).forEach((row) => {
+        if (!insert || insert.metadata !== row.metadata) {
+          insert = insert
+            ? {
+                ...item.operation,
+                array: [],
+                position: 'after',
+                primaryKey: this.toPrimaryKey(
+                  insert.array[insert.array.length - 1],
+                ),
+                metadata: row.metadata,
+              }
+            : { ...item.operation, array: [], metadata: row.metadata };
+          operationsToCommit.push(insert);
+        }
+        insert.array.push(row.data);
+      });
     });
+
+    return operationsToCommit;
   }
 
   private commitOperations(operations: DataSourceOperation<T>[]) {

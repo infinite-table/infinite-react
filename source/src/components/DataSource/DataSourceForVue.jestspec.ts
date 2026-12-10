@@ -609,6 +609,61 @@ describe('Vue DataSource', () => {
       ['bob', 'alice', 'carol', 'p7', 'p8'],
     ],
     [
+      'two rows inserted after a removed row that was inserted at the start',
+      [
+        (api) => api.insertData(person(4), { position: 'start' }),
+        (api) =>
+          api.insertData(person(7), { position: 'after', primaryKey: 4 }),
+        (api) =>
+          api.insertData(person(8), { position: 'after', primaryKey: 4 }),
+        (api) => api.removeDataByPrimaryKey(4),
+      ],
+      ['p8', 'p7', 'bob', 'alice', 'carol'],
+    ],
+    [
+      'rows inserted before and after a removed row that was inserted before a row',
+      [
+        (api) =>
+          api.insertData(person(4), { position: 'before', primaryKey: 2 }),
+        (api) =>
+          api.insertData(person(7), { position: 'before', primaryKey: 4 }),
+        (api) =>
+          api.insertData(person(8), { position: 'after', primaryKey: 4 }),
+        (api) =>
+          api.insertData(person(9), { position: 'after', primaryKey: 4 }),
+        (api) => api.removeDataByPrimaryKey(4),
+      ],
+      ['bob', 'p7', 'p9', 'p8', 'alice', 'carol'],
+    ],
+    [
+      'rows inserted after added rows, then the last added row removed',
+      [
+        (api) => api.addDataArray([person(4), person(5)]),
+        (api) =>
+          api.insertData(person(7), { position: 'after', primaryKey: 4 }),
+        (api) =>
+          api.insertData(person(8), { position: 'after', primaryKey: 5 }),
+        (api) => api.removeDataByPrimaryKey(5),
+      ],
+      ['bob', 'alice', 'carol', 'p4', 'p7', 'p8'],
+    ],
+    [
+      'a row inserted after a row of the data and one after a removed row inserted after it',
+      [
+        (api) =>
+          api.insertDataArray([person(5), person(6)], {
+            position: 'after',
+            primaryKey: 1,
+          }),
+        (api) =>
+          api.insertData(person(8), { position: 'after', primaryKey: 1 }),
+        (api) =>
+          api.insertData(person(7), { position: 'after', primaryKey: 5 }),
+        (api) => api.removeDataByPrimaryKey(5),
+      ],
+      ['bob', 'p8', 'p7', 'p6', 'alice', 'carol'],
+    ],
+    [
       'rows removed by data object',
       [
         (api) => api.addDataArray([person(4), person(5), person(6)]),
