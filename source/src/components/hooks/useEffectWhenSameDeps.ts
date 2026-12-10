@@ -16,7 +16,9 @@ export const useEffectWhenSameDeps = (
   depsRef.current = deps;
 
   const effectDepsRef = useRef<any[]>(['same']);
-  const effectDeps = sameDeps ? [Date.now()] : effectDepsRef.current;
+  // a new object: the effect runs again (no Date.now() while rendering, and
+  // two renders in the same millisecond still differ)
+  const effectDeps = sameDeps ? [{}] : effectDepsRef.current;
   effectDepsRef.current = effectDeps;
 
   const callbackRef = useRef(callback);

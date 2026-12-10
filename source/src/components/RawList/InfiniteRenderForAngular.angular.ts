@@ -2,6 +2,7 @@ import {
   AfterRenderRef,
   AfterViewChecked,
   ComponentRef,
+  DOCUMENT,
   Directive,
   ElementRef,
   EmbeddedViewRef,
@@ -245,6 +246,8 @@ export class InfiniteRender implements OnChanges, AfterViewChecked, OnDestroy {
   private readonly vcr = inject(ViewContainerRef);
   private readonly injector = inject(Injector);
   private readonly anchor = inject<ElementRef<Comment>>(ElementRef);
+  // not the global `document`: in server rendering there is none
+  private readonly document = inject(DOCUMENT);
 
   private rendered: RenderedLeaf[] = [];
 
@@ -325,7 +328,10 @@ export class InfiniteRender implements OnChanges, AfterViewChecked, OnDestroy {
         } else {
           this.destroyLeaf(current);
           structureChanged = true;
-          next.push({ kind: 'text', node: document.createTextNode(leaf.text) });
+          next.push({
+            kind: 'text',
+            node: this.document.createTextNode(leaf.text),
+          });
         }
         continue;
       }

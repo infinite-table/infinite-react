@@ -455,4 +455,7 @@ const DragListComponent = defineComponent({
   },
 });
 
-export const DragList = Object.assign(DragListComponent, { DraggableItem });
+// typed by hand, see InfiniteTable in InfiniteTableForVue.vue.ts
+export const DragList: typeof DragListComponent & {
+  DraggableItem: typeof DraggableItem;
+} = Object.assign(DragListComponent, { DraggableItem });
