@@ -58,7 +58,7 @@ When then pass the <DPropLink name="sortTypes"/> to the `<DataSource />` compone
 
 <DemoDescription>
 
-In this example, the `birthDate` column contains dates as strings, so we have to define a custom column.type and sort type.
+In this example, the `birthDate` column contains dates as `'MM/DD/YYYY'` strings, such as `'04/20/1990'`. Date strings in a format other than ISO need a custom column.type and sort type, so the `datestring` sort type reads the month, day and year of each string.
 
 </DemoDescription>
 
