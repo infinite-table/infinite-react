@@ -63,33 +63,34 @@ type Font = {
   style: 'normal';
 };
 
-/**
- * The site's fonts, as TTF from Google Fonts (the renderer can't read woff2).
- * Without the network, the renderer's own sans font is used.
- */
-let fontsPromise: Promise<Font[]> | null = null;
-function loadFonts(): Promise<Font[]> {
-  fontsPromise ??= (async () => {
-    try {
-      const css = await fetch(
-        'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@600&family=JetBrains+Mono:wght@500',
-      ).then((r) => r.text());
-      const urls = [...css.matchAll(/url\((https:[^)]+\.ttf)\)/g)].map(
-        (m) => m[1],
-      );
-      const [plex, mono] = await Promise.all(
-        urls.slice(0, 2).map((url) => fetch(url).then((r) => r.arrayBuffer())),
-      );
-      if (!plex || !mono) return [];
-      return [
-        { name: 'IBM Plex Sans', data: plex, weight: 600, style: 'normal' },
-        { name: 'JetBrains Mono', data: mono, weight: 500, style: 'normal' },
-      ];
-    } catch {
-      return [];
-    }
-  })();
-  return fontsPromise;
+/** Reads a file of src/fonts/og: the site's fonts as TTF (the renderer can't read woff2). */
+function readFont(file: string): ArrayBuffer {
+  const buffer = fs.readFileSync(
+    path.join(process.cwd(), 'src/fonts/og', file),
+  );
+  return buffer.buffer.slice(
+    buffer.byteOffset,
+    buffer.byteOffset + buffer.byteLength,
+  ) as ArrayBuffer;
+}
+
+let fonts: Font[] | null = null;
+function loadFonts(): Font[] {
+  fonts ??= [
+    {
+      name: 'IBM Plex Sans',
+      data: readFont('IBMPlexSans-SemiBold.ttf'),
+      weight: 600,
+      style: 'normal',
+    },
+    {
+      name: 'JetBrains Mono',
+      data: readFont('JetBrainsMono-Medium.ttf'),
+      weight: 500,
+      style: 'normal',
+    },
+  ];
+  return fonts;
 }
 
 const MONO = 'JetBrains Mono, monospace';
@@ -579,10 +580,9 @@ export async function GET(
   if (!card) {
     return new Response('Not found', { status: 404 });
   }
-  const fonts = await loadFonts();
   return new ImageResponse(<Card card={card} />, {
     width: WIDTH,
     height: HEIGHT,
-    fonts: fonts.length ? fonts : undefined,
+    fonts: loadFonts(),
   });
 }

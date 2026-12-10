@@ -73,7 +73,7 @@
 }
 
 @theme inline {
-  /* next/font sets --font-plex-sans and --font-jetbrains-mono on <html> */
+  /* src/fonts/fonts.css sets --font-plex-sans and --font-jetbrains-mono */
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, -apple-system,
     'Segoe UI', sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo,
