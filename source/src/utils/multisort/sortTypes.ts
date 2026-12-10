@@ -81,12 +81,55 @@ export const stringComparator = function (
     : first.localeCompare(second);
 };
 
+// a string that is a plain number, eg epoch milliseconds or 20230115
+const NUMBER_STRING = /^\s*[+-]?\d+(\.\d+)?\s*$/;
+
+const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/**
+ * The time of a "YYYY-MM-DD" string, the same as toDateValue gives, without
+ * a regular expression: date strings are read once per row in a sort.
+ * Undefined when the string has another format (or a year below 100, which
+ * toDateValue reads in its own way).
+ */
+function dateOnlyStringTime(value: string): number | undefined {
+  if (value.length !== 10 || value[4] !== '-' || value[7] !== '-') {
+    return undefined;
+  }
+  let y = 0;
+  let m = 0;
+  let d = 0;
+  for (let i = 0; i < 10; i++) {
+    if (i === 4 || i === 7) {
+      continue;
+    }
+    const digit = value.charCodeAt(i) - 48;
+    if (digit < 0 || digit > 9) {
+      return undefined;
+    }
+    if (i < 4) {
+      y = y * 10 + digit;
+    } else if (i < 7) {
+      m = m * 10 + digit;
+    } else {
+      d = d * 10 + digit;
+    }
+  }
+  if (y < 100 || m < 1 || m > 12 || d < 1) {
+    return y < 100 ? undefined : NaN;
+  }
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const days = m === 2 && leap ? 29 : DAYS_IN_MONTH[m - 1];
+  return d > days ? NaN : new Date(y, m - 1, d).getTime();
+}
+
 /**
  * The time of a value of a date column, for sorting: a `Date`, epoch
  * milliseconds, an ISO date or date-time string (read the way the grid
  * formats it, see toDateValue), or an object whose `valueOf()` is a time
- * (eg a dayjs or moment date). NaN for a value that isn't a date: null,
- * undefined, an empty or other string, an invalid date.
+ * (eg a dayjs or moment date). A string that is a plain number is sorted as
+ * that number, as before ISO strings were read. NaN for a value that isn't
+ * a date: null, undefined, an empty or other string, an invalid date.
  */
 export function toSortTime(value: unknown): number {
   if (value instanceof Date) {
@@ -96,8 +139,15 @@ export function toSortTime(value: unknown): number {
     return Number.isFinite(value) ? value : NaN;
   }
   if (typeof value === 'string') {
+    const time = dateOnlyStringTime(value);
+    if (time !== undefined) {
+      return time;
+    }
     const date = toDateValue(value);
-    return date ? date.getTime() : NaN;
+    if (date) {
+      return date.getTime();
+    }
+    return NUMBER_STRING.test(value) ? Number(value) : NaN;
   }
   if (value != null && typeof value === 'object') {
     const time = Number(value);
@@ -110,7 +160,7 @@ export function toSortTime(value: unknown): number {
  * Values that aren't dates (NaN) are equal to each other and come before
  * all dates, so the order is the same on every sort.
  */
-function compareSortTimes(first: number, second: number): number {
+export function compareSortTimes(first: number, second: number): number {
   if (first !== first) {
     return second !== second ? 0 : -1;
   }

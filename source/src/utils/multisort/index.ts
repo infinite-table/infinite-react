@@ -3,9 +3,11 @@ import { treeTraverse } from '../groupAndPivot/treeUtils';
 import { flipSortDirs } from './flipSortDirs';
 import { sortByNumber, SORT_BY_NUMBER_MIN_LENGTH } from './sortByNumber';
 import TYPES, {
+  compareSortTimes,
   createDateComparatorForOneSort,
   dateComparator,
   numberComparator,
+  toSortTime,
 } from './sortTypes';
 import { devWarning } from '../../devChecks/devWarning';
 
@@ -133,7 +135,8 @@ export const multisort = <T>(
   // which is even faster than reusing the order of the last sort
   if (
     !sortByNumberIfPossible(plainSortInfo, array, get) &&
-    !(lastSort && !get && sortFromLastSort(plainSortInfo, array, lastSort))
+    !(lastSort && !get && sortFromLastSort(plainSortInfo, array, lastSort)) &&
+    !sortWithDateTimes(plainSortInfo, array, get)
   ) {
     array.sort(getMultisortFunction<T>(plainSortInfo, get));
   }
@@ -331,6 +334,107 @@ function sortByNumberIfPossible<T>(
     },
     info.dir,
   );
+}
+
+function isDateSort<T>(info: MultisortInfo<T>): boolean {
+  if (!info || info.fn || !info.type || !Math.sign(info.dir)) {
+    return false;
+  }
+  const type = Array.isArray(info.type) ? info.type[0] : info.type;
+
+  // the type could be overridden with a custom comparator
+  return multisort.knownTypes[type] === dateComparator;
+}
+
+/**
+ * A sort with the built-in date comparator reads the time of each value
+ * once, before sorting: reading a date string takes much longer than
+ * comparing two times, and a sort compares every value many times. The
+ * indexes of the items are sorted, in the order the comparators would give
+ * (a stable sort), then the items are put in that order.
+ *
+ * Returns false, with the array untouched, when no sort uses the date
+ * comparator.
+ */
+function sortWithDateTimes<T>(
+  sortInfo: MultisortInfo<T>[],
+  array: T[],
+  get?: (item: any) => T,
+): boolean {
+  const len = array.length;
+
+  if (len < 2 || !sortInfo.some(isDateSort)) {
+    return false;
+  }
+
+  // the items as the comparators see them
+  const items = get ? array.map(get) : array;
+
+  const compareFns: ((first: number, second: number) => number)[] = [];
+
+  for (const info of sortInfo) {
+    if (!isDateSort(info)) {
+      const fn = getSingleSortFunction(info);
+      if (fn) {
+        compareFns.push((first, second) => fn(items[first], items[second]));
+      }
+      continue;
+    }
+
+    const { field, valueGetter } = info;
+    const dir = info.dir < 0 ? -1 : 1;
+    const times = new Float64Array(len);
+    // the same date string is often in many rows
+    const stringTimes = new Map<string, number>();
+
+    for (let i = 0; i < len; i++) {
+      const item = items[i];
+      const value = valueGetter
+        ? valueGetter(item)
+        : field
+        ? item[field]
+        : item;
+
+      if (typeof value === 'string') {
+        let time = stringTimes.get(value);
+        if (time === undefined) {
+          time = toSortTime(value);
+          stringTimes.set(value, time);
+        }
+        times[i] = time;
+      } else {
+        times[i] = toSortTime(value);
+      }
+    }
+
+    compareFns.push((first, second) => {
+      const result = compareSortTimes(times[first], times[second]);
+      return result === 0 ? result : dir * result;
+    });
+  }
+
+  const count = compareFns.length;
+  const indexes: number[] = new Array(len);
+  for (let i = 0; i < len; i++) {
+    indexes[i] = i;
+  }
+
+  indexes.sort((first, second) => {
+    for (let k = 0; k < count; k++) {
+      const result = compareFns[k](first, second);
+      if (result !== 0) {
+        return result;
+      }
+    }
+    return 0;
+  });
+
+  const original = array.slice();
+  for (let i = 0; i < len; i++) {
+    array[i] = original[indexes[i]];
+  }
+
+  return true;
 }
 
 const getSingleSortFunction = <T>(info: MultisortInfo<T>) => {
