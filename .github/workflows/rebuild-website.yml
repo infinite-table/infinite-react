@@ -9,6 +9,13 @@ on:
     branches:
       - '**'
   workflow_call:
+    inputs:
+      # the release passes its branch: by then the branch has the commit with
+      # the new version, which the commit that started the release doesn't
+      ref:
+        description: The branch or commit to build. Empty for the commit of the event.
+        type: string
+        required: false
   # by hand, from the Actions tab or `gh workflow run`
   workflow_dispatch:
   issues:
@@ -59,6 +66,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
 
       # pnpm, in the version of the root package.json's "packageManager"
       - uses: pnpm/action-setup@v6
@@ -114,7 +123,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          pnpm run deploy --message "$GITHUB_SHA"
+          pnpm run deploy --message "$(git rev-parse HEAD)"
           echo "url=https://infinite-table.com" >> "$GITHUB_OUTPUT"
 
       # <branch>.previews.infinite-table.com (see www/site-worker/README.md)

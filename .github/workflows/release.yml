@@ -155,4 +155,8 @@ jobs:
     needs: release
     name: 'Rebuilds website'
     uses: ./.github/workflows/rebuild-website.yml
+    # the branch, not the commit of the push: the release has added the commit
+    # with the new version, and the site shows that version (llms.md)
+    with:
+      ref: ${{ github.ref_name }}
     secrets: inherit
