@@ -1,6 +1,6 @@
 ---
 name: infinite-dev
-description: "Use BEFORE writing or changing code that uses Infinite Table (the @infinite-table/infinite-react, infinite-vue or infinite-angular data grid), and when adding this grid to a React, Vue or Angular app. Covers DataSource and InfiniteTable, columns, sorting, filtering, grouping, pivoting, aggregations, lazy loading and server data, selection, editing, tree data, master-detail, Excel and CSV export, themes and dark mode. Also use when an Infinite Table grid is too small or empty, or doesn't sort, filter, edit or follow dark mode as expected. Not for other data grids."
+description: "Use BEFORE writing or changing code that uses Infinite Table (the @infinite-table/infinite-react, infinite-vue or infinite-angular data grid), and when adding this grid to a React, Vue or Angular app. Covers DataSource and InfiniteTable, columns, sorting, filtering, grouping, pivoting, aggregations, lazy loading and server data, selection, editing, tree data, master-detail, Excel and CSV export, themes and dark mode. Also use when an Infinite Table grid is too small or empty, doesn't sort, filter, edit or follow dark mode as expected, or prints a warning with a code such as LAYOUT001. Not for other data grids."
 ---
 
 # Building with Infinite Table
@@ -18,6 +18,8 @@ Most mistakes with Infinite Table compile. The grid renders, but it's 100px high
 Read the file of your framework: it has a complete grid to start from, and what differs from the other frameworks. Each framework has its own package. Never install the React one in a Vue or Angular app.
 
 If the package isn't installed, install its latest version with the project's package manager. If it is, its version is in `node_modules/<package>/package.json`.
+
+Use 12.1.1 or later. Older versions fail in setups that new apps have by default: `next build` stops in Next.js 16 apps with `cacheComponents` ("Date.now() in a Client Component"), Angular server rendering logs `requestAnimationFrame is not defined`, and with `skipLibCheck: false` TypeScript reports errors in the types of the React and Vue packages. If the project has an older version, update it.
 
 ## 2. Look it up
 
@@ -120,6 +122,7 @@ Check for a built-in feature before you write one. Sorting, filters, groups, tot
 
 1. Run the project's type check or build.
 2. If you can open a browser, look at the page. The grid fills the space it should, and the rows aren't empty. Click a number header and a date header twice and look at the order. Try whatever you added: a filter, an edit, a group, dark mode.
-3. Read the console. The grid reports refused formats, deprecated props and failed `data` functions there, and duplicate ids when the `DataSource` has a `debugId`. The note about the free version is expected: without a license key, the grid shows a "Powered by Infinite Table" link in its footer. Leave the footer alone. A key comes from an environment variable and goes in the `licenseKey` prop, never in the code.
+3. Read the console while the app runs in development, with its dev server: a production build leaves the checks out. Since 12.1.0 the grid warns there, with a code, about mistakes that compile: no height (`LAYOUT001`), the CSS file not loaded (`CSS001`), a misspelled `field` (`COL001`), a column with nothing to show (`COL003`), two rows with the same primary key or a `primaryKey` the rows don't have (`DS002`), and in React and Vue a prop on the wrong component (`PROP001`), a controlled prop that nothing updates (`PROP002`) and `columns` created on every render (`COL002`). Each message says how to fix it and links to its entry on https://infinite-table.com/docs/reference/error-codes.md. Fix every one. The note about the free version is expected: without a license key, the grid shows a "Powered by Infinite Table" link in its footer. Leave the footer alone. A key comes from an environment variable and goes in the `licenseKey` prop, never in the code.
+4. Don't check the rows in a jsdom test (Jest, or Vitest with `environment: 'jsdom'`): jsdom has no layout, so the grid renders no rows there, and the layout checks don't run. Check them in a browser, with Playwright for example, and test your own functions on their own.
 
 Tell the user which docs pages you used, and what you couldn't check.
