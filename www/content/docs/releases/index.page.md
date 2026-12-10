@@ -7,6 +7,10 @@ angular:
   description: All releases | Infinite Table DataGrid for Angular
 ---
 
+## 12.1.1
+
+- The license footer follows the grid's dark mode: when the grid is dark (from the `infinite-theme-mode--dark` className, the OS setting or the theme), the "Powered by Infinite Table" footer and the footer for an invalid key are dark too. The license check also keeps more of the footer's styles: besides its colours and visibility, its position, size, transform, clipping, overflow, margin and z-index.
+
 ## 12.1.0
 
 - [Development warnings](/docs/learn/development-warnings) about likely mistakes, each with a code and an entry on [Error Codes](/docs/reference/error-codes). New checks: `CSS001` (the CSS file isn't loaded), `LAYOUT001` (the grid has no height), `DS002` (two rows with the same primary key, or none), `COL001` (a misspelled column `field`), `COL003` (a column with nothing to show), `PROP003` (a prop and its default, both passed) and, in React and Vue, `PROP001` (a prop on the wrong component), `PROP002` (a change of a controlled prop that nothing listens to) and `COL002` (new `columns` on almost every render).
