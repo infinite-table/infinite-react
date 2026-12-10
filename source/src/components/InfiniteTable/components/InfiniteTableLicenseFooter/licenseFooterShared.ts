@@ -140,13 +140,6 @@ export function getLicenseFooterStyles(invalid: boolean) {
 }
 
 /**
- * The smallest height of the footer: the size of its text (1em) and its
- * padding. It renders taller, with the line height, so this only stops a
- * small `line-height` from shrinking it.
- */
-const LICENSE_FOOTER_MIN_HEIGHT = `calc(1em + 2 * ${ThemeVars.spacing[2]})`;
-
-/**
  * What the license check puts back on the footer, with `!important`, besides
  * the colours: CSS property names, as `style.setProperty` takes them. The
  * values are the ones it renders with, so it looks the same.
@@ -185,10 +178,12 @@ const ENFORCED_FOOTER_STYLE: StyleMap = {
   rotate: 'none',
   scale: 'none',
   zoom: '1',
-  // not shrunk
+  // not shrunk. `min-height: auto`, as it renders: in the flex column of the
+  // grid it keeps the footer as tall as its content. A larger minimum would
+  // make it taller in an app with a `line-height` below 1
   'box-sizing': 'border-box',
   height: 'auto',
-  'min-height': LICENSE_FOOTER_MIN_HEIGHT,
+  'min-height': 'auto',
   'max-height': 'none',
   width: 'auto',
   'max-width': 'none',

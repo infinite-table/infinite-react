@@ -81,7 +81,8 @@ export class InfiniteTableLicenseFooter {
     // after the render (React: a layout effect, Vue: onMounted and a post
     // watch), so before the footer is painted it gets the colours of the
     // grid's mode; again after a render that changed `invalid`. In the
-    // browser only; stopped when the footer is destroyed
+    // browser only (HTML rendered on the server has the light colours until
+    // it is hydrated); stopped when the footer is destroyed
     afterRenderEffect((onCleanup) => {
       const invalid = this.invalid();
       untracked(() => {

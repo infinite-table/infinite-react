@@ -30,7 +30,8 @@ export const InfiniteTableLicenseFooter = defineComponent({
     };
 
     // once the footer is in the page, before it is painted: it gets the
-    // colours of the grid's mode (in the browser only, not in SSR)
+    // colours of the grid's mode. In the browser only, not in SSR: HTML
+    // rendered on the server has the light colours until it is hydrated
     onMounted(startEnforcing);
     // after the render that changed the styles
     watch(() => props.invalid, startEnforcing, { flush: 'post' });

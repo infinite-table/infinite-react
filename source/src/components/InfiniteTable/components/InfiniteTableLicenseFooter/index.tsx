@@ -13,9 +13,11 @@ import {
   LICENSE_FOOTER_LINK,
 } from './licenseFooterShared';
 
-// in the browser, a layout effect: the footer gets the colours of the grid's
-// mode before it is painted. On the server a plain effect, which React skips
-// there (React 18 warns about a layout effect on the server)
+// in the browser, a layout effect: a footer rendered in the browser gets the
+// colours of the grid's mode before it is painted (HTML rendered on the
+// server has the light colours until it is hydrated). On the server a plain
+// effect, which React skips there (React 18 warns about a layout effect on
+// the server)
 const useBrowserLayoutEffect =
   typeof document !== 'undefined' ? useLayoutEffect : useEffect;
 
