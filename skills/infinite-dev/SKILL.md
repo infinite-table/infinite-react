@@ -19,7 +19,16 @@ Read the file of your framework: it has a complete grid to start from, and what 
 
 If the package isn't installed, install its latest version with the project's package manager. If it is, its version is in `node_modules/<package>/package.json`.
 
-Use 12.1.1 or later. Older versions fail in setups that new apps have by default: `next build` stops in Next.js 16 apps with `cacheComponents` ("Date.now() in a Client Component"), Angular server rendering logs `requestAnimationFrame is not defined`, and with `skipLibCheck: false` TypeScript reports errors in the types of the React and Vue packages. If the project has an older version, update it.
+The release notes say what each version added, changed and fixed, newest first. When the installed version isn't the latest, read the notes of the versions after it:
+
+```bash
+P=@infinite-table/infinite-react                     # or infinite-vue, infinite-angular
+V=$(node -p "require('$P/package.json').version")   # installed
+npm view $P version                                  # latest
+curl -sL https://infinite-table.com/docs/releases/index.md | awk -v v="$V" '$1 == "##" && $2 == v { exit } { print }'
+```
+
+Read them before you work around an error in the grid, or write something that the docs describe and the installed types don't have: a later version may have fixed or added it. Then update the package, or tell the user which version has it. A version in the notes that npm doesn't have yet isn't released.
 
 ## 2. Look it up
 
@@ -67,7 +76,7 @@ curl -sL $R/datasource-props/index.md | sed -n '/^### shouldReloadData /,/^### /
 curl -sL $R/infinite-table-props.md | sed -n '/^### columns.valueFormat /,/^### /p'
 ```
 
-The docs are for the latest version. If the project has an older one and the two disagree, the installed types are right.
+The docs are for the latest version. If the project has an older one and the two disagree, the installed types are right, and the release notes say which version changed it.
 
 ## 3. What goes where
 
@@ -123,6 +132,6 @@ Check for a built-in feature before you write one. Sorting, filters, groups, tot
 1. Run the project's type check or build.
 2. If you can open a browser, look at the page. The grid fills the space it should, and the rows aren't empty. Click a number header and a date header twice and look at the order. Try whatever you added: a filter, an edit, a group, dark mode.
 3. Read the console while the app runs in development, with its dev server: a production build leaves the checks out. Since 12.1.0 the grid warns there, with a code, about mistakes that compile: no height (`LAYOUT001`), the CSS file not loaded (`CSS001`), a misspelled `field` (`COL001`), a column with nothing to show (`COL003`), two rows with the same primary key or a `primaryKey` the rows don't have (`DS002`), and in React and Vue a prop on the wrong component (`PROP001`), a controlled prop that nothing updates (`PROP002`) and `columns` created on every render (`COL002`). Each message says how to fix it and links to its entry on https://infinite-table.com/docs/reference/error-codes.md. Fix every one. The note about the free version is expected: without a license key, the grid shows a "Powered by Infinite Table" link in its footer. Leave the footer alone. A key comes from an environment variable and goes in the `licenseKey` prop, never in the code.
-4. Don't check the rows in a jsdom test (Jest, or Vitest with `environment: 'jsdom'`): jsdom has no layout, so the grid renders no rows there, and the layout checks don't run. Check them in a browser, with Playwright for example, and test your own functions on their own.
+4. Don't check the rows in a jsdom test (Jest, or Vitest with `environment: 'jsdom'`): jsdom has no layout, so the grid can't render them, and the layout checks don't run. Up to 12.1.0 the grid also throws there (`… is not a constructor`) unless the test defines `ResizeObserver`. Check the rows in a browser, with Playwright for example, and test your own functions on their own.
 
 Tell the user which docs pages you used, and what you couldn't check.
