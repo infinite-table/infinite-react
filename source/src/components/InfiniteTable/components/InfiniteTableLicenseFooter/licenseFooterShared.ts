@@ -187,6 +187,17 @@ const ENFORCED_FOOTER_STYLE: StyleMap = {
   'max-height': 'none',
   width: 'auto',
   'max-width': 'none',
+  // the text: not squeezed or spread out, shrunk, stroked, shadowed, or
+  // replaced (`content` replaces what an element shows, not only in
+  // ::before and ::after). As it renders without an app style setting them
+  'letter-spacing': 'normal',
+  'word-spacing': 'normal',
+  'font-size-adjust': 'none',
+  '-webkit-text-stroke': '0px',
+  'text-shadow': 'none',
+  content: 'normal',
+  // no outline, which is drawn over the content: the footer can't be focused
+  outline: 'none',
 };
 
 /** The same for the "Infinite Table" link. */
@@ -221,6 +232,17 @@ const ENFORCED_LINK_STYLE: StyleMap = {
   'max-height': 'none',
   width: 'auto',
   'max-width': 'none',
+  'letter-spacing': 'normal',
+  'word-spacing': 'normal',
+  'font-size-adjust': 'none',
+  '-webkit-text-stroke': '0px',
+  'text-shadow': 'none',
+  content: 'normal',
+  // the outline is the app's or the browser's, as it shows the keyboard
+  // focus. With an offset of 0 it is drawn around the link, not over its
+  // text (the default offset, so the focus ring looks the same unless the
+  // app moves it in or out)
+  'outline-offset': '0px',
 };
 
 const setImportant = (node: HTMLElement, style: StyleMap) => {
