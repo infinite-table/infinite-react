@@ -44,6 +44,10 @@ pnpm run migrate       # when there is a new file in migrations/
 pnpm run deploy
 ```
 
+- A site change that needs a new API goes out last: apply the migration,
+  deploy the Worker, then merge. A push to master deploys the site (the
+  "Rebuild website" workflow, whose branch previews also use this API), and
+  nothing deploys the Worker or migrates D1.
 - The Cloudflare account is not in `wrangler.jsonc`: wrangler reads
   `CLOUDFLARE_ACCOUNT_ID` from the untracked `.env`, so a deploy with the
   wrong login fails instead of landing in another account.
