@@ -14,7 +14,9 @@
 //   and it crashes), in Node and in bundles;
 // - both builds export the same names and render the same HTML: the server may
 //   run the production build while the browser runs the development one;
-// - a warning prints with the development build, and not with the other.
+// - a warning prints with the development build, and not with the other;
+// - the type bundle compiles in apps that type-check their dependencies
+//   (`skipLibCheck: false`), for `import` and for `require`.
 //
 // Runs as a step of `build` and `build:vue`. The Angular package has one file
 // and its own checks: check-angular-package.cjs.
@@ -22,6 +24,7 @@
 import { build as esbuild } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -63,7 +66,12 @@ const write = (file, content) => {
 // folder, where the package isn't in a node_modules any more
 fs.cpSync(packageDir, inApp(`node_modules/${pkg.name}`), { recursive: true });
 // the framework comes from source/node_modules, with its own dependencies
-for (const name of isVue ? ['vue', '@vue'] : ['react', 'react-dom']) {
+for (const name of isVue
+  ? ['vue', '@vue']
+  : ['react', 'react-dom', '@types/react', '@types/react-dom']) {
+  fs.mkdirSync(path.dirname(inApp(`node_modules/${name}`)), {
+    recursive: true,
+  });
   fs.symlinkSync(
     fs.realpathSync(path.join(sourceRoot, 'node_modules', name)),
     inApp(`node_modules/${name}`),
@@ -377,6 +385,72 @@ for (const {
   }
 }
 
+// ---- 5. the types compile with skipLibCheck: false
+
+// Many apps check the types of their dependencies too. A type that
+// TypeScript infers can be printed in full in the type bundle, with type
+// parameters that are out of scope there: write such types out in the source
+const ts = createRequire(import.meta.url)('typescript');
+const consumer = `import { DataSource, InfiniteTable } from '${pkg.name}';
+import type { InfiniteTablePropColumns } from '${pkg.name}';
+type Person = { id: number; name: string };
+export const columns: InfiniteTablePropColumns<Person> = { name: { field: 'name' } };
+export const components = [DataSource, InfiniteTable];
+`;
+write('types/consumer.mts', consumer);
+write('types/consumer.cts', consumer);
+const TYPE_CASES = [
+  {
+    label: 'import, moduleResolution: bundler',
+    file: 'types/consumer.mts',
+    options: {
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+    },
+  },
+  {
+    label: 'require, moduleResolution: nodenext',
+    file: 'types/consumer.cts',
+    options: {
+      module: ts.ModuleKind.NodeNext,
+      moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    },
+  },
+];
+for (const { label, file, options } of TYPE_CASES) {
+  const program = ts.createProgram([inApp(file)], {
+    noEmit: true,
+    strict: true,
+    skipLibCheck: false,
+    target: ts.ScriptTarget.ES2022,
+    lib: ['lib.es2022.d.ts', 'lib.dom.d.ts'],
+    // no ambient @types packages: only what the package imports
+    types: [],
+    ...options,
+  });
+  const diagnostics = ts.getPreEmitDiagnostics(program);
+  check(
+    diagnostics.length === 0,
+    `the types don't compile with skipLibCheck: false (${label}), ${
+      diagnostics.length
+    } errors:\n${diagnostics
+      .slice(0, 5)
+      .map((diagnostic) => {
+        const where = diagnostic.file
+          ? `${path.relative(fs.realpathSync(app), diagnostic.file.fileName)}(${
+              diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start)
+                .line + 1
+            }): `
+          : '';
+        return `      ${where}${ts.flattenDiagnosticMessageText(
+          diagnostic.messageText,
+          ' ',
+        )}`;
+      })
+      .join('\n')}`,
+  );
+}
+
 // ----
 
 const folder = path.relative(sourceRoot, packageDir);
@@ -390,5 +464,6 @@ if (problems.length) {
 console.log(
   `${folder}: ${Object.keys(NODE_FILES).length} paths resolve, ` +
     `${devOnlyStrings.length} development-only messages in the development build only, ` +
-    `one copy of the grid and the same HTML in ${CASES.length} setups.`,
+    `one copy of the grid and the same HTML in ${CASES.length} setups, ` +
+    `the types compile with skipLibCheck: false.`,
 );

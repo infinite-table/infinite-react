@@ -7,6 +7,14 @@ angular:
   description: All releases | Infinite Table DataGrid for Angular
 ---
 
+## 12.1.1
+
+- Fixed: `next build` failed for a page with the grid in Next.js apps with `cacheComponents`, which new Next.js 16 apps turn on. The grid read `Date.now()` while it rendered, which Next.js doesn't allow in a prerendered client component.
+- Fixed: Angular server rendering logged `requestAnimationFrame is not defined`, `document is not defined` and `window is not defined` for every page with the grid, and the server HTML had only part of the grid.
+- Fixed: in Vue server rendering, every render of the grid started a timer that was never stopped. A server collected them, and a script that rendered the grid didn't exit.
+- Fixed: the types of the React and Vue packages had errors in apps that type-check their dependencies (`skipLibCheck: false`).
+- Fixed: the grid threw an error where `ResizeObserver` isn't defined, as in jsdom tests.
+
 ## 12.1.0
 
 - [Development warnings](/docs/learn/development-warnings) about likely mistakes, each with a code and an entry on [Error Codes](/docs/reference/error-codes). New checks: `CSS001` (the CSS file isn't loaded), `LAYOUT001` (the grid has no height), `DS002` (two rows with the same primary key, or none), `COL001` (a misspelled column `field`), `COL003` (a column with nothing to show), `PROP003` (a prop and its default, both passed) and, in React and Vue, `PROP001` (a prop on the wrong component), `PROP002` (a change of a controlled prop that nothing listens to) and `COL002` (new `columns` on almost every render).

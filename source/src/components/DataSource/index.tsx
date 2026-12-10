@@ -27,15 +27,35 @@ import {
 
 // import { DataSourceCmp } from './DataSourceCmp';
 import { useDataSourceInternal } from './privateHooks/useDataSource';
-import { DataSourceProps } from './types';
+import {
+  DataSourceComponentActions,
+  DataSourceProps,
+  DataSourceState,
+} from './types';
 import { RowDisabledState } from './RowDisabledState';
 import { useDataSourceSelector } from './publicHooks/useDataSourceSelector';
 import { useMasterRowInfo } from './publicHooks/useDataSourceMasterDetailSelector';
 import { useDataSourceApi } from './publicHooks/useDataSourceApi';
+import type { ManagedComponentStateContextValue } from '../hooks/useComponentState/types';
+
+type ManagedDataSourceContextValue = ManagedComponentStateContextValue<
+  DataSourceState<any>,
+  DataSourceComponentActions<any>
+>;
+
+/**
+ * Typed by hand: the inferred type is printed in full in the type bundle,
+ * thousands of lines with the type parameters of the state functions in
+ * them, which don't compile for apps with `skipLibCheck: false`.
+ */
+type UseManagedDataSource = (props: object) => {
+  contextValue: ManagedDataSourceContextValue;
+  ContextComponent: React.Context<ManagedDataSourceContextValue>;
+};
 
 const {
   // ManagedComponentContextProvider: ManagedDataSourceContextProvider,
-  useManagedComponent: useManagedDataSource,
+  useManagedComponent,
 } = buildManagedComponent({
   debugName: 'DataSource',
   //@ts-ignore
@@ -55,6 +75,9 @@ const {
   //@ts-ignore
   mappedCallbacks: getMappedCallbacks(),
 });
+
+const useManagedDataSource =
+  useManagedComponent as unknown as UseManagedDataSource;
 
 function DataSource<T>(props: DataSourceProps<T>) {
   const { DataSource: DataSourceComponent } = useDataSourceInternal<T>(props);

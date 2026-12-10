@@ -62,6 +62,8 @@ import type {
 
 import { getDebugChannel } from '../../../utils/debugChannel';
 import { PendingColumnFilters } from '../utils/pendingColumnFilters';
+import { now as getNow } from '../../../utils/now';
+
 const EMPTY_OBJECT = {};
 
 export function getCellSelector(cellPosition?: CellPositionByIndex) {
@@ -147,7 +149,7 @@ export function initSetupState<T>({
   } = createBrains(debugId, !!wrapRowsHorizontally);
 
   const domRef = createRef<HTMLDivElement>();
-  const now = Date.now();
+  const now = getNow();
 
   return {
     debugWarnings: new Map<InfiniteTableDebugWarningKey, DebugWarningPayload>(),
@@ -611,7 +613,7 @@ export const mapPropsToState = <T>(params: {
     : props.isRowDetailEnabled || true;
 
   let result = {
-    updatedAt: Date.now(),
+    updatedAt: getNow(),
     isTree: parentState.isTree,
     rowDetailRenderer,
     rowDetailState: rowDetailState as RowDetailState<any> | undefined,
