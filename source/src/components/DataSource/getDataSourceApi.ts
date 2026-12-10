@@ -141,10 +141,80 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     return this.pendingPromise;
   }
 
+  /**
+   * A row added in this batch is not in the data yet, so an update of it,
+   * made before the batch is committed, could not find it: the update goes
+   * into the row that is added instead.
+   */
+  private applyUpdatesToRowsAddedInBatch(
+    operations: DataSourceOperation<T>[],
+  ): DataSourceOperation<T>[] {
+    if (
+      this.getState().isTree ||
+      !operations.some((operation) => operation.type === 'insert')
+    ) {
+      return operations;
+    }
+
+    // the rows added so far in the batch, by primary key
+    const addedRows = new Map<any, { array: T[]; index: number }>();
+    const result: DataSourceOperation<T>[] = [];
+    // after a replace-all, the rows in the data now are gone
+    let replacedAll = false;
+
+    for (const operation of operations) {
+      if (operation.type === 'replace-all') {
+        addedRows.clear();
+        replacedAll = true;
+        result.push(operation);
+        continue;
+      }
+      if (operation.type === 'insert' && !operation.nodePath) {
+        // a copy, so the array given to the api is not changed
+        const array = [...operation.array];
+        array.forEach((data, index) => {
+          addedRows.set(this.toPrimaryKey(data), { array, index });
+        });
+        result.push({ ...operation, array });
+        continue;
+      }
+      if (operation.type !== 'update' || !operation.primaryKeys) {
+        result.push(operation);
+        continue;
+      }
+
+      const array: Partial<T>[] = [];
+      const primaryKeys: any[] = [];
+
+      operation.primaryKeys.forEach((primaryKey, index) => {
+        const added = addedRows.get(primaryKey);
+        if (added && (replacedAll || !this.getDataByPrimaryKey(primaryKey))) {
+          added.array[added.index] = {
+            ...added.array[added.index],
+            ...operation.array[index],
+          };
+          return;
+        }
+        array.push(operation.array[index]);
+        primaryKeys.push(primaryKey);
+      });
+
+      if (primaryKeys.length === operation.primaryKeys.length) {
+        result.push(operation);
+      } else if (primaryKeys.length) {
+        result.push({ ...operation, array, primaryKeys });
+      }
+    }
+
+    return result;
+  }
+
   private commitOperations(operations: DataSourceOperation<T>[]) {
     if (!operations.length) {
       return;
     }
+
+    operations = this.applyUpdatesToRowsAddedInBatch(operations);
 
     const currentCache = this.getState().cache;
 

@@ -461,4 +461,38 @@ describe('Vue DataSource', () => {
     expect(harness.renderedNames()).toEqual(['bob', 'ALICE', 'carol']);
     harness.unmount();
   });
+
+  test('an update of a row added in the same batch is applied', async () => {
+    const harness = mountDataSource({ primaryKey: 'id', data: people });
+    await flush();
+    const api = harness.getContext().dataSourceApi;
+
+    const added = { id: 4, name: 'dan', age: 50 };
+    api.addDataArray([added, { id: 5, name: 'eve', age: 60 }] as any);
+    api.updateData({ id: 4, name: 'DAN' } as any);
+    api.updateDataArray([
+      { id: 5, age: 61 },
+      { id: 1, name: 'BOB' },
+    ] as any);
+    await api.updateData({ id: 4, age: 51 } as any);
+    await flush();
+
+    expect(harness.renderedNames()).toEqual([
+      'BOB',
+      'alice',
+      'carol',
+      'DAN',
+      'eve',
+    ]);
+    expect(api.getDataByPrimaryKey(4)).toEqual({
+      id: 4,
+      name: 'DAN',
+      age: 51,
+    });
+    expect(api.getDataByPrimaryKey(5)).toEqual({ id: 5, name: 'eve', age: 61 });
+    // the object given to addDataArray is not changed
+    expect(added).toEqual({ id: 4, name: 'dan', age: 50 });
+
+    harness.unmount();
+  });
 });
