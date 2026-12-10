@@ -46,10 +46,10 @@ If no custom `renderValue` was specified, the dates would have been formatted us
 
 <Note>
 
-If your dates are not `instanceof Date` but strings or numbers (timestamps) then it's better not to use the <PropLink name="columns.type">column.type="date"</PropLink> but rather to specify a custom <PropLink name="columns.type">column.type</PropLink> along with <DPropLink name="sortTypes"/>.
+A column with <PropLink name="columns.type">column.type="date"</PropLink> sorts `Date` objects, timestamps and ISO date strings, such as `'2026-03-04'`. For dates in another format, use a custom <PropLink name="columns.type">column.type</PropLink> along with <DPropLink name="sortTypes"/>.
 </Note>
 
-For the case when your dates are not actually dates, but date strings (the same applies to timestamps), you have to define your sorting function.
+For date strings in another format, you have to define your sorting function.
 
 ```tsx file="handling-dates.snippet.tsx" region="using-date-strings" neutral
 ```
