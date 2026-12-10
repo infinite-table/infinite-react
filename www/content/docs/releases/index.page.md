@@ -9,6 +9,9 @@ angular:
 
 ## 12.1.1
 
+- With <ExportLink name="pivotTable" />, the <ExportLink name="cell" /> callback is called for the grid's own columns on the [Data sheet](/docs/learn/exporting/exporting-groups-and-pivots#the-data-sheet), and the PivotTable reads the values it returns. Before, those cells had the grid's values as they are: numbers held as text, which Excel doesn't sum, gave a table that couldn't match the grid, and the pivot was written as fixed cells.
+- A value field of a native PivotTable reads the exported column that its reducer's `pivotColumn.inheritFromColumn` names, and takes that column's number format, when the column's cells give the grid's values. So a reducer with a `getter` can read the column that shows its values, without a column of its own on the Data sheet. A reducer whose column doesn't give the grid's values now reads its `field` or `getter` in a column of their own, instead of being left out.
+- Changed: the key columns on the Data sheet of a native PivotTable are named by the headers of the grid's columns for their fields (`Country`, not `country`), so the fields of the PivotTable have the names the grid shows. A `groupBy` or `pivotBy` entry with a `valueGetter` and a `groupField` is named after the column with that id, when there is one.
 - Fixed: `next build` failed for a page with the grid in Next.js apps with `cacheComponents`, which new Next.js 16 apps turn on. The grid read `Date.now()` while it rendered, which Next.js doesn't allow in a prerendered client component.
 - Fixed: Angular server rendering logged `requestAnimationFrame is not defined`, `document is not defined` and `window is not defined` for every page with the grid, and the server HTML had only part of the grid.
 - Fixed: in Vue server rendering, every render of the grid started a timer that was never stopped. A server collected them, and a script that rendered the grid didn't exit.
