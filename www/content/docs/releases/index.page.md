@@ -22,6 +22,7 @@ angular:
 - Fixed: a `type: 'date'` column sorted `Date` objects and timestamps, but not ISO date strings such as `'2026-03-04'`. It sorts ISO strings now. Empty values and values that aren't dates come first in ascending order, in the order they had.
 - Fixed: in a `type: 'number'` column, the built-in editor saved what you typed as a string. A number is saved as a number now. Text that isn't a number, an empty one too, is saved as before. A column with <PropLink name="columns.getValueToPersist" />, or a grid with <PropLink name="persistEdit" />, still gets the text.
 - Fixed: an update of a row added in the same batch was lost: `addDataArray([row])`, then `updateData({ id, ... })` before the batch was committed.
+- Fixed: a removal of a row added in the same batch was lost: `addDataArray([row])`, then `removeData(row)` before the batch was committed. Rows inserted before or after that row take its place.
 
 ## 12.1.0
 
