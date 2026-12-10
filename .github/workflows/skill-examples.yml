@@ -1,0 +1,101 @@
+name: 'Skill examples'
+
+# Builds the examples of the agent skill (skills/infinite-dev/references) in
+# new React, Vue and Angular apps, with the packages of this commit packed as
+# npm publishes them, and opens them in a browser (skills/evals/examples.mjs).
+# No model runs here, and no license key is needed: the apps show the free
+# footer.
+
+on:
+  push:
+    paths:
+      - 'skills/**'
+      - 'source/src/**'
+      - 'source/build/**'
+      - 'source/package.json'
+      - '.github/workflows/skill-examples.yml'
+  workflow_dispatch:
+
+# one run per branch: a push cancels the previous run of the same branch only
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  skill-examples:
+    name: Skill examples with the built packages
+    # Playwright 1.52 can't install browsers on ubuntu-26.04 (current ubuntu-latest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v5
+      # pnpm, in the version of the root package.json's "packageManager"
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+          cache_dependency_path: |
+            pnpm-lock.yaml
+            source/pnpm-lock.yaml
+            examples/pnpm-lock.yaml
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+
+      # the build needs the root (doctoc), source and examples (Playwright):
+      # the root's postinstall, which installs every folder, doesn't run
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          node scripts/install-all.mjs --only source,examples -- --frozen-lockfile
+
+      - name: Get installed Playwright version
+        id: playwright-version
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        working-directory: examples
+
+      - name: Restore cached browser binaries for Playwright
+        id: playwright-restore
+        uses: actions/cache/restore@v5
+        with:
+          path: '~/.cache/ms-playwright'
+          key: '${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}'
+
+      - name: Install Playwright browsers
+        # this will not download anything if the previous step found a cached browser binary
+        run: pnpm exec playwright install chromium
+        working-directory: examples
+        env:
+          CI: true
+
+      - name: Install Playwright system dependencies
+        # see the same step in ci.yml: only fonts are missing on the runner image
+        continue-on-error: true
+        run: pnpm exec playwright install-deps chromium
+        working-directory: examples
+        env:
+          CI: true
+
+      - name: Build the packages
+        run: pnpm run build
+
+      - name: Pack the packages as npm publishes them
+        run: |
+          mkdir -p "$RUNNER_TEMP/packages"
+          for folder in dist dist-vue dist-angular; do
+            npm pack "./source/$folder" --pack-destination "$RUNNER_TEMP/packages"
+          done
+
+      - name: Build and open the examples of the skill
+        run: node skills/evals/examples.mjs "$RUNNER_TEMP/skill-examples" --package "$RUNNER_TEMP/packages"
+
+      - name: Save browser binaries for Playwright
+        if: ${{ steps.playwright-restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v5
+        with:
+          path: '~/.cache/ms-playwright'
+          key: '${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}'
