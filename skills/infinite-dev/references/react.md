@@ -106,7 +106,7 @@ export function ProductsGrid(props: {
 
 ## The smallest grid
 
-What every grid needs: the CSS, a `columns` object, a unique `primaryKey` and a height. The README of the package starts with it.
+What every grid needs: the CSS, a `columns` object, a unique `primaryKey` and a height. The README of the package has it too, in its "Coding agents" section.
 
 <!-- readme:minimal-grid:start -->
 ```tsx

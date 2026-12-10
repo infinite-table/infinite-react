@@ -19,7 +19,8 @@
 // - the type bundle compiles in apps that type-check their dependencies
 //   (`skipLibCheck: false`), for `import` and for `require`, and every value
 //   in it is exported by the files;
-// - the README and the type files start with the notes for coding agents
+// - the README has the notes for coding agents at the end of its "Coding
+//   agents" section, and the type files start with them
 //   (build/agent-context.cjs).
 //
 // Runs as a step of `build` and `build:vue`. The Angular package has one file
@@ -553,5 +554,5 @@ console.log(
     `${devOnlyStrings.length} development-only messages in the development build only, ` +
     `one copy of the grid and the same HTML in ${CASES.length} setups, ` +
     `the types compile with skipLibCheck: false and their values are exported, ` +
-    `the notes for agents at the top of the README and the types.`,
+    `the notes for agents in the README and at the top of the types.`,
 );

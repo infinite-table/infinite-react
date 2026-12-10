@@ -18,7 +18,8 @@
  *   here) are in the file, and gone once an app's optimized build has defined
  *   `ngDevMode` as false: that only works when the flag is replaced at every
  *   use
- * - the README and index.d.ts start with the notes for coding agents
+ * - the README has the notes for coding agents at the end of its "Coding
+ *   agents" section, and index.d.ts starts with them
  *   (build/agent-context.cjs)
  *
  * Runs in `npm run build:angular`, after the README is copied.
@@ -203,7 +204,7 @@ if (problems.length) {
 console.log(
   `${path.relative(__dirname, outFolder)}: partial-compiled FESM, peer imports only (${[
     ...importSpecifiers,
-  ].join(', ')}), Ivy type declarations, the notes for agents at the top of the README and the types.`,
+  ].join(', ')}), Ivy type declarations, the notes for agents in the README and at the top of the types.`,
 );
 
 // a consumer app compiled with strict templates against the built package

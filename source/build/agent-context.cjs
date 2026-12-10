@@ -1,9 +1,10 @@
 /**
  * What a coding agent reads first in a package, before any docs: the README
- * and the type declarations. Both start with the facts that make a first grid
- * work, for the framework of the package:
+ * and the type declarations. Both have the facts that make a first grid work,
+ * for the framework of the package:
  *
- * - the "Using Infinite Table (read this first)" block of the README, which
+ * - the "read this first" block of the README, at the end of its
+ *   "🤖 Coding agents" section (the top of the README is for people), which
  *   copyReadme.js puts in each package. The root README.md has the React
  *   one, between the `readme:read-this-first` markers: every build fails when
  *   it is out of date, and `node build/copyReadme.js --update-root` rewrites
@@ -27,6 +28,9 @@ const SKILL_COMMAND = 'npx skills add https://infinite-table.com';
 
 const BLOCK_START = '<!-- readme:read-this-first:start -->';
 const BLOCK_END = '<!-- readme:read-this-first:end -->';
+/** The heading of the README section that the block ends. */
+const AGENTS_SECTION = '🤖 Coding agents';
+
 const GRID_START = '<!-- readme:minimal-grid:start -->';
 const GRID_END = '<!-- readme:minimal-grid:end -->';
 
@@ -204,15 +208,13 @@ function minimalGrid(framework) {
   return fence;
 }
 
-/** The "Using Infinite Table (read this first)" block, markers included. */
+/** The "read this first" block of the README, markers included. */
 function readmeBlock(framework) {
   const fw = FRAMEWORKS[framework];
   const r = fw.readme;
   return [
     BLOCK_START,
-    '## Using Infinite Table (read this first)',
-    '',
-    'The facts that make a first grid work, for people and for coding agents:',
+    'Before you write the first grid, the facts that make it work, for coding agents and for people:',
     '',
     `- ${r.components}`,
     "- `columns` is an object keyed by column id, not an array: `{ price: { field: 'price', type: 'number' } }`. Type it as `InfiniteTablePropColumns<Row>`.",
@@ -230,11 +232,7 @@ function readmeBlock(framework) {
     '',
     `While you develop, the grid writes warnings to the console that start with \`[Infinite Table]\` and a code, such as \`LAYOUT001\` (the grid has no height) or \`DS002\` (two rows with the same primary key). ${r.warnings} Fix every one: ${fw.docs}/reference/error-codes explains each code.`,
     '',
-    'For coding agents:',
-    '',
-    `- The ${fw.label} docs as Markdown: ${fw.llms} is the index, and every page is also at its address + \`.md\`.`,
-    `- The agent skill: \`${SKILL_COMMAND}\``,
-    `- The types of the installed version: \`node_modules/${fw.package}/index.d.ts\`.`,
+    `The types of the installed version are in \`node_modules/${fw.package}/index.d.ts\`.`,
     BLOCK_END,
   ].join('\n');
 }
@@ -339,13 +337,22 @@ function checkAgentContext(packageDir) {
       `README.md doesn't have the ${FRAMEWORKS[framework].label} "read this first" block (build/agent-context.cjs)`,
     );
   } else {
-    for (const after of ['/hero/readme-banner-', '## Table Of Contents']) {
-      const index = readme.indexOf(after);
-      if (index !== -1 && index < at) {
-        problems.push(
-          `README.md has "${after}" before the "read this first" block: the block goes first`,
-        );
-      }
+    // the top is for people: the block ends the "Coding agents" section,
+    // after its paragraphs on llms.md and the skill
+    const section = readme.indexOf(`\n## ${AGENTS_SECTION}\n`);
+    const before = section === -1 ? '' : readme.slice(section + 1, at);
+    const after = readme.slice(at + block.length);
+    if (
+      section === -1 ||
+      section > at ||
+      before.includes('\n## ') ||
+      !before.includes('/llms.md') ||
+      !before.includes(SKILL_COMMAND) ||
+      !/^\s*(\n## |$)/.test(after)
+    ) {
+      problems.push(
+        `README.md doesn't have the "read this first" block at the end of its "${AGENTS_SECTION}" section, after the llms.md and skill paragraphs`,
+      );
     }
   }
   for (const other of Object.keys(FRAMEWORKS).filter((f) => f !== framework)) {

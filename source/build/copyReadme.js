@@ -5,7 +5,8 @@
  * name and the docs links are swapped for the Vue ones, and the lines that
  * only apply to React are dropped.
  *
- * Its "read this first" block, at the top, comes from build/agent-context.cjs
+ * Its "read this first" block, at the end of the "🤖 Coding agents" section
+ * (the top of the README is for people), comes from build/agent-context.cjs
  * for each framework. The root README has the React one: the build fails when
  * that is out of date, and `node build/copyReadme.js --update-root` rewrites
  * it.
