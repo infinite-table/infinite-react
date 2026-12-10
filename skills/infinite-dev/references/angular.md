@@ -120,7 +120,7 @@ export class ProductsGrid {
 - Callbacks are outputs without the `on`: `(cellClick)`, `(sortInfoChange)`.
 - Render functions return text, a template or a component, never an HTML string. `renderComponent(NameCell)` renders a component, which reads its cell with `injectColumnCell()`, a signal. A template of your own component goes in as `renderValue: () => this.nameTemplate()`, with `nameTemplate = viewChild.required<TemplateRef<unknown>>('name')`.
 - `#grid="infiniteTable"` on the element gives the component, and `grid.api()` its API.
-- The license key of every grid: `provideInfiniteTable({ licenseKey })` in the providers of `app.config.ts`.
+- The license key of every grid: `provideInfiniteTable({ licenseKey })` in the providers of `app.config.ts`. Read it from an environment variable when you build: `declare const INFINITE_LICENSE_KEY: string;` in `app.config.ts`, and `ng build --define "INFINITE_LICENSE_KEY='$INFINITE_LICENSE_KEY'"` (`ng serve` takes the same `--define`: without it, the app stops with "INFINITE_LICENSE_KEY is not defined"). Never write the key itself in the code.
 - `ng build` warns when the first load is over 500 kB, and fails over 1 MB. The grid adds about 680 kB, or 150 kB compressed. If the build fails on the budget, load the page with the grid lazily or raise the limits in `angular.json`, and tell the user which one you did.
 
 ## The smallest grid

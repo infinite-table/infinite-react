@@ -58,7 +58,7 @@ A grid's own `licenseKey` prop wins over it.
 
 <FrameworkContent framework="angular">
 
-After purchasing, you receive a license key. Provide it once, for every grid of your application, with `provideInfiniteTable` in your application config:
+After purchasing, you receive a license key. Provide it once, for every grid of your application, with `provideInfiniteTable` in your application config. Read it from an environment variable when you build, so it isn't in your code:
 
 ```ts file="/docs/learn/getting-started/index.snippet.angular.ts" region="license-key"
 ```

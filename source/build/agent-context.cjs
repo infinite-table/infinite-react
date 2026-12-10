@@ -122,7 +122,7 @@ const FRAMEWORKS = {
       controlled:
         '`[defaultSortInfo]` sets where the sort starts, and the grid does the rest. `[(sortInfo)]` binds it to a signal of yours. The same goes for `filterValue`, `groupBy`, `rowSelection` and the other state.',
       licenseKey:
-        "goes in `provideInfiniteTable({ licenseKey })` in `app.config.ts`, read from the app's environment",
+        'goes in `provideInfiniteTable({ licenseKey })` in `app.config.ts`, read from an environment variable when you build (`ng build --define`)',
       warnings:
         "Like Angular's own checks, they are removed from an optimized build.",
     },
@@ -140,9 +140,9 @@ const FRAMEWORKS = {
         'a signal. The same for the other state.',
       ],
       licenseKey: [
-        "provideInfiniteTable({ licenseKey }) in app.config.ts, from the app's",
-        'environment, never from the code. Without a key, the "Powered by Infinite',
-        'Table" footer shows: it has to stay visible and unaltered.',
+        'provideInfiniteTable({ licenseKey }) in app.config.ts, from an environment',
+        'variable (ng build --define), never from the code. Without a key, the',
+        '"Powered by Infinite Table" footer shows: it has to stay visible and unaltered.',
       ],
     },
   },

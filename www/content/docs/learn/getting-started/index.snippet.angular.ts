@@ -24,10 +24,15 @@ import type {
 import type { ApplicationConfig } from '@angular/core';
 import { provideInfiniteTable } from '@infinite-table/infinite-angular';
 
+// from an environment variable, not from the code: set when you build
+//   ng build --define "INFINITE_LICENSE_KEY='$INFINITE_LICENSE_KEY'"
+// (ng serve takes the same --define)
+declare const INFINITE_LICENSE_KEY: string;
+
 export const appConfig: ApplicationConfig = {
   providers: [
     // #highlight the license key, for every grid of the application
-    provideInfiniteTable({ licenseKey: 'your-license-key' }),
+    provideInfiniteTable({ licenseKey: INFINITE_LICENSE_KEY }),
   ],
 };
 //#endregion
