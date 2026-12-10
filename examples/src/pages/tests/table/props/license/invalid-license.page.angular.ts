@@ -36,6 +36,8 @@ export default class InvalidLicensePage {
     age: { field: 'age', type: 'number' },
   };
   protected readonly domProps = {
+    // light: the footer follows the mode of the grid
+    className: 'infinite-theme-mode--light',
     style: { height: '80vh' },
   };
 }
