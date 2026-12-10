@@ -19,19 +19,19 @@
       "cells": {
         "A1": {
           "type": "text",
-          "value": "stack",
+          "value": "Stack",
           "numFmtId": 0,
           "numberFormat": "General"
         },
         "B1": {
           "type": "text",
-          "value": "country",
+          "value": "Country",
           "numFmtId": 0,
           "numberFormat": "General"
         },
         "C1": {
           "type": "text",
-          "value": "city",
+          "value": "City",
           "numFmtId": 0,
           "numberFormat": "General"
         },
@@ -720116,7 +720116,7 @@
   "pivots": [
     {
       "items": {
-        "stack": {
+        "Stack": {
           "order": [
             "backend",
             "frontend",
@@ -720126,7 +720126,7 @@
             "full-stack"
           ]
         },
-        "country": {
+        "Country": {
           "order": [
             "India",
             "Mexico",
@@ -720155,9 +720155,9 @@
       "sheet": "Sheet1",
       "source": "Data",
       "rowFields": [
-        "stack",
-        "country",
-        "city"
+        "Stack",
+        "Country",
+        "City"
       ],
       "columnFields": [
         "canDesign",

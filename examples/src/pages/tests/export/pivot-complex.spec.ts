@@ -518,10 +518,11 @@ test.describe('Export: a pivot of the 10k developers with three group levels, tw
     // the Data sheet: the keys, then the grid's own columns, then the rows
     // in the grid's order
     const data = book.sheets[1];
+    // the keys are named by the headers of their columns, or by their field
     const header = [
-      'stack',
-      'country',
-      'city',
+      'Stack',
+      'Country',
+      'City',
       'canDesign',
       'preferredLanguage',
       'Id',
@@ -573,7 +574,7 @@ test.describe('Export: a pivot of the 10k developers with three group levels, tw
     expect(describePivot(book)).toEqual({
       sheet: 'Sheet1',
       source: 'Data',
-      rowFields: ['stack', 'country', 'city'],
+      rowFields: ['Stack', 'Country', 'City'],
       columnFields: ['canDesign', 'preferredLanguage'],
       dataFields: [
         { name: 'Payroll', field: 'Salary', function: 'sum' },
@@ -590,11 +591,11 @@ test.describe('Export: a pivot of the 10k developers with three group levels, tw
       // under one stack only, and a PivotTable collapses an item everywhere:
       // they stay expanded. The cities, the last level, aren't listed.
       items: {
-        stack: {
+        Stack: {
           order: firstAppearance(developers.map((d) => d.stack)),
           collapsed: ['full-stack'],
         },
-        country: {
+        Country: {
           order: firstAppearance(developers.map((d) => d.country)),
           collapsed: [],
         },

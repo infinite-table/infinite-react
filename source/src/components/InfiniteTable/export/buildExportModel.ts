@@ -83,6 +83,12 @@ export type ExportModelOptions<T> = ExportOptions<T> & {
    * `exportStyle` aren't used (the Data sheet of a native PivotTable).
    */
   columnExportFunctions?: boolean;
+  /**
+   * Internal. The sheet column of the first exported column (0 = A), for the
+   * `ref` and `getRef` of the `cell` callback: the Data sheet of a native
+   * PivotTable has its key columns first.
+   */
+  firstColumn?: number;
 };
 
 export type ModelColumn<T> = {
@@ -954,7 +960,8 @@ export function buildExportModel<T>(
     const columnCount = modelColumns.length;
     const columnIndexById = new Map<string, number>();
     modelColumns.forEach((c, i) => columnIndexById.set(c.id, i));
-    const letters = modelColumns.map((_c, i) => columnLetter(i));
+    const firstColumn = options.firstColumn ?? 0;
+    const letters = modelColumns.map((_c, i) => columnLetter(i + firstColumn));
 
     const fieldsToColumn = useUserColumns
       ? (() => {

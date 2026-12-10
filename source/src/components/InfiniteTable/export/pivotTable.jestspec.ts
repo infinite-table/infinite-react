@@ -273,10 +273,10 @@ describe('a native PivotTable: the two sheets', () => {
     expect(book.sheets.map((sheet) => sheet.name)).toEqual(['Sheet1', 'Data']);
     expect(Object.keys(main.cells)).toEqual([]);
 
-    // key columns first (named by their field), then the user's columns
+    // key columns first (named by the header of the field's column), then the user's columns
     expect(rowValues(data!, 1, 8)).toEqual([
-      'team',
-      'country',
+      'Team',
+      'Country',
       'Name',
       'Team (2)',
       'Country (2)',
@@ -327,8 +327,8 @@ describe('a native PivotTable: the two sheets', () => {
     expect(described).toMatchObject({
       sheet: 'Sheet1',
       source: 'Data',
-      rowFields: ['team'],
-      columnFields: ['country'],
+      rowFields: ['Team'],
+      columnFields: ['Country'],
       // "salary" is taken by the Salary column: Excel's own form is used
       dataFields: [{ name: 'Sum of salary', field: 'Salary', function: 'sum' }],
       layout: 'compact',
@@ -374,8 +374,8 @@ describe('a native PivotTable: the two sheets', () => {
     });
     // salary isn't a selected column: its values are written as a field column
     expect(rowValues(data!, 1, 5)).toEqual([
-      'team',
-      'country',
+      'Team',
+      'Country',
       'Name',
       'salary',
       null,
@@ -391,7 +391,7 @@ describe('a native PivotTable: the two sheets', () => {
     const { data, codes } = await run('native-pivot-no-columns', pivot(), {
       columns: [],
     });
-    expect(rowValues(data!, 1, 4)).toEqual(['team', 'country', 'salary', null]);
+    expect(rowValues(data!, 1, 4)).toEqual(['Team', 'Country', 'salary', null]);
     expect(codes).toEqual([]);
   });
 
@@ -430,8 +430,8 @@ describe('a native PivotTable: fields, layout and totals', () => {
     );
     expect(codes).toEqual([]);
     expect(described).toMatchObject({
-      rowFields: ['team', 'remote'],
-      columnFields: ['country', 'year'],
+      rowFields: ['Team', 'remote'],
+      columnFields: ['Country', 'Year'],
       layout: 'outline',
       grandTotalColumn: true,
     });
@@ -449,7 +449,7 @@ describe('a native PivotTable: fields, layout and totals', () => {
         pivotBy: [{ field: 'year' }],
       }),
     );
-    expect(rowValues(data!, 1, 2)).toEqual(['remote', 'year']);
+    expect(rowValues(data!, 1, 2)).toEqual(['remote', 'Year']);
     expect(data!.cells.A2).toMatchObject({ type: 'boolean', value: true });
     expect(data!.cells.B2).toMatchObject({ type: 'number', value: 2021 });
   });
@@ -462,7 +462,7 @@ describe('a native PivotTable: fields, layout and totals', () => {
     expect(codes).toEqual([]);
     expect(described).toMatchObject({
       rowFields: [],
-      columnFields: ['country'],
+      columnFields: ['Country'],
     });
   });
 
@@ -512,13 +512,42 @@ describe('a native PivotTable: fields, layout and totals', () => {
       }),
     );
     expect(codes).toEqual([]);
-    expect(rowValues(data!, 1, 2)).toEqual(['salary', 'year']);
+    expect(rowValues(data!, 1, 2)).toEqual(['Salary', 'Year']);
     expect(rowValues(data!, 2, 2)).toEqual(['high', 'Y2021']);
     expect(rowValues(data!, 6, 2)).toEqual(['low', 'Y2021']);
     // the user's Salary column keeps the numbers the data field sums
     expect(described!.dataFields).toEqual([
       { name: 'Sum of salary', field: 'Salary (2)', function: 'sum' },
     ]);
+  });
+
+  test('a key column is named by the header of the column for its field or groupField, else by the field', async () => {
+    const decade = ({ data }: any) => Math.floor(data.year / 10) * 10;
+    const { data, codes } = await run(
+      'native-pivot-key-names',
+      pivot({
+        columns: [
+          ...columns.filter((column) => column.id !== 'country'),
+          // a header the file can't hold as text
+          { id: 'country', field: 'country', header: (() => 'Land') as any },
+          // a computed column: found by its id, the entry's groupField
+          { id: 'decade', header: 'Decade', valueGetter: decade },
+        ],
+        groupBy: [
+          { groupField: 'decade', valueGetter: decade } as any,
+          // no column for this one
+          {
+            groupField: 'band',
+            valueGetter: ({ data }: any) =>
+              data.salary >= 80 ? 'high' : 'low',
+          } as any,
+        ],
+        pivotBy: [{ field: 'country' }],
+      }),
+    );
+    expect(codes).not.toContain('pivot-fallback');
+    expect(rowValues(data!, 1, 3)).toEqual(['Decade', 'band', 'country']);
+    expect(rowValues(data!, 2, 3)).toEqual([2020, 'high', 'USA']);
   });
 });
 
@@ -608,6 +637,107 @@ describe('a native PivotTable: the aggregations', () => {
     expect(rowValues(data!, 2, 9)[8]).toBe(12);
     expect(described!.dataFields).toEqual([
       { name: 'Sum of bonus', field: 'bonus', function: 'sum' },
+    ]);
+  });
+
+  test('a getter reducer reads the column its pivot columns inherit from, when its cells give the grid values', async () => {
+    const withBonus = [
+      ...columns,
+      {
+        id: 'bonus',
+        header: 'Bonus',
+        computedDataType: 'number',
+        valueGetter: ({ data }: any) => data.salary / 10,
+      },
+    ] as typeof columns;
+    const bonus = (inheritFromColumn: string) =>
+      ({
+        getter: (person: Person) => person.salary / 10,
+        initialValue: 0,
+        reducer: (a: number, v: number) => a + v,
+        pivotColumn: { inheritFromColumn },
+      } as any);
+
+    const {
+      data,
+      pivot: described,
+      codes,
+      table,
+      book,
+    } = await run(
+      'native-pivot-getter-column',
+      pivot({ columns: withBonus, reducers: { bonus: bonus('bonus') } }),
+      {
+        numberFormat: (column) =>
+          column.id === 'bonus' ? '#,##0.0' : undefined,
+      },
+      ['bonus'],
+    );
+    expect(codes).toEqual([]);
+    // no column of its own: the Bonus column is the source, with its format
+    expect(rowValues(data!, 1, 10)).toEqual([
+      'Team',
+      'Country',
+      'Name',
+      'Team (2)',
+      'Country (2)',
+      'Year',
+      'Salary',
+      'Age',
+      'Bonus',
+      null,
+    ]);
+    expect(described!.dataFields).toEqual([
+      { name: 'Sum of bonus', field: 'Bonus', function: 'sum' },
+    ]);
+    const field = children(child(table, 'dataFields'), 'dataField')[0];
+    const format = children(
+      child(book.xml['xl/styles.xml'], 'numFmts'),
+      'numFmt',
+    ).find((fmt) => fmt.attrs.formatCode === '#,##0.0');
+    expect(field.attrs.numFmtId).toBe(format!.attrs.numFmtId);
+
+    // the Salary column doesn't give the bonus sums: the getter's column
+    const other = await run(
+      'native-pivot-getter-other-column',
+      pivot({ columns: withBonus, reducers: { bonus: bonus('salary') } }),
+      {},
+      ['bonus'],
+    );
+    expect(other.codes).toEqual([]);
+    expect(rowValues(other.data!, 1, 10)[9]).toBe('bonus');
+    expect(other.pivot!.dataFields).toEqual([
+      { name: 'Sum of bonus', field: 'bonus', function: 'sum' },
+    ]);
+  });
+
+  test("a field reducer whose column doesn't give the grid values reads the field", async () => {
+    const {
+      data,
+      pivot: described,
+      codes,
+    } = await run('native-pivot-field-fallback', pivot(), {
+      // the Salary column as text, which Excel doesn't sum
+      cell: ({ column, cell }) =>
+        column.id === 'salary'
+          ? { ...cell, value: '$' + String(cell.value) }
+          : undefined,
+    });
+    expect(codes).toEqual([]);
+    expect(rowValues(data!, 1, 9)).toEqual([
+      'Team',
+      'Country',
+      'Name',
+      'Team (2)',
+      'Country (2)',
+      'Year',
+      'Salary (2)',
+      'Age',
+      'salary',
+    ]);
+    expect(rowValues(data!, 2, 9).slice(6)).toEqual(['$120', 31, 120]);
+    expect(described!.dataFields).toEqual([
+      { name: 'Sum of salary', field: 'salary', function: 'sum' },
     ]);
   });
 
@@ -713,6 +843,82 @@ describe('a native PivotTable: the column export props', () => {
       'numFmt',
     ).find((fmt) => fmt.attrs.formatCode === '#,##0.000');
     expect(field.attrs.numFmtId).toBe(format!.attrs.numFmtId);
+  });
+});
+
+describe('a native PivotTable: the cell callback', () => {
+  // the salaries as text, as some data sources hand numbers over
+  const textPivot = () =>
+    pivot({
+      data: people.map((person) => ({
+        ...person,
+        salary: String(person.salary) as any,
+      })),
+      reducers: {
+        salary: {
+          field: 'salary',
+          initialValue: 0,
+          reducer: (a: number, v: string) => a + Number(v),
+        } as any,
+      },
+    });
+
+  test("without it: text Excel doesn't sum, so the fixed layout", async () => {
+    const { codes, book } = await run('native-pivot-text-numbers', textPivot());
+    expect(codes).toContain('pivot-fallback');
+    expect(hasPivot(book)).toBe(false);
+  });
+
+  test('the Data sheet has the values it returns, and the table is checked against them', async () => {
+    let first: unknown[] | undefined;
+    const {
+      data,
+      pivot: described,
+      codes,
+    } = await run('native-pivot-cell', textPivot(), {
+      cell: (params) => {
+        if (params.column.id !== 'salary') {
+          return undefined;
+        }
+        first = first ?? [
+          params.format,
+          params.ref,
+          params.getRef('name'),
+          params.isGroupRow,
+          params.isGrandTotal,
+        ];
+        return { ...params.cell, value: Number(params.rawValue) };
+      },
+    });
+    expect(codes).toEqual([]);
+    expect(described!.dataFields).toEqual([
+      { name: 'Sum of salary', field: 'Salary', function: 'sum' },
+    ]);
+    expect(data!.cells.G2).toMatchObject({ type: 'number', value: 120 });
+    // ref and getRef: the cells of the Data sheet, after the two key columns
+    expect(first).toEqual(['excel', 'G2', 'C2', false, false]);
+  });
+
+  test('a value it returns as null is a blank cell; a number format it returns is kept', async () => {
+    const {
+      data,
+      pivot: described,
+      codes,
+    } = await run('native-pivot-cell-format', pivot(), {
+      cell: ({ column, cell }) =>
+        column.id === 'salary'
+          ? { ...cell, numberFormat: '0.0' }
+          : column.id === 'name'
+          ? null
+          : undefined,
+    });
+    expect(codes).toEqual([]);
+    expect(described).toBeDefined();
+    expect(data!.cells.C2).toBeUndefined();
+    expect(data!.cells.G2).toMatchObject({
+      value: 120,
+      style: { numFmt: '0.0' },
+    });
   });
 });
 
@@ -979,12 +1185,12 @@ describe('a native PivotTable: deep groups and pivots', () => {
     // collapses an item everywhere, so it stays expanded. The last field has
     // nothing under it: no list.
     expect(described!.items).toEqual({
-      team: { order: ['Blue', 'Red', 'Green'], collapsed: ['Blue'] },
-      country: { order: ['USA', 'Canada'], collapsed: [] },
+      Team: { order: ['Blue', 'Red', 'Green'], collapsed: ['Blue'] },
+      Country: { order: ['USA', 'Canada'], collapsed: [] },
     });
     expect(described).toMatchObject({
-      rowFields: ['team', 'country', 'name'],
-      columnFields: ['year', 'remote'],
+      rowFields: ['Team', 'Country', 'Name'],
+      columnFields: ['Year', 'remote'],
       dataFields: [
         { name: 'Total pay', field: 'Salary', function: 'sum' },
         { name: 'mean', field: 'Age', function: 'average' },
@@ -994,10 +1200,10 @@ describe('a native PivotTable: deep groups and pivots', () => {
       columnSubtotals: true,
     });
     expect(rowValues(data!, 1, 5)).toEqual([
-      'team',
-      'country',
-      'name',
-      'year',
+      'Team',
+      'Country',
+      'Name',
+      'Year',
       'remote',
     ]);
     // the Data sheet has every leaf row, whatever the collapsed groups
@@ -1023,7 +1229,7 @@ describe('a native PivotTable: collapsed groups', () => {
       twoLevels({ collapsedGroups: [['Red']] }),
     );
     expect(described!.items).toEqual({
-      team: { order: ['Blue', 'Red', 'Green'], collapsed: ['Red'] },
+      Team: { order: ['Blue', 'Red', 'Green'], collapsed: ['Red'] },
     });
     // the items point into the cache's list of values
     const shared = child(
@@ -1051,7 +1257,7 @@ describe('a native PivotTable: collapsed groups', () => {
       twoLevels(),
     );
     expect(described!.items).toEqual({
-      team: { order: ['Blue', 'Red', 'Green'], collapsed: [] },
+      Team: { order: ['Blue', 'Red', 'Green'], collapsed: [] },
     });
   });
 
@@ -1078,8 +1284,8 @@ describe('a native PivotTable: collapsed groups', () => {
       ]),
     );
     expect(everywhere.pivot!.items).toEqual({
-      team: { order: ['Blue', 'Red', 'Green'], collapsed: [] },
-      country: { order: ['USA', 'Canada'], collapsed: ['Canada'] },
+      Team: { order: ['Blue', 'Red', 'Green'], collapsed: [] },
+      Country: { order: ['USA', 'Canada'], collapsed: ['Canada'] },
     });
     const somewhere = await run(
       'native-pivot-collapsed-somewhere',
@@ -1088,7 +1294,7 @@ describe('a native PivotTable: collapsed groups', () => {
         ['Red', 'Canada'],
       ]),
     );
-    expect(somewhere.pivot!.items!.country.collapsed).toEqual([]);
+    expect(somewhere.pivot!.items!.Country.collapsed).toEqual([]);
   });
 
   test('number keys are listed as numbers', async () => {
@@ -1100,7 +1306,7 @@ describe('a native PivotTable: collapsed groups', () => {
       }),
     );
     expect(described!.items).toEqual({
-      year: { order: [2021, 2020], collapsed: [2020] },
+      Year: { order: [2021, 2020], collapsed: [2020] },
     });
     const shared = child(
       children(child(cache, 'cacheFields'), 'cacheField')[0],
