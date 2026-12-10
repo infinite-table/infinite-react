@@ -18,7 +18,7 @@ import {
 import * as React from 'react';
 
 import { themeClassNames } from './codegen/model';
-import { formatterFor } from './format';
+import { formatterFor, valueFormatFor } from './format';
 import { type GridSpec, visibleColumns } from './spec';
 import { fetchRows } from './tdgp';
 
@@ -110,8 +110,10 @@ function columnsOf(spec: GridSpec): InfiniteTablePropColumns<Row> {
     if (column.flex) result.defaultFlex = column.flex;
     else if (column.width) result.defaultWidth = column.width;
     if (column.align && column.align !== 'start') result.align = column.align;
-    const format = formatterFor(column.format);
-    if (format) result.valueFormatter = ({ value }) => format(value);
+    const valueFormat = valueFormatFor(column.format);
+    const format = valueFormat ? null : formatterFor(column.format);
+    if (valueFormat) result.valueFormat = valueFormat;
+    else if (format) result.valueFormat = ({ value }) => format(value);
     if (
       features.filtering.enabled &&
       (column.filterable === false ||

@@ -1,64 +1,65 @@
 /*
- * The column formats as functions, for the live preview. The code generator
- * (codegen/model.ts) writes the same formatting as code: keep the two in step.
+ * The column formats as the grid's `valueFormat`, for the live preview
+ * (runtime.tsx) and for the code generator (codegen/model.ts), which writes
+ * the same formats as code: keep the two in step.
+ *
+ * Number, currency and percent formats are `Intl` options (valueFormatFor):
+ * the grid formats the cells with them, and an Excel export writes the
+ * numbers with the same number format. Dates and booleans are functions
+ * (formatterFor).
  */
 
+import type { InfiniteTableColumnValueFormat } from '@infinite-table/infinite-react';
+
 import type { ColumnFormat } from './spec';
+
+/** a currency code `Intl` takes (three letters), or USD */
+export function currencyCode(text: string) {
+  const code = text.toUpperCase().replace(/[^A-Z]/g, '');
+  return /^[A-Z]{3}$/.test(code) ? code : 'USD';
+}
+
+/** the formats that are `Intl` number options, as a column's `valueFormat` */
+export function valueFormatFor(
+  format: ColumnFormat,
+): InfiniteTableColumnValueFormat | null {
+  switch (format.kind) {
+    case 'number':
+      return {
+        number: {
+          minimumFractionDigits: format.decimals,
+          maximumFractionDigits: format.decimals,
+        },
+      };
+    case 'currency':
+      return {
+        number: { style: 'currency', currency: currencyCode(format.currency) },
+      };
+    case 'percent':
+      // 0.08 → 8%; a value that is a percentage already (8) only gets the sign
+      return format.from === 'percent'
+        ? { number: { maximumFractionDigits: format.decimals }, suffix: '%' }
+        : {
+            number: {
+              style: 'percent',
+              maximumFractionDigits: format.decimals,
+            },
+          };
+    default:
+      return null;
+  }
+}
 
 const parseDate = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value)
     ? new Date(`${value}T00:00:00`)
     : new Date(value);
 
+/** the formats that are functions, as a column's `valueFormat` */
 export function formatterFor(
   format: ColumnFormat,
 ): ((value: unknown) => string) | null {
   switch (format.kind) {
-    case 'number': {
-      const intl = new Intl.NumberFormat(undefined, {
-        minimumFractionDigits: format.decimals,
-        maximumFractionDigits: format.decimals,
-      });
-      return (value) =>
-        typeof value === 'number'
-          ? intl.format(value)
-          : value == null
-          ? ''
-          : String(value);
-    }
-    case 'currency': {
-      let intl: Intl.NumberFormat;
-      try {
-        intl = new Intl.NumberFormat(undefined, {
-          style: 'currency',
-          currency: format.currency,
-        });
-      } catch {
-        intl = new Intl.NumberFormat(undefined, {
-          style: 'currency',
-          currency: 'USD',
-        });
-      }
-      return (value) =>
-        typeof value === 'number'
-          ? intl.format(value)
-          : value == null
-          ? ''
-          : String(value);
-    }
-    case 'percent': {
-      const intl = new Intl.NumberFormat(undefined, {
-        style: 'percent',
-        maximumFractionDigits: format.decimals,
-      });
-      const scale = format.from === 'percent' ? 100 : 1;
-      return (value) =>
-        typeof value === 'number'
-          ? intl.format(value / scale)
-          : value == null
-          ? ''
-          : String(value);
-    }
     case 'date': {
       const intl = new Intl.DateTimeFormat(undefined, {
         dateStyle: format.style,
