@@ -3,6 +3,9 @@
 // (the Worker gets its public half as CLERK_JWT_KEY), so no Clerk instance is
 // involved.
 //
+// The database first gets the first migration only and a grid saved then, so
+// the later migrations run on a grid saved before them, as in production.
+//
 //   pnpm test        (from www/worker)
 
 import { spawn, spawnSync } from 'node:child_process';
@@ -85,14 +88,78 @@ let worker;
 let base;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'infinite-api-test-'));
 
+function wrangler(args) {
+  const result = spawnSync(WRANGLER, args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    env: { ...process.env, CI: '1' },
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  return result.stdout;
+}
+
+/** a grid saved before grids could be shared or kept private */
+const LEGACY = { id: 'Legacy000001', user: 'user_legacy' };
+
+/**
+ * The database as it was before sharing: migrations/0001 only, through a
+ * config like wrangler.jsonc whose migrations folder holds just that file
+ * (same database, so the same local file and the same list of applied
+ * migrations), and a grid saved in it.
+ */
+function seedBeforeSharing(persist) {
+  const migrations = path.join(dir, 'migrations-before-sharing');
+  fs.mkdirSync(migrations);
+  fs.copyFileSync(
+    path.join(ROOT, 'migrations/0001_grids.sql'),
+    path.join(migrations, '0001_grids.sql'),
+  );
+  const config = fs.readFileSync(path.join(ROOT, 'wrangler.jsonc'), 'utf8');
+  const field = (name) => new RegExp(`"${name}":\\s*"([^"]+)"`).exec(config)[1];
+  const configFile = path.join(dir, 'wrangler.before-sharing.json');
+  fs.writeFileSync(
+    configFile,
+    JSON.stringify({
+      name: field('name'),
+      main: path.join(ROOT, 'src/index.ts'),
+      compatibility_date: field('compatibility_date'),
+      d1_databases: [
+        {
+          binding: 'DB',
+          database_name: field('database_name'),
+          database_id: field('database_id'),
+          migrations_dir: migrations,
+        },
+      ],
+    }),
+  );
+  const local = ['--local', '--persist-to', persist, '--config', configFile];
+  wrangler(['d1', 'migrations', 'apply', 'DB', ...local]);
+  const json = JSON.stringify(spec('Old grid')).replace(/'/g, "''");
+  wrangler([
+    'd1',
+    'execute',
+    'DB',
+    ...local,
+    '--command',
+    `INSERT INTO grids (id, user_id, name, framework, spec, created_at, updated_at)
+     VALUES ('${LEGACY.id}', '${LEGACY.user}', 'Old grid', 'react', '${json}', 1, 1)`,
+  ]);
+}
+
 before(async () => {
   const persist = path.join(dir, 'state');
-  const migrate = spawnSync(
-    WRANGLER,
-    ['d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', persist],
-    { cwd: ROOT, encoding: 'utf8', env: { ...process.env, CI: '1' } },
-  );
-  assert.equal(migrate.status, 0, migrate.stderr || migrate.stdout);
+  seedBeforeSharing(persist);
+  // the migrations that came after, as `pnpm run migrate` applies them
+  wrangler([
+    'd1',
+    'migrations',
+    'apply',
+    'DB',
+    '--local',
+    '--persist-to',
+    persist,
+  ]);
 
   const pem = keys.publicKey.export({ type: 'spki', format: 'pem' });
   const jwtKey =
@@ -169,12 +236,24 @@ function api(
   });
 }
 
-const spec = (title = 'Orders', framework = 'react') => ({
-  v: 1,
-  framework,
-  title,
-  columns: [{ field: 'id' }],
-});
+function spec(title = 'Orders', framework = 'react') {
+  return { v: 1, framework, title, columns: [{ field: 'id' }] };
+}
+
+/**
+ * The grid can't be opened signed out or by another account, and the answer
+ * is the one of a grid that doesn't exist: an id tells nothing.
+ */
+async function assertNoGrid(id) {
+  const missing = await api('/grids/AAAAAAAAAAAA');
+  assert.equal(missing.status, 404);
+  const expected = await missing.json();
+  for (const user of [undefined, 'user_someone_else']) {
+    const response = await api(`/grids/${id}`, { user });
+    assert.equal(response.status, 404, user ?? 'signed out');
+    assert.deepEqual(await response.json(), expected, user ?? 'signed out');
+  }
+}
 
 test('health', async () => {
   const response = await api('/health');
@@ -226,43 +305,87 @@ test('the grids of an account: save, list, open, change, delete', async () => {
   assert.match(grid.id, /^[0-9A-Za-z]{12}$/);
   assert.equal(grid.name, 'Orders');
   assert.equal(grid.framework, 'react');
+  assert.equal(grid.shared, false, 'a new grid is private');
 
   const list = await (await api('/grids', { user: 'user_ada' })).json();
   assert.deepEqual(
-    list.grids.map((item) => item.id),
-    [grid.id],
+    list.grids.map((item) => [item.id, item.shared]),
+    [[grid.id, false]],
   );
   assert.equal(list.grids[0].spec, undefined, 'the list has no specs');
   const others = await (await api('/grids', { user: 'user_linus' })).json();
   assert.deepEqual(others.grids, []);
 
-  // anyone with the link opens it; only the owner owns it
-  const anonymous = await (await api(`/grids/${grid.id}`)).json();
-  assert.deepEqual(anonymous.grid.spec, spec());
-  assert.equal(anonymous.grid.owned, false);
-  assert.equal(
-    (await (await api(`/grids/${grid.id}`, { user: 'user_ada' })).json()).grid
-      .owned,
-    true,
-  );
-  assert.equal(
-    (await (await api(`/grids/${grid.id}`, { user: 'user_linus' })).json()).grid
-      .owned,
-    false,
-  );
+  // private: its owner opens it, anyone else gets what a missing grid gets
+  const own = await (
+    await api(`/grids/${grid.id}`, { user: 'user_ada' })
+  ).json();
+  assert.deepEqual(own.grid.spec, spec());
+  assert.equal(own.grid.owned, true);
+  assert.equal(own.grid.shared, false);
+  await assertNoGrid(grid.id);
 
-  // another account can't change or delete it
+  // another account can't change, share or delete it
   const foreignPut = await api(`/grids/${grid.id}`, {
     user: 'user_linus',
     method: 'PUT',
     body: { name: 'Mine' },
   });
   assert.equal(foreignPut.status, 404);
+  const foreignShare = await api(`/grids/${grid.id}`, {
+    user: 'user_linus',
+    method: 'PUT',
+    body: { shared: true },
+  });
+  assert.equal(foreignShare.status, 404);
+  await assertNoGrid(grid.id);
   const foreignDelete = await api(`/grids/${grid.id}`, {
     user: 'user_linus',
     method: 'DELETE',
   });
   assert.equal(foreignDelete.status, 404);
+
+  // shared: anyone with the link opens it; only the owner owns it. Sharing
+  // changes neither its name nor its date
+  const share = await api(`/grids/${grid.id}`, {
+    user: 'user_ada',
+    method: 'PUT',
+    body: { shared: true },
+  });
+  assert.equal(share.status, 200);
+  const sharedGrid = (await share.json()).grid;
+  assert.equal(sharedGrid.shared, true);
+  assert.equal(sharedGrid.name, 'Orders');
+  assert.equal(sharedGrid.updatedAt, grid.updatedAt);
+  for (const user of [undefined, 'user_linus']) {
+    const opened = await api(`/grids/${grid.id}`, { user });
+    assert.equal(opened.status, 200, user ?? 'signed out');
+    const { grid: openedGrid } = await opened.json();
+    assert.deepEqual(openedGrid.spec, spec());
+    assert.equal(openedGrid.owned, false);
+    assert.equal(openedGrid.shared, true);
+  }
+  assert.equal(
+    (await (await api('/grids', { user: 'user_ada' })).json()).grids[0].shared,
+    true,
+  );
+  // another account can't make it private either
+  const foreignUnshare = await api(`/grids/${grid.id}`, {
+    user: 'user_linus',
+    method: 'PUT',
+    body: { shared: false },
+  });
+  assert.equal(foreignUnshare.status, 404);
+  assert.equal((await api(`/grids/${grid.id}`)).status, 200);
+
+  for (const body of [{ shared: 'yes' }, { shared: 1 }, { shared: null }, {}]) {
+    const response = await api(`/grids/${grid.id}`, {
+      user: 'user_ada',
+      method: 'PUT',
+      body,
+    });
+    assert.equal(response.status, 400, JSON.stringify(body));
+  }
 
   const renamed = await api(`/grids/${grid.id}`, {
     user: 'user_ada',
@@ -284,6 +407,21 @@ test('the grids of an account: save, list, open, change, delete', async () => {
     'a spec change keeps the name',
   );
   assert.ok(respecced.updatedAt >= grid.updatedAt);
+  assert.equal(respecced.shared, true, 'a change keeps the sharing');
+
+  // private again: the link works for its owner only
+  const unshare = await api(`/grids/${grid.id}`, {
+    user: 'user_ada',
+    method: 'PUT',
+    body: { shared: false },
+  });
+  assert.equal(unshare.status, 200);
+  assert.equal((await unshare.json()).grid.shared, false);
+  await assertNoGrid(grid.id);
+  assert.equal(
+    (await api(`/grids/${grid.id}`, { user: 'user_ada' })).status,
+    200,
+  );
 
   const deleted = await api(`/grids/${grid.id}`, {
     user: 'user_ada',
@@ -291,6 +429,45 @@ test('the grids of an account: save, list, open, change, delete', async () => {
   });
   assert.equal(deleted.status, 204);
   assert.equal((await api(`/grids/${grid.id}`)).status, 404);
+  assert.equal(
+    (await api(`/grids/${grid.id}`, { user: 'user_ada' })).status,
+    404,
+  );
+});
+
+test('a new grid is private, whatever the request says', async () => {
+  const created = await api('/grids', {
+    user: 'user_new',
+    body: { name: 'New', spec: spec(), shared: true },
+  });
+  assert.equal(created.status, 201);
+  const { grid } = await created.json();
+  assert.equal(grid.shared, false);
+  await assertNoGrid(grid.id);
+});
+
+test('the grids saved before sharing existed are private', async () => {
+  await assertNoGrid(LEGACY.id);
+  const own = await api(`/grids/${LEGACY.id}`, { user: LEGACY.user });
+  assert.equal(own.status, 200);
+  const { grid } = await own.json();
+  assert.equal(grid.owned, true);
+  assert.equal(grid.shared, false);
+  assert.equal(grid.name, 'Old grid');
+  const list = await (await api('/grids', { user: LEGACY.user })).json();
+  assert.deepEqual(
+    list.grids.map((item) => [item.id, item.shared, item.updatedAt]),
+    [[LEGACY.id, false, 1]],
+  );
+
+  // until its owner shares it again
+  const share = await api(`/grids/${LEGACY.id}`, {
+    user: LEGACY.user,
+    method: 'PUT',
+    body: { shared: true },
+  });
+  assert.equal(share.status, 200);
+  assert.equal((await api(`/grids/${LEGACY.id}`)).status, 200);
 });
 
 test('the list has a preview of each grid, not its spec', async () => {
@@ -471,13 +648,19 @@ test('tokens: other keys, expired, other sites, pending sessions', async () => {
   }
   const notBearer = await api('/grids', { auth: 'Basic abc' });
   assert.equal(notBearer.status, 401);
-  // a public grid read with a bad token is refused too, not read anonymously
+  // a shared grid read with a bad token is refused too, not read anonymously
   const created = await (
     await api('/grids', {
       user: 'user_tokens',
       body: { name: 'T', spec: spec() },
     })
   ).json();
+  await api(`/grids/${created.grid.id}`, {
+    user: 'user_tokens',
+    method: 'PUT',
+    body: { shared: true },
+  });
+  assert.equal((await api(`/grids/${created.grid.id}`)).status, 200);
   const badRead = await api(`/grids/${created.grid.id}`, {
     auth: `Bearer ${cases.expired}`,
   });

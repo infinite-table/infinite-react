@@ -6,6 +6,7 @@ import type { GeneratedProject } from './codegen/model';
 import { CopyButton, Section } from './controls';
 import { highlight, languageOf } from './highlight';
 import { SANDBOX_NAMES, type SandboxVersions } from './sandbox';
+import { CopyLink } from './ShareControls';
 import { type Framework, FRAMEWORKS, type GridSpec } from './spec';
 
 /** the spec without pasted rows, for prompts and the JSON copy */
@@ -115,6 +116,10 @@ export function ExportPanel(props: {
   project: GeneratedProject;
   shareUrl: string | null;
   rowsOmitted: boolean;
+  /** the link is the visitor's own private grid's: it opens only for them */
+  privateLink: boolean;
+  /** shares the visitor's saved grid */
+  onShare: () => Promise<void>;
   /** the package versions to pin in a sandbox */
   sandboxVersions?: SandboxVersions;
 }) {
@@ -156,12 +161,15 @@ export function ExportPanel(props: {
 
       <Section title="Share">
         <p className="studio-muted">
-          The link holds the whole configuration. Anyone with it can open and
-          change a copy.
+          {props.privateLink
+            ? 'This grid is private: its link opens only for you, until you share it.'
+            : 'The link holds the whole configuration. Anyone with it can open and change a copy.'}
         </p>
         <div className="studio-row">
-          <CopyButton
-            text={() => props.shareUrl ?? window.location.href}
+          <CopyLink
+            link={() => props.shareUrl ?? window.location.href}
+            privateGrid={props.privateLink}
+            onShare={props.onShare}
             label="Copy the link"
           />
         </div>
