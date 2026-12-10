@@ -1,4 +1,4 @@
-import { IBM_Plex_Sans, JetBrains_Mono } from 'next/font/google';
+import { fontVariables } from '@www/fonts';
 import { FathomTracking } from '@www/components/FathomTracking';
 
 import '@docsearch/css';
@@ -32,20 +32,6 @@ export const metadata = asMeta({
     'Infinite Table is the modern React DataGrid for building React apps — faster. Virtualized, with sorting, row grouping, pivoting, aggregations, filtering and lazy loading.',
 });
 
-const plexSans = IBM_Plex_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-plex-sans',
-  display: 'swap',
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-jetbrains-mono',
-  display: 'swap',
-});
-
 export default function RootLayout({
   children,
 }: {
@@ -54,7 +40,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plexSans.variable} ${jetbrainsMono.variable}`}
+      className={fontVariables}
       // the init script sets data-theme before React hydrates
       suppressHydrationWarning
     >

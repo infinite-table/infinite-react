@@ -5,7 +5,7 @@ import { sortedPosts } from './blog/sortedPosts';
 
 const seoTitle =
   'Infinite Table DataGrid for React — One Table — Infinite Applications.';
-const seoDescription = `Infinite Table is the modern React DataGrid for building React apps — faster. Virtualized, with sorting, row grouping, pivoting, aggregations, filtering and lazy loading.`;
+const seoDescription = `Infinite Table is the modern React DataGrid for building React apps — faster. Virtualized, with sorting, row grouping, pivoting, aggregations, filtering and lazy loading. Every feature is free with a "Powered by" footer link.`;
 
 export const metadata = asMeta({
   title: seoTitle,

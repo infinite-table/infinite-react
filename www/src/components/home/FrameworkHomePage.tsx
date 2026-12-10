@@ -353,6 +353,11 @@ export function FrameworkHomePage({
               <p>
                 {`Install the package and follow the ${name} guide: a grid on the page takes a DataSource, an InfiniteTable and your columns.`}
               </p>
+              <p>
+                Every feature is free to use, in any product and in production.
+                Without a license key, the grid shows a &quot;Powered by
+                Infinite Table&quot; link in its footer.
+              </p>
               <div className="home-edition__installs">
                 <InstallCommand framework={framework} />
               </div>

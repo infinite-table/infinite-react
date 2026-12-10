@@ -464,8 +464,9 @@ export function HomePage({ posts = [] }: { posts?: BlogPost[] }) {
               </div>
               <h3>Start building now.</h3>
               <p>
-                Without a license key, Infinite Table shows a license footer
-                with a link back to our website. Everything else works.
+                Every feature is free to use, in any product and in production.
+                Without a license key, the grid shows a &quot;Powered by
+                Infinite Table&quot; link in its footer.
               </p>
               <div className="home-edition__installs">
                 {DOCS_FRAMEWORK_IDS.map((id) => (

@@ -8,7 +8,7 @@ export const metadata = asMeta(
   {
     title: 'Infinite Table for Vue — the Vue DataGrid for huge datasets',
     description:
-      'Infinite Table is the modern Vue DataGrid for building Vue apps — faster. Virtualized, with sorting, row grouping, pivoting, aggregations, filtering and lazy loading.',
+      'Infinite Table is the modern Vue DataGrid for building Vue apps — faster. Virtualized, with sorting, row grouping, pivoting, aggregations, filtering and lazy loading. Every feature is free with a "Powered by" footer link.',
     alternates: { canonical: 'https://infinite-table.com/vue' },
   },
   'vue',

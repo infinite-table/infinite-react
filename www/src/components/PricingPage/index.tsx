@@ -17,6 +17,7 @@ import {
   getFormattedPricePerDeveloper,
   getPriceForCount,
   LICENSE_MAX,
+  PRICING_DESCRIPTION,
 } from './priceCalculator';
 
 const HAS_PADDLE = !!process.env.NEXT_PUBLIC_PADDLE_VENDOR_ID;
@@ -386,7 +387,7 @@ export function PricingPage() {
       seoTitle={
         'Infinite Table DataGrid for React, Vue and Angular — One License — Infinite Applications.'
       }
-      seoDescription="One License - Infinite Applications. Infinite Table is the modern DataGrid for building React, Vue and Angular apps with a straightforward licensing model."
+      seoDescription={PRICING_DESCRIPTION}
       title={
         <>
           <span>One License</span> — Infinite Applications
@@ -399,6 +400,10 @@ export function PricingPage() {
             <span className="text-accent-text">development licenses only</span>
           </p>
           <p>No deployment or application licenses required</p>
+          <p>
+            Free to use with a &quot;Powered by&quot; footer link — a license
+            removes it
+          </p>
         </>
       }
     >
@@ -614,10 +619,11 @@ export function PricingPage() {
               title="Free with License Footer"
               href="#free-with-license-footer"
             >
-              If you don't have a license key, you can still use Infinite Table,
-              but it displays a license footer with a link back to our website.
-              Buying a license removes the footer and gives you access to
-              premium support.
+              Every feature of Infinite Table is free to use, in any product
+              and in production: without a license key, the grid shows a
+              &quot;Powered by Infinite Table&quot; link in its footer. Buying a
+              license removes the footer and gives you access to premium
+              support.
             </Card>
             <Card title="Premium Support" href="#premium-support" tag="div">
               <>

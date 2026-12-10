@@ -12,8 +12,8 @@ import type { ColorMode } from '../../../src/components/home/demos/theme';
 const embedded = window.parent !== window;
 
 /**
- * The site's fonts are self-hosted by next/font on the page that embeds the
- * demo (same origin): copy its @font-face rules and the font variables, so
+ * The site's fonts are served by the page that embeds the demo (same
+ * origin, src/fonts): copy its @font-face rules and the font variables, so
  * the card reads as it does on the React home page.
  */
 function adoptSiteFonts() {

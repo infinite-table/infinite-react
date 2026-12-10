@@ -75,9 +75,24 @@ export const createTsupVueConfig = (development: boolean): Options => ({
     toDelete.forEach((key) => delete json[key]);
 
     json.name = '@infinite-table/infinite-vue';
-    json.description = 'Infinite Table for Vue';
+    json.description =
+      'Infinite Table: a virtualized DataGrid for Vue with sorting, filtering, row grouping, pivoting, aggregations, tree data, master-detail, lazy loading and Excel export. Every feature is free with a "Powered by" footer link.';
     json.homepage = 'https://infinite-table.com/vue';
-    json.keywords = ['vue', 'infinite-table', 'vue-table', 'table', 'datagrid'];
+    json.keywords = [
+      'vue',
+      'infinite-table',
+      'vue-table',
+      'table',
+      'datagrid',
+      'data-grid',
+      'pivot',
+      'pivot-table',
+      'tree-grid',
+      'grouping',
+      'virtualized',
+      'excel-export',
+      'vue-datagrid',
+    ];
     Object.assign(json, packageEntryPoints);
     json.peerDependencies = { vue: '>=3.4' };
     json.publishedAt = PUBLISHED_AT;
