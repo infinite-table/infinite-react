@@ -7,7 +7,9 @@
  * the URL (share.ts) so any state can be shared as a link.
  *
  * Signed-in visitors can also save grids (saved.ts): a saved grid opens at
- * `?g=<id>`, and `?g=<id>&s=…` while it has unsaved changes.
+ * `?g=<id>`, and `?g=<id>&s=…` while it has unsaved changes. A saved grid is
+ * private until its owner shares it (ShareControls.tsx): anyone else who
+ * opens its link is told so (PrivateGrid).
  */
 
 import { useFrameworkPreference } from '@thedatagrid/docs-kit/frameworks/react';
@@ -20,7 +22,7 @@ import { docsFrameworks } from '@www/utils/docsFrameworks';
 
 import { generateProject } from './codegen/frameworks';
 import { ColumnsPanel } from './ColumnsPanel';
-import { CopyButton, Field, Section, Segmented, Select } from './controls';
+import { Field, Section, Segmented, Select } from './controls';
 import { type DataChoice, DataPicker } from './DataPicker';
 import { CodeView, ExportPanel } from './ExportPanel';
 import { FeaturesPanel } from './FeaturesPanel';
@@ -32,8 +34,10 @@ import {
   createGrid,
   getGrid,
   isChanged,
+  isMissingOrPrivate,
   SAVING_AVAILABLE,
   savedGridUrl,
+  setGridShared,
   updateGrid,
 } from './saved';
 import { SavedGrids } from './SavedGrids';
@@ -43,6 +47,7 @@ import {
   SaveControls,
 } from './SaveControls';
 import { decodeSpec, encodeSpec } from './share';
+import { CopyLink, SharedSwitch } from './ShareControls';
 import { specFromDataset, specFromRows } from './sources';
 import {
   FRAMEWORKS,
@@ -79,12 +84,22 @@ type Saved = {
   owned: boolean;
   /** the spec as last saved */
   spec: GridSpec;
+  /** anyone with the link can open it; otherwise only its owner */
+  shared: boolean;
 };
 
 type Located = { spec: GridSpec; saved: Saved | null; notice?: string };
 
+/**
+ * A saved grid's link that doesn't open for the visitor: someone else's
+ * private grid, or a grid that no longer exists (the API doesn't tell which).
+ */
+type Unavailable = { unavailable: string };
+
 /** the grid the address points at: `?s=` (a share link), `?g=` (a saved grid) or both */
-async function readLocation(account: Account | null): Promise<Located | null> {
+async function readLocation(
+  account: Account | null,
+): Promise<Located | Unavailable | null> {
   const params = new URLSearchParams(window.location.search);
   const shared = params.get('s');
   const savedId = params.get('g');
@@ -96,6 +111,7 @@ async function readLocation(account: Account | null): Promise<Located | null> {
   try {
     grid = await getGrid(savedId, account);
   } catch (error) {
+    if (!shared && isMissingOrPrivate(error)) return { unavailable: savedId };
     // the unsaved changes in the link still open
     if (!shared) throw error;
     notice = `The saved grid didn't load (${
@@ -103,7 +119,7 @@ async function readLocation(account: Account | null): Promise<Located | null> {
     }); this is the link's copy.`;
   }
   const saved = grid
-    ? { id: grid.id, owned: grid.owned, spec: grid.spec }
+    ? { id: grid.id, owned: grid.owned, spec: grid.spec, shared: grid.shared }
     : null;
   let spec = shared ? await decodeSpec(shared) : grid!.spec;
   // the link's unsaved changes kept the title of that time: a rename made
@@ -133,7 +149,7 @@ function useInitialSpec(account: Account | null) {
     | { status: 'reading' }
     | { status: 'none' }
     | { status: 'error'; message: string }
-    | ({ status: 'ready' } & Located)
+    | { status: 'ready'; located: Located | Unavailable }
   >({ status: 'reading' });
   const started = React.useRef(false);
   const accountLoaded = !account || account.isLoaded;
@@ -144,9 +160,7 @@ function useInitialSpec(account: Account | null) {
     started.current = true;
     readLocation(account).then(
       (located) =>
-        setState(
-          located ? { status: 'ready', ...located } : { status: 'none' },
-        ),
+        setState(located ? { status: 'ready', located } : { status: 'none' }),
       (error: Error) => setState({ status: 'error', message: error.message }),
     );
   }, [account, accountLoaded]);
@@ -317,6 +331,46 @@ function Start(props: {
   );
 }
 
+/**
+ * A saved grid's link that doesn't open for the visitor. The API answers a
+ * private grid of someone else like a deleted one, so the text covers both.
+ * Its owner opens it after signing in (Studio tries the link again).
+ */
+function PrivateGrid(props: { onNew: () => void }) {
+  const account = useAccount();
+  const signedIn = !!account?.isLoaded && account.isSignedIn;
+  return (
+    <div className="studio-start studio-private">
+      <header className="studio-start__head">
+        <p className="studio-kicker">Infinite Table Studio</p>
+        <h1>This grid is private</h1>
+        <p className="studio-start__lead">
+          {signedIn
+            ? 'It isn’t one of your grids. Only its owner can open it, until they share it. It may also have been deleted.'
+            : account
+            ? 'Only its owner can open it, until they share it. If it’s yours, sign in to open it. It may also have been deleted.'
+            : 'Only its owner can open it, until they share it. It may also have been deleted.'}
+        </p>
+      </header>
+      <div className="studio-private__actions">
+        {account && !signedIn ? (
+          <button
+            type="button"
+            className="studio-button studio-button--primary"
+            disabled={!account.isLoaded}
+            onClick={() => account.openSignIn()}
+          >
+            Sign in
+          </button>
+        ) : null}
+        <button type="button" className="studio-button" onClick={props.onNew}>
+          Start a new grid
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function DataPanel(props: {
   spec: GridSpec;
   onChange: (spec: GridSpec) => void;
@@ -431,18 +485,24 @@ export function Studio(props: {
   const generation = React.useRef(0);
   // the address the page was opened with is still being read
   const [reading, setReading] = React.useState(true);
+  // the id of a saved grid whose link didn't open: private, or deleted
+  const [unavailable, setUnavailable] = React.useState<string | null>(null);
+  // the Shared switch is changing the open grid's sharing
+  const [sharingBusy, setSharingBusy] = React.useState(false);
 
   // a framework chosen in the docs is the default here
   React.useEffect(() => {
     if (isFramework(preferredFramework)) setFramework(preferredFramework);
   }, [preferredFramework]);
 
-  const show = React.useCallback((located: Located | null) => {
+  const show = React.useCallback((found: Located | Unavailable | null) => {
+    const located = found && 'spec' in found ? found : null;
     opening.current++;
     baseline.current = located?.spec ?? null;
     setSpecState(located?.spec ?? null);
     setSaved(located?.saved ?? null);
     setNotice(located?.notice ?? null);
+    setUnavailable(found && 'unavailable' in found ? found.unavailable : null);
     if (located) setFramework(located.spec.framework);
     // nothing asked about the previous grid outlives it
     afterSave.current = null;
@@ -457,7 +517,7 @@ export function Studio(props: {
     // not when the visitor went elsewhere in the meantime
     if (initial.status === 'reading' || generation.current) return;
     if (initial.status === 'error') setLoadError(initial.message);
-    show(initial.status === 'ready' ? initial : null);
+    show(initial.status === 'ready' ? initial.located : null);
   }, [initial, show]);
 
   // signing in or out changes who owns the open saved grid
@@ -470,7 +530,9 @@ export function Studio(props: {
       (grid) =>
         !cancelled &&
         setSaved((current) =>
-          current?.id === grid.id ? { ...current, owned: grid.owned } : current,
+          current?.id === grid.id
+            ? { ...current, owned: grid.owned, shared: grid.shared }
+            : current,
         ),
       () => {},
     );
@@ -517,6 +579,15 @@ export function Studio(props: {
     return () => window.removeEventListener('popstate', followLocation);
   }, [followLocation]);
 
+  // a private grid opens for its owner: the link is tried again when the
+  // visitor signs in (or switches accounts) on its "private" screen
+  const userWhenUnavailable = React.useRef(userId);
+  React.useEffect(() => {
+    const before = userWhenUnavailable.current;
+    userWhenUnavailable.current = userId;
+    if (unavailable && userId && userId !== before) followLocation();
+  }, [unavailable, userId, followLocation]);
+
   const openSaved = (id: string) => {
     window.history.pushState(null, '', `${window.location.pathname}?g=${id}`);
     followLocation();
@@ -549,13 +620,12 @@ export function Studio(props: {
       const title = (name ?? spec.title).trim() || 'My grid';
       const next =
         title === spec.title ? spec : normalizeSpec({ ...spec, title });
-      let id: string;
-      if (owned && !asNew) {
-        id = saved!.id;
-        await updateGrid(account, id, { name: title, spec: next });
-      } else {
-        id = (await createGrid(account, title, next)).id;
-      }
+      // a new grid starts private; an update keeps the grid's sharing
+      const stored =
+        owned && !asNew
+          ? await updateGrid(account, saved!.id, { name: title, spec: next })
+          : await createGrid(account, title, next);
+      const { id } = stored;
       // the visitor left this grid while it was being saved: it is saved,
       // and nothing here belongs on the screen they are on now
       if (opening.current !== openedAs) return;
@@ -567,7 +637,7 @@ export function Studio(props: {
         window.history.replaceState(null, '', `${pathname}?g=${saved.id}`);
         window.history.pushState(null, '', `${pathname}?g=${id}`);
       }
-      setSaved({ id, owned: true, spec: next });
+      setSaved({ id, owned: true, spec: next, shared: stored.shared });
       // what was saved is `next`. Edits made while the request ran stay on
       // screen, as unsaved changes; the name just given is their title too
       setSpecState((current) => {
@@ -633,6 +703,26 @@ export function Studio(props: {
         ? `${spec.title.trim() || 'My grid'} (copy)`
         : spec.title.trim() || 'My grid',
     });
+  };
+
+  /**
+   * Shares the visitor's open saved grid, or makes it private again. Rejects
+   * with the reason it didn't change.
+   */
+  const changeShared = async (shared: boolean) => {
+    if (!account || !saved?.owned) {
+      throw new Error('Only the owner of a grid can share it.');
+    }
+    const { id } = saved;
+    setSharingBusy(true);
+    try {
+      const grid = await setGridShared(account, id, shared);
+      setSaved((current) =>
+        current?.id === id ? { ...current, shared: grid.shared } : current,
+      );
+    } finally {
+      setSharingBusy(false);
+    }
   };
 
   const cancelNamePrompt = React.useCallback(() => {
@@ -743,6 +833,14 @@ export function Studio(props: {
     return <div className="studio studio--loading" />;
   }
 
+  if (unavailable && !spec) {
+    return (
+      <div className="studio">
+        <PrivateGrid onNew={openStart} />
+      </div>
+    );
+  }
+
   if (!spec || !project) {
     return (
       <div className="studio">
@@ -756,6 +854,12 @@ export function Studio(props: {
       </div>
     );
   }
+
+  // the visitor's own saved grid, shown as saved: its link is the short one,
+  // which opens only for the visitor while the grid is private
+  const ownSaved = signedIn && owned && !!saved;
+  const privateLink =
+    ownSaved && !saved!.shared && !isChanged(spec, saved!.spec);
 
   const panel =
     tab === 'data' ? (
@@ -776,6 +880,8 @@ export function Studio(props: {
         project={project}
         shareUrl={shareLink?.spec === spec ? shareLink.url : null}
         rowsOmitted={shareLink?.rowsOmitted ?? false}
+        privateLink={privateLink}
+        onShare={() => changeShared(true)}
         sandboxVersions={props.sandboxVersions}
       />
     );
@@ -862,19 +968,39 @@ export function Studio(props: {
         >
           {'</>'} Code
         </button>
-        <CopyButton
+        {ownSaved ? (
+          <SharedSwitch
+            shared={saved!.shared}
+            busy={sharingBusy || saving}
+            onChange={(shared) => {
+              changeShared(shared).catch((error: Error) =>
+                setNotice(
+                  `${
+                    shared
+                      ? 'The grid wasn’t shared'
+                      : 'The grid is still shared'
+                  }: ${error.message}`,
+                ),
+              );
+            }}
+          />
+        ) : null}
+        <CopyLink
           // one button in the accent color: Save, or this one without accounts
           className={
             account && SAVING_AVAILABLE ? undefined : 'studio-button--primary'
           }
-          text={() =>
+          link={() =>
             saved && !isChanged(spec, saved.spec)
               ? savedGridUrl(saved.id)
               : shareLink?.spec === spec
               ? shareLink.url
               : shareUrlOf(spec)
           }
+          privateGrid={privateLink}
+          onShare={() => changeShared(true)}
           label="Copy link"
+          align="end"
         />
         {/* signed in, New grid is in the menu next to the name */}
         {account &&
