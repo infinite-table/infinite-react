@@ -24,6 +24,7 @@ angular:
 - Fixed: every logger that was created added a `storage` listener on `window`.
 - Fixed: importing the grid threw where reading `localStorage` isn't allowed: in a sandboxed iframe without `allow-same-origin`, or when the browser blocks the storage of the site.
 - `debug.enable` and `logger.enabled` can be set back to `undefined`.
+- Changing the direction of a sort, as a click on the header of a sorted column does, reuses the order of the last sort and no longer sorts the rows again. With 1,000,000 rows that is several times faster. It also applies with more than one sort, whichever column changes direction. A big number column without empty values was already fast and is sorted as before.
 - The <ExportLink name="columns" /> list of the export functions can hold a column definition with its `id` in place of a column id: a column the grid doesn't have, defined for the export only (<TypeLink name="ExportColumnDef" />).
 - With `theme: { element }` in <ExportLink name="exportToExcel" />, the CSS colours of the exported cell and header styles are resolved under that element too, not under the grid. A `var()` colour then takes the value of the theme you pass.
 

@@ -18,7 +18,7 @@ The site's build copies it there (`www/scripts/generate-skills.mjs`), and fails 
   node skills/evals/examples.mjs <new folder>
   ```
 
-- When a release changes something the skill says, change the skill in the same PR. Look for version numbers in it (`In 12.0.0`).
+- When a release changes something the skill says, change the skill in the same PR. Look for version numbers in it (`Up to 12.1.0`).
 
 ## Evals
 

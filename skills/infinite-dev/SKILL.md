@@ -102,7 +102,7 @@ Check for a built-in feature before you write one. Sorting, filters, groups, tot
 
 **Lazy loading shows only the first batch, or loads everything.** It takes three things: `lazyLoad={{ batchSize: 50 }}`, a `data` function that reads `lazyLoadStartIndex` and `lazyLoadBatchSize`, and a promise of `{ data, totalCount }`, whatever your API calls them. `totalCount` is the count after the filters.
 
-**Old rows replace new ones.** In 12.0.0, the grid keeps the last answer that arrives, even when it belongs to an earlier sort or filter. If a slow request can overtake a newer one, remember the latest query in the `data` function, and for an older one return a promise that never settles (`new Promise(() => {})`). Don't reject it: an error ends the loading state.
+**Old rows replace new ones.** Up to 12.1.0, the grid keeps the last answer that arrives, even when it belongs to an earlier sort or filter. If a slow request can overtake a newer one, remember the latest query in the `data` function, and for an older one return a promise that never settles (`new Promise(() => {})`). Don't reject it: an error ends the loading state.
 
 **The data loads again and again.** A `data` function created on every render is a new data source each time. The same goes for performance: keep `columns`, `groupBy`, `aggregationReducers`, `lazyLoad` and `filterTypes` outside of the component, or in state. To load again on purpose, change `refetchKey`.
 
