@@ -5,11 +5,13 @@ import {
   FREE_FOOTER,
   INVALID_FOOTER,
   getFooterColors,
+  recordFooterStyleSets,
 } from './licenseFooterTesting';
 
 /**
- * What an app could write to hide or restyle the footer. The footer puts its
- * styles back with `!important` on the element, which wins over these.
+ * What an app could write to hide or restyle the footer, with `!important`.
+ * The license check puts the footer's styles back inline, with `!important`:
+ * inline `!important` wins over the app's `!important` rules.
  */
 const APP_STYLESHEET = `
   .Infinite-Footer {
@@ -213,5 +215,30 @@ export default test.describe.parallel('License footer in dark mode', () => {
       linkOpacity: '1',
     });
     expect(await footer.boundingBox()).toEqual(box);
+  });
+
+  test('a check that finds the styles in place sets none of them again', async ({
+    page,
+  }) => {
+    await recordFooterStyleSets(page);
+    await page.waitForInfinite();
+
+    // the first checks have put the dark styles on both footers
+    for (const selector of [FREE_FOOTER, INVALID_FOOTER]) {
+      await expect
+        .poll(() => getFooterColors(page.locator(selector)))
+        .toEqual(
+          FOOTER_COLORS[selector === FREE_FOOTER ? 'free' : 'invalid'].dark,
+        );
+    }
+    await page.waitForTimeout(100);
+
+    // two checks of each footer, which find nothing to change
+    const sets = await page.evaluate(async () => {
+      (window as any).footerStyleSets = [];
+      await new Promise((resolve) => setTimeout(resolve, 2200));
+      return (window as any).footerStyleSets;
+    });
+    expect(sets).toEqual([]);
   });
 });

@@ -78,3 +78,32 @@ export async function removePageModeClassName(page: Page) {
     }
   });
 }
+
+/**
+ * Records what the page sets with `style.setProperty` on the footers and
+ * their links, in `window.footerStyleSets`. An init script: call it before
+ * the page loads.
+ */
+export function recordFooterStyleSets(page: Page) {
+  return page.addInitScript(() => {
+    const { setProperty } = CSSStyleDeclaration.prototype;
+    (window as any).footerStyleSets = [];
+    CSSStyleDeclaration.prototype.setProperty = function (
+      name: string,
+      value: string | null,
+      priority?: string,
+    ) {
+      const element = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '.Infinite-Footer, .Infinite-Footer a',
+        ),
+      ).find((element) => element.style === this);
+      if (element) {
+        (window as any).footerStyleSets.push(
+          `${element.tagName.toLowerCase()} ${name}: ${value}`,
+        );
+      }
+      return setProperty.call(this, name, value, priority);
+    };
+  });
+}

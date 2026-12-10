@@ -142,14 +142,16 @@ export function getLicenseFooterStyles(invalid: boolean) {
 /**
  * What the license check puts back on the footer, with `!important`, besides
  * the colours: CSS property names, as `style.setProperty` takes them. The
- * values are the ones it renders with, so it looks the same.
+ * values are the ones it renders with, so it looks the same, written as the
+ * browser reads them back (`0px`, not `0`): a value that reads back the
+ * same isn't set again.
  */
 const ENFORCED_FOOTER_STYLE: StyleMap = {
   // the look
   padding: ThemeVars.spacing[2],
   'text-align': 'end',
   'font-size': '0.85rem',
-  'text-indent': '0',
+  'text-indent': '0px',
   // shown
   display: 'block',
   visibility: 'visible',
@@ -171,7 +173,7 @@ const ENFORCED_FOOTER_STYLE: StyleMap = {
   right: 'auto',
   bottom: 'auto',
   left: 'auto',
-  margin: '0',
+  margin: '0px',
   'z-index': 'auto',
   transform: 'none',
   translate: 'none',
@@ -205,7 +207,7 @@ const ENFORCED_LINK_STYLE: StyleMap = {
   'text-decoration': 'underline',
   'pointer-events': 'all',
   'font-size': 'inherit',
-  'text-indent': '0',
+  'text-indent': '0px',
   background: 'transparent',
   display: 'inline-block',
   visibility: 'visible',
@@ -220,8 +222,8 @@ const ENFORCED_LINK_STYLE: StyleMap = {
   '-webkit-mask': 'none',
   overflow: 'visible',
   position: 'static',
-  margin: '0',
-  padding: '0',
+  margin: '0px',
+  padding: '0px',
   'vertical-align': 'baseline',
   transform: 'none',
   translate: 'none',
@@ -245,13 +247,26 @@ const ENFORCED_LINK_STYLE: StyleMap = {
   'outline-offset': '0px',
 };
 
+const HEX_COLOR = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
+
+/** A value as the browser reads it back: `#rrggbb` is `rgb(r, g, b)` */
+const readBack = (value: string) => {
+  const hex = HEX_COLOR.exec(value);
+  return hex
+    ? `rgb(${hex
+        .slice(1)
+        .map((part) => parseInt(part, 16))
+        .join(', ')})`
+    : value;
+};
+
 const setImportant = (node: HTMLElement, style: StyleMap) => {
   const nodeStyle = node.style;
   for (const [propertyName, propertyValue] of Object.entries(style)) {
-    // only what changed: setting a value with var() again rewrites the
-    // style attribute, even when it is the same
+    // only what changed: setting a value again can rewrite the style
+    // attribute (with var(), even when it is the same), each second
     if (
-      nodeStyle.getPropertyValue(propertyName) !== propertyValue ||
+      nodeStyle.getPropertyValue(propertyName) !== readBack(propertyValue) ||
       nodeStyle.getPropertyPriority(propertyName) !== 'important'
     ) {
       nodeStyle.setProperty(propertyName, propertyValue, 'important');
@@ -279,6 +294,9 @@ export function applyLicenseFooterStyle(
   setImportant(node, ENFORCED_FOOTER_STYLE);
   setImportant(node, {
     background: colors.background,
+    // the longhand too: after a change of `background-color`, an engine can
+    // read the shorthand back as it was (jsdom does)
+    'background-color': colors.background,
     color: colors.color,
     '-webkit-text-fill-color': colors.color,
   });
