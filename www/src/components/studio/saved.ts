@@ -1,7 +1,7 @@
 /*
  * Saved grids: the site API (www/worker) keeps a signed-in visitor's grids.
- * A saved grid opens at /studio?g=<id>, for anyone with the link; only its
- * owner can change it.
+ * A saved grid opens at /studio?g=<id>: for its owner, and for anyone with
+ * the link once the owner shares it. Only its owner can change it.
  *
  * Saving needs accounts (Clerk) and NEXT_PUBLIC_SITE_API_URL; without them
  * Studio works as before, with share links only.
@@ -36,6 +36,8 @@ export type SavedGridSummary = {
   id: string;
   name: string;
   framework: string;
+  /** anyone with the link can open it; otherwise only its owner */
+  shared: boolean;
   createdAt: number;
   updatedAt: number;
   preview?: GridPreview;
@@ -49,6 +51,21 @@ export type SavedGrid = SavedGridSummary & {
   /** whether the visitor saved it (and can change it) */
   owned: boolean;
 };
+
+/** an answer of the API that is not a success */
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+/**
+ * The API answers a grid that doesn't exist and someone else's private grid
+ * the same way: this is all a visitor can know about the grid at a link.
+ */
+export function isMissingOrPrivate(error: unknown) {
+  return error instanceof ApiError && error.status === 404;
+}
 
 async function call<T>(
   path: string,
@@ -72,7 +89,10 @@ async function call<T>(
   if (response.status === 204) return undefined as T;
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(body?.error ?? `The server answered ${response.status}.`);
+    throw new ApiError(
+      response.status,
+      body?.error ?? `The server answered ${response.status}.`,
+    );
   }
   return body as T;
 }
@@ -121,7 +141,7 @@ export async function createGrid(
 export async function updateGrid(
   account: Account,
   id: string,
-  patch: { name?: string; spec?: GridSpec },
+  patch: { name?: string; spec?: GridSpec; shared?: boolean },
 ) {
   const { grid } = await call<{ grid: SavedGridSummary }>(
     `/grids/${encodeURIComponent(id)}`,
@@ -134,6 +154,11 @@ export async function updateGrid(
 /** a new name; the grid itself is not touched */
 export function renameGrid(account: Account, id: string, name: string) {
   return updateGrid(account, id, { name });
+}
+
+/** shares the grid's link, or makes the grid private again */
+export function setGridShared(account: Account, id: string, shared: boolean) {
+  return updateGrid(account, id, { shared });
 }
 
 export function deleteGrid(account: Account, id: string) {

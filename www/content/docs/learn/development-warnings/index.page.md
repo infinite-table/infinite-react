@@ -108,6 +108,7 @@ The [Error Codes](/docs/reference/error-codes) page explains each one, and how t
 The checks are in a separate development build of the package, so they don't make your production bundle larger. Vite, webpack, Next.js, Nuxt and the other bundlers that set the `development` condition load that build while you develop, with nothing to set up. In other setups:
 
 - esbuild: build with `--conditions=development,module`.
+- Node: set `NODE_ENV=development`. Vite and Next.js set it while you develop, so a server render that loads the package through Node gets the development build too.
 - Jest: add `'development'` to [`customExportConditions`](https://jestjs.io/docs/configuration#testenvironmentoptions-object).
 - no bundler: load `index.dev.mjs` instead of `index.mjs`.
 

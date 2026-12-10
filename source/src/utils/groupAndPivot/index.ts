@@ -682,13 +682,15 @@ export function lazyGroup<DataType, KeyType extends string = string>(
       GroupKeyType<KeyType>,
       PivotGroupValueType<DataType, KeyType>
     >,
-    container: LazyPivotContainer,
+    // a row can come without pivot data, eg when there are no pivot columns
+    container: LazyPivotContainer | undefined,
     pivot: PivotBy<DataType, KeyType>[],
     pivotIndex = 0,
     currentPivotKeys: KeyType[] = [],
   ) {
     const last = !pivot.length || pivotIndex === pivot.length - 1;
-    const values = container[(mappings?.values || 'values') as 'values'] || {};
+    const values =
+      container?.[(mappings?.values || 'values') as 'values'] || {};
     for (const k in values)
       if (values.hasOwnProperty(k)) {
         const pivotKey = k;
@@ -821,8 +823,9 @@ export function lazyGroup<DataType, KeyType extends string = string>(
             PivotGroupValueType<DataType, KeyType>
           >());
 
-          const pivotContainer = dataArray[i]
-            .pivot as any as LazyPivotContainer;
+          const pivotContainer = dataArray[i].pivot as
+            | LazyPivotContainer
+            | undefined;
 
           traverseValues(
             pivotDeepMap,

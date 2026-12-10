@@ -1,6 +1,5 @@
 import type { ExportErrorCode } from '../../components/InfiniteTable/export/types';
-
-const DOCS_URL = 'https://infinite-table.com/docs/reference/error-codes#';
+import { ERROR_CODES_URL } from '../frameworkDocs';
 
 /**
  * The one error shape of the export functions: a plain Error with
@@ -9,7 +8,7 @@ const DOCS_URL = 'https://infinite-table.com/docs/reference/error-codes#';
  */
 export function createExportError(code: ExportErrorCode, message: string) {
   const error = new Error(
-    message + ' [' + code + '] See ' + DOCS_URL + code,
+    message + ' [' + code + '] See ' + ERROR_CODES_URL + '#' + code,
   ) as Error & { code: ExportErrorCode };
   error.name = 'InfiniteTableExportError';
   error.code = code;

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes the two files that the `exports` map of the React and Vue packages
+// Writes the files that the `exports` map of the React and Vue packages
 // points at (build/package-manifest.ts) and that no other step makes.
 //
 // Usage: node build/write-entry-points.mjs <dist | dist-vue>
@@ -16,6 +16,28 @@ const outDir = process.argv[2] || process.env.INFINITE_OUT_FOLDER || 'dist';
 fs.writeFileSync(
   path.join(outDir, 'index.d.mts'),
   `export * from './index.js';\n`,
+);
+
+// What Node loads: the development build when NODE_ENV is "development",
+// which Vite and Next.js set while you develop. They leave the packages of a
+// server render to Node, which doesn't know the "development" condition.
+// The form of React's own file for Node:
+// - an if, not a ternary: Node finds the names an ES module can import in
+//   `module.exports = require(...)` statements, not in expressions;
+// - `process.env.NODE_ENV` in the condition, not in a variable: a bundler
+//   that gets here replaces it and leaves the other build out.
+// (Deno reads NODE_ENV only with --allow-env, as for React and Vue.)
+fs.writeFileSync(
+  path.join(outDir, 'index.node.js'),
+  `'use strict';
+// Node loads this file: it picks the build by NODE_ENV. With
+// --conditions=development Node loads index.dev.js directly.
+if (process.env.NODE_ENV === 'development') {
+  module.exports = require('./index.dev.js');
+} else {
+  module.exports = require('./index.js');
+}
+`,
 );
 
 // `<package>/dev` for tools that don't read `exports`.

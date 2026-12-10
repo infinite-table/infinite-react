@@ -1,7 +1,7 @@
 /**
  * Vue sibling of InfiniteTableLicenseFooter.
  */
-import { defineComponent, h, onBeforeUnmount, watch } from 'vue';
+import { defineComponent, h, onBeforeUnmount, onMounted, watch } from 'vue';
 
 import { join } from '../../../../utils/join';
 import { FooterCls } from '../../InfiniteCls.css';
@@ -23,14 +23,15 @@ export const InfiniteTableLicenseFooter = defineComponent({
     let domNode: HTMLElement | null = null;
     let stopEnforcing: (() => void) | undefined;
 
-    watch(
-      () => props.invalid,
-      (invalid) => {
-        stopEnforcing?.();
-        stopEnforcing = enforceLicenseFooterStyle(() => domNode, invalid);
-      },
-      { immediate: true },
-    );
+    const enforce = () => {
+      stopEnforcing?.();
+      stopEnforcing = enforceLicenseFooterStyle(() => domNode, props.invalid);
+    };
+    // from onMounted, not an immediate watcher: in server rendering the
+    // component is never mounted or unmounted, so an interval started there
+    // would never be cleared (and would keep the server process alive)
+    onMounted(enforce);
+    watch(() => props.invalid, enforce);
 
     onBeforeUnmount(() => {
       stopEnforcing?.();

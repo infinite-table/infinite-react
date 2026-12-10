@@ -761,7 +761,11 @@ export const InfiniteTableHeaderCell = React.memo(
   InfiniteTableHeaderCellFn,
 ) as typeof InfiniteTableHeaderCellFn;
 
-export function useInfiniteHeaderCell<T>() {
+// the return type is written out: inferred, the type bundle printed it in
+// full with type parameters that are not in scope there
+export function useInfiniteHeaderCell<
+  T,
+>(): InfiniteTableHeaderCellContextType<T> {
   const result = useContext(
     InfiniteTableHeaderCellContext,
   ) as InfiniteTableHeaderCellContextType<T>;
