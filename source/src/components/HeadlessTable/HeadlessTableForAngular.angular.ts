@@ -160,6 +160,11 @@ export class HeadlessTable {
     let removeOnRenderCount: VoidFunction | null = null;
 
     const updateDOMTransform = (contentScrollPos: ScrollPosition) => {
+      // in server rendering: nothing scrolls, and there is no
+      // requestAnimationFrame
+      if (typeof requestAnimationFrame !== 'function') {
+        return;
+      }
       // relative to the scroll origin, like all the cells - see
       // largeContent.ts. Computed now, not in the raf: cells were
       // (re)positioned for this origin

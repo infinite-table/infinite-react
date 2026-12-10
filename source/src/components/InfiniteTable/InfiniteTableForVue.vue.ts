@@ -1168,10 +1168,15 @@ const InfiniteTableComponent = defineComponent({
   },
 });
 
-export const InfiniteTable = Object.assign(InfiniteTableComponent, {
+// The type is written out: inferred from Object.assign, the type bundle
+// prints the component type in full, with `GlobalComponents` where Vue wants
+// a record - an error for apps with `skipLibCheck: false`.
+export const InfiniteTable: typeof InfiniteTableComponent & {
   /**
    * Set this once, before rendering any grid, to use the same
    * license key for all grids - same as `InfiniteTable.licenseKey` in React.
    */
+  licenseKey: string | undefined;
+} = Object.assign(InfiniteTableComponent, {
   licenseKey: undefined as string | undefined,
 });

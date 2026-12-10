@@ -1,9 +1,9 @@
+import { ERROR_CODES_URL, LOAD_CSS } from '../utils/frameworkDocs';
+
 /** The Vue parts of the development warnings, see devHints.ts. */
 export const DEV_HINTS = {
-  docsUrl: 'https://infinite-table.com/vue/docs/reference/error-codes',
-  loadCss: `Import it once, where your app starts:
-
-  import '@infinite-table/infinite-vue/index.css';`,
+  docsUrl: ERROR_CODES_URL,
+  loadCss: LOAD_CSS,
   setHeight: `<InfiniteTable style="height: 500px" />`,
   tag: (component: 'DataSource' | 'InfiniteTable') => `<${component}>`,
   keepTheValue: (prop: string, _callback: string) =>

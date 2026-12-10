@@ -9,6 +9,15 @@ angular:
 
 ## 12.1.1
 
+- Fixed: `next build` failed for a page with the grid in Next.js apps with `cacheComponents`, which new Next.js 16 apps turn on. The grid read `Date.now()` while it rendered, which Next.js doesn't allow in a prerendered client component.
+- Fixed: Angular server rendering logged `requestAnimationFrame is not defined`, `document is not defined` and `window is not defined` for every page with the grid, and the server HTML had only part of the grid.
+- Fixed: in Vue server rendering, every render of the grid started a timer that was never stopped. A server collected them, and a script that rendered the grid didn't exit.
+- Fixed: the types of the React and Vue packages had errors in apps that type-check their dependencies (`skipLibCheck: false`).
+- Fixed: the grid threw an error where `ResizeObserver` isn't defined, as in jsdom tests.
+- Fixed: `InfiniteTableActionType`, and in Vue and Angular also `DataSourceActionType` and `RowDetailCache`, were in the types but not exported, so code that used them got `undefined`.
+- Fixed: in Vue and Angular, the `CSS001` message of the [DevTools extension](/docs/devtools) showed how to import the CSS of the React package, and it and the export errors linked to the React docs.
+- Fixed: the server render of a Vite app loaded the production build of the React and Vue packages in development, so it printed no development warnings. In Node, the packages now load the development build when `NODE_ENV` is `development`, which Vite and Next.js set while you develop.
+- Fixed: a server-side pivot threw `Cannot read properties of undefined (reading 'values')` when a group row came from the server without `pivot`, as the rows do when there is no field to pivot by (`pivotBy={[]}`). Such a row now shows its aggregations.
 - New [development warnings](/docs/learn/development-warnings), each with an entry on [Error Codes](/docs/reference/error-codes): `PROP004` (`sortMode`, `filterMode` or `groupMode`, which were removed in version 10, is passed; the message names the <DPropLink name="shouldReloadData" /> to use instead), `DS003` (with <DPropLink name="lazyLoad" /> in batches, a response of the `data` function has no `totalCount`, so the grid shows only the first batch), `FILTER001` (a filter of the <DPropLink name="filterValue" /> has a filter type or an operator that the DataSource doesn't have, so it is ignored) and `API005` (with <DPropLink name="lazyLoad" />, a method of the DataSource API that changes the data, like `updateData`, was called: it leaves the rows as they are, and the message says how to load them again with <DPropLink name="refetchKey" />).
 - The docs link in the messages that the DevTools extension shows uses https.
 

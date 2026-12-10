@@ -56,6 +56,7 @@ import {
 } from '../defaultFilterFunction';
 import { devWarning } from '../../../devChecks/devWarning';
 import { checkFilterValue } from '../../../devChecks/filterChecks';
+import { now as getNow } from '../../../utils/now';
 
 export { cleanupEmptyFilterValues };
 
@@ -622,7 +623,7 @@ export function concludeReducer<T>(params: {
     rowDisabledStateDepsChanged ||
     rowInfoReducersChanged;
 
-  const now = Date.now();
+  const now = getNow();
 
   let dataArray = state.originalDataArray;
 

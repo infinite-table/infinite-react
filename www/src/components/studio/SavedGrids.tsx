@@ -2,8 +2,8 @@
 
 /*
  * "Your grids" on Studio's start screen: the signed-in visitor's saved grids
- * as cards (GridCard.tsx), to open, rename, duplicate (which opens the copy)
- * or delete. Visitors who aren't signed in get a sign-in button instead.
+ * as cards (GridCard.tsx), to open, rename, share, duplicate (which opens the
+ * copy) or delete. Visitors who aren't signed in get a sign-in button instead.
  */
 
 import {
@@ -27,6 +27,7 @@ import {
   renameGrid,
   SAVING_AVAILABLE,
   type SavedGridSummary,
+  setGridShared,
 } from './saved';
 
 /** how many cards show before "Show all" */
@@ -182,6 +183,23 @@ export function SavedGrids(props: { onOpen: (id: string) => void }) {
     });
   };
 
+  const share = (grid: SavedGridSummary, shared: boolean) => {
+    // the menu gives the focus back to its button, which is busy until then
+    focusNext.current = { id: grid.id, target: '.studio-card__more' };
+    return act(
+      grid.id,
+      { text: shared ? 'Sharing…' : 'Making it private…' },
+      async () => {
+        const changed = await setGridShared(account, grid.id, shared);
+        setGrids((list) =>
+          (list ?? []).map((item) =>
+            item.id === grid.id ? { ...item, ...changed } : item,
+          ),
+        );
+      },
+    );
+  };
+
   const remove = (grid: SavedGridSummary) =>
     act(grid.id, { text: 'Deleting…' }, async () => {
       await deleteGrid(account, grid.id);
@@ -249,6 +267,7 @@ export function SavedGrids(props: { onOpen: (id: string) => void }) {
                     rename(grid, name, fromKeyboard)
                   }
                   onDuplicate={() => void duplicate(grid)}
+                  onShare={(shared) => void share(grid, shared)}
                   onDelete={() => {
                     setDeleting(grid);
                     setConfirming(true);

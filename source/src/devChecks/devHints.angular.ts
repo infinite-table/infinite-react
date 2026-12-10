@@ -1,9 +1,9 @@
+import { ERROR_CODES_URL, LOAD_CSS } from '../utils/frameworkDocs';
+
 /** The Angular parts of the development warnings, see devHints.ts. */
 export const DEV_HINTS = {
-  docsUrl: 'https://infinite-table.com/angular/docs/reference/error-codes',
-  loadCss: `Import it in the global styles of your app (src/styles.css):
-
-  @import '@infinite-table/infinite-angular/index.css';`,
+  docsUrl: ERROR_CODES_URL,
+  loadCss: LOAD_CSS,
   setHeight: `<infinite-table style="height: 500px" />`,
   tag: (component: 'DataSource' | 'InfiniteTable') =>
     component === 'DataSource' ? '<infinite-data-source>' : '<infinite-table>',

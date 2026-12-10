@@ -466,7 +466,11 @@ describe('COL001, COL002, COL003: the columns', () => {
   });
 
   test('COL002: new columns on every render, many times a second', async () => {
-    jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    // the time the check reads (the grid doesn't read Date.now() while it
+    // renders - see utils/now.ts)
+    jest
+      .spyOn(require('../utils/now') as typeof import('../utils/now'), 'now')
+      .mockReturnValue(1_000_000);
     const { rerender } = await mountGrid(() => ({
       table: { columns: { name: { field: 'name' } } },
     }));
