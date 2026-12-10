@@ -11,6 +11,65 @@
 <br />
 </div>
 
+<!-- readme:read-this-first:start -->
+## Using Infinite Table (read this first)
+
+The facts that make a first grid work, for people and for coding agents:
+
+- `DataSource` holds the data and what is done with it: `data`, `primaryKey`, `sortInfo`, `filterValue`, `groupBy`, `lazyLoad`. `InfiniteTable` goes inside it and shows the rows: `columns`, `rowHeight`, `licenseKey`.
+- `columns` is an object keyed by column id, not an array: `{ price: { field: 'price', type: 'number' } }`. Type it as `InfiniteTablePropColumns<Row>`.
+- `primaryKey` names a field that is unique in every row, or is a function that returns a unique key. The grid can't tell apart rows that share a key.
+- The grid has no height of its own: without one it is 100px high. Give it one with `domProps={{ style: { height: 500 } }}`, or `height: '100%'` in an element that has a height. `InfiniteTable` has no `style` or `className` prop: they go in `domProps`.
+- Import the CSS once: `import '@infinite-table/infinite-react/index.css'`. Dark mode follows the operating system. To follow the app's own switch, put the class `infinite-theme-mode--dark` or `infinite-theme-mode--light` on an element around the grid.
+- Give number columns `type: 'number'`: without it they sort as text, and 10 comes before 9. Date strings such as `'2026-03-04'` sort with `dataType: 'date', sortType: 'string'`.
+- A `data` function returns the rows, or a promise of them. With `lazyLoad` it returns `{ data, totalCount }`. For the server to sort and filter, set `shouldReloadData` to `{ sortInfo: true, filterValue: true }` (the default with `lazyLoad`): otherwise the grid sorts and filters the rows it has, in the browser.
+- `defaultSortInfo` sets where the sort starts, and the grid does the rest. `sortInfo` is controlled: it changes only when you update it in `onSortInfoChange`. The same goes for `filterValue`, `groupBy`, `rowSelection` and the other state.
+- Every feature is free to use. Without a license key, the grid shows a "Powered by Infinite Table" footer, which has to stay visible and unaltered. A key goes in the `licenseKey` prop (or in `InfiniteTable.licenseKey`, for every grid), read from an environment variable: never write it in the code.
+
+A minimal grid:
+
+```tsx
+import '@infinite-table/infinite-react/index.css';
+import {
+  DataSource,
+  InfiniteTable,
+  type InfiniteTablePropColumns,
+} from '@infinite-table/infinite-react';
+
+type Product = { sku: string; name: string; price: number };
+
+const products: Product[] = [
+  { sku: 'A-1', name: 'Lamp', price: 39.5 },
+  { sku: 'A-2', name: 'Chair', price: 1249 },
+];
+
+// keyed by column id, and outside of the component
+const columns: InfiniteTablePropColumns<Product> = {
+  name: { field: 'name', header: 'Name', defaultFlex: 1 },
+  price: { field: 'price', header: 'Price', type: 'number' },
+};
+
+export function ProductsGrid() {
+  return (
+    <DataSource<Product> data={products} primaryKey="sku">
+      <InfiniteTable<Product>
+        columns={columns}
+        domProps={{ style: { height: 400 } }}
+      />
+    </DataSource>
+  );
+}
+```
+
+While you develop, the grid writes warnings to the console that start with `[Infinite Table]` and a code, such as `LAYOUT001` (the grid has no height) or `DS002` (two rows with the same primary key). They come from the development build, which Vite, webpack, Next.js and the other bundlers load while you develop. Fix every one: https://infinite-table.com/docs/reference/error-codes explains each code.
+
+For coding agents:
+
+- The React docs as Markdown: https://infinite-table.com/react/llms.md is the index, and every page is also at its address + `.md`.
+- The agent skill: `npx skills add https://infinite-table.com`
+- The types of the installed version: `node_modules/@infinite-table/infinite-react/index.d.ts`.
+<!-- readme:read-this-first:end -->
+
 <a href="https://infinite-table.com">
   <img alt="The React DataGrid built for speed" src="https://infinite-table.com/hero/readme-banner-react.png" />
 </a>

@@ -102,3 +102,42 @@ export function ProductsGrid(props: {
 - Components in a cell read it with `useInfiniteColumnCell<Product>()`, and custom editors use `useInfiniteColumnEditor<Product>()`.
 - `onReady={({ api, dataSourceApi }) => …}` on `InfiniteTable` gives both APIs. Change rows with `dataSourceApi.updateData({ sku, stock })`, `addData`, `removeData`.
 - In a framework with server components, the file with the grid is a client component (`'use client'`).
+
+## The smallest grid
+
+What every grid needs: the CSS, a `columns` object, a unique `primaryKey` and a height. The README of the package starts with it.
+
+<!-- readme:minimal-grid:start -->
+```tsx
+import '@infinite-table/infinite-react/index.css';
+import {
+  DataSource,
+  InfiniteTable,
+  type InfiniteTablePropColumns,
+} from '@infinite-table/infinite-react';
+
+type Product = { sku: string; name: string; price: number };
+
+const products: Product[] = [
+  { sku: 'A-1', name: 'Lamp', price: 39.5 },
+  { sku: 'A-2', name: 'Chair', price: 1249 },
+];
+
+// keyed by column id, and outside of the component
+const columns: InfiniteTablePropColumns<Product> = {
+  name: { field: 'name', header: 'Name', defaultFlex: 1 },
+  price: { field: 'price', header: 'Price', type: 'number' },
+};
+
+export function ProductsGrid() {
+  return (
+    <DataSource<Product> data={products} primaryKey="sku">
+      <InfiniteTable<Product>
+        columns={columns}
+        domProps={{ style: { height: 400 } }}
+      />
+    </DataSource>
+  );
+}
+```
+<!-- readme:minimal-grid:end -->

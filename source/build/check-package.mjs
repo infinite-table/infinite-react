@@ -14,7 +14,9 @@
 //   and it crashes), in Node and in bundles;
 // - both builds export the same names and render the same HTML: the server may
 //   run the production build while the browser runs the development one;
-// - a warning prints with the development build, and not with the other.
+// - a warning prints with the development build, and not with the other;
+// - the README and the type files start with the notes for coding agents
+//   (build/agent-context.cjs).
 //
 // Runs as a step of `build` and `build:vue`. The Angular package has one file
 // and its own checks: check-angular-package.cjs.
@@ -26,6 +28,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import agentContext from './agent-context.cjs';
 import getDevOnlyStrings from './dev-only-strings.cjs';
 
 const devOnlyStrings = getDevOnlyStrings({ angular: false });
@@ -377,6 +380,12 @@ for (const {
   }
 }
 
+// ---- 5. what a coding agent reads first: the README and the types
+
+for (const problem of agentContext.checkAgentContext(packageDir)) {
+  check(false, problem);
+}
+
 // ----
 
 const folder = path.relative(sourceRoot, packageDir);
@@ -390,5 +399,6 @@ if (problems.length) {
 console.log(
   `${folder}: ${Object.keys(NODE_FILES).length} paths resolve, ` +
     `${devOnlyStrings.length} development-only messages in the development build only, ` +
-    `one copy of the grid and the same HTML in ${CASES.length} setups.`,
+    `one copy of the grid and the same HTML in ${CASES.length} setups, ` +
+    `the notes for agents at the top of the README and the types.`,
 );
