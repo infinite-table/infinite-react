@@ -39,6 +39,8 @@ export const InfiniteTableLicenseFooter = defineComponent({
     // after the render that changed the styles
     watch(() => props.invalid, startEnforcing, { flush: 'post' });
 
+    // before Vue takes the footer out of the page (a valid key, an unmount):
+    // the license check would put it back
     onBeforeUnmount(() => {
       stopEnforcing?.();
       stopEnforcing = undefined;

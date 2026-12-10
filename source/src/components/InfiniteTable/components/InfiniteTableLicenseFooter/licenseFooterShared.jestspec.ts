@@ -239,3 +239,189 @@ describe('enforceLicenseFooterStyle', () => {
     stop();
   });
 });
+
+describe('a license footer taken out of the page', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  /**
+   * Runs the microtasks, the MutationObserver callbacks among them. Not a
+   * check: with fake timers, no timer runs here.
+   */
+  async function microtasks(count = 5) {
+    for (let i = 0; i < count; i++) {
+      await Promise.resolve();
+    }
+  }
+
+  /** <div grid><div body /><footer /><div after /></div> */
+  function renderGrid() {
+    const grid = document.createElement('div');
+    const body = document.createElement('div');
+    const after = document.createElement('div');
+    const footer = document.createElement('div');
+    footer.className = 'Infinite-Footer';
+    footer.append('Powered by ');
+    footer.appendChild(document.createElement('a'));
+    grid.append(body, footer, after);
+    document.body.appendChild(grid);
+    return { grid, body, footer, after };
+  }
+
+  const children = (node: Node) => Array.from(node.childNodes);
+
+  it('is put back in its place at once, the same element', async () => {
+    const { grid, body, footer, after } = renderGrid();
+    const stop = enforceLicenseFooterStyle(() => footer, false);
+
+    footer.remove();
+    expect(footer.isConnected).toBe(false);
+
+    await microtasks();
+    expect(children(grid)).toEqual([body, footer, after]);
+    expect(grid.children[1]).toBe(footer);
+
+    // again
+    footer.remove();
+    await microtasks();
+    expect(children(grid)).toEqual([body, footer, after]);
+
+    stop();
+  });
+
+  it('is put back on the next check, without a MutationObserver', async () => {
+    const { MutationObserver } = window;
+    delete (window as any).MutationObserver;
+    try {
+      const { grid, body, footer, after } = renderGrid();
+      const stop = enforceLicenseFooterStyle(() => footer, false);
+      jest.advanceTimersByTime(0);
+
+      footer.remove();
+      await microtasks();
+      expect(footer.isConnected).toBe(false);
+
+      jest.advanceTimersByTime(1000);
+      expect(children(grid)).toEqual([body, footer, after]);
+      stop();
+    } finally {
+      window.MutationObserver = MutationObserver;
+    }
+  });
+
+  it('goes at the end when the node after it is gone too', async () => {
+    const { grid, body, footer, after } = renderGrid();
+    const stop = enforceLicenseFooterStyle(() => footer, false);
+
+    after.remove();
+    footer.remove();
+    await microtasks();
+    expect(children(grid)).toEqual([body, footer]);
+
+    stop();
+  });
+
+  it('is not put back while the element it was in is out of the page', async () => {
+    const { grid, body, footer, after } = renderGrid();
+    const stop = enforceLicenseFooterStyle(() => footer, false);
+
+    // the grid is going away
+    footer.remove();
+    grid.remove();
+    await microtasks();
+    jest.advanceTimersByTime(2000);
+    expect(footer.parentNode).toBe(null);
+    expect(children(grid)).toEqual([body, after]);
+
+    // back in the page: the next check puts the footer back
+    document.body.appendChild(grid);
+    jest.advanceTimersByTime(1000);
+    expect(children(grid)).toEqual([body, footer, after]);
+
+    stop();
+  });
+
+  it('stays where a framework moves it within its element', async () => {
+    const { grid, body, footer, after } = renderGrid();
+    const stop = enforceLicenseFooterStyle(() => footer, false);
+
+    // moved (out and in) in one task: in the page when the observer runs
+    grid.insertBefore(footer, body);
+    await microtasks();
+    expect(children(grid)).toEqual([footer, body, after]);
+
+    // and put back in its new place
+    footer.remove();
+    await microtasks();
+    expect(children(grid)).toEqual([footer, body, after]);
+
+    stop();
+  });
+
+  it('stays out when the check stops before the footer is taken out (React, Vue)', async () => {
+    const observe = jest.spyOn(MutationObserver.prototype, 'observe');
+    const disconnect = jest.spyOn(MutationObserver.prototype, 'disconnect');
+
+    const { grid, body, footer, after } = renderGrid();
+    const stop = enforceLicenseFooterStyle(() => footer, false);
+    expect(observe).toHaveBeenCalledTimes(1);
+    expect(observe.mock.calls[0][0]).toBe(grid);
+
+    stop();
+    expect(disconnect).toHaveBeenCalledTimes(1);
+    expect(jest.getTimerCount()).toBe(0);
+
+    footer.remove();
+    await microtasks();
+    jest.advanceTimersByTime(3000);
+    expect(children(grid)).toEqual([body, after]);
+  });
+
+  it('stays out when the check stops in the task that took it out (Angular)', async () => {
+    const { grid, body, footer, after } = renderGrid();
+    const stop = enforceLicenseFooterStyle(() => footer, false);
+
+    // the observer has a change to report, and is disconnected before it can
+    footer.remove();
+    stop();
+    await microtasks();
+    jest.advanceTimersByTime(3000);
+    expect(children(grid)).toEqual([body, after]);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it("doesn't take turns without end with an app that takes it out again", async () => {
+    const { grid, footer } = renderGrid();
+    const stop = enforceLicenseFooterStyle(() => footer, false);
+
+    let takenOut = 0;
+    const appObserver = new MutationObserver(() => {
+      if (footer.isConnected) {
+        takenOut++;
+        footer.remove();
+      }
+    });
+    appObserver.observe(grid, { childList: true });
+
+    footer.remove();
+    await microtasks(100);
+    // a few times at once, then no more until the next check
+    const atOnce = takenOut;
+    expect(atOnce).toBeGreaterThan(0);
+    expect(atOnce).toBeLessThan(20);
+    await microtasks(100);
+    expect(takenOut).toBe(atOnce);
+    expect(footer.isConnected).toBe(false);
+
+    // the next check puts it back
+    jest.advanceTimersByTime(1000);
+    expect(footer.isConnected).toBe(true);
+
+    appObserver.disconnect();
+    stop();
+  });
+});

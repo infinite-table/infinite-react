@@ -4,6 +4,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   ViewEncapsulation,
   afterRenderEffect,
@@ -77,17 +78,27 @@ export class InfiniteTableLicenseFooter {
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    let stopEnforcing: (() => void) | undefined;
 
     // after the render (React: a layout effect, Vue: onMounted and a post
     // watch), so before the footer is painted it gets the colours of the
     // grid's mode; again after a render that changed `invalid`. In the
     // browser only (HTML rendered on the server has the light colours until
-    // it is hydrated); stopped when the footer is destroyed
-    afterRenderEffect((onCleanup) => {
+    // it is hydrated)
+    afterRenderEffect(() => {
       const invalid = this.invalid();
       untracked(() => {
-        onCleanup(enforceLicenseFooterStyle(() => host, invalid));
+        stopEnforcing?.();
+        stopEnforcing = enforceLicenseFooterStyle(() => host, invalid);
       });
+    });
+
+    // destroyed (a valid key, an unmount): Angular has just taken the footer
+    // out of the page, in this same task. The license check stops before its
+    // MutationObserver hears of it, so it doesn't put the footer back
+    inject(DestroyRef).onDestroy(() => {
+      stopEnforcing?.();
+      stopEnforcing = undefined;
     });
   }
 }
