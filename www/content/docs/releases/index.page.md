@@ -23,6 +23,11 @@ angular:
 - Fixed: in a `type: 'number'` column, the built-in editor saved what you typed as a string. A number is saved as a number now. Text that isn't a number, an empty one too, is saved as before. A column with <PropLink name="columns.getValueToPersist" />, or a grid with <PropLink name="persistEdit" />, still gets the text.
 - Fixed: an update of a row added in the same batch was lost: `addDataArray([row])`, then `updateData({ id, ... })` before the batch was committed.
 - Fixed: a removal of a row added in the same batch was lost: `addDataArray([row])`, then `removeData(row)` before the batch was committed. Rows inserted before or after that row take its place.
+- Fixed: rows added with `addData` or `addDataArray` in one batch came out in reverse order: `addData(a)`, then `addData(b)` before the batch was committed, showed `b` before `a`. The same for `insertData` with `position: 'end'`.
+- Fixed: two rows inserted before the same row in one batch came out in the wrong order: the second one went before the row above, or before the last row of the grid when they were inserted before the first row. The same for two inserts with `position: 'start'`.
+- Fixed: `insertData(row, { position: 'before', primaryKey })`, then an `updateData` or a removal of the row with that primary key in the same batch, changed or removed the row above it instead.
+- Fixed: rows added or inserted after `replaceAllData` in the same batch went at the end, wherever they were inserted.
+- Fixed: a row inserted before or after a row that was removed earlier in the same batch was added in an unrelated place. As when the calls are committed one at a time, it isn't added: the row it was inserted next to isn't there.
 
 ## 12.1.0
 
