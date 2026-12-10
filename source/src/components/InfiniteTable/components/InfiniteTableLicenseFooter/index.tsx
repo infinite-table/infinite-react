@@ -7,6 +7,7 @@ import { join } from '../../../../utils/join';
 import { FooterCls } from '../../InfiniteCls.css';
 import {
   enforceLicenseFooterStyle,
+  getLicenseFooterAttributes,
   getLicenseFooterStyles,
   LICENSE_FOOTER_INVALID_MESSAGE,
   LICENSE_FOOTER_LINK,
@@ -51,6 +52,7 @@ export const InfiniteTableLicenseFooter = React.forwardRef(
       <div
         ref={domCallback}
         {...domProps}
+        {...getLicenseFooterAttributes(invalid)}
         className={join(
           `${rootClassName}-Footer`,
           invalid ? `${rootClassName}-Footer--invalid` : null,

@@ -19,6 +19,7 @@ import { FooterCls } from '../../InfiniteCls.css';
 import { rootClassName } from '../../internalProps';
 import {
   enforceLicenseFooterStyle,
+  getLicenseFooterAttributes,
   getLicenseFooterStyles,
   LICENSE_FOOTER_INVALID_MESSAGE,
   LICENSE_FOOTER_LINK,
@@ -45,6 +46,9 @@ const FOOTER_CLS = {
   host: {
     '[class]': 'invalid() ? footerCls.invalid : footerCls.missing',
     '[style]': 'styles().footer',
+    '[attr.role]': 'attributes().role',
+    '[attr.aria-label]': "attributes()['aria-label']",
+    '[attr.title]': 'attributes().title',
   },
   template: `{{ prefix() }}Powered by
     <a
@@ -67,6 +71,9 @@ export class InfiniteTableLicenseFooter {
   );
   protected readonly styles = computed(() =>
     getLicenseFooterStyles(this.invalid()),
+  );
+  protected readonly attributes = computed(() =>
+    getLicenseFooterAttributes(this.invalid()),
   );
 
   constructor() {

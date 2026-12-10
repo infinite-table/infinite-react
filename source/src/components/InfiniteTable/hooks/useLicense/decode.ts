@@ -24,9 +24,10 @@ export const fieldsToLicenseDetails = (
   return details;
 };
 
-export const FREE_USAGE_MESSAGE = `Thank you for using the Infinite Table free version! Make sure the "Powered by Infinite Table" footer link is visible in your app.
+export const FREE_USAGE_MESSAGE = `Thank you for using the Infinite Table free version! Every feature is free to use, in any product, as long as the "Powered by Infinite Table" footer stays visible and unaltered.
 
-If you want to remove the footer link, please visit infinite-table.com to purchase a license.`;
+A license removes the footer: https://infinite-table.com/pricing
+Licensing: https://infinite-table.com/docs/learn/licensing`;
 
 let freeUsageNoteLogged = false;
 

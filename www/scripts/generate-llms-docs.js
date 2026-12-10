@@ -62,6 +62,8 @@ let referenceNames = null;
 
 /** src/utils/agentPrompt.ts (loaded in `main`): the prompt of `<AgentSetup />`. */
 let agentPrompt = null;
+/** src/utils/agentPrompt.ts: the license in one line, for the indexes. */
+let LICENSE_LINE = null;
 
 const packageOf = (framework) => frameworks.docsFramework(framework).package;
 const prefixOf = (framework) => frameworks.docsFramework(framework).prefix;
@@ -663,6 +665,8 @@ function run() {
       '',
       `The docs are for version ${VERSION}. The types of the version you have installed are in \`node_modules/${packageOf(framework)}/index.d.ts\`.`,
       '',
+      LICENSE_LINE,
+      '',
       ...others.map(
         (id) =>
           `- ${labelOf(id)} (\`${packageOf(id)}\`): ${BASE_URL}/${indexPath(id)}`,
@@ -707,6 +711,8 @@ function run() {
     `> ${oneLiner} Its docs are written for each framework: read the index of the one your app uses.`,
     '',
     `The docs are for version ${VERSION}.`,
+    '',
+    LICENSE_LINE,
     '',
     '## Docs',
     '',
@@ -755,6 +761,7 @@ Promise.all([
   .then(([code, frameworkPages, registry, names, agent]) => {
     referenceNames = names;
     agentPrompt = agent.agentPrompt;
+    LICENSE_LINE = agent.LICENSE_LINE;
     docsKitCode = code;
     contentForFramework = frameworkPages.contentForFramework;
     frontmatterHasFramework = frameworkPages.frontmatterHasFramework;

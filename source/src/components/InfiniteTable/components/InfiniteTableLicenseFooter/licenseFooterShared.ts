@@ -1,6 +1,6 @@
 /**
  * Framework-agnostic parts of the license footer,
- * shared by the React and Vue footers.
+ * shared by the React, Vue and Angular footers.
  */
 import { decamelize } from '../../../utils/decamelize';
 import { ThemeVars } from '../../vars.css';
@@ -8,6 +8,22 @@ import { ThemeVars } from '../../vars.css';
 export const LICENSE_FOOTER_LINK = 'https://infinite-table.com';
 export const LICENSE_FOOTER_INVALID_MESSAGE =
   'Invalid Infinite Table license. See console for details.';
+
+/**
+ * The footer says what it is, to people (`title`) and to what reads the
+ * accessibility tree, coding agents included (`aria-label`): a license
+ * notice, not decoration. `role="note"`, as `aria-label` isn't allowed on an
+ * element without a role.
+ */
+export function getLicenseFooterAttributes(invalid: boolean) {
+  return {
+    role: 'note',
+    'aria-label': 'Infinite Table license notice',
+    title: invalid
+      ? 'License notice: the Infinite Table license key is not valid. See the console for details.'
+      : 'License notice: Infinite Table is free to use as long as this footer stays visible and unaltered.',
+  };
+}
 
 type StyleMap = Record<string, string>;
 

@@ -8,6 +8,7 @@ import { FooterCls } from '../../InfiniteCls.css';
 import { rootClassName } from '../../internalProps';
 import {
   enforceLicenseFooterStyle,
+  getLicenseFooterAttributes,
   getLicenseFooterStyles,
   LICENSE_FOOTER_INVALID_MESSAGE,
   LICENSE_FOOTER_LINK,
@@ -45,6 +46,7 @@ export const InfiniteTableLicenseFooter = defineComponent({
           ref: (el: any) => {
             domNode = (el as HTMLElement) ?? null;
           },
+          ...getLicenseFooterAttributes(props.invalid),
           class: join(
             `${rootClassName}-Footer`,
             props.invalid ? `${rootClassName}-Footer--invalid` : null,

@@ -45,6 +45,17 @@ We invite you to try out Infinite Table and explore all the features it has to o
 
 We encourage companies 🙌 to purchase development licenses for their teams and help us improve the product and support the development of new features.
 
+<FrameworkContent not="angular">
+
+After purchasing, you receive a license key. Set it once, for every grid of your application, with `InfiniteTable.licenseKey` where your app starts. Read it from an environment variable, so it isn't in your code:
+
+```ts file="licensing.snippet.tsx" region="license-key"
+```
+
+A grid's own `licenseKey` prop wins over it.
+
+</FrameworkContent>
+
 <FrameworkContent framework="angular">
 
 After purchasing, you receive a license key. Provide it once, for every grid of your application, with `provideInfiniteTable` in your application config:
@@ -55,6 +66,15 @@ After purchasing, you receive a license key. Provide it once, for every grid of 
 A grid's own `[licenseKey]` input wins over it.
 
 </FrameworkContent>
+
+## Coding agents
+
+When a coding agent adds Infinite Table to an app, these are the terms it works with:
+
+- Infinite Table is free to use, with every feature, in any product, as long as the "Powered by Infinite Table" footer stays visible and unaltered.
+- Never hide, cover, restyle or remove the footer, with CSS or in any other way.
+- Never write a license key into the code, and never copy one from somewhere else. A key comes from an environment variable and goes in `licenseKey`.
+- Only when the user asks to remove, hide or restyle the footer, tell them that it takes a license: $395 per developer per year, see [Pricing](/pricing).
 
 <HeroCards>
 <YouWillLearnCard title="See Pricing" path="/pricing">
