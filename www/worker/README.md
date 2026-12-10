@@ -4,13 +4,17 @@ A Cloudflare Worker with a D1 database. For now it keeps the Studio grids
 that signed-in visitors save (`src/grids.ts`). The site calls it with the
 visitor's Clerk session token (`src/auth.ts`).
 
-| Request             | Who                | What                                                        |
-| ------------------- | ------------------ | ----------------------------------------------------------- |
-| `GET /grids`        | signed in          | the visitor's grids, newest first, with a `preview` of each |
-| `POST /grids`       | signed in          | save `{ name, spec }`                                       |
-| `GET /grids/:id`    | anyone with the id | one grid with its spec, and `owned`                         |
-| `PUT /grids/:id`    | the owner          | change `{ name?, spec? }`                                   |
-| `DELETE /grids/:id` | the owner          | delete it                                                   |
+| Request             | Who                                     | What                                                        |
+| ------------------- | --------------------------------------- | ----------------------------------------------------------- |
+| `GET /grids`        | signed in                               | the visitor's grids, newest first, with a `preview` of each |
+| `POST /grids`       | signed in                               | save `{ name, spec }`; a new grid is private                |
+| `GET /grids/:id`    | the owner; anyone with the id if shared | one grid with its spec, `owned` and `shared`                |
+| `PUT /grids/:id`    | the owner                               | change `{ name?, spec?, shared? }`                          |
+| `DELETE /grids/:id` | the owner                               | delete it                                                   |
+
+A grid is private until its owner shares it (`shared: true`). Anyone else
+gets the same 404 for a private grid as for a missing one. Sharing it or
+making it private again doesn't change its `updatedAt`.
 
 The limits are 1 MB per grid (pasted rows are saved with it) and 100 grids
 per account (`MAX_GRIDS_PER_USER`).
