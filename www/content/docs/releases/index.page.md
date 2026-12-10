@@ -16,6 +16,7 @@ angular:
 - Fixed: the grid threw an error where `ResizeObserver` isn't defined, as in jsdom tests.
 - Fixed: `InfiniteTableActionType`, and in Vue and Angular also `DataSourceActionType` and `RowDetailCache`, were in the types but not exported, so code that used them got `undefined`.
 - Fixed: in Vue and Angular, the `CSS001` message of the [DevTools extension](/docs/devtools) showed how to import the CSS of the React package, and it and the export errors linked to the React docs.
+- Fixed: TypeScript 6 and 7 reported `import '@infinite-table/infinite-react/index.css'`, the same import in Vue and the theme imports as errors (TS2882) in apps that don't declare `*.css` files. The packages have types for their CSS files now.
 - Fixed: the server render of a Vite app loaded the production build of the React and Vue packages in development, so it printed no development warnings. In Node, the packages now load the development build when `NODE_ENV` is `development`, which Vite and Next.js set while you develop.
 
 ## 12.1.0
