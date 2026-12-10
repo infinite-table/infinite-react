@@ -100,18 +100,6 @@ function PrivateLinkPanel(props: {
       role="dialog"
       aria-labelledby={titleId}
       aria-describedby={textId}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && !props.sharing) {
-          event.stopPropagation();
-          onClose();
-        }
-      }}
-      // Tab out of the panel closes it, as a click outside does
-      onBlur={(event) => {
-        if (props.sharing) return;
-        const next = event.relatedTarget as Node | null;
-        if (next && !event.currentTarget.contains(next)) onClose();
-      }}
     >
       <h3 id={titleId}>Only you can open this link</h3>
       <p id={textId} className="studio-muted">
@@ -184,14 +172,17 @@ export function CopyLink(props: {
   }, [privateGrid]);
 
   // closing the question gives the focus back to the button, unless the
-  // visitor moved on to something else
+  // visitor moved on to something else. A Tab out closes it while the focus
+  // is still on its way (on the body), so that case is marked.
   const wasAsking = React.useRef(false);
+  const movedOn = React.useRef(false);
   React.useEffect(() => {
-    if (wasAsking.current && !asking) {
+    if (wasAsking.current && !asking && !movedOn.current) {
       const active = document.activeElement;
       if (!active || active === document.body) buttonRef.current?.focus();
     }
     wasAsking.current = asking;
+    movedOn.current = false;
   }, [asking]);
 
   const showCopied = () => {
@@ -226,7 +217,28 @@ export function CopyLink(props: {
   };
 
   return (
-    <div className="studio-share">
+    <div
+      className="studio-share"
+      // the button and its question are one: the focus can go from one to
+      // the other (a click on the button closes the question, it doesn't
+      // reopen it), Escape in either closes the question, and so does the
+      // focus leaving both, as a click outside does (left open behind the
+      // focus, Escape would no longer reach it). Not while it is sharing.
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && asking && !sharing) {
+          event.stopPropagation();
+          close();
+        }
+      }}
+      onBlur={(event) => {
+        if (!asking || sharing) return;
+        const next = event.relatedTarget as Node | null;
+        if (next && !event.currentTarget.contains(next)) {
+          movedOn.current = true;
+          close();
+        }
+      }}
+    >
       <button
         ref={buttonRef}
         type="button"
@@ -235,8 +247,8 @@ export function CopyLink(props: {
         aria-expanded={privateGrid ? asking : undefined}
         onClick={() => {
           if (privateGrid) {
-            if (asking) close();
-            else setAsking(true);
+            if (!asking) setAsking(true);
+            else if (!sharing) close();
             return;
           }
           copyText(props.link()).catch(() => {});
