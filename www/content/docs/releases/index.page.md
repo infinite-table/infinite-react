@@ -9,6 +9,15 @@ angular:
 
 ## 12.1.1
 
+- Fixed: `next build` failed for a page with the grid in Next.js apps with `cacheComponents`, which new Next.js 16 apps turn on. The grid read `Date.now()` while it rendered, which Next.js doesn't allow in a prerendered client component.
+- Fixed: Angular server rendering logged `requestAnimationFrame is not defined`, `document is not defined` and `window is not defined` for every page with the grid, and the server HTML had only part of the grid.
+- Fixed: in Vue server rendering, every render of the grid started a timer that was never stopped. A server collected them, and a script that rendered the grid didn't exit.
+- Fixed: the types of the React and Vue packages had errors in apps that type-check their dependencies (`skipLibCheck: false`).
+- Fixed: the grid threw an error where `ResizeObserver` isn't defined, as in jsdom tests.
+- Fixed: `InfiniteTableActionType`, and in Vue and Angular also `DataSourceActionType` and `RowDetailCache`, were in the types but not exported, so code that used them got `undefined`.
+- Fixed: in Vue and Angular, the `CSS001` message of the [DevTools extension](/docs/devtools) showed how to import the CSS of the React package, and it and the export errors linked to the React docs.
+- Fixed: the server render of a Vite app loaded the production build of the React and Vue packages in development, so it printed no development warnings. In Node, the packages now load the development build when `NODE_ENV` is `development`, which Vite and Next.js set while you develop.
+- Fixed: a server-side pivot threw `Cannot read properties of undefined (reading 'values')` when a group row came from the server without `pivot`, as the rows do when there is no field to pivot by (`pivotBy={[]}`). Such a row now shows its aggregations.
 - The license footer follows the grid's dark mode: when the grid is dark (from the `infinite-theme-mode--dark` className, the OS setting or the theme), the "Powered by Infinite Table" footer and the footer for an invalid key are dark too. The license check also keeps more of the footer's styles: besides its colours and visibility, its position, size, transform, clipping, overflow, margin and z-index.
 
 ## 12.1.0

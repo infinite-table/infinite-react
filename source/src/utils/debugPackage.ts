@@ -1,6 +1,7 @@
 import { buildSubscriptionCallback } from '../components/utils/buildSubscriptionCallback';
 import { DeepMap } from './DeepMap';
 import { getGlobal } from './getGlobal';
+import { epochNow } from './now';
 
 // colors take from the `debug` package on npm
 const COLORS = [
@@ -388,7 +389,7 @@ function debugPackage(channelName: string): any {
 
         let now;
         if (intentListenersCount > 0) {
-          now = now ?? Date.now();
+          now = now ?? epochNow();
 
           const intent: DebugLogIntent = {
             color,
@@ -407,7 +408,7 @@ function debugPackage(channelName: string): any {
           }
         }
         if (isEnabled()) {
-          now = now ?? Date.now();
+          now = now ?? epochNow();
           if (lastMessageTimestamp && logDiffs) {
             const diff = now - lastMessageTimestamp;
 

@@ -12,6 +12,7 @@ import {
   getGrid,
   ID_PATTERN,
   listGrids,
+  NO_GRID,
   updateGrid,
 } from './grids';
 import { HttpError, json } from './http';
@@ -41,7 +42,7 @@ async function route(request: Request, env: Env, origins: Origins) {
   const id = /^\/grids\/([^/]+)$/.exec(pathname)?.[1];
   if (id !== undefined) {
     if (!ID_PATTERN.test(id)) {
-      throw new HttpError(404, 'There is no saved grid at this link.');
+      throw new HttpError(404, NO_GRID);
     }
     if (method === 'GET') {
       return getGrid(env, id, await userOf(request, env, origins));

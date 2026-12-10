@@ -40,7 +40,8 @@ export const useEffectWhen = (
 
   const effectDepsRef = useRef<any[]>(['same']);
   const effectDeps =
-    sameRespected && differentRespected ? [Date.now()] : effectDepsRef.current;
+    // a new object: the effect runs again - see useEffectWhenSameDeps
+    sameRespected && differentRespected ? [{}] : effectDepsRef.current;
   effectDepsRef.current = effectDeps;
 
   const callbackRef = useRef(callback);

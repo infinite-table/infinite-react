@@ -2,8 +2,8 @@
 
 /*
  * One saved grid on Studio's start screen. The card opens it (a real link, so
- * it also opens in a new tab); the menu in its corner renames, duplicates and
- * deletes it. A rename happens in place, on the name.
+ * it also opens in a new tab); the menu in its corner renames, shares,
+ * duplicates and deletes it. A rename happens in place, on the name.
  */
 
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
@@ -13,6 +13,7 @@ import { FrameworkLogo } from '@www/components/home/FrameworkLogo';
 
 import { GridThumbnail } from './GridThumbnail';
 import { MAX_NAME_LENGTH, type SavedGridSummary, savedGridUrl } from './saved';
+import { SwitchTrack } from './ShareControls';
 import { FRAMEWORKS } from './spec';
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -109,6 +110,8 @@ export function GridCard(props: {
   onRename: () => void;
   onRenamed: (name: string | null, fromKeyboard: boolean) => void;
   onDuplicate: () => void;
+  /** shares its link, or makes it private again */
+  onShare: (shared: boolean) => void;
   onDelete: () => void;
 }) {
   const { grid, busy } = props;
@@ -155,12 +158,22 @@ export function GridCard(props: {
                   </>
                 ) : null}
                 {busy ?? (
-                  <time
-                    dateTime={new Date(grid.updatedAt).toISOString()}
-                    title={`Last saved ${DATE_TIME.format(grid.updatedAt)}`}
-                  >
-                    {whenText(grid.updatedAt, props.now)}
-                  </time>
+                  <>
+                    <time
+                      dateTime={new Date(grid.updatedAt).toISOString()}
+                      title={`Last saved ${DATE_TIME.format(grid.updatedAt)}`}
+                    >
+                      {whenText(grid.updatedAt, props.now)}
+                    </time>
+                    {grid.shared ? (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span title="Anyone with the link can open it">
+                          Shared
+                        </span>
+                      </>
+                    ) : null}
+                  </>
                 )}
               </p>
             </>
@@ -207,6 +220,29 @@ export function GridCard(props: {
                   onClick={props.onDuplicate}
                 >
                   Duplicate
+                </button>
+              </MenuItem>
+              <div className="studio-menu__separator" role="separator" />
+              {/* a menu item can't be a switch (Headless UI sets its role):
+                  the state is in its name */}
+              <MenuItem>
+                <button
+                  type="button"
+                  className="studio-menu__item"
+                  title={
+                    grid.shared
+                      ? 'Anyone with the link can open it. Choose to make it private.'
+                      : 'Only you can open it. Choose to share its link.'
+                  }
+                  onClick={() => props.onShare(!grid.shared)}
+                >
+                  <SwitchTrack on={grid.shared} />
+                  <span className="studio-menu__name">
+                    Shared
+                    <span className="studio-sr">
+                      {grid.shared ? ', on' : ', off'}
+                    </span>
+                  </span>
                 </button>
               </MenuItem>
               <div className="studio-menu__separator" role="separator" />

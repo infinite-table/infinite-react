@@ -167,7 +167,7 @@ export function Section(props: {
  * Copies text to the clipboard. Text that is still being made (a promise)
  * goes through a ClipboardItem, so Safari keeps it tied to the click.
  */
-function copyText(text: string | Promise<string>) {
+export function copyText(text: string | Promise<string>) {
   const clipboard = navigator.clipboard;
   if (!clipboard) return Promise.resolve();
   if (typeof text === 'string') return clipboard.writeText(text);

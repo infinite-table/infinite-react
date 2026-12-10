@@ -17,6 +17,7 @@ import {
   componentName,
   visibleColumns,
 } from '../spec';
+import { valueFormatFor } from '../format';
 import { queryUrl } from '../tdgp';
 
 /** a module-level `const name: type = code;` */
@@ -71,6 +72,21 @@ export const VARS_CLASS_NAME = 'my-grid-theme';
 
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
+/** a JavaScript literal of plain data: objects, strings, numbers, booleans */
+function literal(value: unknown): string {
+  if (typeof value === 'string') return quote(value);
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value);
+  }
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const entries = Object.entries(value)
+      .filter(([, item]) => item !== undefined)
+      .map(([name, item]) => `${key(name)}: ${literal(item)}`);
+    return entries.length ? `{ ${entries.join(', ')} }` : '{}';
+  }
+  throw new Error(`No literal for ${JSON.stringify(value)}.`);
+}
+
 /** an object key: `price` or `'unit price'` */
 export function key(name: string) {
   return IDENTIFIER.test(name) ? name : quote(name);
@@ -121,52 +137,15 @@ function tsType(column: ColumnSpec) {
   }
 }
 
-/** a formatter helper's name and code, shared by the columns that use the same format */
+/**
+ * A formatter helper's name and code, shared by the columns that use the same
+ * format: the formats that are functions. Number, currency and percent
+ * formats are `Intl` options (valueFormatFor), written into the column.
+ */
 function formatterHelper(
   format: ColumnFormat,
 ): { name: string; code: string } | null {
   switch (format.kind) {
-    case 'number':
-      return {
-        name: `formatNumber${format.decimals}`,
-        code: `const numberFormat${format.decimals} = new Intl.NumberFormat(undefined, {
-  minimumFractionDigits: ${format.decimals},
-  maximumFractionDigits: ${format.decimals},
-});
-const formatNumber${format.decimals} = (value: number | null | undefined) =>
-  value == null ? '' : numberFormat${format.decimals}.format(value);`,
-      };
-    case 'currency': {
-      const currency =
-        format.currency.toUpperCase().replace(/[^A-Z]/g, '') || 'USD';
-      return {
-        name: `formatCurrency${currency}`,
-        code: `const currencyFormat${currency} = new Intl.NumberFormat(undefined, {
-  style: 'currency',
-  currency: '${currency}',
-});
-const formatCurrency${currency} = (value: number | null | undefined) =>
-  value == null ? '' : currencyFormat${currency}.format(value);`,
-      };
-    }
-    case 'percent': {
-      // 8 → 8% (formatPercent1), or 0.08 → 8% (formatFractionAsPercent1)
-      const prefix =
-        format.from === 'percent' ? 'formatPercent' : 'formatFractionAsPercent';
-      // each helper has its own Intl formatter, so both kinds can sit in one file
-      const intl = `${prefix}${format.decimals}Intl`;
-      return {
-        name: `${prefix}${format.decimals}`,
-        code: `const ${intl} = new Intl.NumberFormat(undefined, {
-  style: 'percent',
-  maximumFractionDigits: ${format.decimals},
-});
-const ${prefix}${format.decimals} = (value: number | null | undefined) =>
-  value == null ? '' : ${intl}.format(${
-          format.from === 'percent' ? 'value / 100' : 'value'
-        });`,
-      };
-    }
     case 'date': {
       const style = format.style;
       const Style = `${style[0].toUpperCase()}${style.slice(1)}`;
@@ -367,12 +346,16 @@ ${spec.columns
     if (column.align && column.align !== 'start')
       parts.push(`align: '${column.align}'`);
 
+    // Intl options also give an Excel export the number format
+    const valueFormat = valueFormatFor(column.format);
     const helper = formatterHelper(column.format);
-    if (helper) {
-      parts.push(`valueFormatter: ({ value }) => ${helper.name}(value)`);
+    if (valueFormat) {
+      parts.push(`valueFormat: ${literal(valueFormat)}`);
+    } else if (helper) {
+      parts.push(`valueFormat: ({ value }) => ${helper.name}(value)`);
     } else if (column.format.kind === 'boolean') {
       parts.push(
-        `valueFormatter: ({ value }) => (value == null ? '' : value ? ${quote(
+        `valueFormat: ({ value }) => (value == null ? '' : value ? ${quote(
           column.format.yes,
         )} : ${quote(column.format.no)})`,
       );

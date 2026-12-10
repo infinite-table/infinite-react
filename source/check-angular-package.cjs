@@ -10,6 +10,8 @@
  *   else is a dependency the package doesn't declare
  * - the type bundle must have the static Ivy members (`ɵcmp`, `ɵdir`) that
  *   the app's compiler reads to type-check templates, and no React or Vue
+ * - every value in the type bundle is exported by the FESM: an app that uses
+ *   one that isn't compiles, and reads undefined when it runs
  * - a small Angular consumer (angular-types-check/) compiles in full AOT mode
  *   with strict templates against the built package
  * - the development-only messages (`__DEV_CHECKS__`, which is `ngDevMode`
@@ -63,10 +65,15 @@ const ALLOWED_IMPORT = /^(@angular\/|rxjs($|\/))/;
 // metafile, not by scanning the code (strings contain `import '...'` too)
 const metafileFile = path.join(outFolder, 'fesm2022', 'metafile-esm.json');
 const importSpecifiers = new Set();
+// and the names it exports
+const exportedNames = new Set();
 if (fs.existsSync(metafileFile)) {
   const metafile = JSON.parse(fs.readFileSync(metafileFile, 'utf8'));
   fs.rmSync(metafileFile);
   for (const output of Object.values(metafile.outputs)) {
+    for (const name of output.exports || []) {
+      exportedNames.add(name);
+    }
     for (const imported of output.imports || []) {
       if (imported.external) {
         importSpecifiers.add(imported.path);
@@ -83,7 +90,9 @@ const badImports = [...importSpecifiers].filter(
 );
 if (badImports.length) {
   problems.push(
-    `the FESM imports packages that are not peer dependencies: ${badImports.join(', ')}`,
+    `the FESM imports packages that are not peer dependencies: ${badImports.join(
+      ', ',
+    )}`,
   );
 }
 
@@ -137,6 +146,48 @@ if (frameworkLines.length) {
       .map((line) => '    ' + line.trim())
       .join('\n')}`,
   );
+}
+
+// a value in the types that the FESM doesn't export: the app compiles, and
+// reads undefined when it runs
+if (exportedNames.size) {
+  const ts = require('typescript');
+  const consumerFile = path.join(outFolder, 'values-check.ts');
+  fs.writeFileSync(
+    consumerFile,
+    `import * as grid from './index';\nexport { grid };\n`,
+  );
+  try {
+    const program = ts.createProgram([consumerFile], {
+      noEmit: true,
+      skipLibCheck: true,
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+    });
+    const checker = program.getTypeChecker();
+    const namespace =
+      program.getSourceFile(consumerFile).statements[0].importClause
+        .namedBindings.name;
+    const missing = checker
+      .getPropertiesOfType(
+        checker.getTypeOfSymbolAtLocation(
+          checker.getSymbolAtLocation(namespace),
+          namespace,
+        ),
+      )
+      .map((symbol) => symbol.name)
+      .filter((name) => !exportedNames.has(name));
+    if (missing.length) {
+      problems.push(
+        `index.d.ts has values that the FESM doesn't export: ${missing.join(
+          ', ',
+        )}`,
+      );
+    }
+  } finally {
+    fs.rmSync(consumerFile, { force: true });
+  }
 }
 
 problems.push(...checkAgentContext(outFolder));
