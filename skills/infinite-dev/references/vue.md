@@ -43,7 +43,7 @@ const columns: InfiniteTablePropColumns<Product> = {
     type: 'number',
     align: 'end',
     defaultEditable: true,
-    // the editor is a text input
+    // up to 12.1.0 the editor saves text: fixed in the release after it
     getValueToPersist: ({ value }) => Number(value),
     shouldAcceptEdit: ({ value }) => /^\d+$/.test(String(value).trim()),
   },
@@ -60,7 +60,8 @@ const columns: InfiniteTablePropColumns<Product> = {
   addedOn: {
     field: 'addedOn',
     header: 'Added',
-    // an ISO string: read as a date, sorted as text
+    // an ISO string: read as a date, sorted as text. Needed up to 12.1.0:
+    // in the release after it, type: 'date' sorts ISO strings too
     dataType: 'date',
     sortType: 'string',
     valueFormat: { date: { dateStyle: 'medium' }, locale: 'en-US' },
