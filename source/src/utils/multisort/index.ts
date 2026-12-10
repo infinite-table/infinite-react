@@ -2,7 +2,11 @@ import type { PerfMarker } from '../devTools/PerfMarker';
 import { treeTraverse } from '../groupAndPivot/treeUtils';
 import { flipSortDirs } from './flipSortDirs';
 import { sortByNumber, SORT_BY_NUMBER_MIN_LENGTH } from './sortByNumber';
-import TYPES, { numberComparator } from './sortTypes';
+import TYPES, {
+  createDateComparatorForOneSort,
+  dateComparator,
+  numberComparator,
+} from './sortTypes';
 import { devWarning } from '../../devChecks/devWarning';
 
 export type SortDir = 1 | -1;
@@ -363,6 +367,11 @@ Use one of ${Object.keys(multisort.knownTypes)
 
   if (!fn) {
     fn = TYPES.string;
+  }
+
+  if (fn === dateComparator) {
+    // the same order, with each date string read once in this sort
+    fn = createDateComparatorForOneSort();
   }
 
   return (first: T, second: T) => {
