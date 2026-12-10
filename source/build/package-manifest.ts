@@ -1,6 +1,6 @@
 /**
  * The entry points of the published React and Vue packages: the `exports` map
- * of their package.json. (Two small files it points at come from
+ * of their package.json. (The small files it points at come from
  * build/write-entry-points.mjs.)
  *
  * Both packages have two builds:
@@ -8,6 +8,12 @@
  * - development: index.dev.mjs / index.dev.js, with the checks behind
  *   `__DEV_CHECKS__` (globals.d.ts). Bundlers pick it by themselves through
  *   the "development" condition, which they set in development mode.
+ *
+ * Node doesn't set that condition, also when a dev server runs there (Vite
+ * leaves the packages of a server render to Node). So Node gets
+ * index.node.js, which loads the development build when NODE_ENV is
+ * "development", as Vite and Next.js set it while you develop, and the
+ * production build otherwise.
  *
  * build/check-package.mjs verifies all of this on the built packages.
  *
@@ -31,14 +37,15 @@ const cjs = (file: string) => ({ types: './index.d.ts', default: file });
  * that it doesn't leave to Node (`ssr.noExternal`), and webpack can't drop the
  * unused parts of one.
  */
-const build = (mjs: string, js: string) => ({
+const build = (mjs: string, js: string, nodeJs = js) => ({
   module: esm(mjs),
-  node: cjs(js),
+  node: cjs(nodeJs),
   import: esm(mjs),
   require: cjs(js),
 });
 
-const production = build('./index.mjs', './index.js');
+// Node picks the build by NODE_ENV, see above
+const production = build('./index.mjs', './index.js', './index.node.js');
 const development = build('./index.dev.mjs', './index.dev.js');
 
 const root = {

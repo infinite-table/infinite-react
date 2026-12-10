@@ -13,7 +13,6 @@ import { InfiniteTableRowDetailApi } from '../api/getRowDetailApi';
 import { InfiniteTableRowSelectionApi } from '../api/getRowSelectionApi';
 
 import type { InfiniteTableAction } from './InfiniteTableAction';
-import type { InfiniteTableActionType } from './InfiniteTableActionType';
 import type {
   InfiniteTableColumn,
   InfiniteTableColumnComparer,
@@ -129,7 +128,6 @@ export type {
   InfiniteTablePropColumnTypes,
   InfiniteTableApi,
   InfiniteTableColumnApi,
-  InfiniteTableActionType,
   InfiniteTablePropRowStyle,
   InfiniteTablePropRepaintCellsKey,
   InfiniteTablePropRepaintCellsKeyFn,
@@ -150,6 +148,10 @@ export type {
   TableRenderRange,
   InfiniteTablePropGetContextMenuItems,
 };
+
+// an enum is a value too: in an `export type` list above, the types would
+// have it and the package wouldn't
+export { InfiniteTableActionType } from './InfiniteTableActionType';
 
 export type {
   DevToolsHookFn,
