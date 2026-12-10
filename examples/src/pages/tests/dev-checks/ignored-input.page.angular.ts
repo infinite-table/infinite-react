@@ -17,7 +17,7 @@ const rows: Row[] = Array.from({ length: 100 }, (_, id) => ({
 @Component({
   imports: [DataSource, InfiniteTable],
   // what the grids ignore: see the spec. A static attribute that isn't an
-  // input compiles: sortMode, PROP004
+  // input compiles: sortMode and groupMode, PROP004
   template: `
     <infinite-data-source
       debugId="filtered"
@@ -26,7 +26,11 @@ const rows: Row[] = Array.from({ length: 100 }, (_, id) => ({
       [defaultFilterValue]="filterValue"
       sortMode="remote"
     >
-      <infinite-table [columns]="columns" style="height: 300px" />
+      <infinite-table
+        [columns]="columns"
+        style="height: 300px"
+        groupMode="remote"
+      />
     </infinite-data-source>
     <infinite-data-source
       debugId="lazy"

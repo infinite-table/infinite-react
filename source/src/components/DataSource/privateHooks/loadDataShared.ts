@@ -22,6 +22,7 @@ import { DeepMap } from '../../../utils/DeepMap';
 import { raf } from '../../../utils/raf';
 import { devWarning } from '../../../devChecks/devWarning';
 import { checkLazyLoadTotalCount } from '../../../devChecks/lazyLoadChecks';
+import { checkFilterValue } from '../../../devChecks/filterChecks';
 
 /**
  * Framework-neutral data-loading logic, extracted from useLoadData.ts (which
@@ -138,6 +139,15 @@ export function buildDataSourceDataParams<T>(
       },
     );
     if (newFilterValue && newFilterValue.length) {
+      if (__DEV_CHECKS__ && componentState.filterMode !== 'local') {
+        // FILTER001: the items with an unknown type were left out. When none
+        // is left, the `data` function gets the filterValue as it is
+        checkFilterValue(
+          dataSourceParams.filterValue,
+          componentState.filterTypes,
+          'server',
+        );
+      }
       dataSourceParams.filterValue = newFilterValue;
     }
   }

@@ -55,6 +55,7 @@ import {
   matchesActiveFilters,
 } from '../defaultFilterFunction';
 import { devWarning } from '../../../devChecks/devWarning';
+import { checkFilterValue } from '../../../devChecks/filterChecks';
 
 export { cleanupEmptyFilterValues };
 
@@ -299,6 +300,12 @@ export function filterDataArray<T>(params: FilterDataSourceParams<T>) {
   marker?.start({
     details: [{ name: 'Count before', value: dataArray.length }],
   });
+
+  if (__DEV_CHECKS__ && !filterFunction && !treeFilterFunction) {
+    // FILTER001: only the built-in filtering skips these items. A filter
+    // function of the user gets them all, and can handle them itself
+    checkFilterValue(filterValue, filterTypes, 'browser');
+  }
 
   const isTree = !!nodesKey && !!getNodeChildren && !!isLeafNode;
   const defaultCallsBefore = __DEV_CHECKS__

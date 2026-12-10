@@ -3,19 +3,22 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '@testing';
 
 // Development warnings about what the grid ignores: a prop removed in version
-// 10, a filter with an unknown operator, a lazy batch without totalCount. In
-// Angular the removed prop is a static attribute, which compiles. The others
-// have unit tests in source/src/devChecks.
+// 10 (on the DataSource and on the table), a filter with an unknown operator,
+// a lazy batch without totalCount. In Angular the removed props are static
+// attributes, which compile. The others have unit tests in source/src/devChecks.
 
 function collectWarnings(page: Page) {
   const codes: string[] = [];
+  const messages: string[] = [];
   page.on('console', (message) => {
-    const match = /^\[Infinite Table\] (\w+):/.exec(message.text());
+    const text = message.text();
+    const match = /^\[Infinite Table\] (\w+):/.exec(text);
     if (match) {
       codes.push(match[1]);
+      messages.push(text);
     }
   });
-  return codes;
+  return { codes, messages };
 }
 
 const rowCount = (page: Page, debugId: string) =>
@@ -27,13 +30,21 @@ const rowCount = (page: Page, debugId: string) =>
 
 export default test.describe
   .parallel('Development checks: ignored input', () => {
-  test('PROP004, FILTER001 and DS003, once each', async ({ page }) => {
-    const codes = collectWarnings(page);
+  test('PROP004 for each prop, FILTER001 and DS003 once', async ({ page }) => {
+    const { codes, messages } = collectWarnings(page);
     await page.load();
 
-    await expect
-      .poll(() => [...codes].sort())
-      .toEqual(['DS003', 'FILTER001', 'PROP004']);
+    const expected = ['DS003', 'FILTER001', 'PROP004', 'PROP004'];
+    await expect.poll(() => [...codes].sort()).toEqual(expected);
+
+    // sortMode on the DataSource, groupMode on the table
+    const removed = messages.filter((message) => message.includes('PROP004'));
+    expect(removed.join('\n')).toMatch(
+      /"sortMode" was removed in version 10, so <(DataSource|infinite-data-source)/,
+    );
+    expect(removed.join('\n')).toMatch(
+      /"groupMode" was removed in version 10, so <(InfiniteTable|infinite-table)/,
+    );
 
     // what the messages say: the filter is ignored, and the lazy grid has
     // the rows of one batch
@@ -41,6 +52,6 @@ export default test.describe
     await expect.poll(() => rowCount(page, 'lazy')).toBe(20);
 
     await page.waitForTimeout(500);
-    expect([...codes].sort()).toEqual(['DS003', 'FILTER001', 'PROP004']);
+    expect([...codes].sort()).toEqual(expected);
   });
 });

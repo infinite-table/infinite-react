@@ -819,7 +819,120 @@ describe('FILTER001: a filter that is ignored', () => {
       defaultFilterValue: [filter('text', 'has'), filter('string', 'like')],
     });
     expect(codes()).toEqual(['FILTER001']);
-    expect(warnings[0]).toContain('with the type "text"');
+    expect(warnings[0]).toContain(
+      'with the type "text", which isn\'t one of the "filterTypes" ("string", "number"), so the filter is left out of the "filterValue" that the "data" function gets.',
+    );
     expect(calls[0].filterValue).toEqual([filter('string', 'like')]);
+  });
+
+  test('not on the server when no other item is left: the data function gets them all', async () => {
+    const calls: any[] = [];
+    await renderGrid({
+      data: ((params: any) => {
+        calls.push(params);
+        return Promise.resolve(rows([1, 2]));
+      }) as any,
+      shouldReloadData: { filterValue: true },
+      defaultFilterValue: [filter('text', 'has')],
+    });
+    expect(warnings).toEqual([]);
+    expect(calls[0].filterValue).toEqual([filter('text', 'has')]);
+  });
+
+  test('not for a disabled filter', async () => {
+    await renderGrid({
+      data: rows([1, 2]),
+      defaultFilterValue: [
+        { ...filter('text', 'has'), disabled: true },
+        { ...filter('string', 'contains'), disabled: true },
+      ],
+    });
+    expect(warnings).toEqual([]);
+  });
+
+  test('not with a filterFunction, which handles the items itself', async () => {
+    let calls = 0;
+    await renderGrid({
+      data: rows([1, 2]),
+      filterFunction: ({ data, filterValue }) => {
+        calls++;
+        const item = filterValue.find(
+          (item) => item.filter.operator === 'contains',
+        );
+        return item ? data.name.includes(item.filter.value) : true;
+      },
+      defaultFilterValue: [filter('string', 'contains', 'row')],
+    });
+    expect(calls).toBe(2);
+    expect(warnings).toEqual([]);
+  });
+
+  test('not with a filterFunction that calls defaultFilterFunction for the items it does not handle', async () => {
+    const { defaultFilterFunction } = modules;
+    await renderGrid({
+      data: rows([1, 2]),
+      filterFunction: (param) => {
+        const item = param.filterValue.find(
+          (item) => item.filter.type === 'nameLength',
+        );
+        if (item && param.data.name.length !== item.filter.value) {
+          return false;
+        }
+        return defaultFilterFunction(param);
+      },
+      defaultFilterValue: [filter('nameLength', 'eq', 5)],
+    });
+    expect(warnings).toEqual([]);
+  });
+
+  test('not with shouldReloadData and defaultFilterFunction: the data function gets the items as they are', async () => {
+    const { defaultFilterFunction } = modules;
+    const calls: any[] = [];
+    await renderGrid({
+      data: ((params: any) => {
+        calls.push(params);
+        return Promise.resolve(rows([1, 2]));
+      }) as any,
+      shouldReloadData: { filterValue: true },
+      filterFunction: defaultFilterFunction,
+      defaultFilterValue: [filter('text', 'has'), filter('string', 'like')],
+    });
+    expect(warnings).toEqual([]);
+    expect(calls[0].filterValue).toEqual([
+      filter('text', 'has'),
+      filter('string', 'like'),
+    ]);
+  });
+
+  test('in a tree, with the built-in filtering, not with a treeFilterFunction', async () => {
+    const { TreeDataSource, TreeGrid } = modules;
+    const root = createRoot(getContainer());
+    unmount = () => act(() => root.unmount());
+    const render = (props: Record<string, unknown>) =>
+      act(async () => {
+        root.render(
+          <TreeDataSource<any>
+            primaryKey="id"
+            data={[{ id: 'a', name: 'a', children: [{ id: 1, name: 'b' }] }]}
+            {...props}
+          >
+            <TreeGrid<any> columns={{ name: { field: 'name' } }} />
+          </TreeDataSource>,
+        );
+      });
+
+    await render({
+      key: 'own',
+      defaultFilterValue: [filter('string', 'contains')],
+      treeFilterFunction: () => true,
+    });
+    expect(warnings).toEqual([]);
+
+    await render({
+      key: 'built-in',
+      defaultFilterValue: [filter('string', 'contains')],
+    });
+    expect(codes()).toEqual(['FILTER001']);
+    expect(warnings[0]).toContain('with the operator "contains"');
   });
 });

@@ -179,7 +179,7 @@ A sort is by a `type` that isn't one of the <DataSourcePropLink name="sortTypes"
 
 > A filter of the `filterValue` has a filter type or an operator that the DataSource doesn't have, so it is ignored.
 
-Each item of the <DataSourcePropLink name="filterValue" /> has a filter `type`, which has to be one of the <DataSourcePropLink name="filterTypes" />, and an `operator` of that type. The built-in types are `string`, with the operators `includes`, `eq`, `startsWith` and `endsWith`, and `number`, with `eq`, `neq`, `gt`, `gte`, `lt` and `lte`. An item with another type or operator is skipped: no rows are filtered by it.
+Each item of the <DataSourcePropLink name="filterValue" /> has a filter `type`, which has to be one of the <DataSourcePropLink name="filterTypes" />, and an `operator` of that type. The built-in types are `string`, with the operators `includes`, `eq`, `startsWith` and `endsWith`, and `number`, with `eq`, `neq`, `gt`, `gte`, `lt` and `lte`. The built-in filtering skips an item with another type or operator: no rows are filtered by it.
 
 ```tsx file="error-codes.snippet.tsx" region="unknown-filter-operator" title="DON'T: an operator the filter type doesn't have"
 ```
@@ -189,7 +189,9 @@ Each item of the <DataSourcePropLink name="filterValue" /> has a filter `type`, 
 
 To filter with a type or an operator of your own, add it to the `filterTypes`: see [Extending existing filters](/docs/learn/filtering/extending-existing-filters).
 
-When the server filters (with <DataSourcePropLink name="shouldReloadData" /> `{ filterValue: true }`, or with lazy loading or live pagination), an item with an unknown type isn't sent to the `data` function. The operators aren't checked then: your server can have operators of its own.
+When the server filters, with lazy loading, or with <DataSourcePropLink name="shouldReloadData" /> `{ filterValue: true }` or live pagination and no filter function, the `data` function gets the `filterValue` without the items with an unknown type. When no other item is left, it gets the `filterValue` as it is, and there is no warning. The operators aren't checked then: your server can have operators of its own.
+
+Without lazy loading, a <DataSourcePropLink name="filterFunction" /> or a <DataSourcePropLink name="treeFilterFunction" /> gets every item and can handle types and operators of its own, so the items aren't checked then. When it calls `defaultFilterFunction`, that one skips the items it doesn't know.
 
 </Prop>
 

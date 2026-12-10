@@ -9,6 +9,10 @@ import { createApp, h, nextTick } from 'vue';
 
 import { DataSource } from '../components/DataSource/DataSourceForVue.vue';
 import { InfiniteTable } from '../components/InfiniteTable/InfiniteTableForVue.vue';
+import {
+  TreeDataSource,
+  TreeGrid,
+} from '../components/TreeGrid/TreeGridForVue.vue';
 
 class ResizeObserverMock {
   observe() {}
@@ -160,6 +164,34 @@ test('PROP004 on the table', async () => {
   await renderGrid({ data: [{ id: 1, name: 'a' }] }, { filterMode: 'local' });
   expect(codes()).toEqual(['PROP004']);
   expect(warnings[0]).toContain('<InfiniteTable> ignores it');
+});
+
+test('PROP004 on a TreeDataSource, whose attributes go to the DataSource', async () => {
+  // groupMode: the other tests report sortMode and filterMode, once per page
+  const app = createApp({
+    render: () =>
+      h(
+        TreeDataSource as any,
+        {
+          primaryKey: 'id',
+          data: [{ id: 1, name: 'a', children: [{ id: 2, name: 'b' }] }],
+          'group-mode': 'remote',
+        },
+        {
+          default: () =>
+            h(TreeGrid as any, { columns: { name: { field: 'name' } } }),
+        },
+      ),
+  });
+  app.config.warnHandler = () => {};
+  app.mount(document.body.appendChild(document.createElement('div')));
+  unmount = () => app.unmount();
+  await nextTick();
+
+  expect(codes()).toEqual(['PROP004']);
+  expect(warnings[0]).toContain(
+    '"groupMode" was removed in version 10, so <DataSource> ignores it.',
+  );
 });
 
 test('DS003: lazyLoad with a batchSize, and no totalCount', async () => {

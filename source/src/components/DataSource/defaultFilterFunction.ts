@@ -8,10 +8,6 @@ import type {
   DataSourceState,
   DataSourceTreeFilterFunctionParam,
 } from './types';
-import {
-  warnAboutUnknownFilterOperator,
-  warnAboutUnknownFilterType,
-} from '../../devChecks/filterChecks';
 
 export function cleanupEmptyFilterValues<T>(
   filterValue: DataSourceState<T>['filterValue'],
@@ -25,9 +21,6 @@ export function cleanupEmptyFilterValues<T>(
   return filterValue.filter((filterValue) => {
     const filterType = filterTypes[filterValue.filter.type];
     if (!filterType) {
-      if (__DEV_CHECKS__) {
-        warnAboutUnknownFilterType(filterValue, filterTypes);
-      }
       return false;
     }
 
@@ -96,9 +89,6 @@ export function getActiveFilters<T>(
       }
     }
     if (!operatorFn) {
-      if (__DEV_CHECKS__) {
-        warnAboutUnknownFilterOperator(item, filterType.operators);
-      }
       continue;
     }
 

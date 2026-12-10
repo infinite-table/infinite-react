@@ -19,8 +19,9 @@ const columns: InfiniteTablePropColumns<Row> = {
   name: { field: 'name' },
 };
 
-// PROP004: removed in version 10. Spread, as TypeScript reports it otherwise
+// PROP004: removed in version 10. Spread, as TypeScript reports them otherwise
 const removedProps = { sortMode: 'remote' } as {};
+const removedTableProps = { groupMode: 'remote' } as {};
 
 // FILTER001: "string" has no "contains" operator
 const filterValue: DataSourcePropFilterValue<Row> = [
@@ -55,7 +56,11 @@ export default function IgnoredInputPage() {
         defaultFilterValue={filterValue}
         {...removedProps}
       >
-        <InfiniteTable<Row> columns={columns} domProps={domProps} />
+        <InfiniteTable<Row>
+          columns={columns}
+          domProps={domProps}
+          {...removedTableProps}
+        />
       </DataSource>
       <DataSource<Row>
         debugId="lazy"

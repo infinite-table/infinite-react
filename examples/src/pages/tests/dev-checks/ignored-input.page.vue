@@ -40,7 +40,7 @@ const lazyData: DataSourceData<Row> = ({
 </script>
 
 <template>
-  <!-- what the grids ignore: see the spec. sort-mode: PROP004 -->
+  <!-- what the grids ignore: see the spec. sort-mode, group-mode: PROP004 -->
   <DataSource
     debugId="filtered"
     primaryKey="id"
@@ -48,7 +48,11 @@ const lazyData: DataSourceData<Row> = ({
     :defaultFilterValue="filterValue"
     sort-mode="remote"
   >
-    <InfiniteTable :columns="columns" style="height: 300px" />
+    <InfiniteTable
+      :columns="columns"
+      style="height: 300px"
+      group-mode="remote"
+    />
   </DataSource>
   <DataSource
     debugId="lazy"
