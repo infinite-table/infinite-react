@@ -78,7 +78,8 @@ The docs are for the latest version. If the project has an older one and the two
 | `groupRowsBy` on the `DataSource` | `groupBy` |
 | `columnAggregations` on the grid | `aggregationReducers` on the `DataSource` |
 | `sortable` on a column | `defaultSortable` |
-| `valueFormatter` (deprecated in 12, still works, warns `DEPR001`) | `valueFormat` |
+
+`valueFormatter` still works, but it's deprecated in 12 and warns `DEPR001`: use `valueFormat`.
 
 ## 3. What goes where
 
@@ -142,7 +143,7 @@ await exportToCsv(api, { fileName: 'orders' }); // downloads orders.csv
 
 1. Run the project's type check or build.
 2. If you can open a browser, look at the page. The grid fills the space it should, and the rows aren't empty. Click a number header and a date header twice and look at the order. Try whatever you added: a filter, an edit, a group, dark mode.
-3. Read the console, and fix every warning that starts with `[Infinite Table]` and a code. Each one links to its entry in https://infinite-table.com/docs/reference/error-codes.md. Since 12.1.0 the grid checks for `CSS001` (the CSS isn't loaded), `LAYOUT001` (no height), `DS002` (two rows with the same primary key, or none), `COL001` (a misspelled `field`), `COL003` (a column with nothing to show) and `PROP003` (a prop and its default, both passed), and in React and Vue for `PROP001` (a prop on the wrong component), `PROP002` (a controlled prop that nothing updates) and `COL002` (new `columns` on almost every render). Refused formats (`COL010`), `valueFormatter` (`DEPR001`) and failed `data` functions (`DS013`) have codes too.
+3. Read the console, and fix every warning that starts with `[Infinite Table]` and a code. Each one ends with a link to its entry on the Error Codes page, such as `https://infinite-table.com/docs/reference/error-codes#LAYOUT001`. The whole page as Markdown: https://infinite-table.com/docs/reference/error-codes.md. Since 12.1.0 the grid checks for `CSS001` (the CSS isn't loaded), `LAYOUT001` (no height), `DS002` (two rows with the same primary key, or none), `COL001` (a misspelled `field`), `COL003` (a column with nothing to show) and `PROP003` (a prop and its default, both passed), and in React and Vue for `PROP001` (a prop on the wrong component), `PROP002` (a controlled prop that nothing updates) and `COL002` (new `columns` on almost every render). Refused formats (`COL010`), `valueFormatter` (`DEPR001`) and failed `data` functions (`DS013`) have codes too.
 4. The warnings are only in the development build. In React and Vue, Vite, webpack, Next.js, Nuxt and the other bundlers load it while you develop; Angular removes them from optimized builds. A production build shows none, so check in development.
 
 The note about the free version in the console is expected: see section 6.

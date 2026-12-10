@@ -276,7 +276,7 @@ function dtsHeader(framework, version) {
     ...bullet(d.licenseKey),
     '',
     'The main types: DataSourceProps, InfiniteTableProps, InfiniteTableColumn,',
-    'DataSourceApi, InfiniteTableApi. To find one in this file:',
+    'DataSourceApi, InfiniteTableApi. To find one in index.d.ts:',
     '  grep -nE "^(type|interface) (DataSourceProps|InfiniteTableProps|InfiniteTableColumn)<" index.d.ts',
     '',
     `Docs: ${fw.docs} (add .md to the address of a page)`,
