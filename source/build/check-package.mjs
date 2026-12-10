@@ -6,7 +6,8 @@
 // Usage: node build/check-package.mjs <dist | dist-vue>
 //
 // - every path that resolves gives the file it should, for `import` and
-//   `require`, with and without the "development" condition;
+//   `require`, with and without the "development" condition, and Node loads
+//   the development build when NODE_ENV is "development";
 // - the production files have none of the development-only messages, the
 //   development files have all of them;
 // - an app that imports the grid and also uses a CommonJS library that
@@ -16,7 +17,8 @@
 //   run the production build while the browser runs the development one;
 // - a warning prints with the development build, and not with the other;
 // - the type bundle compiles in apps that type-check their dependencies
-//   (`skipLibCheck: false`), for `import` and for `require`.
+//   (`skipLibCheck: false`), for `import` and for `require`, and every value
+//   in it is exported by the files.
 //
 // Runs as a step of `build` and `build:vue`. The Angular package has one file
 // and its own checks: check-angular-package.cjs.
@@ -79,11 +81,18 @@ for (const name of isVue
   );
 }
 
-function node(file, { development = false } = {}) {
+function node(file, { development = false, env } = {}) {
+  const { NODE_ENV, ...processEnv } = process.env;
   return execFileSync(
     process.execPath,
     [...(development ? ['--conditions=development'] : []), inApp(file)],
-    { cwd: app, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    {
+      cwd: app,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      // no NODE_ENV unless a case sets one
+      env: { ...processEnv, ...env },
+    },
   );
 }
 
@@ -113,10 +122,13 @@ const DEEP = [
   'README.md',
 ];
 
-/** specifier -> [production file, development file] in Node */
+/**
+ * specifier -> [file without conditions, file with --conditions=development]
+ * in Node. index.node.js loads one of the builds, by NODE_ENV: section 4.
+ */
 const NODE_FILES = {
-  '': ['index.js', 'index.dev.js'],
-  '/index': ['index.js', 'index.dev.js'],
+  '': ['index.node.js', 'index.dev.js'],
+  '/index': ['index.node.js', 'index.dev.js'],
   '/dev': ['index.dev.js', 'index.dev.js'],
   ...Object.fromEntries(
     [...CSS, ...DEEP].map((file) => [`/${file}`, [file, file]]),
@@ -201,6 +213,9 @@ const all = {};
 for (const file of ${JSON.stringify([
     ...FILES.production,
     ...FILES.development,
+    // Node finds the names of a CommonJS file in it: here they are in
+    // the file it requires
+    'index.node.js',
   ])}) all[file] = await names(file);
 console.log(JSON.stringify(all));
 process.exit(0);
@@ -314,6 +329,18 @@ const browser = {
 const CASES = [
   { label: 'Node', development: false },
   { label: 'Node, --conditions=development', development: true, node: true },
+  // what Vite and Next.js set while you develop, and leave the packages of a
+  // server render to Node
+  {
+    label: 'Node, NODE_ENV=development',
+    development: true,
+    env: { NODE_ENV: 'development' },
+  },
+  {
+    label: 'Node, NODE_ENV=production',
+    development: false,
+    env: { NODE_ENV: 'production' },
+  },
   {
     label: 'a production bundle',
     development: false,
@@ -339,6 +366,29 @@ const CASES = [
     file: 'index.dev.mjs',
     esbuild: { platform: 'node', conditions: ['development', 'module'] },
   },
+  // a bundler that knows neither condition gets what Node gets, and has to
+  // leave the other build out
+  {
+    label: 'a production bundle for a server, without "module"',
+    development: false,
+    file: ['index.node.js', 'index.js'],
+    esbuild: {
+      platform: 'node',
+      conditions: [],
+      minify: true,
+      define: { 'process.env.NODE_ENV': '"production"' },
+    },
+  },
+  {
+    label: 'a development bundle for a server, without "module"',
+    development: true,
+    file: ['index.node.js', 'index.dev.js'],
+    esbuild: {
+      platform: 'node',
+      conditions: [],
+      define: { 'process.env.NODE_ENV': '"development"' },
+    },
+  },
 ];
 
 let expectedHtml;
@@ -347,20 +397,22 @@ for (const {
   development,
   file,
   node: inNode,
+  env,
   esbuild: options,
 } of CASES) {
   let entry = 'app.mjs';
   if (options) {
     const result = await bundle(label, options);
     entry = result.outfile;
+    const files = [].concat(file);
     check(
-      same(result.grid, [file]),
+      same([...result.grid].sort(), [...files].sort()),
       `${label} has ${
         result.grid.join(' + ') || 'no grid'
-      } in it, expected ${file} only`,
+      } in it, expected ${files.join(' + ')} only`,
     );
   }
-  const result = runApp(entry, { development: !!inNode });
+  const result = runApp(entry, { development: !!inNode, env });
   check(
     result.oneCopy,
     `${label}: import and require give two copies of the grid`,
@@ -393,9 +445,11 @@ for (const {
 const ts = createRequire(import.meta.url)('typescript');
 const consumer = `import { DataSource, InfiniteTable } from '${pkg.name}';
 import type { InfiniteTablePropColumns } from '${pkg.name}';
+import * as grid from '${pkg.name}';
 type Person = { id: number; name: string };
 export const columns: InfiniteTablePropColumns<Person> = { name: { field: 'name' } };
 export const components = [DataSource, InfiniteTable];
+export { grid };
 `;
 write('types/consumer.mts', consumer);
 write('types/consumer.cts', consumer);
@@ -429,6 +483,30 @@ for (const { label, file, options } of TYPE_CASES) {
     ...options,
   });
   const diagnostics = ts.getPreEmitDiagnostics(program);
+
+  // a value in the types that the files don't export: the app compiles, and
+  // reads undefined when it runs
+  const checker = program.getTypeChecker();
+  const namespace = program
+    .getSourceFile(inApp(file))
+    .statements.map((statement) => statement.importClause?.namedBindings)
+    .find((bindings) => bindings && ts.isNamespaceImport(bindings)).name;
+  const missing = checker
+    .getPropertiesOfType(
+      checker.getTypeOfSymbolAtLocation(
+        checker.getSymbolAtLocation(namespace),
+        namespace,
+      ),
+    )
+    .map((symbol) => symbol.name)
+    .filter((name) => name !== 'default' && !names['index.mjs'].includes(name));
+  check(
+    missing.length === 0,
+    `the types have values that the package doesn't export (${label}): ${missing.join(
+      ', ',
+    )}`,
+  );
+
   check(
     diagnostics.length === 0,
     `the types don't compile with skipLibCheck: false (${label}), ${
@@ -465,5 +543,5 @@ console.log(
   `${folder}: ${Object.keys(NODE_FILES).length} paths resolve, ` +
     `${devOnlyStrings.length} development-only messages in the development build only, ` +
     `one copy of the grid and the same HTML in ${CASES.length} setups, ` +
-    `the types compile with skipLibCheck: false.`,
+    `the types compile with skipLibCheck: false and their values are exported.`,
 );

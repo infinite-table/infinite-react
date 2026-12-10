@@ -101,6 +101,11 @@ export { TreeExpandState } from './components/DataSource/TreeExpandState';
 export { TreeSelectionState } from './components/DataSource/TreeSelectionState';
 export { GroupRowsState } from './components/DataSource/GroupRowsState';
 
+// the values in the type-only barrels below, from the files that hold them
+export { RowDetailCache } from './components/DataSource/RowDetailCache';
+export { DataSourceActionType } from './components/DataSource/DataSourceActionType';
+export { InfiniteTableActionType } from './components/InfiniteTable/types/InfiniteTableActionType';
+
 // type-only star export: the types barrel has runtime imports that reach
 // React-only modules, so it must be fully erased from the Vue bundle
 export type * from './components/InfiniteTable/types';

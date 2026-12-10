@@ -1,13 +1,13 @@
+import { ERROR_CODES_URL, LOAD_CSS } from '../utils/frameworkDocs';
+
 /**
  * The parts of the development warnings that are different in each framework.
  * This is the React one, see devHints.vue.ts and devHints.angular.ts.
  */
 export const DEV_HINTS = {
-  docsUrl: 'https://infinite-table.com/docs/reference/error-codes',
+  docsUrl: ERROR_CODES_URL,
   /** how to load the CSS file */
-  loadCss: `Import it once, where your app starts:
-
-  import '@infinite-table/infinite-react/index.css';`,
+  loadCss: LOAD_CSS,
   /** how to give the grid a height */
   setHeight: `<InfiniteTable domProps={{ style: { height: 500 } }} />`,
   /** how a component is named in a message */

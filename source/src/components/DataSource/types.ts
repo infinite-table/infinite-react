@@ -68,6 +68,8 @@ import { DebugWarningPayload } from '../InfiniteTable/types/DevTools';
 import { DebugLogger } from '../../utils/debugPackage';
 export { RowDetailState } from './RowDetailState';
 export { RowDetailCache } from './RowDetailCache';
+import { DataSourceActionType } from './DataSourceActionType';
+export { DataSourceActionType };
 export type { CellSelectionStateObject } from './CellSelectionState';
 export interface DataSourceDataParams<T> {
   originalDataArray: T[];
@@ -1110,10 +1112,6 @@ export interface DataSourceMasterDetailContextValue<MASTER_TYPE = any> {
   getMasterDataSourceState: () => DataSourceState<MASTER_TYPE>;
   shouldRestoreState: boolean;
   masterRowInfo: InfiniteTableRowInfo<MASTER_TYPE>;
-}
-
-export enum DataSourceActionType {
-  INIT = 'INIT',
 }
 
 export interface DataSourceAction<T> {

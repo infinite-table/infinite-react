@@ -14,6 +14,9 @@ angular:
 - Fixed: in Vue server rendering, every render of the grid started a timer that was never stopped. A server collected them, and a script that rendered the grid didn't exit.
 - Fixed: the types of the React and Vue packages had errors in apps that type-check their dependencies (`skipLibCheck: false`).
 - Fixed: the grid threw an error where `ResizeObserver` isn't defined, as in jsdom tests.
+- Fixed: `InfiniteTableActionType`, and in Vue and Angular also `DataSourceActionType` and `RowDetailCache`, were in the types but not exported, so code that used them got `undefined`.
+- Fixed: in Vue and Angular, the `CSS001` message of the [DevTools extension](/docs/devtools) showed how to import the CSS of the React package, and it and the export errors linked to the React docs.
+- Fixed: the server render of a Vite app loaded the production build of the React and Vue packages in development, so it printed no development warnings. In Node, the packages now load the development build when `NODE_ENV` is `development`, which Vite and Next.js set while you develop.
 
 ## 12.1.0
 
