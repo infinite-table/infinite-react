@@ -7,6 +7,11 @@ angular:
   description: All releases | Infinite Table DataGrid for Angular
 ---
 
+## 12.1.1
+
+- New [development warnings](/docs/learn/development-warnings), each with an entry on [Error Codes](/docs/reference/error-codes): `PROP004` (`sortMode`, `filterMode` or `groupMode`, which were removed in version 10, is passed; the message names the <DPropLink name="shouldReloadData" /> to use instead), `DS003` (with <DPropLink name="lazyLoad" /> in batches, a response of the `data` function has no `totalCount`, so the grid shows only the first batch) and `FILTER001` (a filter of the <DPropLink name="filterValue" /> has a filter type or an operator that the DataSource doesn't have, so it is ignored).
+- The docs link in the messages that the DevTools extension shows uses https.
+
 ## 12.1.0
 
 - [Development warnings](/docs/learn/development-warnings) about likely mistakes, each with a code and an entry on [Error Codes](/docs/reference/error-codes). New checks: `CSS001` (the CSS file isn't loaded), `LAYOUT001` (the grid has no height), `DS002` (two rows with the same primary key, or none), `COL001` (a misspelled column `field`), `COL003` (a column with nothing to show), `PROP003` (a prop and its default, both passed) and, in React and Vue, `PROP001` (a prop on the wrong component), `PROP002` (a change of a controlled prop that nothing listens to) and `COL002` (new `columns` on almost every render).

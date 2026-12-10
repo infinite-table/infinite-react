@@ -82,6 +82,24 @@ When no single field is unique, use a function that combines several:
 
 </Prop>
 
+<Prop name="DS003">
+
+> With lazy loading in batches, a response of the `data` function has no `totalCount`.
+
+With <DataSourcePropLink name="lazyLoad" /> and a `batchSize`, the grid asks the <DataSourcePropLink name="data" /> function for one batch of rows at a time. The function returns `{ data, totalCount }`: the rows of the batch, and the number of all the rows. The grid needs that number for the height of its scrollbar, and to know which rows to ask for next.
+
+Without `totalCount`, or when the function returns an array, the grid takes the number of rows in the response as the number of all the rows: it shows the first batch, and never asks for the next one.
+
+```ts file="error-codes.snippet.tsx" region="lazy-load-without-total-count" title="DON'T: return only the rows of the batch" neutral
+```
+
+```ts file="error-codes.snippet.tsx" region="lazy-load-with-total-count" title="DO: return the number of all the rows too" neutral
+```
+
+With a filter, `totalCount` is the number of rows that match it. With grouping, the response for a group has the number of rows, or groups, in that group: see [Server side grouping with lazy loading](/docs/learn/grouping-and-pivoting/grouping-rows#server-side-grouping-with-lazy-loading). Without a `batchSize`, each response has all the rows of its level, and `totalCount` can be left out.
+
+</Prop>
+
 <FrameworkContent not="angular">
 
 <Prop name="PROP001">
@@ -154,6 +172,24 @@ In production builds, the error is logged too, without the code.
 > The sort type isn't known.
 
 A sort is by a `type` that isn't one of the <DataSourcePropLink name="sortTypes" />, so the values are sorted as text. Use one of the built-in types (`'string'`, `'number'`, `'date'`), or add yours to `sortTypes`, with the function that compares two values.
+
+</Prop>
+
+<Prop name="FILTER001">
+
+> A filter of the `filterValue` has a filter type or an operator that the DataSource doesn't have, so it is ignored.
+
+Each item of the <DataSourcePropLink name="filterValue" /> has a filter `type`, which has to be one of the <DataSourcePropLink name="filterTypes" />, and an `operator` of that type. The built-in types are `string`, with the operators `includes`, `eq`, `startsWith` and `endsWith`, and `number`, with `eq`, `neq`, `gt`, `gte`, `lt` and `lte`. An item with another type or operator is skipped: no rows are filtered by it.
+
+```tsx file="error-codes.snippet.tsx" region="unknown-filter-operator" title="DON'T: an operator the filter type doesn't have"
+```
+
+```tsx file="error-codes.snippet.tsx" region="known-filter-operator" title="DO: the operators of the filter types"
+```
+
+To filter with a type or an operator of your own, add it to the `filterTypes`: see [Extending existing filters](/docs/learn/filtering/extending-existing-filters).
+
+When the server filters (with <DataSourcePropLink name="shouldReloadData" /> `{ filterValue: true }`, or with lazy loading or live pagination), an item with an unknown type isn't sent to the `data` function. The operators aren't checked then: your server can have operators of its own.
 
 </Prop>
 
@@ -242,6 +278,27 @@ The same goes for the other props that the user changes: `groupBy`, `filterValue
 > A prop and its default are both passed.
 
 `sortInfo` and `defaultSortInfo`, for example: the component uses `sortInfo`, and ignores `defaultSortInfo`. Pass one of them: the prop to keep the value yourself, or the default to let the component keep it.
+
+</Prop>
+
+<Prop name="PROP004">
+
+> A prop that was removed in version 10 is passed, and ignored.
+
+`sortMode`, `filterMode` and `groupMode` were removed in version 10. Code written for older versions still has them, and so does code generated from older docs. Without an error from TypeScript - in JavaScript, in a template, or when the props are spread - they are ignored.
+
+- `sortMode`, `filterMode` or `groupMode` set to `"local"`: remove the prop. The DataSource sorts, filters and groups in the browser by default.
+- `sortMode` set to `"remote"`: set <DataSourcePropLink name="shouldReloadData" /> to `{ sortInfo: true }`.
+- `filterMode` set to `"remote"`: set `shouldReloadData` to `{ filterValue: true }`.
+- `groupMode` set to `"remote"`: set `shouldReloadData` to `{ groupBy: true }`.
+
+```tsx file="error-codes.snippet.tsx" region="removed-props" title="DON'T: a prop removed in version 10"
+```
+
+```tsx file="error-codes.snippet.tsx" region="should-reload-data" title="DO: shouldReloadData, to sort on the server"
+```
+
+With `shouldReloadData`, the `data` function gets the `sortInfo`, `filterValue` or `groupBy` in its params, and is called again when they change. The rows it returns are shown as they are. With <DataSourcePropLink name="lazyLoad" />, all three are done on the server by default, and with <DataSourcePropLink name="livePagination" /> sorting and filtering are. See [Sorting and Filtering the Data Yourself](/docs/learn/working-with-data/sorting-and-filtering-the-data-yourself).
 
 </Prop>
 
