@@ -80,8 +80,12 @@ function isFramework(value: unknown): value is Framework {
 /** the saved grid open in the editor */
 type Saved = {
   id: string;
-  /** whether the visitor saved it: Save updates it, or saves a copy */
-  owned: boolean;
+  /**
+   * The account that owns it, once the API told that account so. Save
+   * updates the grid only while that account is signed in; anyone else
+   * (signed out, another account) saves a copy.
+   */
+  owner: string | null;
   /** the spec as last saved */
   spec: GridSpec;
   /** anyone with the link can open it; otherwise only its owner */
@@ -119,7 +123,12 @@ async function readLocation(
     }); this is the link's copy.`;
   }
   const saved = grid
-    ? { id: grid.id, owned: grid.owned, spec: grid.spec, shared: grid.shared }
+    ? {
+        id: grid.id,
+        owner: grid.owned ? account?.userId ?? null : null,
+        spec: grid.spec,
+        shared: grid.shared,
+      }
     : null;
   let spec = shared ? await decodeSpec(shared) : grid!.spec;
   // the link's unsaved changes kept the title of that time: a rename made
@@ -520,18 +529,26 @@ export function Studio(props: {
     show(initial.status === 'ready' ? initial.located : null);
   }, [initial, show]);
 
-  // signing in or out changes who owns the open saved grid
+  // whether the open saved grid is the visitor's, after a sign-in. It keeps
+  // the account that owns it, so signing out or into another account makes
+  // it someone else's at once: for a private grid, anyone else only gets a
+  // 404 here
   const userId = account?.userId;
   const savedId = saved?.id;
   React.useEffect(() => {
     if (!savedId || !account?.isLoaded) return;
     let cancelled = false;
+    const reader = account.userId;
     getGrid(savedId, account).then(
       (grid) =>
         !cancelled &&
         setSaved((current) =>
           current?.id === grid.id
-            ? { ...current, owned: grid.owned, shared: grid.shared }
+            ? {
+                ...current,
+                owner: grid.owned ? reader : null,
+                shared: grid.shared,
+              }
             : current,
         ),
       () => {},
@@ -601,7 +618,8 @@ export function Studio(props: {
   };
 
   const signedIn = !!account?.isLoaded && account.isSignedIn;
-  const owned = !!saved?.owned;
+  // the account that owns the open grid is the one signed in now
+  const owned = signedIn && !!saved?.owner && saved.owner === userId;
   // an unsaved grid, or someone else's, always has something to save
   const changed = !!spec && (!owned || isChanged(spec, saved!.spec));
 
@@ -637,7 +655,12 @@ export function Studio(props: {
         window.history.replaceState(null, '', `${pathname}?g=${saved.id}`);
         window.history.pushState(null, '', `${pathname}?g=${id}`);
       }
-      setSaved({ id, owned: true, spec: next, shared: stored.shared });
+      setSaved({
+        id,
+        owner: account.userId,
+        spec: next,
+        shared: stored.shared,
+      });
       // what was saved is `next`. Edits made while the request ran stay on
       // screen, as unsaved changes; the name just given is their title too
       setSpecState((current) => {
@@ -710,7 +733,7 @@ export function Studio(props: {
    * with the reason it didn't change.
    */
   const changeShared = async (shared: boolean) => {
-    if (!account || !saved?.owned) {
+    if (!account || !saved || !owned) {
       throw new Error('Only the owner of a grid can share it.');
     }
     const { id } = saved;
