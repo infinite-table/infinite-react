@@ -681,6 +681,102 @@ describe('Vue DataSource', () => {
       ],
       ['p7', 'p8'],
     ],
+    [
+      'two rows added',
+      [(api) => api.addData(person(4)), (api) => api.addData(person(5))],
+      ['bob', 'alice', 'carol', 'p4', 'p5'],
+    ],
+    [
+      'rows added, then a row inserted after the first of them and one added',
+      [
+        (api) => api.addDataArray([person(4), person(5)]),
+        (api) =>
+          api.insertData(person(6), { position: 'after', primaryKey: 4 }),
+        (api) => api.addData(person(7)),
+        (api) => api.insertData(person(8), { position: 'end' }),
+      ],
+      ['bob', 'alice', 'carol', 'p4', 'p6', 'p5', 'p7', 'p8'],
+    ],
+    [
+      'two rows inserted before the same row',
+      [
+        (api) =>
+          api.insertData(person(4), { position: 'before', primaryKey: 2 }),
+        (api) =>
+          api.insertData(person(5), { position: 'before', primaryKey: 2 }),
+      ],
+      ['bob', 'p4', 'p5', 'alice', 'carol'],
+    ],
+    [
+      'three rows inserted before the first row',
+      [
+        (api) =>
+          api.insertData(person(4), { position: 'before', primaryKey: 1 }),
+        (api) =>
+          api.insertData(person(5), { position: 'before', primaryKey: 1 }),
+        (api) =>
+          api.insertData(person(6), { position: 'before', primaryKey: 1 }),
+      ],
+      ['p4', 'p5', 'p6', 'bob', 'alice', 'carol'],
+    ],
+    [
+      'two rows inserted at the start',
+      [
+        (api) => api.insertData(person(4), { position: 'start' }),
+        (api) => api.insertData(person(5), { position: 'start' }),
+      ],
+      ['p5', 'p4', 'bob', 'alice', 'carol'],
+    ],
+    [
+      'a row inserted before a row of the data, which is updated',
+      [
+        (api) =>
+          api.insertData(person(4), { position: 'before', primaryKey: 2 }),
+        (api) => api.updateData({ id: 2, name: 'ALICE' }),
+      ],
+      ['bob', 'p4', 'ALICE', 'carol'],
+    ],
+    [
+      'a row inserted before a row of the data, which is removed',
+      [
+        (api) =>
+          api.insertData(person(4), { position: 'before', primaryKey: 2 }),
+        (api) => api.removeDataByPrimaryKey(2),
+      ],
+      ['bob', 'p4', 'carol'],
+    ],
+    [
+      'a row inserted before the first row, which is updated and removed',
+      [
+        (api) =>
+          api.insertData(person(4), { position: 'before', primaryKey: 1 }),
+        (api) => api.updateData({ id: 1, name: 'BOB' }),
+        (api) =>
+          api.insertData(person(5), { position: 'before', primaryKey: 1 }),
+        (api) => api.removeData(people[0]),
+      ],
+      ['p4', 'p5', 'alice', 'carol'],
+    ],
+    [
+      'a replace-all, then a row inserted before one of its rows',
+      [
+        (api) => api.replaceAllData([person(7), person(8), person(9)]),
+        (api) =>
+          api.insertData(person(4), { position: 'before', primaryKey: 8 }),
+      ],
+      ['p7', 'p4', 'p8', 'p9'],
+    ],
+    [
+      'a replace-all, then rows inserted at the start, added and inserted after its first row',
+      [
+        (api) => api.replaceAllData([person(7), person(8)]),
+        (api) => api.insertData(person(4), { position: 'start' }),
+        (api) => api.addData(person(5)),
+        (api) =>
+          api.insertData(person(6), { position: 'after', primaryKey: 7 }),
+      ],
+      ['p4', 'p7', 'p6', 'p8', 'p5'],
+    ],
   ];
 
   test.each(changesInOneBatch)(

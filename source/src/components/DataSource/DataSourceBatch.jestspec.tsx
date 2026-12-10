@@ -395,6 +395,178 @@ const changesInOneBatch: [string, Change[], string[]][] = [
     ],
     ['BOB', 'CAROL'],
   ],
+  [
+    'two rows added',
+    [(api) => api.addData(person(4)), (api) => api.addData(person(5))],
+    ['bob', 'alice', 'carol', 'p4', 'p5'],
+  ],
+  [
+    'rows added, then a row inserted after the first of them and one added',
+    [
+      (api) => api.addDataArray([person(4), person(5)]),
+      (api) => api.insertData(person(6), { position: 'after', primaryKey: 4 }),
+      (api) => api.addData(person(7)),
+      (api) => api.insertData(person(8), { position: 'end' }),
+    ],
+    ['bob', 'alice', 'carol', 'p4', 'p6', 'p5', 'p7', 'p8'],
+  ],
+  [
+    'a row added, then a row inserted after the last row of the data',
+    [
+      (api) => api.addData(person(4)),
+      (api) => api.insertData(person(5), { position: 'after', primaryKey: 3 }),
+    ],
+    ['bob', 'alice', 'carol', 'p5', 'p4'],
+  ],
+  [
+    'two rows inserted before the same row',
+    [
+      (api) => api.insertData(person(4), { position: 'before', primaryKey: 2 }),
+      (api) => api.insertData(person(5), { position: 'before', primaryKey: 2 }),
+    ],
+    ['bob', 'p4', 'p5', 'alice', 'carol'],
+  ],
+  [
+    'three rows inserted before the first row',
+    [
+      (api) => api.insertData(person(4), { position: 'before', primaryKey: 1 }),
+      (api) => api.insertData(person(5), { position: 'before', primaryKey: 1 }),
+      (api) => api.insertData(person(6), { position: 'before', primaryKey: 1 }),
+    ],
+    ['p4', 'p5', 'p6', 'bob', 'alice', 'carol'],
+  ],
+  [
+    'two rows inserted at the start',
+    [
+      (api) => api.insertData(person(4), { position: 'start' }),
+      (api) => api.insertData(person(5), { position: 'start' }),
+    ],
+    ['p5', 'p4', 'bob', 'alice', 'carol'],
+  ],
+  [
+    'a row inserted before the first row, then one at the start',
+    [
+      (api) => api.insertData(person(4), { position: 'before', primaryKey: 1 }),
+      (api) =>
+        api.insertDataArray([person(5), person(6)], { position: 'start' }),
+    ],
+    ['p5', 'p6', 'p4', 'bob', 'alice', 'carol'],
+  ],
+  [
+    'two rows inserted after the same row',
+    [
+      (api) => api.insertData(person(4), { position: 'after', primaryKey: 2 }),
+      (api) => api.insertData(person(5), { position: 'after', primaryKey: 2 }),
+    ],
+    ['bob', 'alice', 'p5', 'p4', 'carol'],
+  ],
+  [
+    'arrays inserted before and after the same row',
+    [
+      (api) =>
+        api.insertDataArray([person(4), person(5)], {
+          position: 'before',
+          primaryKey: 2,
+        }),
+      (api) =>
+        api.insertDataArray([person(6), person(7)], {
+          position: 'after',
+          primaryKey: 2,
+        }),
+      (api) =>
+        api.insertDataArray([person(8), person(9)], {
+          position: 'before',
+          primaryKey: 2,
+        }),
+      (api) =>
+        api.insertDataArray([person(10), person(11)], {
+          position: 'after',
+          primaryKey: 2,
+        }),
+    ],
+    ['bob', 'p4', 'p5', 'p8', 'p9', 'alice', 'p10', 'p11', 'p6', 'p7', 'carol'],
+  ],
+  [
+    'a row inserted before a row of the data, which is updated',
+    [
+      (api) => api.insertData(person(4), { position: 'before', primaryKey: 2 }),
+      (api) => api.updateData({ id: 2, name: 'ALICE' }),
+    ],
+    ['bob', 'p4', 'ALICE', 'carol'],
+  ],
+  [
+    'a row inserted before a row of the data, which is removed',
+    [
+      (api) => api.insertData(person(4), { position: 'before', primaryKey: 2 }),
+      (api) => api.removeDataByPrimaryKey(2),
+    ],
+    ['bob', 'p4', 'carol'],
+  ],
+  [
+    'a row inserted before the first row, which is updated and removed',
+    [
+      (api) => api.insertData(person(4), { position: 'before', primaryKey: 1 }),
+      (api) => api.updateData({ id: 1, name: 'BOB' }),
+      (api) => api.insertData(person(5), { position: 'before', primaryKey: 1 }),
+      (api) => api.removeData(people[0]),
+    ],
+    ['p4', 'p5', 'alice', 'carol'],
+  ],
+  [
+    'a row of the data removed, then a row inserted next to it',
+    [
+      (api) => api.removeDataByPrimaryKey(2),
+      (api) => api.insertData(person(4), { position: 'before', primaryKey: 2 }),
+      (api) => api.insertData(person(5), { position: 'after', primaryKey: 3 }),
+    ],
+    ['bob', 'carol', 'p5'],
+  ],
+  [
+    'a row of the data removed, added again, then a row inserted after it',
+    [
+      (api) => api.removeDataByPrimaryKey(1),
+      (api) => api.addData(person(1, 'BOB')),
+      (api) => api.insertData(person(4), { position: 'after', primaryKey: 1 }),
+      (api) => api.updateData({ id: 1, age: 99 }),
+    ],
+    ['alice', 'carol', 'BOB', 'p4'],
+  ],
+  [
+    'a replace-all, then a row inserted before one of its rows',
+    [
+      (api) => api.replaceAllData([person(7), person(8), person(9)]),
+      (api) => api.insertData(person(4), { position: 'before', primaryKey: 8 }),
+    ],
+    ['p7', 'p4', 'p8', 'p9'],
+  ],
+  [
+    'a replace-all, then rows inserted at the start, added and inserted after its first row',
+    [
+      (api) => api.replaceAllData([person(7), person(8)]),
+      (api) => api.insertData(person(4), { position: 'start' }),
+      (api) => api.addData(person(5)),
+      (api) => api.insertData(person(6), { position: 'after', primaryKey: 7 }),
+    ],
+    ['p4', 'p7', 'p6', 'p8', 'p5'],
+  ],
+  [
+    'a replace-all, then a row inserted after one of its rows, which is removed',
+    [
+      (api) => api.replaceAllData([person(7), person(8)]),
+      (api) => api.insertData(person(4), { position: 'after', primaryKey: 7 }),
+      (api) => api.removeDataByPrimaryKey(7),
+    ],
+    ['p4', 'p8'],
+  ],
+  [
+    'all rows removed, then rows inserted',
+    [
+      (api) => api.removeDataArrayByPrimaryKeys([1, 2, 3]),
+      (api) => api.insertData(person(4), { position: 'start' }),
+      (api) => api.insertData(person(5), { position: 'start' }),
+    ],
+    ['p5', 'p4'],
+  ],
 ];
 
 describe('React DataSource, changes in one batch', () => {
@@ -493,6 +665,33 @@ describe('React DataSource, changes in one batch', () => {
       { id: 5, metadata: 'first' },
       { id: 7, metadata: 'second' },
     ]);
+
+    harness.unmount();
+  });
+
+  test('after a replace-all, a row inserted next to a removed row is reported in its place', async () => {
+    const inserted: number[] = [];
+    const harness = await renderDataSource(people, {
+      onDataMutations: ({ mutations }) => {
+        mutations.forEach((list) =>
+          list.forEach((mutation) => {
+            if (mutation.type === 'insert') {
+              inserted.push(mutation.data.id);
+            }
+          }),
+        );
+      },
+    });
+    const api = harness.getApi();
+
+    await harness.commit(() => {
+      api.replaceAllData([person(7), person(8)]);
+      api.insertData(person(4), { position: 'after', primaryKey: 7 });
+      return api.removeDataByPrimaryKey(7);
+    });
+
+    expect(harness.renderedNames()).toEqual(['p4', 'p8']);
+    expect(inserted).toEqual([4, 8]);
 
     harness.unmount();
   });

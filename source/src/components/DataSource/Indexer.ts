@@ -1,6 +1,6 @@
 import { DeepMap } from '../../utils/DeepMap';
 import { TreeParams } from '../../utils/groupAndPivot';
-import { DataSourceCache } from './DataSourceCache';
+import { DataSourceCache, DataSourceChange } from './DataSourceCache';
 import { NodePath } from './TreeExpandState';
 
 type IndexerOptions<DataType, PrimaryKeyType> = {
@@ -11,6 +11,25 @@ type IndexerOptions<DataType, PrimaryKeyType> = {
   isLeafNode?: TreeParams<DataType, PrimaryKeyType>['isLeafNode'];
   nodesKey: string | undefined;
 };
+
+/**
+ * A row that changes refer to: a row of the data, a row inserted, or the start
+ * or the end of the rows. The rows inserted next to it hang off it, so they
+ * stay in its place when it is removed.
+ */
+class ChangedRow<DataType> {
+  // the rows inserted before it, in the order they were inserted
+  before: (ChangedRow<DataType> | DataType)[] | null = null;
+  // the rows inserted after it, the last one inserted at the end of the array,
+  // so it is the first after it: the array is read from the end
+  after: (ChangedRow<DataType> | DataType)[] | null = null;
+
+  constructor(
+    public data: DataType | null,
+    public primaryKey: any,
+    public removed = false,
+  ) {}
+}
 
 export class Indexer<DataType, PrimaryKeyType = string> {
   primaryKeyToData: Map<PrimaryKeyType, DataType> = new Map();
@@ -104,6 +123,208 @@ export class Indexer<DataType, PrimaryKeyType = string> {
     return this.nodePathsToData.get(nodePath);
   };
 
+  /**
+   * Applies the changes to data that is not a tree, in the order they were
+   * made, the same as if each was applied on its own: a row is inserted next
+   * to its anchor as the data is at that point (the rows added before it
+   * included), 'start' and 'end' are the first and last row at that point, and
+   * a change to a row that is not there does nothing. When there are no rows
+   * at that point, a row inserted next to one that is not there is added.
+   *
+   * It takes time in proportion to the rows and the changes: it builds a new
+   * array and does not splice the one it gets.
+   */
+  private indexArrayWithChanges = (
+    arr: DataType[],
+    changes: DataSourceChange<DataType>[],
+    toPrimaryKey: (data: DataType) => PrimaryKeyType,
+  ): DataType[] => {
+    // the primary keys the changes refer to: only these rows need a ChangedRow
+    const referenced = new Set<any>();
+    for (let i = 0, len = changes.length; i < len; i++) {
+      const change = changes[i];
+      if (change.type === 'clear-all') {
+        continue;
+      }
+      if (
+        change.type !== 'insert' ||
+        change.position === 'before' ||
+        change.position === 'after'
+      ) {
+        referenced.add(change.primaryKey);
+      }
+    }
+
+    // the rows that are there now, by primary key
+    const rows = new Map<any, ChangedRow<DataType>>();
+    // the rows of the data the changes refer to, in the order of the data
+    const dataRows: ChangedRow<DataType>[] = [];
+    const dataRowIndexes: number[] = [];
+    // the primary keys of the rows of the data, when they are read here
+    let keys: PrimaryKeyType[] | null = null;
+
+    if (referenced.size) {
+      keys = new Array(arr.length);
+      for (let i = 0, len = arr.length; i < len; i++) {
+        const item = arr[i];
+        if (item == null) {
+          continue;
+        }
+        const pk = toPrimaryKey(item);
+        keys[i] = pk;
+        if (referenced.has(pk) && !rows.has(pk)) {
+          const row = new ChangedRow<DataType>(item, pk);
+          rows.set(pk, row);
+          dataRows.push(row);
+          dataRowIndexes.push(i);
+        }
+      }
+    }
+
+    const start = new ChangedRow<DataType>(null, undefined, true);
+    const end = new ChangedRow<DataType>(null, undefined, true);
+    let count = arr.length;
+    let dataCleared = false;
+
+    for (let i = 0, len = changes.length; i < len; i++) {
+      const change = changes[i];
+
+      if (change.type === 'clear-all') {
+        dataCleared = true;
+        rows.clear();
+        start.after = null;
+        end.before = null;
+        count = 0;
+        continue;
+      }
+
+      if (change.type === 'update' || change.type === 'delete') {
+        const row = rows.get(change.primaryKey);
+        if (!row) {
+          continue;
+        }
+        if (change.type === 'update') {
+          row.data = { ...row.data, ...change.data } as DataType;
+        } else {
+          row.removed = true;
+          rows.delete(change.primaryKey);
+          count--;
+        }
+        continue;
+      }
+
+      let anchor: ChangedRow<DataType> | undefined;
+      let before: boolean;
+
+      if (change.position === 'start') {
+        anchor = start;
+        before = false;
+      } else if (change.position === 'end') {
+        anchor = end;
+        before = true;
+      } else {
+        anchor = rows.get(change.primaryKey);
+        before = change.position === 'before';
+        if (!anchor) {
+          if (count) {
+            continue;
+          }
+          // there are no rows: it is added
+          anchor = end;
+          before = true;
+        }
+      }
+
+      const inserted = change.rows;
+      const list = before ? (anchor.before ??= []) : (anchor.after ??= []);
+
+      for (let j = 0, insertedLen = inserted.length; j < insertedLen; j++) {
+        // 'after' lists are read from the end
+        const data = inserted[before ? j : insertedLen - 1 - j];
+        const pk = toPrimaryKey(data);
+
+        if (referenced.has(pk)) {
+          const row = new ChangedRow<DataType>(data, pk);
+          rows.set(pk, row);
+          list.push(row);
+        } else {
+          list.push(data);
+        }
+      }
+      count += inserted.length;
+    }
+
+    const result: DataType[] = [];
+
+    // a stack, so a long chain of rows inserted one after the other does not
+    // overflow the call stack
+    const stack: (ChangedRow<DataType> | DataType)[] = [];
+    // for a ChangedRow in the stack: true to add the rows next to it, false
+    // to add the row itself
+    const expand: boolean[] = [];
+
+    const addRows = (first: ChangedRow<DataType>) => {
+      stack.push(first);
+      expand.push(true);
+
+      while (stack.length) {
+        const item = stack.pop()!;
+        const expandItem = expand.pop()!;
+
+        if (!(item instanceof ChangedRow)) {
+          result.push(item);
+          this.add(toPrimaryKey(item), item);
+          continue;
+        }
+        if (!expandItem) {
+          if (!item.removed) {
+            result.push(item.data!);
+            this.add(item.primaryKey, item.data!);
+          }
+          continue;
+        }
+
+        const { before, after } = item;
+        if (after) {
+          for (let i = 0, len = after.length; i < len; i++) {
+            stack.push(after[i]);
+            expand.push(true);
+          }
+        }
+        stack.push(item);
+        expand.push(false);
+        if (before) {
+          for (let i = before.length - 1; i >= 0; i--) {
+            stack.push(before[i]);
+            expand.push(true);
+          }
+        }
+      }
+    };
+
+    addRows(start);
+
+    if (!dataCleared) {
+      let next = 0;
+      for (let i = 0, len = arr.length; i < len; i++) {
+        if (dataRowIndexes[next] === i) {
+          addRows(dataRows[next]);
+          next++;
+          continue;
+        }
+        const item = arr[i];
+        result.push(item);
+        if (item != null) {
+          this.add(keys ? keys[i] : toPrimaryKey(item), item);
+        }
+      }
+    }
+
+    addRows(end);
+
+    return result;
+  };
+
   indexArray = (
     arr: DataType[],
     options: IndexerOptions<DataType, PrimaryKeyType>,
@@ -112,6 +333,11 @@ export class Indexer<DataType, PrimaryKeyType = string> {
       options;
 
     const isTree = !!getNodeChildren && !!isLeafNode;
+
+    const changes = !isTree && cache ? cache.getChanges() : null;
+    if (changes && changes.length) {
+      return this.indexArrayWithChanges(arr, changes, toPrimaryKey);
+    }
 
     if (cache && cache.shouldResetDataSource()) {
       this.clear();

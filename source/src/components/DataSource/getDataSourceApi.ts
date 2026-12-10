@@ -64,6 +64,10 @@ type DataSourceOperation<T> =
       // the insert is being made - so before or after this primaryKey
       primaryKey: any;
       nodePath?: never;
+      // for an insert at the start or the end: the primary key is the first
+      // or last row when it was called, but the rows go at the start or the
+      // end of the rows there are when it is applied
+      edge?: 'start' | 'end';
       metadata: any;
     }
   | {
@@ -142,11 +146,15 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   }
 
   /**
-   * A row added in this batch is not in the data yet, so an update or a
-   * removal of it, made before the batch is committed, could not find it:
-   * the update goes into the row that is added instead, and a removed row is
-   * not added. The rows inserted before or after a removed row take its
-   * place, in the order they would have with the row there.
+   * What onDataMutations reports for the rows added in this batch. They are
+   * not in the data yet, so an update or a removal of one, made before the
+   * batch is committed, has no original data: the update is reported in the
+   * insert of the row, and a row removed is not reported as inserted. The
+   * rows inserted before or after a removed row are reported in its place, in
+   * the order they have with the row there.
+   *
+   * The rows themselves come from the changes, which the indexer applies in
+   * the order they were made (see DataSourceCache.addChange).
    */
   private applyToRowsAddedInBatch(
     operations: DataSourceOperation<T>[],
@@ -210,9 +218,7 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           })),
           moved: false,
         };
-        // after a replace-all, the rows inserted go at the end, in the order
-        // of the changes, whatever row they were inserted next to
-        const anchor = replacedAll ? undefined : addedRow(operation.primaryKey);
+        const anchor = addedRow(operation.primaryKey);
         if (anchor) {
           (anchor.anchored ??= []).push(insert);
         }
@@ -344,6 +350,8 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
       return;
     }
 
+    const changes = operations;
+    // what onDataMutations reports
     operations = this.applyToRowsAddedInBatch(operations);
 
     const currentCache = this.getState().cache;
@@ -453,6 +461,41 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           break;
       }
     });
+
+    if (!isTree) {
+      // the rows come from the changes, applied in the order they were made
+      changes.forEach((change) => {
+        switch (change.type) {
+          case 'replace-all':
+            cache.addChange({ type: 'clear-all' });
+            break;
+          case 'insert':
+            if (!change.nodePath) {
+              cache.addChange({
+                type: 'insert',
+                rows: change.array,
+                position: change.edge ?? change.position,
+                primaryKey: change.primaryKey,
+              });
+            }
+            break;
+          case 'update':
+            change.primaryKeys?.forEach((primaryKey, index) => {
+              cache.addChange({
+                type: 'update',
+                primaryKey,
+                data: change.array[index] as Partial<T>,
+              });
+            });
+            break;
+          case 'delete':
+            change.primaryKeys?.forEach((primaryKey) => {
+              cache.addChange({ type: 'delete', primaryKey });
+            });
+            break;
+        }
+      });
+    }
 
     // this.actions.originalLazyGroupDataChangeDetect = getChangeDetect();
     this.actions.cache = cache;
@@ -1099,6 +1142,10 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           metadata: options?.metadata,
           primaryKey,
           nodePath,
+          edge:
+            options.position === 'start' || options.position === 'end'
+              ? options.position
+              : undefined,
         });
 
     if (options?.flush) {
