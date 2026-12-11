@@ -1094,3 +1094,46 @@ describe('React TreeDataSource, onTreeDataMutations for changes in one batch', (
     harness.unmount();
   });
 });
+
+describe('React TreeDataSource, a primary key changed by an update', () => {
+  // the node was found by the primary key and node path it had, until the
+  // data was indexed again (by the next change)
+  test('an update by node path that changes the primary key of a node indexes it under the new one', async () => {
+    const harness = await renderTree(tree());
+    const api = harness.getApi();
+
+    await harness.commit(() =>
+      api.updateDataByNodePath({ id: 4, name: 'four' }, [3]),
+    );
+
+    expect(harness.tree()).toEqual('1(10 11(110 111)) 2(20) 4:four');
+    expect(api.getDataByPrimaryKey(4)).toEqual({ id: 4, name: 'four' });
+    expect(api.getDataByNodePath([4])).toEqual({ id: 4, name: 'four' });
+    expect(api.getDataByPrimaryKey(3)).toBeNull();
+    harness.checkRows();
+
+    // a node with children: they are under the new node path
+    await harness.commit(() =>
+      api.updateDataArrayByNodePath([{ nodePath: [2], data: { id: 5 } }]),
+    );
+
+    expect(harness.tree()).toEqual('1(10 11(110 111)) 5:n2(20) 4:four');
+    expect(api.getDataByPrimaryKey(5)).toEqual(node(5, [node(20)], 'n2'));
+    expect(api.getDataByPrimaryKey(2)).toBeNull();
+    expect(api.getDataByNodePath([5, 20])).toEqual(node(20));
+    harness.checkRows();
+
+    // a node added in the same batch
+    await harness.commit(() => {
+      api.addData(node(6));
+      return api.updateDataByNodePath({ id: 7 }, [6], { waitForNode: false });
+    });
+
+    expect(harness.tree()).toEqual('1(10 11(110 111)) 5:n2(20) 4:four 7:n6');
+    expect(api.getDataByPrimaryKey(7)).toEqual(node(7, undefined, 'n6'));
+    expect(api.getDataByPrimaryKey(6)).toBeNull();
+    harness.checkRows();
+
+    harness.unmount();
+  });
+});
