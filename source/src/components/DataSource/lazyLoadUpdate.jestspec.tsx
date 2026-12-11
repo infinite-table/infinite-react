@@ -560,6 +560,140 @@ describe('updateData with lazyLoad', () => {
     expect(dataSourceApi.getDataByPrimaryKey(51).name).toBe('changed');
   });
 
+  test('with grouping, a batch on its way when a group that is not cached is collapsed is dropped with the group', async () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    type Call = {
+      params: any;
+      resolve: (value: any) => void;
+      answered?: boolean;
+    };
+    // the children of the groups: the server answers when the test says so
+    const calls: Call[] = [];
+    const data = jest.fn((params: any) => {
+      const groupKeys = params.groupKeys || [];
+      if (!groupKeys.length) {
+        return Promise.resolve({
+          data: [
+            {
+              keys: ['Paris'],
+              data: { city: 'Paris' },
+              totalChildrenCount: 50,
+            },
+            { keys: ['Rome'], data: { city: 'Rome' }, totalChildrenCount: 50 },
+          ],
+          totalCount: 2,
+        });
+      }
+      return new Promise<any>((resolve) => {
+        calls.push({ params, resolve });
+      });
+    });
+    const waiting = () => calls.filter((call) => !call.answered);
+    const answerWaiting = async () => {
+      waiting().forEach((call) => {
+        call.answered = true;
+        const rows = ALL_ROWS.filter(
+          (row) => row.city === call.params.groupKeys[0],
+        );
+        const start = call.params.lazyLoadStartIndex ?? 0;
+        call.resolve({
+          data: rows.slice(start, start + BATCH).map((row) => ({ ...row })),
+          totalCount: rows.length,
+          cache: false,
+        });
+      });
+      await wait(80);
+    };
+
+    const { api, dataSourceApi } = await renderGrid({
+      data,
+      lazyLoad: { batchSize: BATCH },
+      groupBy: [{ field: 'city' }],
+    });
+    // a size, so the group rows render, with their expand icon
+    await act(async () => {
+      const size = { width: 400, height: 300 };
+      (globalThis as any).componentActions.bodySize = size;
+      (globalThis as any).getState().brain.update(size);
+    });
+    await wait();
+
+    const romeData = () =>
+      getDataSourceState().originalLazyGroupData.get([
+        LAZY_ROOT_KEY_FOR_GROUPS,
+        'Rome',
+      ]);
+
+    const expandRomeAndAskForItsSecondBatch = async () => {
+      await act(async () => {
+        api.toggleGroupRow(['Rome']);
+      });
+      await wait(80);
+      await answerWaiting();
+      expect(romeData().cache).toBe(false);
+      expect(dataSourceApi.getDataByPrimaryKey(51)).toEqual(ALL_ROWS[50]);
+
+      // Paris is collapsed: the rows of Rome start at index 2, so these are
+      // in its second batch (ids 61 to 70)
+      getDataSourceState().notifyRenderRangeChange({
+        renderStartIndex: 14,
+        renderEndIndex: 18,
+      });
+      await wait(80);
+      expect(
+        waiting().map((call) => [
+          call.params.groupKeys,
+          call.params.lazyLoadStartIndex,
+        ]),
+      ).toEqual([[['Rome'], 10]]);
+    };
+
+    const expectDropped = async () => {
+      expect(
+        getDataSourceState().groupRowsState.isGroupRowExpanded(['Rome']),
+      ).toBe(false);
+      expect(romeData()).toBeUndefined();
+
+      // the batch arrives: dropped, as the group it was for is gone. Before,
+      // it failed in the grid, and was logged as an error of the data
+      // function (DS013)
+      await answerWaiting();
+      expect(romeData()).toBeUndefined();
+      expect(getDataSourceState().lazyRowIndex.size).toBe(0);
+      expect(dataSourceApi.getDataByPrimaryKey(61)).toBe(null);
+      expect(errors).not.toHaveBeenCalled();
+    };
+
+    // collapsed with the api (or with Enter, which calls it: while a batch of
+    // the group loads, its row shows a loading icon instead of the expand icon)
+    await expandRomeAndAskForItsSecondBatch();
+    await act(async () => {
+      api.toggleGroupRow(['Rome']);
+    });
+    await wait();
+    await expectDropped();
+
+    // the same when it is expanded and collapsed again
+    await expandRomeAndAskForItsSecondBatch();
+    await act(async () => {
+      api.collapseGroupRow(['Rome']);
+    });
+    await wait();
+    await expectDropped();
+
+    // expanded again, Rome loads, and its rows can be changed
+    await act(async () => {
+      api.toggleGroupRow(['Rome']);
+    });
+    await wait(80);
+    await answerWaiting();
+    await act(async () => {
+      await dataSourceApi.updateData({ id: 51, name: 'changed' });
+    });
+    await wait();
+    expect(dataSourceApi.getDataByPrimaryKey(51).name).toBe('changed');
+  });
+
   test('with an array as data', async () => {
     const { dataSourceApi } = await renderGrid({
       data: ALL_ROWS.slice(0, 3),

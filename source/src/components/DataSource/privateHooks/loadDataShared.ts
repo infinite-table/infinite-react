@@ -206,6 +206,30 @@ export function resetLazyData<T>(componentState: DataSourceState<T>) {
   requests.lazy.clear();
 }
 
+/**
+ * Drops the children of a lazily loaded group that is collapsed and not
+ * cached: its rows, their entries in the index of the loaded rows
+ * (LazyRowIndex.ts), and the requests for its batches, so an answer still on
+ * its way is dropped when it arrives (see #stale-answers) - the group it was
+ * for is gone. The groups inside it are kept, as `DeepMap.delete` keeps them.
+ */
+export function dropLazyGroup<T>(
+  componentState: DataSourceState<T>,
+  groupKeys: any[],
+) {
+  const dataKeys = [LAZY_ROOT_KEY_FOR_GROUPS, ...groupKeys];
+  componentState.originalLazyGroupData.delete(dataKeys);
+  componentState.lazyRowIndex.deleteGroup(dataKeys);
+
+  // the batches of the group are [...groupKeys, lazyLoadStartIndex]
+  const lazyRequests = componentState.dataLoadRequests.lazy;
+  lazyRequests.getKeysStartingWith(groupKeys).forEach((keys) => {
+    if (keys.length === groupKeys.length + 1) {
+      lazyRequests.delete(keys);
+    }
+  });
+}
+
 type DataLoadRequests = DataSourceState<any>['dataLoadRequests'];
 type DataLoadRequest = NonNullable<DataLoadRequests['loading']>;
 type DataLoadSlotParams = DataLoadRequest['slot']['params'];

@@ -9,7 +9,10 @@ import type {
 } from '../../DataSource';
 import { GroupRowsState } from '../../DataSource/GroupRowsState';
 import { getChangeDetect } from '../../DataSource/privateHooks/getChangeDetect';
-import { loadData } from '../../DataSource/privateHooks/loadDataShared';
+import {
+  dropLazyGroup,
+  loadData,
+} from '../../DataSource/privateHooks/loadDataShared';
 import { getSortValueGetter } from '../../DataSource/state/getSortValueGetter';
 import { resolveEditingCellRowIndex } from '../utils/getEditingCellContext';
 import {
@@ -773,9 +776,8 @@ class InfiniteTableApiImpl<T> implements InfiniteTableApi<T> {
             state.lazyLoadCacheOfLoadedBatches,
           );
 
-          state.originalLazyGroupData.delete(dataKeys);
-          // and its rows from the index of the loaded rows (LazyRowIndex.ts)
-          state.lazyRowIndex.deleteGroup(dataKeys);
+          // its rows, and the requests for them still on their way
+          dropLazyGroup(state, groupKeys);
 
           this.dataSourceActions.originalLazyGroupDataChangeDetect =
             getChangeDetect();

@@ -31,8 +31,11 @@ type LazyRowIndexState<T> = Pick<
  * #stale-answers) fills nothing. It is cleared when the DataSource drops its
  * lazy data (`resetLazyData`: a sort, filter or `refetchKey` change), and the
  * rows of a group are dropped with the group, when it is collapsed and not
- * cached (`deleteGroup`). A lazy tree has no entries: updates leave its nodes
- * as they are (API005).
+ * cached (`deleteGroup`, from `dropLazyGroup`). The grid learns that a group is
+ * not cached from the answer with its children: a group collapsed before that
+ * answer keeps it, as the data does, and its rows stay here until a later
+ * collapse drops them. A lazy tree has no entries: updates leave its nodes as
+ * they are (API005).
  *
  * An entry can still be out of date - the batch was loaded again with other
  * rows - so `find` checks that the row is still where the entry says.

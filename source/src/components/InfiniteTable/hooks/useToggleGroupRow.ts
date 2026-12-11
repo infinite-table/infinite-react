@@ -8,6 +8,7 @@ import {
   useDataSourceSelector,
 } from '../../DataSource';
 import { getChangeDetect } from '../../DataSource/privateHooks/getChangeDetect';
+import { dropLazyGroup } from '../../DataSource/privateHooks/loadDataShared';
 import { loadData } from '../../DataSource/privateHooks/useLoadData';
 
 export type ToggleGroupRowFn = (groupKeys: any[]) => void;
@@ -58,9 +59,8 @@ export function useToggleGroupRow<T>() {
             state.lazyLoadCacheOfLoadedBatches,
           );
 
-          state.originalLazyGroupData.delete(dataKeys);
-          // and its rows from the index of the loaded rows (LazyRowIndex.ts)
-          state.lazyRowIndex.deleteGroup(dataKeys);
+          // its rows, and the requests for them still on their way
+          dropLazyGroup(state, groupKeys);
 
           dataSourceActions.originalLazyGroupDataChangeDetect =
             getChangeDetect();
