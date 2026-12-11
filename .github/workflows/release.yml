@@ -161,6 +161,16 @@ jobs:
           branch: ${{ github.ref_name }}
           github_token: ${{ secrets.DEPLOY_GITHUB_TOKEN }}
 
+      # A new major: the docs of the one before it move to their own site,
+      # v<major>.infinite-table.com, from the branch v<major> at that major's
+      # last release. The script makes the branch and starts its website
+      # build (www/site-worker/README.md).
+      - name: Archive the docs of the previous major
+        if: env.WILL_RELEASE_VERSION == 'major' && github.ref_name == 'master'
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_GITHUB_TOKEN }}
+        run: node scripts/archive-docs-major.mjs --previous --create --deploy
+
       # - name: Send version to slack
       #   uses: "./.github/actions/send-version-to-slack"
       #   with:

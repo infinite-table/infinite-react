@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 
 import { docsFrameworks } from '@www/utils/docsFrameworks';
 import { docsFrameworksText } from '@www/utils/docsFrameworksRegistry';
+import { siteHref } from '@www/utils/docsVersions';
 
 import { useDocsFramework } from './DocsFrameworks';
 import { ExternalLink } from './ExternalLink';
@@ -62,7 +63,17 @@ function FooterLink({ label, href }: FooterItem) {
   if (/\.(md|txt)$/.test(href)) {
     return <a href={href}>{label}</a>;
   }
-  return <Link href={docs.hrefFor(href)}>{label}</Link>;
+  return <SiteLink href={docs.hrefFor(href)}>{label}</SiteLink>;
+}
+
+/** A page of the site: on an older major's site, maybe one of the latest site. */
+function SiteLink(props: React.ComponentProps<'a'> & { href: string }) {
+  const href = siteHref(props.href);
+  return href.startsWith('https:') ? (
+    <a {...props} href={href} />
+  ) : (
+    <Link {...props} href={href} />
+  );
 }
 
 export const Footer = () => {
@@ -79,10 +90,14 @@ export const Footer = () => {
       <div className="site-footer__wrap">
         <div className="site-footer__grid">
           <div className="site-footer__brand">
-            <Link href="/" className="site-brand" aria-label="Infinite Table home">
+            <SiteLink
+              href="/"
+              className="site-brand"
+              aria-label="Infinite Table home"
+            >
               <i className="site-brand__mark" aria-hidden="true" />
               <span>Infinite Table</span>
-            </Link>
+            </SiteLink>
             <p>One Table — Infinite Applications.</p>
           </div>
           {COLUMNS.map((column) => (

@@ -165,14 +165,15 @@ test.describe('Export: a small pivot (two group levels, one pivot field, one red
 
     expect(book.sheets.map((sheet) => sheet.name)).toEqual(['Sheet1', 'Data']);
     const data = book.sheets[1];
+    // the keys are named by the headers of their columns
     const header = [
-      'stack',
-      'country',
-      'preferredLanguage',
+      'Stack',
+      'Country',
+      'Language',
       'First name',
       'Stack (2)',
       'Country (2)',
-      'Language',
+      'Language (2)',
       'Salary',
     ];
     expect(rowValues(data, 1, header.length)).toEqual(header);
@@ -191,15 +192,15 @@ test.describe('Export: a small pivot (two group levels, one pivot field, one red
     expect(describePivot(book)).toEqual({
       sheet: 'Sheet1',
       source: 'Data',
-      rowFields: ['stack', 'country'],
-      columnFields: ['preferredLanguage'],
+      rowFields: ['Stack', 'Country'],
+      columnFields: ['Language'],
       dataFields: [{ name: 'Payroll', field: 'Salary', function: 'sum' }],
       layout: 'compact',
       grandTotalRow: true,
       grandTotalColumn: false,
       columnSubtotals: true,
       // the stacks in the grid's order, backend collapsed as in the grid
-      items: { stack: { order: STACKS, collapsed: ['backend'] } },
+      items: { Stack: { order: STACKS, collapsed: ['backend'] } },
     });
   });
 });
