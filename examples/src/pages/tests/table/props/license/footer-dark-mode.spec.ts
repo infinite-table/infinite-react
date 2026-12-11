@@ -134,6 +134,7 @@ export default test.describe.parallel('License footer in dark mode', () => {
 
   test('keeps the height that the line height of the app gives it', async ({
     page,
+    browserName,
   }) => {
     await page.waitForInfinite();
 
@@ -164,8 +165,12 @@ export default test.describe.parallel('License footer in dark mode', () => {
         };
       },
     );
-    // within half a pixel: WebKit rounds the height of the line to a pixel
-    expect(height).toBeCloseTo(lineAndPadding, 0);
+    // WebKit rounds the height of the line to a pixel: there, within half a
+    // pixel. A taller min-height would add at least a pixel
+    expect(height).toBeCloseTo(
+      lineAndPadding,
+      browserName === 'webkit' ? 0 : 1,
+    );
   });
 
   test('styles set on the footer element are put back within a second', async ({

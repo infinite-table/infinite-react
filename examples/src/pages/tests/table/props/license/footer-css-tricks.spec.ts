@@ -144,6 +144,15 @@ const TRICKS: Record<string, Trick> = {
   },
 };
 
+/**
+ * Styles a browser doesn't have: the trick does nothing there, and the spec
+ * only checks that the footer looks the same. Every other style named above
+ * must be there, so a misspelled name fails in every browser
+ */
+const STYLES_THE_BROWSER_LACKS: Record<string, string[]> = {
+  firefox: ['webkitMaskBoxImageSource', 'webkitBoxReflect'],
+};
+
 function getStyles(element: Locator, names: string[]) {
   return element.evaluate((node, names) => {
     const style = getComputedStyle(node) as any;
@@ -157,7 +166,7 @@ export default test.describe.parallel('License footer CSS tricks', () => {
   test.describe.configure({ timeout: 15_000 });
 
   for (const [name, trick] of Object.entries(TRICKS)) {
-    test(`${name} is undone`, async ({ page }) => {
+    test(`${name} is undone`, async ({ page, browserName }) => {
       await page.waitForInfinite();
       if (trick.baseCss) {
         await page.addStyleTag({ content: trick.baseCss });
@@ -177,13 +186,9 @@ export default test.describe.parallel('License footer CSS tricks', () => {
         [link, trick.link],
       ] as const) {
         if (expected) {
-          // the styles this browser has: Firefox has no -webkit-box-reflect
-          // or -webkit-mask-box-image-source, so the trick does nothing
-          // there (the footer still looks the same, below)
-          const names = await element.evaluate(
-            (node, names) =>
-              names.filter((name) => name in getComputedStyle(node)),
-            Object.keys(expected),
+          const lacks = STYLES_THE_BROWSER_LACKS[browserName] ?? [];
+          const names = Object.keys(expected).filter(
+            (name) => !lacks.includes(name),
           );
           await expect
             .poll(() => getStyles(element, names), {
