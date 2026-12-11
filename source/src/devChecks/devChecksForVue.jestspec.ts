@@ -9,6 +9,10 @@ import { createApp, h, nextTick } from 'vue';
 
 import { DataSource } from '../components/DataSource/DataSourceForVue.vue';
 import { InfiniteTable } from '../components/InfiniteTable/InfiniteTableForVue.vue';
+import {
+  TreeDataSource,
+  TreeGrid,
+} from '../components/TreeGrid/TreeGridForVue.vue';
 
 class ResizeObserverMock {
   observe() {}
@@ -140,4 +144,112 @@ describe('PROP002 in Vue: v-model and update: listeners', () => {
     expect(listener).toHaveBeenCalled();
     expect(warnings).toEqual([]);
   });
+});
+
+test('PROP004 for the names of a template, with the Vue binding', async () => {
+  await renderGrid({ data: [{ id: 1, name: 'a' }], 'sort-mode': 'remote' });
+  expect(codes()).toEqual(['PROP004']);
+  expect(warnings[0]).toContain(
+    '"sortMode" was removed in version 10, so <DataSource> ignores it.',
+  );
+  expect(warnings[0]).toContain(
+    'use :shouldReloadData="{ sortInfo: true }" on <DataSource> instead',
+  );
+  expect(warnings[0]).toContain(
+    'https://infinite-table.com/vue/docs/reference/error-codes#PROP004',
+  );
+});
+
+test('PROP004 on the table', async () => {
+  await renderGrid({ data: [{ id: 1, name: 'a' }] }, { filterMode: 'local' });
+  expect(codes()).toEqual(['PROP004']);
+  expect(warnings[0]).toContain('<InfiniteTable> ignores it');
+});
+
+test('PROP004 on a TreeDataSource, whose attributes go to the DataSource', async () => {
+  // groupMode: the other tests report sortMode and filterMode, once per page
+  const app = createApp({
+    render: () =>
+      h(
+        TreeDataSource as any,
+        {
+          primaryKey: 'id',
+          data: [{ id: 1, name: 'a', children: [{ id: 2, name: 'b' }] }],
+          'group-mode': 'remote',
+        },
+        {
+          default: () =>
+            h(TreeGrid as any, { columns: { name: { field: 'name' } } }),
+        },
+      ),
+  });
+  app.config.warnHandler = () => {};
+  app.mount(document.body.appendChild(document.createElement('div')));
+  unmount = () => app.unmount();
+  await nextTick();
+
+  expect(codes()).toEqual(['PROP004']);
+  expect(warnings[0]).toContain(
+    '"groupMode" was removed in version 10, so <DataSource> ignores it.',
+  );
+});
+
+test('DS003: lazyLoad with a batchSize, and no totalCount', async () => {
+  await renderGrid({
+    lazyLoad: { batchSize: 2 },
+    data: () =>
+      Promise.resolve({
+        data: [
+          { id: 1, name: 'a' },
+          { id: 2, name: 'b' },
+        ],
+      }),
+  });
+  expect(codes()).toEqual(['DS003']);
+  expect(warnings[0]).toContain(
+    'https://infinite-table.com/vue/docs/reference/error-codes#DS003',
+  );
+});
+
+test('API005: for removeData with lazyLoad, not for updateData', async () => {
+  let dataSourceApi: any;
+  await renderGrid({
+    lazyLoad: { batchSize: 10 },
+    onReady: (api: any) => (dataSourceApi = api),
+    data: ({ lazyLoadStartIndex = 0 }: any) =>
+      Promise.resolve({
+        data: Array.from({ length: 10 }, (_, index) => ({
+          id: lazyLoadStartIndex + index,
+          name: `row ${lazyLoadStartIndex + index}`,
+        })),
+        totalCount: 100,
+      }),
+  });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+
+  await dataSourceApi.updateData({ id: 1, name: 'changed' });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  expect(warnings).toEqual([]);
+  expect(dataSourceApi.getRowInfoByIndex(1).data.name).toBe('changed');
+
+  await dataSourceApi.removeData({ id: 2 });
+  expect(codes()).toEqual(['API005']);
+  expect(warnings[0]).toContain('"removeData" was called');
+  expect(warnings[0]).toContain(
+    'https://infinite-table.com/vue/docs/reference/error-codes#API005',
+  );
+});
+
+test('FILTER001: an operator that the filter type does not have', async () => {
+  await renderGrid({
+    data: [{ id: 1, name: 'a' }],
+    filterValue: [
+      {
+        field: 'name',
+        filter: { type: 'string', operator: 'contains', value: 'a' },
+      },
+    ],
+  });
+  expect(codes()).toEqual(['FILTER001']);
+  expect(warnings[0]).toContain('with the operator "contains"');
 });

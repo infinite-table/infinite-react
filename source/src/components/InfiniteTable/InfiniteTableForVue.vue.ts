@@ -60,6 +60,7 @@ import { getLicenseStatus } from './hooks/useLicense/getLicenseStatus';
 
 import { rafFn } from './utils/rafFn';
 import { checkMisplacedProps } from '../../devChecks/misplacedProps';
+import { checkRemovedProps } from '../../devChecks/removedProps';
 import { checkColumnsChurn } from '../../devChecks/columnChecks';
 import {
   InfiniteCls,
@@ -308,6 +309,7 @@ const InfiniteTableComponent = defineComponent({
   setup(props, { attrs }) {
     if (__DEV_CHECKS__) {
       checkMisplacedProps('InfiniteTable', attrs, props.debugId as string);
+      checkRemovedProps('InfiniteTable', attrs, props.debugId as string);
       // an object that stands for this grid
       const grid = {};
       watch(

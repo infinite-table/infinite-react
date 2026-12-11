@@ -3,7 +3,11 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { DataSource, InfiniteTable } from '@infinite-table/infinite-react';
-import type { InfiniteTablePropColumns } from '@infinite-table/infinite-react';
+import type {
+  DataSourceData,
+  DataSourcePropFilterValue,
+  InfiniteTablePropColumns,
+} from '@infinite-table/infinite-react';
 
 //#region css-import
 import '@infinite-table/infinite-react/index.css';
@@ -21,6 +25,11 @@ type Order = { country: string; orderNumber: number };
 declare const data: Developer[];
 declare const orders: Order[];
 declare const columns: InfiniteTablePropColumns<Developer>;
+declare const loadDevelopers: () => Promise<Developer[]>;
+declare function fetchDevelopers(params: {
+  start: number;
+  count: number;
+}): Promise<{ rows: Developer[]; total: number }>;
 
 export function Height() {
   return (
@@ -74,6 +83,97 @@ export function PropsInPlace() {
       <InfiniteTable<Developer> columns={columns} rowHeight={40} />
     </DataSource>
     //#endregion
+  );
+}
+
+export function RemovedProps() {
+  return (
+    //#region removed-props
+    <DataSource<Developer>
+      primaryKey="id"
+      data={loadDevelopers}
+      // @ts-expect-error removed in version 10, so it is ignored
+      sortMode="remote"
+    />
+    //#endregion
+  );
+}
+
+export function ShouldReloadData() {
+  return (
+    //#region should-reload-data
+    <DataSource<Developer>
+      primaryKey="id"
+      data={loadDevelopers}
+      shouldReloadData={{ sortInfo: true }}
+    />
+    //#endregion
+  );
+}
+
+export const lazyLoadWithoutTotalCount: DataSourceData<Developer> =
+  //#region lazy-load-without-total-count
+  // the DataSource has lazyLoad: { batchSize: 50 }
+  async ({ lazyLoadStartIndex = 0, lazyLoadBatchSize = 50 }) => {
+    const { rows } = await fetchDevelopers({
+      start: lazyLoadStartIndex,
+      count: lazyLoadBatchSize,
+    });
+    // the grid takes these 50 rows for all the rows there are
+    return { data: rows };
+  };
+//#endregion
+
+export const lazyLoadWithTotalCount: DataSourceData<Developer> =
+  //#region lazy-load-with-total-count
+  // the DataSource has lazyLoad: { batchSize: 50 }
+  async ({ lazyLoadStartIndex = 0, lazyLoadBatchSize = 50 }) => {
+    const { rows, total } = await fetchDevelopers({
+      start: lazyLoadStartIndex,
+      count: lazyLoadBatchSize,
+    });
+    return { data: rows, totalCount: total };
+  };
+//#endregion
+
+export function UnknownFilterOperator() {
+  //#region unknown-filter-operator
+  const filterValue: DataSourcePropFilterValue<Developer> = [
+    {
+      field: 'firstName',
+      // "string" has no "contains" operator: the filter is ignored
+      filter: { type: 'string', operator: 'contains', value: 'Jo' },
+    },
+  ];
+  //#endregion
+  return (
+    <DataSource<Developer>
+      primaryKey="id"
+      data={data}
+      defaultFilterValue={filterValue}
+    />
+  );
+}
+
+export function KnownFilterOperator() {
+  //#region known-filter-operator
+  const filterValue: DataSourcePropFilterValue<Developer> = [
+    {
+      field: 'firstName',
+      filter: { type: 'string', operator: 'includes', value: 'Jo' },
+    },
+    {
+      field: 'salary',
+      filter: { type: 'number', operator: 'gt', value: 50000 },
+    },
+  ];
+  //#endregion
+  return (
+    <DataSource<Developer>
+      primaryKey="id"
+      data={data}
+      defaultFilterValue={filterValue}
+    />
   );
 }
 
