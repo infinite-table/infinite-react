@@ -213,4 +213,18 @@ describe('Vue TreeDataSource, changes in one batch', () => {
 
     harness.unmount();
   });
+
+  test('replaceAllData gives the nodes in the order they are given', async () => {
+    const harness = await mountTree(tree());
+    const api = harness.api();
+
+    // with the last top-level node (3) not the last of them: it showed 1 4 2 3
+    await api.replaceAllData([node(1), node(2), node(3), node(4)]);
+    await flush();
+
+    expect(harness.tree()).toEqual('1 2 3 4');
+    expect(harness.rows()).toEqual([1, 2, 3, 4]);
+
+    harness.unmount();
+  });
 });

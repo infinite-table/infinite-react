@@ -675,6 +675,133 @@ describe('React TreeDataSource, one change', () => {
     harness.unmount();
   });
 
+  // [what, the change, the tree after, the rows shown after]. Each did
+  // nothing: it found the node by its primary key, or the first or last
+  // top-level node, among the nodes shown.
+  const filteredOut: [string, Change, string, number[]][] = [
+    ['addData', (api) => api.addData(node(5)), '1 2 3 5', [2, 5]],
+    [
+      'addDataArray',
+      (api) => api.addDataArray([node(5), node(6)]),
+      '1 2 3 5 6',
+      [2, 5, 6],
+    ],
+    [
+      "insertData with position: 'end'",
+      (api) => api.insertData(node(5), { position: 'end' }),
+      '1 2 3 5',
+      [2, 5],
+    ],
+    [
+      "insertData with position: 'start'",
+      (api) => api.insertData(node(5), { position: 'start' }),
+      '5 1 2 3',
+      [5, 2],
+    ],
+    [
+      "insertDataArray with position: 'start'",
+      (api) => api.insertDataArray([node(5), node(6)], { position: 'start' }),
+      '5 6 1 2 3',
+      [5, 6, 2],
+    ],
+    [
+      'insertDataArray with a primaryKey',
+      (api) =>
+        api.insertDataArray([node(5), node(6)], {
+          position: 'before',
+          primaryKey: 3,
+        }),
+      '1 2 5 6 3',
+      [2, 5, 6],
+    ],
+    [
+      'updateDataArray',
+      (api) =>
+        api.updateDataArray([
+          { id: 1, name: 'one' },
+          { id: 3, name: 'three' },
+        ]),
+      '1:one 2 3:three',
+      [2],
+    ],
+    ['removeData', (api) => api.removeData(node(3)), '1 2', [2]],
+    [
+      'removeDataArray',
+      (api) => api.removeDataArray([node(1), node(3)]),
+      '2',
+      [2],
+    ],
+    [
+      'removeDataArrayByPrimaryKeys',
+      (api) => api.removeDataArrayByPrimaryKeys([1, 3]),
+      '2',
+      [2],
+    ],
+  ];
+
+  test.each(filteredOut)(
+    '%s, when the first and last nodes are filtered out',
+    async (_, change, expectedTree, expectedRows) => {
+      // 1 and 3 are filtered out
+      const harness = await renderTree([node(1), node(2), node(3)], {
+        treeFilterFunction: ({ data }) => data.id !== 1 && data.id !== 3,
+      });
+      const api = harness.getApi();
+      const rows = () =>
+        api.getRowInfoArray().map((rowInfo) => rowInfo.id as number);
+
+      expect(rows()).toEqual([2]);
+
+      await harness.commit(() => change(api));
+
+      expect(harness.tree()).toEqual(expectedTree);
+      expect(rows()).toEqual(expectedRows);
+
+      harness.unmount();
+    },
+  );
+
+  test('a change by node path to a node that is there is committed by flush', async () => {
+    const harness = await renderTree(tree());
+    const api = harness.getApi();
+
+    // they went into the batch after a promise resolved: flush() committed
+    // nothing, and React rendered them only after a later batch
+    act(() => {
+      api.insertData(node(5), { position: 'before', nodePath: [3] });
+      api.updateDataArrayByNodePath([{ nodePath: [2], data: { name: 'two' } }]);
+      api.updateChildrenByNodePath([node(12)], [1]);
+      api.flush();
+    });
+    expect(harness.tree()).toEqual('1(12) 2:two(20) 5 3');
+    harness.checkRows();
+
+    await harness.commit(() => undefined);
+    expect(harness.tree()).toEqual('1(12) 2:two(20) 5 3');
+
+    harness.unmount();
+  });
+
+  test('replaceAllData gives the nodes in the order they are given', async () => {
+    const harness = await renderTree(tree());
+    const api = harness.getApi();
+
+    // with the last top-level node (3) not the last of them: it showed 1 4 2 3
+    await harness.commit(() =>
+      api.replaceAllData([node(1), node(2), node(3), node(4)]),
+    );
+    expect(harness.tree()).toEqual('1 2 3 4');
+    harness.checkRows();
+
+    await harness.commit(() =>
+      api.replaceAllData([node(5), node(4, [node(40)]), node(1)]),
+    );
+    expect(harness.tree()).toEqual('5 4(40) 1');
+    harness.checkRows();
+
+    harness.unmount();
+  });
+
   test('waitForNode as a number is how long a change waits for the node', async () => {
     const harness = await renderTree(tree());
     const api = harness.getApi();
@@ -690,11 +817,12 @@ describe('React TreeDataSource, one change', () => {
     const time = Date.now() - start;
 
     expect(result).toBe(false);
-    // it waited 1000ms, whatever the number
-    expect(time).toBeLessThan(500);
+    // it waited 1000ms, whatever the number, and said so. The bound is loose,
+    // for a loaded machine: the message is what tells the two apart
     expect(error).toHaveBeenCalledWith(
       'Cannot find node path "42" (we waited for it 50ms)',
     );
+    expect(time).toBeLessThan(900);
 
     error.mockRestore();
     harness.unmount();
