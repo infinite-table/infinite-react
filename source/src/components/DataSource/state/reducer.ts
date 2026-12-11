@@ -489,6 +489,13 @@ export function concludeReducer<T>(params: {
           nodesKey,
         },
       );
+      if (treeMutations && getNodeChildren) {
+        // the nodes inserted, with the data they have in the tree
+        treeMutations = state.indexer.reportTreeInserts(treeMutations, {
+          toPrimaryKey,
+          getNodeChildren,
+        });
+      }
 
       if (isTree) {
         state.waitForNodePathPromises.visit(({ value }, keys) => {

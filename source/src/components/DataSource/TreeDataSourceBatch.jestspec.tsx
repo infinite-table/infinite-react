@@ -843,3 +843,254 @@ describe('React TreeDataSource, one change', () => {
     harness.unmount();
   });
 });
+
+type TreeMutations = Parameters<
+  NonNullable<TreeDataSourceProps<Node>['onTreeDataMutations']>
+>[0]['treeMutations'];
+
+/**
+ * What onTreeDataMutations reports, one string for each mutation: an insert
+ * as `insert <the node, as show() writes it> <position> <node path>`, and the
+ * metadata when there is some.
+ */
+function reported(treeMutations: TreeMutations): string[] {
+  const result: string[] = [];
+  for (const list of treeMutations.values()) {
+    list.forEach((mutation) => {
+      const metadata =
+        mutation.metadata === undefined ? '' : ` ${mutation.metadata}`;
+      const nodePath =
+        'nodePath' in mutation ? mutation.nodePath?.join('/') : undefined;
+      switch (mutation.type) {
+        case 'insert':
+          result.push(
+            `insert ${show([mutation.data])} ${
+              mutation.position
+            } ${nodePath}${metadata}`,
+          );
+          break;
+        case 'update':
+          result.push(`update ${nodePath} ${JSON.stringify(mutation.data)}`);
+          break;
+        default:
+          result.push(`${mutation.type} ${nodePath ?? ''}`.trim());
+      }
+    });
+  }
+  return result;
+}
+
+// a tree data source that keeps what onTreeDataMutations reports
+async function renderTreeWithReports(data: Node[]) {
+  const reports: TreeMutations[] = [];
+  const harness = await renderTree(data, {
+    onTreeDataMutations: ({ treeMutations }) => {
+      reports.push(treeMutations);
+    },
+  });
+  return {
+    ...harness,
+    // the mutations reported for the batches committed so far
+    reported: () => reports.flatMap(reported),
+    reports,
+  };
+}
+
+describe('React TreeDataSource, onTreeDataMutations for changes in one batch', () => {
+  test('a node added and removed in the same batch is not reported', async () => {
+    const harness = await renderTreeWithReports(tree());
+    const api = harness.getApi();
+
+    await harness.commit(() => {
+      api.addData(node(5));
+      api.addData(node(6, [node(60)]));
+      api.removeDataByPrimaryKey(5);
+      api.removeDataByNodePath([6]);
+      return api.updateDataByNodePath({ name: 'three' }, [3]);
+    });
+
+    expect(harness.tree()).toEqual('1(10 11(110 111)) 2(20) 3:three');
+    // 5 and 6 were reported as inserted
+    expect(harness.reported()).toEqual(['update 3 {"name":"three"}']);
+
+    harness.unmount();
+  });
+
+  test('a node added under a node removed, or dropped by its parent, in the same batch is not reported', async () => {
+    const harness = await renderTreeWithReports(tree());
+    const api = harness.getApi();
+
+    await harness.commit(() => {
+      api.insertData(node(5), { position: 'after', nodePath: [2, 20] });
+      api.insertData(node(6), { position: 'before', nodePath: [1, 11, 111] });
+      api.removeDataByNodePath([2]);
+      return api.updateChildrenByNodePath(
+        (children) => children?.filter((child) => child.id !== 6),
+        [1, 11],
+      );
+    });
+
+    expect(harness.tree()).toEqual('1(10 11(110 111)) 3');
+    // 5 and 6 were reported as inserted
+    expect(harness.reported()).toEqual(['delete 2', 'update-children 1/11']);
+
+    harness.unmount();
+  });
+
+  test('a change to a node added in the same batch, or under it, is reported in its insert', async () => {
+    const harness = await renderTreeWithReports(tree());
+    const api = harness.getApi();
+
+    await harness.commit(() => {
+      api.addData(node(5));
+      api.updateData({ id: 5, name: 'five' });
+      api.addData(node(6, [node(60)]));
+      api.updateDataByNodePath({ name: 'sixty' }, [6, 60], {
+        waitForNode: false,
+      });
+      return api.insertData(node(61), {
+        position: 'after',
+        nodePath: [6, 60],
+        waitForNode: false,
+      });
+    });
+
+    expect(harness.tree()).toEqual(
+      '1(10 11(110 111)) 2(20) 3 5:five 6(60:sixty 61)',
+    );
+    // reported with their data as added, and 61 on its own
+    expect(harness.reported()).toEqual([
+      'insert 5:five after 3',
+      'insert 6(60:sixty 61) after 3',
+    ]);
+
+    harness.unmount();
+  });
+
+  test('a node inserted next to a node added in the same batch is reported next to it', async () => {
+    const harness = await renderTreeWithReports(tree());
+    const api = harness.getApi();
+
+    await harness.commit(() => {
+      api.insertData(node(5), { position: 'after', nodePath: [1, 10] });
+      return api.insertData(node(6), { position: 'before', primaryKey: 5 });
+    });
+
+    expect(harness.tree()).toEqual('1(10 6 5 11(110 111)) 2(20) 3');
+    // with primaryKey: next to an empty node path
+    expect(harness.reported()).toEqual([
+      'insert 5 after 1/10',
+      'insert 6 before 1/5',
+    ]);
+
+    harness.unmount();
+  });
+
+  test('nodes inserted next to a node added and removed in the same batch are reported in its place', async () => {
+    const harness = await renderTreeWithReports(tree());
+    const api = harness.getApi();
+
+    await harness.commit(() => {
+      api.insertData(node(5), { position: 'after', nodePath: [1, 10] });
+      api.insertData(node(6), { position: 'before', primaryKey: 5 });
+      api.insertData(node(7), {
+        position: 'after',
+        nodePath: [1, 5],
+        waitForNode: false,
+      });
+      return api.removeDataByPrimaryKey(5);
+    });
+
+    expect(harness.tree()).toEqual('1(10 6 7 11(110 111)) 2(20) 3');
+    // next to 5, which was reported as inserted
+    expect(harness.reported()).toEqual([
+      'insert 6 after 1/10',
+      'insert 7 after 1/6',
+    ]);
+
+    harness.unmount();
+  });
+
+  test('nodes that take the place of a removed node keep their metadata', async () => {
+    const harness = await renderTreeWithReports(tree());
+    const api = harness.getApi();
+
+    await harness.commit(() => {
+      api.insertDataArray([node(5), node(6)], {
+        position: 'after',
+        nodePath: [1],
+        metadata: 'first',
+      });
+      api.insertData(node(7), {
+        position: 'after',
+        primaryKey: 5,
+        metadata: 'second',
+      });
+      return api.removeDataByPrimaryKey(5);
+    });
+
+    expect(harness.tree()).toEqual('1(10 11(110 111)) 7 6 2(20) 3');
+    expect(harness.reported()).toEqual([
+      'insert 7 after 1 second',
+      'insert 6 after 7 first',
+    ]);
+
+    harness.unmount();
+  });
+
+  test('after a replace-all, a node inserted next to a removed node is reported in its place', async () => {
+    const harness = await renderTreeWithReports(tree());
+    const api = harness.getApi();
+
+    await harness.commit(() => {
+      api.replaceAllData([node(7, [node(70)]), node(8)]);
+      api.insertData(node(4), { position: 'after', primaryKey: 7 });
+      return api.removeDataByPrimaryKey(7);
+    });
+
+    expect(harness.tree()).toEqual('4 8');
+    // the new nodes are reported after the last top-level node there was
+    expect(harness.reported()).toEqual([
+      'insert 4 after 3',
+      'insert 8 after 4',
+    ]);
+
+    harness.unmount();
+  });
+
+  test('single changes are reported as before', async () => {
+    const harness = await renderTreeWithReports(tree());
+    const api = harness.getApi();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const five = node(5, [node(50)]);
+    await harness.commit(() =>
+      api.insertData(five, { position: 'before', nodePath: [1, 11] }),
+    );
+    await harness.commit(() => api.removeDataByNodePath([1, 10]));
+    await harness.commit(() => api.updateData({ id: 2, name: 'two' }));
+    // next to a node that isn't there: not added (API006), and reported as
+    // for rows
+    await harness.commit(() =>
+      api.insertData(node(6), {
+        position: 'after',
+        nodePath: [99],
+        waitForNode: false,
+      }),
+    );
+
+    expect(harness.tree()).toEqual('1(5(50) 11(110 111)) 2:two(20) 3');
+    expect(harness.reported()).toEqual([
+      'insert 5(50) before 1/11',
+      'delete 1/10',
+      'update 2 {"id":2,"name":"two"}',
+      'insert 6 after 99',
+    ]);
+    // the data given
+    const insert = Array.from(harness.reports[0].values())[0][0];
+    expect(insert.type === 'insert' && insert.data).toBe(five);
+
+    warn.mockRestore();
+    harness.unmount();
+  });
+});

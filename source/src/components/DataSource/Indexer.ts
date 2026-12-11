@@ -3,6 +3,7 @@ import { TreeParams } from '../../utils/groupAndPivot';
 import {
   DataSourceCache,
   DataSourceChange,
+  DataSourceMutation,
   DataSourceTreeChange,
 } from './DataSourceCache';
 import { NodePath } from './TreeExpandState';
@@ -192,6 +193,11 @@ export class Indexer<DataType, PrimaryKeyType = string> {
    * added. `declare`: nothing of it in production builds.
    */
   declare onMissingInsertAnchor?: (change: InsertChange<DataType>) => void;
+
+  // the primary keys of the nodes the last changes to tree data did not add,
+  // as they were inserted next to a node that was not there
+  // (indexTreeWithChanges)
+  private treeRowsNotAdded: Set<any> | null = null;
 
   private removeNodePath = (
     nodePath: NodePath,
@@ -532,6 +538,8 @@ export class Indexer<DataType, PrimaryKeyType = string> {
     const nodesKey = options.nodesKey as keyof DataType;
     const getChildren = (data: DataType) =>
       options.getNodeChildren!(data) as DataType[] | null | undefined;
+    const notAdded = new Set<any>();
+    this.treeRowsNotAdded = notAdded;
 
     // the primary keys the changes refer to, in a node path or as a primary
     // key: only these nodes need a ChangedNode
@@ -816,6 +824,9 @@ export class Indexer<DataType, PrimaryKeyType = string> {
               ) {
                 this.onMissingInsertAnchor(change);
               }
+              for (let j = 0, rowsLen = change.rows.length; j < rowsLen; j++) {
+                notAdded.add(toPrimaryKey(change.rows[j]));
+              }
               break;
             }
             // there are no nodes: it is added
@@ -907,6 +918,134 @@ export class Indexer<DataType, PrimaryKeyType = string> {
 
     // the nodes are indexed as when there are no changes
     return this.indexArray(result, { ...options, cache: undefined });
+  };
+
+  /**
+   * The nodes inserted, as onTreeDataMutations reports them once the changes
+   * of a batch are applied (indexTreeWithChanges), from the mutations of the
+   * batch (DataSourceApi applyToNodesAddedInBatch):
+   *
+   * - a node inserted is reported with the data it has in the tree, the
+   *   changes made to it and under it in the same batch included;
+   * - a node that is not in the tree is left out: it was removed, a node
+   *   above it was, or its parent got other children. One inserted next to a
+   *   node that isn't there (the development warning API006) is reported as
+   *   before, as rows are;
+   * - a node inserted under another node inserted in the same batch is in the
+   *   data of that one, so it is left out too.
+   *
+   * The other mutations are as they are. It returns the mutations it is
+   * given when it has nothing to change.
+   */
+  reportTreeInserts = (
+    treeMutations: DeepMap<any, DataSourceMutation<DataType>[]>,
+    options: {
+      toPrimaryKey: (data: DataType) => PrimaryKeyType;
+      getNodeChildren: (data: DataType) => DataType[] | null | undefined;
+    },
+  ): DeepMap<any, DataSourceMutation<DataType>[]> => {
+    const { toPrimaryKey, getNodeChildren } = options;
+
+    const entries: [NodePath, DataSourceMutation<DataType>[]][] = [];
+    let hasInserts = false;
+    treeMutations.visit((pair, keys) => {
+      const list = pair.value!;
+      entries.push([keys, list]);
+      if (!hasInserts) {
+        hasInserts = list.some((mutation) => mutation.type === 'insert');
+      }
+    });
+    if (!hasInserts) {
+      return treeMutations;
+    }
+
+    // the node in the tree each insert is: the one with its primary key in
+    // the array it was inserted into, or else anywhere in the tree (it was
+    // inserted next to a node whose path wasn't known)
+    const nodeOf = new Map<DataSourceMutation<DataType>, DataType>();
+    const inserted = new Set<DataType>();
+    entries.forEach(([keys, list]) => {
+      list.forEach((mutation) => {
+        if (mutation.type !== 'insert') {
+          return;
+        }
+        const pk = toPrimaryKey(mutation.data);
+        const node =
+          this.nodePathsToData.get([...keys.slice(0, -1), pk]) ??
+          this.primaryKeyToData.get(pk);
+        if (node) {
+          nodeOf.set(mutation, node);
+          inserted.add(node);
+        }
+      });
+    });
+
+    // the nodes inserted under another node inserted. A node already walked
+    // is not walked again: the nodes inserted under it are found already
+    const under = new Set<DataType>();
+    const walked = new Set<DataType>();
+    const stack: DataType[] = [];
+    inserted.forEach((node) => {
+      if (walked.has(node)) {
+        return;
+      }
+      walked.add(node);
+      stack.push(node);
+      while (stack.length) {
+        const children = getNodeChildren(stack.pop()!);
+        if (!Array.isArray(children)) {
+          continue;
+        }
+        for (let i = 0, len = children.length; i < len; i++) {
+          const child = children[i];
+          if (child == null) {
+            continue;
+          }
+          if (inserted.has(child)) {
+            under.add(child);
+          }
+          if (!walked.has(child)) {
+            walked.add(child);
+            stack.push(child);
+          }
+        }
+      }
+    });
+
+    const notAdded = this.treeRowsNotAdded;
+    const result = new DeepMap<any, DataSourceMutation<DataType>[]>();
+    let changed = false;
+
+    entries.forEach(([keys, list]) => {
+      const mutations: DataSourceMutation<DataType>[] = [];
+      list.forEach((mutation) => {
+        if (mutation.type !== 'insert') {
+          mutations.push(mutation);
+          return;
+        }
+        const node = nodeOf.get(mutation);
+        if (node && !under.has(node)) {
+          if (node === mutation.data) {
+            mutations.push(mutation);
+          } else {
+            changed = true;
+            mutations.push({ ...mutation, data: node });
+          }
+          return;
+        }
+        if (!node && notAdded && notAdded.has(toPrimaryKey(mutation.data))) {
+          // inserted next to a node that isn't there
+          mutations.push(mutation);
+          return;
+        }
+        changed = true;
+      });
+      if (mutations.length) {
+        result.set(keys as any, mutations);
+      }
+    });
+
+    return changed ? result : treeMutations;
   };
 
   indexArray = (

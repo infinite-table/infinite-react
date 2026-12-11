@@ -23,6 +23,13 @@
  * warning itself is replaced by a counter, so nothing is written to the
  * console (it would be written only once for each data source).
  *
+ * What onTreeDataMutations reports is checked against the tree it reports
+ * (its dataArray): a node reported as inserted is in it, with the data it
+ * has there (its children included), and no node above it is reported as
+ * inserted too (it is in the data of that one). The one exception, as for
+ * rows: a node inserted next to a node that is not there is reported, though
+ * it is not added.
+ *
  * A call with a node path waits for the node when it is not there
  * (waitForNode, true by default): in a batch, a node added by the calls
  * before it is not there until the batch is committed, so such a call is made
@@ -36,6 +43,8 @@ import { createRoot } from 'react-dom/client';
 import { TreeDataSource } from '../TreeGrid';
 import type { DataSourceApi } from './types';
 import type { NodePath } from './TreeExpandState';
+import type { DataSourceMutation } from './DataSourceCache';
+import type { DeepMap } from '../../utils/DeepMap';
 import { warnAboutMissingInsertAnchor } from '../../devChecks/insertChecks';
 
 jest.mock('../../devChecks/insertChecks', () => ({
@@ -106,6 +115,8 @@ class Tree {
   // batch drops those calls)
   private notAddedCommitted = 0;
   private notAddedInBatch = 0;
+  // the primary keys of the nodes of those inserts
+  notAddedIds = new Set<number>();
 
   constructor(data: Node[]) {
     this.root = toSlots(data)!;
@@ -244,6 +255,7 @@ class Tree {
     } else if (rows.length) {
       // next to a node that is not there: not added
       this.notAddedInBatch++;
+      rows.forEach((row) => this.notAddedIds.add(row.id));
     }
   }
 
@@ -361,8 +373,14 @@ const childrenFunctions: [
   ['() => undefined', () => undefined],
 ];
 
+type TreeMutations = DeepMap<any, DataSourceMutation<Node>[]>;
+
+// what onTreeDataMutations reported, and the tree it reported
+type Report = { dataArray: Node[]; treeMutations: TreeMutations };
+
 async function mountTree(data: Node[]) {
   let api: DataSourceApi<Node> | null = null;
+  const reports: Report[] = [];
   const container = document.createElement('div');
   const root = createRoot(container);
 
@@ -373,6 +391,9 @@ async function mountTree(data: Node[]) {
         data={data}
         onReady={(dataSourceApi) => {
           api = dataSourceApi;
+        }}
+        onTreeDataMutations={({ dataArray, treeMutations }) => {
+          reports.push({ dataArray: dataArray as Node[], treeMutations });
         }}
       >
         {() => null}
@@ -394,8 +415,65 @@ async function mountTree(data: Node[]) {
         .map((rowInfo) => (rowInfo.isTreeNode ? rowInfo.nodePath : null)),
     byPrimaryKey: (ids: number[]) =>
       ids.map((id) => [id, api!.getDataByPrimaryKey(id)]),
+    reports,
     unmount: () => act(() => root.unmount()),
   };
+}
+
+/**
+ * What is wrong with the inserts onTreeDataMutations reported, or null: a
+ * node reported as inserted must be in the tree reported (but for one
+ * inserted next to a node that is not there, `notAddedIds`), with the data it
+ * has there, and no node above it reported as inserted too.
+ */
+function checkReports(
+  reports: Report[],
+  notAddedIds: Set<number>,
+  counts: { inserts: number },
+): string | null {
+  for (const { dataArray, treeMutations } of reports) {
+    // the nodes of the tree reported, and the path of each
+    const nodes = new Map<number, { item: Node; path: number[] }>();
+    const visit = (items: Node[] | undefined, parentPath: number[]) => {
+      (items || []).forEach((item) => {
+        const path = [...parentPath, item.id];
+        nodes.set(item.id, { item, path });
+        visit(item.children, path);
+      });
+    };
+    visit(dataArray, []);
+
+    const inserted: Node[] = [];
+    for (const list of treeMutations.values()) {
+      list.forEach((mutation) => {
+        if (mutation.type === 'insert') {
+          inserted.push(mutation.data);
+        }
+      });
+    }
+    const insertedIds = new Set(inserted.map((item) => item.id));
+
+    for (const data of inserted) {
+      counts.inserts++;
+      const there = nodes.get(data.id);
+      if (!there) {
+        if (notAddedIds.has(data.id)) {
+          continue;
+        }
+        return `onTreeDataMutations reported ${data.id} as inserted, and it is not in the tree`;
+      }
+      if (json(normalize([data])) !== json(normalize([there.item]))) {
+        return `onTreeDataMutations reported ${data.id} as inserted with ${show(
+          [data],
+        )}, and the tree has ${show([there.item])}`;
+      }
+      const above = there.path.slice(0, -1).find((id) => insertedIds.has(id));
+      if (above !== undefined) {
+        return `onTreeDataMutations reported ${data.id} as inserted, and ${above} above it too`;
+      }
+    }
+  }
+  return null;
 }
 
 const json = (value: any) => JSON.stringify(value);
@@ -792,6 +870,8 @@ type SeedResult = {
   insertedNextToRemoved: boolean;
   // the times API006 was reported: one at a time, and in one batch
   warnings: [number, number];
+  // the inserts onTreeDataMutations reported, both ways
+  reportedInserts: number;
 };
 
 // the same as JSON, whatever the order of the keys of a node
@@ -889,6 +969,12 @@ async function runSeed(seed: number): Promise<SeedResult> {
     byPrimaryKey: oneAtATime.byPrimaryKey(ids),
     warnings: missingAnchorWarnings() - warningsBefore,
   };
+  const counts = { inserts: 0 };
+  const oneAtATimeReports = checkReports(
+    oneAtATime.reports,
+    oneAtATimeTree.notAddedIds,
+    counts,
+  );
   oneAtATime.unmount();
 
   // the same calls in one batch
@@ -901,6 +987,11 @@ async function runSeed(seed: number): Promise<SeedResult> {
     byPrimaryKey: inOneBatch.byPrimaryKey(ids),
     warnings: missingAnchorWarnings() - warningsBefore,
   };
+  const inOneBatchReports = checkReports(
+    inOneBatch.reports,
+    inOneBatchTree.notAddedIds,
+    counts,
+  );
   inOneBatch.unmount();
 
   const expectedOneAtATime: Result = {
@@ -928,11 +1019,16 @@ async function runSeed(seed: number): Promise<SeedResult> {
     ? `one at a time, API006 was reported ${oneAtATimeResult.warnings} times for ${expectedOneAtATime.warnings} inserts next to a node that is not there`
     : inOneBatchResult.warnings !== expectedInOneBatch.warnings
     ? `in one batch, API006 was reported ${inOneBatchResult.warnings} times for ${expectedInOneBatch.warnings} inserts next to a node that is not there`
+    : oneAtATimeReports
+    ? `one at a time, ${oneAtATimeReports}`
+    : inOneBatchReports
+    ? `in one batch, ${inOneBatchReports}`
     : null;
 
   return {
     insertedNextToRemoved,
     warnings: [oneAtATimeResult.warnings, inOneBatchResult.warnings],
+    reportedInserts: counts.inserts,
     failure: problem
       ? {
           seed,
@@ -963,6 +1059,8 @@ describe('TreeDataSource api, random changes in one batch', () => {
   test(`give the same tree as one at a time, but next to a removed node (${SEEDS} seeds from ${FIRST_SEED})`, async () => {
     const failures: Failure[] = [];
     let insertedNextToRemoved = 0;
+    // the inserts onTreeDataMutations reported, checked
+    let reportedInserts = 0;
     // API006: the seeds with a warning, and the warnings, one at a time and
     // in one batch
     const seedsWithWarnings = [0, 0];
@@ -989,6 +1087,7 @@ describe('TreeDataSource api, random changes in one batch', () => {
         result = {
           insertedNextToRemoved: false,
           warnings: [0, 0],
+          reportedInserts: 0,
           failure: {
             seed,
             data: [],
@@ -1006,6 +1105,7 @@ describe('TreeDataSource api, random changes in one batch', () => {
       if (result.insertedNextToRemoved) {
         insertedNextToRemoved++;
       }
+      reportedInserts += result.reportedInserts;
       result.warnings.forEach((count, index) => {
         warnings[index] += count;
         if (count) {
@@ -1033,7 +1133,7 @@ describe('TreeDataSource api, random changes in one batch', () => {
     if (process.env.TREE_BATCH_FUZZ_SEEDS) {
       // eslint-disable-next-line no-console
       console.log(
-        `${SEEDS} seeds from ${FIRST_SEED}: ${failures.length} differ; ${insertedNextToRemoved} have a node inserted next to a node removed in the batch; API006 one at a time: ${warnings[0]} in ${seedsWithWarnings[0]} seeds, in one batch: ${warnings[1]} in ${seedsWithWarnings[1]} seeds`,
+        `${SEEDS} seeds from ${FIRST_SEED}: ${failures.length} differ; ${insertedNextToRemoved} have a node inserted next to a node removed in the batch; API006 one at a time: ${warnings[0]} in ${seedsWithWarnings[0]} seeds, in one batch: ${warnings[1]} in ${seedsWithWarnings[1]} seeds; ${reportedInserts} inserts reported by onTreeDataMutations checked`,
       );
     }
 
@@ -1065,6 +1165,7 @@ describe('TreeDataSource api, random changes in one batch', () => {
     if (FIRST_SEED === 1 && SEEDS >= 300) {
       expect(warnings[0]).toBeGreaterThan(0);
       expect(warnings[1]).toBeGreaterThan(0);
+      expect(reportedInserts).toBeGreaterThan(0);
     }
   }, 600_000);
 });

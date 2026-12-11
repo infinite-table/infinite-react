@@ -16,6 +16,7 @@ import { RowDisabledState } from './RowDisabledState';
 import { NodePath } from './TreeExpandState';
 import { DataSourceInsertParam } from './types';
 import { calledWithInsertData } from '../../devChecks/insertChecks';
+import { DeepMap } from '../../utils/DeepMap';
 
 const DEFAULT_NODE_PATH_WAIT_TIMEOUT = 1000;
 
@@ -173,11 +174,11 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   private applyToRowsAddedInBatch(
     operations: DataSourceOperation<T>[],
   ): DataSourceOperation<T>[] {
-    if (
-      this.getState().isTree ||
-      !operations.some((operation) => operation.type === 'insert')
-    ) {
+    if (!operations.some((operation) => operation.type === 'insert')) {
       return operations;
+    }
+    if (this.getState().isTree) {
+      return this.applyToNodesAddedInBatch(operations);
     }
 
     type Insert = Extract<
@@ -356,6 +357,279 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
                 metadata: row.metadata,
               }
             : { ...item.operation, array: [], metadata: row.metadata };
+          operationsToCommit.push(insert);
+        }
+        insert.array.push(row.data);
+      });
+    });
+
+    return operationsToCommit;
+  }
+
+  /**
+   * What onTreeDataMutations reports for the nodes added in this batch, as
+   * applyToRowsAddedInBatch for rows: a node added and then removed is not
+   * reported as inserted (nor as removed), an update of a node added is
+   * reported in its insert, and the nodes inserted before or after a node
+   * added and then removed are reported in its place.
+   *
+   * Here a change to a node added is folded into it, and a change under it
+   * (an update, a removal, its children changed) is left out: it is in the
+   * data of that node. Once the tree is worked out, the nodes inserted are
+   * reported with the data they have in it, and the ones not in it, or under
+   * another node inserted, are left out (Indexer.reportTreeInserts): a node
+   * inserted under a node added, or into the children of a node removed or
+   * replaced later in the batch.
+   *
+   * As the indexer (Indexer.indexTreeWithChanges), a change made with a
+   * primary key is to the node added last with it, and a change made with a
+   * node path to the node added last at that path. The changes made with a
+   * primary key find only the nodes inserted, not the nodes under them: those
+   * changes are left as they are, and their node path is empty, so they are
+   * not reported.
+   */
+  private applyToNodesAddedInBatch(
+    operations: DataSourceOperation<T>[],
+  ): DataSourceOperation<T>[] {
+    type Insert = Extract<
+      DataSourceOperation<T>,
+      { type: 'insert'; nodePath: NodePath }
+    >;
+    type AddedNode = {
+      data: T;
+      metadata: any;
+      // the path of the node it was inserted next to, without that node: the
+      // path of the array it is in
+      parentPath: NodePath;
+      // the primary key it had when it was added: the changes find it by it
+      // until the batch is committed
+      primaryKey: any;
+      // the inserts made before or after it, once it was added
+      anchored: AddedInsert[] | null;
+      removed: boolean;
+    };
+    type AddedInsert = {
+      operation: Insert;
+      rows: AddedNode[];
+      // the node added in this batch it was inserted next to: when that node
+      // is removed, its nodes take its place
+      anchor: AddedNode | undefined;
+    };
+
+    const pathOf = (node: AddedNode) => [...node.parentPath, node.primaryKey];
+
+    // the nodes added so far in the batch, by path, and the ones added and
+    // then removed (the last one removed at each path)
+    const addedNodes = new DeepMap<any, AddedNode>();
+    const removedNodes = new DeepMap<any, AddedNode>();
+    // by primary key, the node added last with it (it may be removed)
+    const addedById = new Map<any, AddedNode>();
+    const result: (DataSourceOperation<T> | AddedInsert)[] = [];
+
+    // the node added at this path, or the node added that it is under
+    const addedAtOrAbove = (nodePath: NodePath) => {
+      for (let i = 1, len = nodePath.length; i <= len; i++) {
+        const path = i === len ? nodePath : nodePath.slice(0, i);
+        const node = addedNodes.get(path) ?? removedNodes.get(path);
+        if (node) {
+          return { node, under: i < len };
+        }
+      }
+      return undefined;
+    };
+
+    for (const operation of operations) {
+      if (operation.type === 'replace-all') {
+        addedNodes.clear();
+        removedNodes.clear();
+        addedById.clear();
+        result.push(operation);
+        continue;
+      }
+      if (operation.type === 'insert') {
+        const insertOperation = operation as Insert;
+        const { nodePath, nodePrimaryKey } = insertOperation;
+        // an insert at the start or the end is not next to a node: its node
+        // path is the first or last top-level node when it was called
+        let anchor: AddedNode | undefined;
+        let parentPath: NodePath;
+        if (insertOperation.edge) {
+          parentPath = [];
+        } else if (nodePrimaryKey !== undefined) {
+          anchor = addedById.get(nodePrimaryKey);
+          parentPath = anchor ? anchor.parentPath : nodePath.slice(0, -1);
+        } else {
+          anchor = nodePath.length
+            ? addedNodes.get(nodePath) ?? removedNodes.get(nodePath)
+            : undefined;
+          parentPath = nodePath.slice(0, -1);
+        }
+        const insert: AddedInsert = {
+          operation: insertOperation,
+          rows: insertOperation.array.map((data) => ({
+            data,
+            metadata: insertOperation.metadata,
+            parentPath,
+            primaryKey: this.toPrimaryKey(data),
+            anchored: null,
+            removed: false,
+          })),
+          anchor,
+        };
+        if (anchor) {
+          (anchor.anchored ??= []).push(insert);
+        }
+        insert.rows.forEach((row) => {
+          addedNodes.set(pathOf(row), row);
+          addedById.set(row.primaryKey, row);
+        });
+        result.push(insert);
+        continue;
+      }
+      if (!operation.nodePaths) {
+        result.push(operation);
+        continue;
+      }
+
+      const { nodePaths, nodePrimaryKeys } = operation;
+      const keptNodePaths: NodePath[] = [];
+      const keptPrimaryKeys: any[] = [];
+      const keptArray: (Partial<T> | UpdateChildrenFn<T>)[] = [];
+
+      nodePaths.forEach((nodePath, index) => {
+        const primaryKey = nodePrimaryKeys?.[index];
+        let node: AddedNode | undefined;
+        let under = false;
+        if (primaryKey !== undefined) {
+          node = addedById.get(primaryKey);
+        } else {
+          const found = addedAtOrAbove(nodePath);
+          node = found?.node;
+          under = !!found?.under;
+        }
+
+        if (!node) {
+          keptNodePaths.push(nodePath);
+          keptPrimaryKeys.push(primaryKey);
+          if (operation.type === 'update') {
+            keptArray.push(operation.array[index]);
+          }
+          return;
+        }
+        // a change to a node added, or under it, is in its data: a change
+        // to a node removed (or under it) does nothing
+        if (under || node.removed) {
+          return;
+        }
+        if (operation.type === 'update') {
+          const data = operation.array[index];
+          if (typeof data !== 'function') {
+            node.data = { ...node.data, ...data } as T;
+          }
+          return;
+        }
+        node.removed = true;
+        const path = pathOf(node);
+        if (addedNodes.get(path) === node) {
+          addedNodes.delete(path);
+        }
+        removedNodes.set(path, node);
+      });
+
+      if (keptNodePaths.length === nodePaths.length) {
+        result.push(operation);
+      } else if (keptNodePaths.length) {
+        const kept = {
+          nodePaths: keptNodePaths,
+          nodePrimaryKeys: nodePrimaryKeys ? keptPrimaryKeys : undefined,
+        };
+        result.push(
+          operation.type === 'update'
+            ? { ...operation, ...kept, array: keptArray }
+            : { ...operation, ...kept },
+        );
+      }
+    }
+
+    // the nodes of an insert, a removed node replaced by the nodes that take
+    // its place: as with the node there, the nodes inserted before it, in the
+    // order of the calls, then the nodes inserted after it, the last call
+    // first
+    const rowsOf = (insert: AddedInsert) => {
+      const rows: AddedNode[] = [];
+      const stack: AddedNode[] = [];
+      const pushRows = (insert: AddedInsert) => {
+        for (let i = insert.rows.length - 1; i >= 0; i--) {
+          stack.push(insert.rows[i]);
+        }
+      };
+      pushRows(insert);
+      while (stack.length) {
+        const row = stack.pop()!;
+        if (!row.removed) {
+          rows.push(row);
+          continue;
+        }
+        const anchored = row.anchored;
+        if (!anchored) {
+          continue;
+        }
+        // pushed in reverse, as the stack is read from the end
+        for (let i = 0; i < anchored.length; i++) {
+          if (anchored[i].operation.position === 'after') {
+            pushRows(anchored[i]);
+          }
+        }
+        for (let i = anchored.length - 1; i >= 0; i--) {
+          if (anchored[i].operation.position === 'before') {
+            pushRows(anchored[i]);
+          }
+        }
+      }
+      return rows;
+    };
+
+    const operationsToCommit: DataSourceOperation<T>[] = [];
+
+    result.forEach((item) => {
+      if (!('rows' in item)) {
+        operationsToCommit.push(item);
+        return;
+      }
+      if (item.anchor && item.anchor.removed) {
+        // its nodes are in the place of that node
+        return;
+      }
+      // next to a node added in the batch: the node path that node has (its
+      // primary key may have changed, or the insert was called with it)
+      const first: Insert = item.anchor
+        ? {
+            ...item.operation,
+            nodePath: [
+              ...item.anchor.parentPath,
+              this.toPrimaryKey(item.anchor.data),
+            ],
+          }
+        : item.operation;
+      // a new array, so the one given to the api is not changed. The nodes
+      // that came from another insert keep its metadata: one insert for each
+      // run of nodes with the same metadata, after the last node of the one
+      // before
+      let insert: Insert | null = null;
+      rowsOf(item).forEach((row) => {
+        if (!insert || insert.metadata !== row.metadata) {
+          insert = insert
+            ? {
+                ...first,
+                array: [],
+                position: 'after',
+                nodePath: [
+                  ...first.nodePath.slice(0, -1),
+                  this.toPrimaryKey(insert.array[insert.array.length - 1]),
+                ],
+                metadata: row.metadata,
+              }
+            : { ...first, array: [], metadata: row.metadata };
           operationsToCommit.push(insert);
         }
         insert.array.push(row.data);

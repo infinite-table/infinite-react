@@ -11,6 +11,8 @@ import { TreeDataSource } from '../TreeGrid/TreeGridForVue.vue';
 import { useDataSourceContext } from './DataSourceForVue.vue';
 import type { DataSourceContextValueForVue } from './DataSourceForVue.vue';
 import type { DataSourceApi } from './types';
+import type { DataSourceMutation } from './DataSourceCache';
+import type { DeepMap } from '../../utils/DeepMap';
 
 type Node = {
   id: number;
@@ -50,7 +52,7 @@ async function flush(times = 4) {
   await nextTick();
 }
 
-async function mountTree(data: Node[]) {
+async function mountTree(data: Node[], props?: object) {
   let context: DataSourceContextValueForVue<Node> | null = null;
 
   const Child = defineComponent({
@@ -70,7 +72,7 @@ async function mountTree(data: Node[]) {
   const Root = defineComponent({
     setup() {
       return () =>
-        h(TreeDataSource, { primaryKey: 'id', data } as any, {
+        h(TreeDataSource, { primaryKey: 'id', data, ...props } as any, {
           default: () => h(Child),
         });
     },
@@ -224,6 +226,121 @@ describe('Vue TreeDataSource, changes in one batch', () => {
 
     expect(harness.tree()).toEqual('1 2 3 4');
     expect(harness.rows()).toEqual([1, 2, 3, 4]);
+
+    harness.unmount();
+  });
+});
+
+type TreeMutations = DeepMap<any, DataSourceMutation<Node>[]>;
+
+// what onTreeDataMutations reports, one string for each mutation, as in
+// TreeDataSourceBatch.jestspec.tsx
+function reported(treeMutations: TreeMutations): string[] {
+  const result: string[] = [];
+  for (const list of treeMutations.values()) {
+    list.forEach((mutation) => {
+      const metadata =
+        mutation.metadata === undefined ? '' : ` ${mutation.metadata}`;
+      const nodePath =
+        'nodePath' in mutation ? mutation.nodePath?.join('/') : undefined;
+      switch (mutation.type) {
+        case 'insert':
+          result.push(
+            `insert ${show([mutation.data])} ${
+              mutation.position
+            } ${nodePath}${metadata}`,
+          );
+          break;
+        case 'update':
+          result.push(`update ${nodePath} ${JSON.stringify(mutation.data)}`);
+          break;
+        default:
+          result.push(`${mutation.type} ${nodePath ?? ''}`.trim());
+      }
+    });
+  }
+  return result;
+}
+
+async function mountTreeWithReports(data: Node[]) {
+  const reports: TreeMutations[] = [];
+  const harness = await mountTree(data, {
+    onTreeDataMutations: ({
+      treeMutations,
+    }: {
+      treeMutations: TreeMutations;
+    }) => {
+      reports.push(treeMutations);
+    },
+  });
+  return { ...harness, reported: () => reports.flatMap(reported) };
+}
+
+describe('Vue TreeDataSource, onTreeDataMutations for changes in one batch', () => {
+  test('a node added and removed in the same batch is not reported', async () => {
+    const harness = await mountTreeWithReports(tree());
+    const api = harness.api();
+
+    api.addData(node(5));
+    api.addData(node(6, [node(60)]));
+    api.removeDataByPrimaryKey(5);
+    api.removeDataByNodePath([6]);
+    await api.updateDataByNodePath({ name: 'three' }, [3]);
+    await flush();
+
+    expect(harness.tree()).toEqual('1(10 11(110 111)) 2(20) 3:three');
+    expect(harness.reported()).toEqual(['update 3 {"name":"three"}']);
+
+    harness.unmount();
+  });
+
+  test('a change to a node added in the same batch, or under it, is reported in its insert', async () => {
+    const harness = await mountTreeWithReports(tree());
+    const api = harness.api();
+
+    api.addData(node(5));
+    api.updateData({ id: 5, name: 'five' });
+    api.addData(node(6, [node(60)]));
+    api.updateDataByNodePath({ name: 'sixty' }, [6, 60], {
+      waitForNode: false,
+    });
+    await api.insertData(node(61), {
+      position: 'after',
+      nodePath: [6, 60],
+      waitForNode: false,
+    });
+    await flush();
+
+    expect(harness.tree()).toEqual(
+      '1(10 11(110 111)) 2(20) 3 5:five 6(60:sixty 61)',
+    );
+    expect(harness.reported()).toEqual([
+      'insert 5:five after 3',
+      'insert 6(60:sixty 61) after 3',
+    ]);
+
+    harness.unmount();
+  });
+
+  test('nodes inserted next to a node added and removed in the same batch are reported in its place', async () => {
+    const harness = await mountTreeWithReports(tree());
+    const api = harness.api();
+
+    api.insertData(node(5), { position: 'after', nodePath: [1, 10] });
+    api.insertData(node(6), { position: 'before', primaryKey: 5 });
+    api.insertData(node(7), {
+      position: 'after',
+      nodePath: [1, 5],
+      waitForNode: false,
+    });
+    await api.removeDataByPrimaryKey(5);
+    await flush();
+
+    expect(harness.tree()).toEqual('1(10 6 7 11(110 111)) 2(20) 3');
+    expect(harness.reported()).toEqual([
+      'insert 6 after 1/10',
+      'insert 7 after 1/6',
+    ]);
 
     harness.unmount();
   });
