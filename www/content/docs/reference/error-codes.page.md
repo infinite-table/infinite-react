@@ -145,6 +145,8 @@ A <DataSourcePropLink name="treeFilterFunction" /> must not change the nodes it 
 
 The <DataSourcePropLink name="data" /> function threw, or the promise it returned was rejected. The error is logged after the message. The grid keeps the rows it had; with lazy loading, it asks for the missing rows again when they are needed.
 
+A call that is no longer needed isn't logged when it fails: its params changed since (the sort changed again, for example), or a newer call already gave the rows.
+
 In production builds, the error is logged too, without the code.
 
 </Prop>

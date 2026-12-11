@@ -461,4 +461,245 @@ describe('Vue DataSource', () => {
     expect(harness.renderedNames()).toEqual(['bob', 'ALICE', 'carol']);
     harness.unmount();
   });
+
+  test('an update of a row added in the same batch is applied', async () => {
+    const harness = mountDataSource({ primaryKey: 'id', data: people });
+    await flush();
+    const api = harness.getContext().dataSourceApi;
+
+    const added = { id: 4, name: 'dan', age: 50 };
+    api.addDataArray([added, { id: 5, name: 'eve', age: 60 }] as any);
+    api.updateData({ id: 4, name: 'DAN' } as any);
+    api.updateDataArray([
+      { id: 5, age: 61 },
+      { id: 1, name: 'BOB' },
+    ] as any);
+    await api.updateData({ id: 4, age: 51 } as any);
+    await flush();
+
+    expect(harness.renderedNames()).toEqual([
+      'BOB',
+      'alice',
+      'carol',
+      'DAN',
+      'eve',
+    ]);
+    expect(api.getDataByPrimaryKey(4)).toEqual({
+      id: 4,
+      name: 'DAN',
+      age: 51,
+    });
+    expect(api.getDataByPrimaryKey(5)).toEqual({ id: 5, name: 'eve', age: 61 });
+    // the object given to addDataArray is not changed
+    expect(added).toEqual({ id: 4, name: 'dan', age: 50 });
+
+    harness.unmount();
+  });
+
+  test('a removal of a row added in the same batch is applied', async () => {
+    const harness = mountDataSource({ primaryKey: 'id', data: people });
+    await flush();
+    const api = harness.getContext().dataSourceApi;
+
+    const added = [
+      { id: 4, name: 'dan', age: 50 },
+      { id: 5, name: 'eve', age: 60 },
+      { id: 6, name: 'fay', age: 70 },
+    ];
+    const removed = [6, 1];
+    api.addDataArray(added as any);
+    // inserted after a row that is removed below: it takes its place
+    api.insertData({ id: 7, name: 'gus', age: 80 } as any, {
+      position: 'after',
+      primaryKey: 5,
+    });
+    api.updateData({ id: 5, name: 'EVE' } as any);
+    api.removeDataByPrimaryKey(5);
+    api.removeDataArrayByPrimaryKeys(removed);
+    await api.updateData({ id: 4, name: 'DAN' } as any);
+    await flush();
+
+    expect(harness.renderedNames()).toEqual(['alice', 'carol', 'DAN', 'gus']);
+    expect(api.getDataByPrimaryKey(5)).toBeNull();
+    expect(api.getDataByPrimaryKey(6)).toBeNull();
+    // the arrays and objects given to the api are not changed
+    expect(added).toEqual([
+      { id: 4, name: 'dan', age: 50 },
+      { id: 5, name: 'eve', age: 60 },
+      { id: 6, name: 'fay', age: 70 },
+    ]);
+    expect(removed).toEqual([6, 1]);
+
+    harness.unmount();
+  });
+
+  test('a removal of a row added in the same batch is applied when the data was empty', async () => {
+    const harness = mountDataSource({ primaryKey: 'id', data: [] });
+    await flush();
+    const api = harness.getContext().dataSourceApi;
+
+    api.addDataArray(people as any);
+    await api.removeData(people[1] as any);
+    await flush();
+
+    expect(harness.renderedNames()).toEqual(['bob', 'carol']);
+
+    harness.unmount();
+  });
+
+  const person = (id: number, name = `p${id}`): Person => ({
+    id,
+    name,
+    age: id,
+  });
+
+  // [what, the changes, in one batch, the names shown after], as in
+  // DataSourceBatch.jestspec.tsx (React)
+  const changesInOneBatch: [string, ((api: any) => any)[], string[]][] = [
+    [
+      'a row added, updated and removed',
+      [
+        (api) => api.addData(person(4)),
+        (api) => api.updateData({ id: 4, name: 'dan' }),
+        (api) => api.removeDataByPrimaryKey(4),
+      ],
+      ['bob', 'alice', 'carol'],
+    ],
+    [
+      'a row added, removed and updated',
+      [
+        (api) => api.addData(person(4)),
+        (api) => api.removeData(person(4)),
+        (api) => api.updateData({ id: 4, name: 'dan' }),
+      ],
+      ['bob', 'alice', 'carol'],
+    ],
+    [
+      'a row added, removed and added again',
+      [
+        (api) => api.addData(person(4, 'dan')),
+        (api) => api.removeDataByPrimaryKey(4),
+        (api) => api.addData(person(4, 'DAN')),
+      ],
+      ['bob', 'alice', 'carol', 'DAN'],
+    ],
+    [
+      'a row inserted before a removed row that was first of an array inserted before a row',
+      [
+        (api) =>
+          api.insertDataArray([person(4), person(5), person(6)], {
+            position: 'before',
+            primaryKey: 2,
+          }),
+        (api) =>
+          api.insertData(person(7), { position: 'before', primaryKey: 4 }),
+        (api) => api.removeDataByPrimaryKey(4),
+      ],
+      ['bob', 'p7', 'p5', 'p6', 'alice', 'carol'],
+    ],
+    [
+      'a row inserted after a removed row when the rows before it in its array are removed',
+      [
+        (api) => api.addDataArray([person(4), person(5), person(6), person(8)]),
+        (api) =>
+          api.insertData(person(7), { position: 'after', primaryKey: 6 }),
+        (api) => api.removeDataArrayByPrimaryKeys([4, 5]),
+        (api) => api.removeDataByPrimaryKey(6),
+      ],
+      ['bob', 'alice', 'carol', 'p7', 'p8'],
+    ],
+    [
+      'two rows inserted after a removed row that was inserted at the start',
+      [
+        (api) => api.insertData(person(4), { position: 'start' }),
+        (api) =>
+          api.insertData(person(7), { position: 'after', primaryKey: 4 }),
+        (api) =>
+          api.insertData(person(8), { position: 'after', primaryKey: 4 }),
+        (api) => api.removeDataByPrimaryKey(4),
+      ],
+      ['p8', 'p7', 'bob', 'alice', 'carol'],
+    ],
+    [
+      'rows inserted before and after a removed row that was inserted before a row',
+      [
+        (api) =>
+          api.insertData(person(4), { position: 'before', primaryKey: 2 }),
+        (api) =>
+          api.insertData(person(7), { position: 'before', primaryKey: 4 }),
+        (api) =>
+          api.insertData(person(8), { position: 'after', primaryKey: 4 }),
+        (api) =>
+          api.insertData(person(9), { position: 'after', primaryKey: 4 }),
+        (api) => api.removeDataByPrimaryKey(4),
+      ],
+      ['bob', 'p7', 'p9', 'p8', 'alice', 'carol'],
+    ],
+    [
+      'rows inserted after added rows, then the last added row removed',
+      [
+        (api) => api.addDataArray([person(4), person(5)]),
+        (api) =>
+          api.insertData(person(7), { position: 'after', primaryKey: 4 }),
+        (api) =>
+          api.insertData(person(8), { position: 'after', primaryKey: 5 }),
+        (api) => api.removeDataByPrimaryKey(5),
+      ],
+      ['bob', 'alice', 'carol', 'p4', 'p7', 'p8'],
+    ],
+    [
+      'a row inserted after a row of the data and one after a removed row inserted after it',
+      [
+        (api) =>
+          api.insertDataArray([person(5), person(6)], {
+            position: 'after',
+            primaryKey: 1,
+          }),
+        (api) =>
+          api.insertData(person(8), { position: 'after', primaryKey: 1 }),
+        (api) =>
+          api.insertData(person(7), { position: 'after', primaryKey: 5 }),
+        (api) => api.removeDataByPrimaryKey(5),
+      ],
+      ['bob', 'p8', 'p7', 'p6', 'alice', 'carol'],
+    ],
+    [
+      'rows removed by data object',
+      [
+        (api) => api.addDataArray([person(4), person(5), person(6)]),
+        (api) => api.removeData(person(4)),
+        (api) => api.removeDataArray([person(6), people[0]]),
+      ],
+      ['alice', 'carol', 'p5'],
+    ],
+    [
+      'a row added, then a replace-all, then the row removed',
+      [
+        (api) => api.addData(person(4)),
+        (api) => api.replaceAllData([person(7), person(8)]),
+        (api) => api.removeDataByPrimaryKey(4),
+      ],
+      ['p7', 'p8'],
+    ],
+  ];
+
+  test.each(changesInOneBatch)(
+    'in one batch: %s',
+    async (_, changes, names) => {
+      const harness = mountDataSource({ primaryKey: 'id', data: people });
+      await flush();
+      const api = harness.getContext().dataSourceApi;
+
+      let result: any;
+      changes.forEach((change) => {
+        result = change(api);
+      });
+      await result;
+      await flush();
+
+      expect(harness.renderedNames()).toEqual(names);
+
+      harness.unmount();
+    },
+  );
 });

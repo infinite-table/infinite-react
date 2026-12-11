@@ -46,19 +46,19 @@ If no custom `renderValue` was specified, the dates would have been formatted us
 
 <Note>
 
-If your dates are not `instanceof Date` but strings or numbers (timestamps) then it's better not to use the <PropLink name="columns.type">column.type="date"</PropLink> but rather to specify a custom <PropLink name="columns.type">column.type</PropLink> along with <DPropLink name="sortTypes"/>.
+A column with <PropLink name="columns.type">column.type="date"</PropLink> sorts `Date` objects, timestamps and ISO date strings, such as `'2026-03-04'`. For dates in another format, use a custom <PropLink name="columns.type">column.type</PropLink> along with <DPropLink name="sortTypes"/>.
 </Note>
 
-For the case when your dates are not actually dates, but date strings (the same applies to timestamps), you have to define your sorting function.
+For date strings in another format, you have to define your sorting function.
 
 ```tsx file="handling-dates.snippet.tsx" region="using-date-strings" neutral
 ```
 
-When then pass the <DPropLink name="sortTypes"/> to the `<DataSource />` component and configure our date column to be of type `"mydatestring"` (it should match the key you specified in your `sortTypes` definition).
+Then pass the <DPropLink name="sortTypes"/> to the `<DataSource />` component and configure our date column to be of type `"mydatestring"` (it should match the key you specified in your `sortTypes` definition). A <DPropLink name="defaultSortInfo"/> or <DPropLink name="sortInfo"/> for that column names the same sort type, in its `type`.
 
 <DemoDescription>
 
-In this example, the `birthDate` column contains dates as strings, so we have to define a custom column.type and sort type.
+In this example, the `birthDate` column contains dates as `'MM/DD/YYYY'` strings, such as `'04/20/1990'`. Date strings in a format other than ISO need a custom column.type and sort type, so the `datestring` sort type reads the month, day and year of each string.
 
 </DemoDescription>
 

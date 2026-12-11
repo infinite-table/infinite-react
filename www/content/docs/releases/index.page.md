@@ -22,6 +22,11 @@ angular:
 - Fixed: TypeScript 6 and 7 reported `import '@infinite-table/infinite-react/index.css'`, the same import in Vue and the theme imports as errors (TS2882) in apps that don't declare `*.css` files. The packages have types for their CSS files now.
 - Fixed: the server render of a Vite app loaded the production build of the React and Vue packages in development, so it printed no development warnings. In Node, the packages now load the development build when `NODE_ENV` is `development`, which Vite and Next.js set while you develop.
 - Fixed: a server-side pivot threw `Cannot read properties of undefined (reading 'values')` when a group row came from the server without `pivot`, as the rows do when there is no field to pivot by (`pivotBy={[]}`). Such a row now shows its aggregations.
+- Fixed: when the `data` function answered late, its answer replaced the rows loaded for a newer sort, filter, grouping or pivot, with and without lazy loading. The header showed one sort and the rows another. An answer is now dropped when the params have changed since the call, and the grid keeps loading until the answer for the latest ones arrives. When only the `data` function is new and the params are the same, the answers are used as they arrive, but never after the answer of a newer call. A call that is no longer needed can also fail (be aborted, for example) without a warning.
+- Fixed: a `type: 'date'` column sorted `Date` objects and timestamps, but not ISO date strings such as `'2026-03-04'`. It sorts ISO strings now. Empty values and values that aren't dates come first in ascending order, in the order they had.
+- Fixed: in a `type: 'number'` column, the built-in editor saved what you typed as a string. A number is saved as a number now. Text that isn't a number, an empty one too, is saved as before. A column with <PropLink name="columns.getValueToPersist" />, or a grid with <PropLink name="persistEdit" />, still gets the text.
+- Fixed: an update of a row added in the same batch was lost: `addDataArray([row])`, then `updateData({ id, ... })` before the batch was committed.
+- Fixed: a removal of a row added in the same batch was lost: `addDataArray([row])`, then `removeData(row)` before the batch was committed. Rows inserted before or after that row take its place.
 
 ## 12.1.0
 

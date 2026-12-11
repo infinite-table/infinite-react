@@ -163,6 +163,13 @@ export function initSetupState<T>(
     },
     rowsPerPage: null,
     lazyLoadCacheOfLoadedBatches: new DeepMap<string, true | 'failed'>(),
+    dataLoadRequests: {
+      generation: 0,
+      lastId: 0,
+      top: null,
+      lazy: new DeepMap(),
+      loading: null,
+    },
     dataParams: undefined,
     onCleanup: buildSubscriptionCallback<DataSourceState<T>>(),
     notifyScrollbarsChange: buildSubscriptionCallback<Scrollbars>(),
