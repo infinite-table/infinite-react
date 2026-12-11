@@ -201,10 +201,11 @@ if (problems.length) {
   process.exit(1);
 }
 
+const peerImports = [...importSpecifiers].join(', ');
 console.log(
-  `${path.relative(__dirname, outFolder)}: partial-compiled FESM, peer imports only (${[
-    ...importSpecifiers,
-  ].join(', ')}), Ivy type declarations, the notes for agents in the README and at the top of the types.`,
+  `${path.relative(__dirname, outFolder)}: partial-compiled FESM, ` +
+    `peer imports only (${peerImports}), Ivy type declarations, ` +
+    'the notes for agents in the README and at the top of the types.',
 );
 
 // a consumer app compiled with strict templates against the built package
