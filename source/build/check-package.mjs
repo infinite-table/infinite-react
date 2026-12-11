@@ -18,7 +18,12 @@
 // - a warning prints with the development build, and not with the other;
 // - the type bundle compiles in apps that type-check their dependencies
 //   (`skipLibCheck: false`), for `import` and for `require`, and every value
-//   in it is exported by the files.
+//   in it is exported by the files;
+// - TypeScript finds the CSS files that apps import (TS2882 since
+//   TypeScript 6);
+// - the README has the notes for coding agents at the end of its "Coding
+//   agents" section, and the type files start with them
+//   (build/agent-context.cjs).
 //
 // Runs as a step of `build` and `build:vue`. The Angular package has one file
 // and its own checks: check-angular-package.cjs.
@@ -31,6 +36,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import agentContext from './agent-context.cjs';
 import getDevOnlyStrings from './dev-only-strings.cjs';
 
 const devOnlyStrings = getDevOnlyStrings({ angular: false });
@@ -446,6 +452,9 @@ const ts = createRequire(import.meta.url)('typescript');
 const consumer = `import { DataSource, InfiniteTable } from '${pkg.name}';
 import type { InfiniteTablePropColumns } from '${pkg.name}';
 import * as grid from '${pkg.name}';
+${CSS.filter((file) => file.endsWith('.css'))
+  .map((file) => `import '${pkg.name}/${file}';`)
+  .join('\n')}
 type Person = { id: number; name: string };
 export const columns: InfiniteTablePropColumns<Person> = { name: { field: 'name' } };
 export const components = [DataSource, InfiniteTable];
@@ -480,6 +489,9 @@ for (const { label, file, options } of TYPE_CASES) {
     lib: ['lib.es2022.d.ts', 'lib.dom.d.ts'],
     // no ambient @types packages: only what the package imports
     types: [],
+    // the default since TypeScript 6: a side-effect import of a file without
+    // types, such as a CSS file, is an error
+    noUncheckedSideEffectImports: true,
     ...options,
   });
   const diagnostics = ts.getPreEmitDiagnostics(program);
@@ -515,7 +527,10 @@ for (const { label, file, options } of TYPE_CASES) {
       .slice(0, 5)
       .map((diagnostic) => {
         const where = diagnostic.file
-          ? `${path.relative(fs.realpathSync(app), diagnostic.file.fileName)}(${
+          ? `${path.relative(
+              fs.realpathSync(app),
+              fs.realpathSync(diagnostic.file.fileName),
+            )}(${
               diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start)
                 .line + 1
             }): `
@@ -527,6 +542,12 @@ for (const { label, file, options } of TYPE_CASES) {
       })
       .join('\n')}`,
   );
+}
+
+// ---- 6. what a coding agent reads first: the README and the types
+
+for (const problem of agentContext.checkAgentContext(packageDir)) {
+  check(false, problem);
 }
 
 // ----
@@ -543,5 +564,7 @@ console.log(
   `${folder}: ${Object.keys(NODE_FILES).length} paths resolve, ` +
     `${devOnlyStrings.length} development-only messages in the development build only, ` +
     `one copy of the grid and the same HTML in ${CASES.length} setups, ` +
-    `the types compile with skipLibCheck: false and their values are exported.`,
+    `the types compile with skipLibCheck: false and their values are exported, ` +
+    `the CSS imports type-check, ` +
+    `the notes for agents in the README and at the top of the types.`,
 );

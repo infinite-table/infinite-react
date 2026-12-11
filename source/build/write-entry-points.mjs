@@ -4,7 +4,8 @@
 //
 // Usage: node build/write-entry-points.mjs <dist | dist-vue>
 //
-// Runs after the types step, which deletes the type files in the folder first.
+// Runs after the types step, which deletes the type files in the folder first,
+// and after the themes are built.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,6 +40,19 @@ if (process.env.NODE_ENV === 'development') {
 }
 `,
 );
+
+// An empty declaration for each CSS file, which the `exports` map gives
+// TypeScript (package-manifest.ts): `import '<package>/index.css'` is an error
+// since TypeScript 6 when it finds none.
+for (const file of [
+  'index.css',
+  ...fs
+    .readdirSync(path.join(outDir, 'theme'))
+    .filter((name) => name.endsWith('.css'))
+    .map((name) => `theme/${name}`),
+]) {
+  fs.writeFileSync(path.join(outDir, `${file}.d.ts`), 'export {};\n');
+}
 
 // `<package>/dev` for tools that don't read `exports`.
 fs.mkdirSync(path.join(outDir, 'dev'), { recursive: true });

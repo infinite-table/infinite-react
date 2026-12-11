@@ -33,6 +33,9 @@ const STRINGS = [
   'was called for a lazy-loaded DataSource',
   'the grid has no row detail state',
   'a method of the keyboard navigation api for rows was called',
+  // devChecks/insertChecks.ts (API006)
+  'but no row has that primary key, so ',
+  'but there is no node at that path, so ',
   // devChecks/gridLayoutChecks.ts (CSS001, LAYOUT001)
   'the CSS file of the grid isn',
   'the grid has no height: it is only ',
@@ -50,6 +53,16 @@ const STRINGS = [
   'to keep the value yourself (',
   // devChecks/misplacedProps.ts (PROP001)
   { text: ', which ignores ', angular: false },
+  // devChecks/removedProps.ts (PROP004)
+  'was removed in version 10, so ',
+  'sorts in the browser by default (on the server with ',
+  // devChecks/lazyLoadChecks.ts (DS003)
+  'the number of rows in it, as the number of all the rows',
+  // devChecks/filterChecks.ts (FILTER001)
+  'so the filter is ignored',
+  // devChecks/lazyLoadChecks.ts (API005)
+  'the DataSource api does not add, insert or remove rows',
+  'leave the nodes of a tree as they are',
 ];
 
 /** @param {{ angular: boolean }} options */

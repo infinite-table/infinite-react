@@ -77,6 +77,7 @@ import { useInfinitePortalContainer } from './hooks/useInfinitePortalContainer';
 import { getDebugChannel } from '../../utils/debugChannel';
 import { startGridLayoutChecks } from '../../devChecks/gridLayoutChecks';
 import { checkMisplacedProps } from '../../devChecks/misplacedProps';
+import { checkRemovedProps } from '../../devChecks/removedProps';
 import { checkColumnsChurn } from '../../devChecks/columnChecks';
 import { GroupingToolbar } from './components/GroupingToolbar';
 import { DragDropProvider } from './components/draggable';
@@ -466,6 +467,7 @@ const InfiniteTable: InfiniteTableComponent = function <T>(
 ) {
   if (__DEV_CHECKS__) {
     checkMisplacedProps('InfiniteTable', props, props.debugId);
+    checkRemovedProps('InfiniteTable', props, props.debugId);
   }
   // Store for useSyncExternalStore-based selectors.
   // The store reference is stable (created once), only the snapshot updates.

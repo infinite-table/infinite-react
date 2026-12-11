@@ -1179,7 +1179,7 @@ Read more on cell selection (`multi-cell` and `single-cell`).
 
 <Prop name="sortFunction" type="(sortInfo:DataSourceSingleSortInfo<T>[], arr: T[]) => T[]">
 
-> Custom sorting function to replace the built-in sorting - `multisort` for flat data, `multisortNested` for tree data.
+> Custom sorting function to replace the built-in sorting. `multisort` (flat data) and `multisortNested` (tree data) sort the way the built-in sorting does.
 
 The function specified in the <DPropLink name="sortFunction" /> prop is called with the <DPropLink name="sortInfo" /> as the first argument and the data array as the second. It should return a sorted array, as per the <DPropLink name="sortInfo" /> it was called with.
 
@@ -1208,7 +1208,7 @@ If you want to implement your own custom sort function, the `multisort` fn is a 
 #### Flat data vs tree data: `multisort` and `multisortNested`
 
 - `multisort(sortInfo, array)` sorts a flat array - it's the default for a `DataSource`. It sorts the array in place and returns it.
-- `multisortNested(sortInfo, array, { nodesKey, toKey, isLeafNode?, getNodeChildren?, depthFirst?, inplace? })` sorts tree data on every level - it's the default for a `TreeDataSource`. With `inplace: false` (what the `TreeDataSource` uses), the top-level array is copied before sorting, but the sorted children of every parent node are assigned back onto that parent node.
+- `multisortNested(sortInfo, array, { nodesKey, toKey, isLeafNode?, getNodeChildren?, depthFirst?, inplace? })` sorts tree data on every level, in the same order as the built-in sorting of a `TreeDataSource`. With `inplace: false` (the default), the top-level array is copied before sorting, but the sorted children of every parent node are assigned back onto that parent node - so it changes the parent nodes you pass it (it can't sort frozen data). The built-in sorting of a `TreeDataSource` doesn't change your data: your nodes and their children arrays keep their order.
 
 A `sortFunction` is called with the top-level array only, and with no information about the tree. So for tree data, a custom `sortFunction` has to sort the children too - your code knows the `nodesKey` and the primary key, so it can call `multisortNested`:
 
@@ -1309,11 +1309,13 @@ See <DPropLink name="shouldReloadData.pivotBy" />.
 
 > Describes the available sorting functions used for local sorting. The object you provide will be merged into the default sort types.
 
-Currently there are two `sortTypes` available:
+Currently there are three `sortTypes` available:
 
 - `"string"`
 - `"number"`
 - `"date"`
+
+The `"date"` type compares `Date` objects, timestamps and ISO date strings, such as `'2026-03-04'`. Values that aren't dates come first in ascending order.
 
 Those values can be used for the <PropLink name="columns.sortType">column.sortType</PropLink> and <PropLink name="columns.sortType">column.dataType</PropLink> properties.
 

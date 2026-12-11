@@ -4,9 +4,22 @@
  * for the Vue package the hero banner, the framework name, the package
  * name and the docs links are swapped for the Vue ones, and the lines that
  * only apply to React are dropped.
+ *
+ * Its "read this first" block, at the end of the "🤖 Coding agents" section
+ * (the top of the README is for people), comes from build/agent-context.cjs
+ * for each framework. The root README has the React one: the build fails when
+ * that is out of date, and `node build/copyReadme.js --update-root` rewrites
+ * it.
  */
 const fs = require('fs');
 const path = require('path');
+
+const {
+  currentReadmeBlock,
+  frameworkOfFolder,
+  readmeBlock,
+  replaceReadmeBlock,
+} = require('./agent-context.cjs');
 
 /** [from, to] pairs. Each `from` has to be in the README, so a README edit that drops one fails the build. */
 const VUE_REPLACEMENTS = [
@@ -80,21 +93,37 @@ const ANGULAR_REPLACEMENTS = [
   ],
 ];
 
+const ROOT_README = path.resolve(__dirname, '../../README.md');
+
+let readme = fs.readFileSync(ROOT_README, 'utf8');
+
+// the root README shows the React block on GitHub
+if (currentReadmeBlock(readme) !== readmeBlock('react')) {
+  if (process.argv.includes('--update-root')) {
+    fs.writeFileSync(
+      ROOT_README,
+      replaceReadmeBlock(readme, readmeBlock('react')),
+    );
+    console.log('copyReadme: updated the "read this first" block of README.md');
+    process.exit(0);
+  }
+  throw new Error(
+    'copyReadme: the "read this first" block of README.md is out of date (it comes from build/agent-context.cjs and the minimal grid of skills/infinite-dev/references/react.md). Run `node build/copyReadme.js --update-root` in source/ and commit README.md.',
+  );
+}
+if (process.argv.includes('--update-root')) {
+  console.log(
+    'copyReadme: the "read this first" block of README.md is up to date',
+  );
+  process.exit(0);
+}
+
 const outFolder = process.env.INFINITE_OUT_FOLDER;
 if (!outFolder) {
   throw new Error('copyReadme: INFINITE_OUT_FOLDER is not set');
 }
 
-const framework =
-  path.basename(outFolder) === 'dist-vue'
-    ? 'vue'
-    : path.basename(outFolder) === 'dist-angular'
-    ? 'angular'
-    : 'react';
-let readme = fs.readFileSync(
-  path.resolve(__dirname, '../../README.md'),
-  'utf8',
-);
+const framework = frameworkOfFolder(outFolder);
 
 const REPLACEMENTS = {
   vue: VUE_REPLACEMENTS,
@@ -103,12 +132,17 @@ const REPLACEMENTS = {
 };
 
 {
+  // the swaps are for the rest of the README: the block is written for each
+  // framework, and goes in afterwards
+  const PLACEHOLDER = '<!-- the read this first block -->';
+  readme = replaceReadmeBlock(readme, PLACEHOLDER);
   for (const [from, to] of REPLACEMENTS[framework]) {
     if (!readme.includes(from)) {
       throw new Error(`copyReadme: the README does not contain: ${from}`);
     }
     readme = readme.split(from).join(to);
   }
+  readme = readme.replace(PLACEHOLDER, () => readmeBlock(framework));
 }
 
 fs.writeFileSync(path.resolve(__dirname, '..', outFolder, 'README.md'), readme);

@@ -16,11 +16,16 @@ import {
   enhancedTreeFlatten,
 } from '../../../utils/groupAndPivot';
 import { getPivotColumnsAndColumnGroups } from '../../../utils/groupAndPivot/getPivotColumnsAndColumnGroups';
-import { multisort, multisortNested } from '../../../utils/multisort';
+import {
+  getSortedTreeNodeChildren,
+  multisort,
+  sortTreeLevels,
+} from '../../../utils/multisort';
 import { rowSelectionStateConfigGetter } from '../../InfiniteTable/api/getRowSelectionApi';
 import { CellSelectionState } from '../CellSelectionState';
 import { DataSourceCache, DataSourceMutation } from '../DataSourceCache';
 import { getCacheAffectedParts } from '../getDataSourceApi';
+import { applyUpdatesToLazyRows } from '../LazyRowIndex';
 import { RowSelectionState } from '../RowSelectionState';
 import type {
   DataSourceState,
@@ -55,6 +60,8 @@ import {
   matchesActiveFilters,
 } from '../defaultFilterFunction';
 import { devWarning } from '../../../devChecks/devWarning';
+import { warnAboutMissingInsertAnchor } from '../../../devChecks/insertChecks';
+import { checkFilterValue } from '../../../devChecks/filterChecks';
 import { now as getNow } from '../../../utils/now';
 
 export { cleanupEmptyFilterValues };
@@ -301,6 +308,12 @@ export function filterDataArray<T>(params: FilterDataSourceParams<T>) {
     details: [{ name: 'Count before', value: dataArray.length }],
   });
 
+  if (__DEV_CHECKS__ && !filterFunction && !treeFilterFunction) {
+    // FILTER001: only the built-in filtering skips these items. A filter
+    // function of the user gets them all, and can handle them itself
+    checkFilterValue(filterValue, filterTypes, 'browser');
+  }
+
   const isTree = !!nodesKey && !!getNodeChildren && !!isLeafNode;
   const defaultCallsBefore = __DEV_CHECKS__
     ? getDefaultFilterFunctionCalls()
@@ -468,10 +481,21 @@ export function concludeReducer<T>(params: {
   if (shouldIndex) {
     state.indexer.clear();
 
-    // why only when not lazyLoad?
-    if (!state.lazyLoad) {
+    // with lazyLoad, the rows are in their batches (originalLazyGroupData),
+    // and only updates are applied, to the rows that are loaded
+    if (state.lazyLoad) {
+      if (cache && !cache.isEmpty()) {
+        mutations = applyUpdatesToLazyRows(state, cache);
+      }
+    } else {
       mutations = cache?.getMutations();
       treeMutations = cache?.getTreeMutations();
+      if (__DEV_CHECKS__) {
+        const indexer = state.indexer;
+        indexer.onMissingInsertAnchor = (change) =>
+          // the indexer lives as long as the DataSource
+          warnAboutMissingInsertAnchor(indexer, change, debugId);
+      }
       state.originalDataArray = state.indexer.indexArray(
         state.originalDataArray,
         {
@@ -482,6 +506,18 @@ export function concludeReducer<T>(params: {
           nodesKey,
         },
       );
+      if (
+        treeMutations &&
+        getNodeChildren &&
+        (state.onTreeDataMutations || state.onDataArrayChange)
+      ) {
+        // the nodes inserted, with the data they have in the tree: only for
+        // what is reported (as DataSourceApi applyToRowsAddedInBatch)
+        treeMutations = state.indexer.reportTreeInserts(treeMutations, {
+          toPrimaryKey,
+          getNodeChildren,
+        });
+      }
 
       if (isTree) {
         state.waitForNodePathPromises.visit(({ value }, keys) => {
@@ -704,9 +740,20 @@ export function concludeReducer<T>(params: {
 
     if (shouldSortAgain) {
       const lastSortParams = state.lastSortParams;
+      const lastSortTree = state.lastSortTree;
       const unsortedDataArray = dataArray;
 
+      // when only sort directions changed (a column went from ascending
+      // to descending), the order of the last sort is reused
+      const lastSortOfSameRows =
+        lastSortParams &&
+        lastSortParams.dataArray === unsortedDataArray &&
+        lastSortParams.sortTypes === state.sortTypes
+          ? lastSortParams
+          : undefined;
+
       state.lastSortParams = undefined;
+      state.lastSortTree = undefined;
       let sortTimestamp = now;
       if (state.devToolsDetected) {
         sortTimestamp = Date.now();
@@ -724,24 +771,25 @@ export function concludeReducer<T>(params: {
         }
       } else {
         if (isTree) {
-          dataArray = multisortNested(sortInfo!, dataArray, {
+          // every level is sorted in a copy: the data, its children arrays
+          // and their order stay as given (the data can be frozen). The tree
+          // step below reads the children of a node from the sorted tree
+          const sortedTree = sortTreeLevels(sortInfo!, dataArray, {
             marker,
-            inplace: false,
             isLeafNode: isLeafNode!,
             getNodeChildren: getNodeChildren!,
-            toKey: toPrimaryKey,
-            nodesKey: nodesKey!,
+            lastSort:
+              lastSortOfSameRows && lastSortTree
+                ? { sortInfo: lastSortOfSameRows.sortInfo, tree: lastSortTree }
+                : undefined,
           });
+          dataArray = sortedTree.array;
+          state.lastSortTree = sortedTree;
         } else {
-          // when only sort directions changed (a column went from ascending
-          // to descending), the order of the last sort is reused
           const lastSort =
-            lastSortParams &&
-            lastSortParams.dataArray === unsortedDataArray &&
-            lastSortParams.sortTypes === state.sortTypes &&
-            state.lastSortDataArray
+            lastSortOfSameRows && state.lastSortDataArray
               ? {
-                  sortInfo: lastSortParams.sortInfo,
+                  sortInfo: lastSortOfSameRows.sortInfo,
                   array: state.lastSortDataArray,
                 }
               : undefined;
@@ -750,13 +798,13 @@ export function concludeReducer<T>(params: {
             marker,
             lastSort,
           });
-
-          state.lastSortParams = {
-            sortInfo: sortInfo!,
-            sortTypes: state.sortTypes,
-            dataArray: unsortedDataArray,
-          };
         }
+
+        state.lastSortParams = {
+          sortInfo: sortInfo!,
+          sortTypes: state.sortTypes,
+          dataArray: unsortedDataArray,
+        };
       }
 
       if (debugId) {
@@ -775,6 +823,8 @@ export function concludeReducer<T>(params: {
 
     state.lastSortDataArray = dataArray;
     state.sortedAt = now;
+  } else {
+    state.lastSortTree = undefined;
   }
   state.postSortDataArray = dataArray;
 
@@ -1021,7 +1071,10 @@ export function concludeReducer<T>(params: {
           ? getMarker(debugId).track.DataSource.label.Tree.start()
           : undefined,
         isLeafNode: isLeafNode!,
-        getNodeChildren: getNodeChildren!,
+        // with a local sort, the children in the order of the sort
+        getNodeChildren: state.lastSortTree
+          ? getSortedTreeNodeChildren(state.lastSortTree, getNodeChildren!)
+          : getNodeChildren!,
         toKey: toPrimaryKey,
         reducers: aggregationReducers,
       };

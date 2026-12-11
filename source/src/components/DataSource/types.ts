@@ -11,7 +11,10 @@ import {
   TreeKeyType,
 } from '../../utils/groupAndPivot';
 import { GroupBy } from '../../utils/groupAndPivot/types';
-import { MultisortInfoAllowMultipleFields } from '../../utils/multisort';
+import {
+  MultisortInfoAllowMultipleFields,
+  SortedTreeLevels,
+} from '../../utils/multisort';
 import { ComponentStateActions } from '../hooks/useComponentState/types';
 import {
   DataSourceDebugWarningKey,
@@ -48,6 +51,7 @@ import { RowInfoStore } from './RowInfoStore';
 import { TreeApi } from './TreeApi';
 import { GroupRowsState } from './GroupRowsState';
 import { Indexer } from './Indexer';
+import type { LazyRowIndex } from './LazyRowIndex';
 import { RowDisabledState } from './RowDisabledState';
 import {
   RowSelectionState,
@@ -327,6 +331,48 @@ export type DebugTimingKey =
   | 'pivot'
   | 'tree';
 
+/**
+ * The requests of the `data` function made with the same params (for the
+ * same batch or group level, with lazyLoad) - see `loadData`.
+ */
+type DataLoadSlot = {
+  /** the params of the first request, without the rows */
+  params: Partial<DataSourceDataParams<any>>;
+  /**
+   * the id of the newest request whose answer was used: an older answer that
+   * arrives after it is dropped
+   */
+  usedId: number;
+};
+
+type DataLoadRequest = {
+  id: number;
+  generation: number;
+  /** with lazyLoad, the cache key of the batch or group level */
+  key: any[] | null;
+  slot: DataLoadSlot;
+};
+
+type DataLoadRequests = {
+  /**
+   * Changes when the lazily loaded data is reset (the sort, filter, group or
+   * pivot changed). Answers for an older generation are dropped.
+   */
+  generation: number;
+  /** the id of the last request */
+  lastId: number;
+  /**
+   * Without lazyLoad: the requests that replace the rows. A request with
+   * other params starts a new slot, and the answers of the older ones are
+   * dropped.
+   */
+  top: DataLoadSlot | null;
+  /** With lazyLoad: the same, for each batch and group level, by its cache key */
+  lazy: DeepMap<any, DataLoadSlot>;
+  /** the request that turned `loading` on */
+  loading: DataLoadRequest | null;
+};
+
 export interface DataSourceSetupState<T> {
   logger: DebugLogger;
   forceRerenderTimestamp: number;
@@ -335,6 +381,10 @@ export interface DataSourceSetupState<T> {
   debugTimings: Map<DebugTimingKey, number>;
   debugWarnings: Map<DataSourceDebugWarningKey, DebugWarningPayload>;
   indexer: Indexer<T, any>;
+  /**
+   * With `lazyLoad`: the loaded rows, by primary key (see LazyRowIndex.ts)
+   */
+  lazyRowIndex: LazyRowIndex<T>;
   getDataSourceMasterContextRef: MutableRef<
     () => DataSourceMasterDetailContextValue<any> | undefined
   >;
@@ -386,6 +436,12 @@ export interface DataSourceSetupState<T> {
    * changes - see `releaseFailedLazyBatches`.
    */
   lazyLoadCacheOfLoadedBatches: DeepMap<string, true | 'failed'>;
+  /**
+   * The requests of the `data` function, so an answer that arrives after its
+   * params were superseded (eg the sort changed again) is dropped - see
+   * `loadData`. Mutated in place, like `lazyLoadCacheOfLoadedBatches`.
+   */
+  dataLoadRequests: DataLoadRequests;
   pivotMappings?: DataSourceMappings;
   propsCache: Map<
     keyof (DataSourceProps<T> & TreeDataSourceProps<T>),
@@ -405,9 +461,16 @@ export interface DataSourceSetupState<T> {
   lastFilterDataArray?: T[];
   lastSortDataArray?: T[];
   /**
+   * With the built-in sort of tree data: the sorted tree, whose children of
+   * every parent node the tree rows are built from (the data itself is not
+   * sorted). lastSortDataArray is its top level.
+   */
+  lastSortTree?: SortedTreeLevels<T>;
+  /**
    * What lastSortDataArray was computed from, when it is the result of the
-   * built-in sort of a flat array. With it, a sort that only changes
-   * directions can reuse the order of lastSortDataArray.
+   * built-in sort (of a flat array, or of tree data with lastSortTree). With
+   * it, a sort that only changes directions can reuse the order of
+   * lastSortDataArray, or of every level of lastSortTree.
    */
   lastSortParams?: {
     sortInfo: DataSourceSingleSortInfo<T>[];

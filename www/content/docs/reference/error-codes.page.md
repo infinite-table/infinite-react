@@ -82,6 +82,24 @@ When no single field is unique, use a function that combines several:
 
 </Prop>
 
+<Prop name="DS003">
+
+> With lazy loading in batches, a response of the `data` function has no `totalCount`.
+
+With <DataSourcePropLink name="lazyLoad" /> and a `batchSize`, the grid asks the <DataSourcePropLink name="data" /> function for one batch of rows at a time. The function returns `{ data, totalCount }`: the rows of the batch, and the number of all the rows. The grid needs that number for the height of its scrollbar, and to know which rows to ask for next.
+
+Without `totalCount`, or when the function returns an array, the grid takes the number of rows in the response as the number of all the rows: it shows the first batch, and never asks for the next one.
+
+```ts file="error-codes.snippet.tsx" region="lazy-load-without-total-count" title="DON'T: return only the rows of the batch" neutral
+```
+
+```ts file="error-codes.snippet.tsx" region="lazy-load-with-total-count" title="DO: return the number of all the rows too" neutral
+```
+
+With a filter, `totalCount` is the number of rows that match it. With grouping, the response for a group has the number of rows, or groups, in that group: see [Server side grouping with lazy loading](/docs/learn/grouping-and-pivoting/grouping-rows#server-side-grouping-with-lazy-loading). Without a `batchSize`, each response has all the rows of its level, and `totalCount` can be left out.
+
+</Prop>
+
 <FrameworkContent not="angular">
 
 <Prop name="PROP001">
@@ -145,6 +163,8 @@ A <DataSourcePropLink name="treeFilterFunction" /> must not change the nodes it 
 
 The <DataSourcePropLink name="data" /> function threw, or the promise it returned was rejected. The error is logged after the message. The grid keeps the rows it had; with lazy loading, it asks for the missing rows again when they are needed.
 
+A call that is no longer needed isn't logged when it fails: its params changed since (the sort changed again, for example), or a newer call already gave the rows.
+
 In production builds, the error is logged too, without the code.
 
 </Prop>
@@ -154,6 +174,26 @@ In production builds, the error is logged too, without the code.
 > The sort type isn't known.
 
 A sort is by a `type` that isn't one of the <DataSourcePropLink name="sortTypes" />, so the values are sorted as text. Use one of the built-in types (`'string'`, `'number'`, `'date'`), or add yours to `sortTypes`, with the function that compares two values.
+
+</Prop>
+
+<Prop name="FILTER001">
+
+> A filter of the `filterValue` has a filter type or an operator that the DataSource doesn't have, so it is ignored.
+
+Each item of the <DataSourcePropLink name="filterValue" /> has a filter `type`, which has to be one of the <DataSourcePropLink name="filterTypes" />, and an `operator` of that type. The built-in types are `string`, with the operators `includes`, `eq`, `startsWith` and `endsWith`, and `number`, with `eq`, `neq`, `gt`, `gte`, `lt` and `lte`. The built-in filtering skips an item with another type or operator: no rows are filtered by it.
+
+```tsx file="error-codes.snippet.tsx" region="unknown-filter-operator" title="DON'T: an operator the filter type doesn't have"
+```
+
+```tsx file="error-codes.snippet.tsx" region="known-filter-operator" title="DO: the operators of the filter types"
+```
+
+To filter with a type or an operator of your own, add it to the `filterTypes`: see [Extending existing filters](/docs/learn/filtering/extending-existing-filters).
+
+When the server filters, with lazy loading, or with <DataSourcePropLink name="shouldReloadData" /> `{ filterValue: true }` or live pagination and no filter function, the `data` function gets the `filterValue` without the items with an unknown type. When no other item is left, it gets the `filterValue` as it is, and there is no warning. The operators aren't checked then: your server can have operators of its own.
+
+Without lazy loading, a <DataSourcePropLink name="filterFunction" /> or a <DataSourcePropLink name="treeFilterFunction" /> gets every item and can handle types and operators of its own, so the items aren't checked then. When it calls `defaultFilterFunction`, that one skips the items it doesn't know.
 
 </Prop>
 
@@ -245,6 +285,27 @@ The same goes for the other props that the user changes: `groupBy`, `filterValue
 
 </Prop>
 
+<Prop name="PROP004">
+
+> A prop that was removed in version 10 is passed, and ignored.
+
+`sortMode`, `filterMode` and `groupMode` were removed in version 10. Code written for older versions still has them, and so does code generated from older docs. Without an error from TypeScript - in JavaScript, in a template, or when the props are spread - they are ignored.
+
+- `sortMode`, `filterMode` or `groupMode` set to `"local"`: remove the prop. The DataSource sorts, filters and groups in the browser by default.
+- `sortMode` set to `"remote"`: set <DataSourcePropLink name="shouldReloadData" /> to `{ sortInfo: true }`.
+- `filterMode` set to `"remote"`: set `shouldReloadData` to `{ filterValue: true }`.
+- `groupMode` set to `"remote"`: set `shouldReloadData` to `{ groupBy: true }`.
+
+```tsx file="error-codes.snippet.tsx" region="removed-props" title="DON'T: a prop removed in version 10"
+```
+
+```tsx file="error-codes.snippet.tsx" region="should-reload-data" title="DO: shouldReloadData, to sort on the server"
+```
+
+With `shouldReloadData`, the `data` function gets the `sortInfo`, `filterValue` or `groupBy` in its params, and is called again when they change. The rows it returns are shown as they are. With <DataSourcePropLink name="lazyLoad" />, all three are done on the server by default, and with <DataSourcePropLink name="livePagination" /> sorting and filtering are. See [Sorting and Filtering the Data Yourself](/docs/learn/working-with-data/sorting-and-filtering-the-data-yourself).
+
+</Prop>
+
 <Prop name="EDIT001">
 
 > The edited row is no longer in the data.
@@ -282,6 +343,30 @@ It can only return the keys of the rows that are loaded, which aren't all of the
 > A method of the keyboard navigation api for rows was called while the grid navigates cells.
 
 The <PropLink name="keyboardNavigation" /> of the grid isn't `"row"`, so the method did nothing. Set `keyboardNavigation` to `"row"`, or use the methods for cells.
+
+</Prop>
+
+<Prop name="API005">
+
+> A method that adds or removes rows was called for a lazy-loaded DataSource.
+
+With <DataSourcePropLink name="lazyLoad" />, the [DataSource API](/docs/reference/datasource-api) doesn't add, insert or remove rows: `addData`, `insertData`, `removeData`, `replaceAllData` and the other methods that add or remove rows leave the rows as they are. `updateData` and `updateDataArray` change the rows that are loaded (see [Changing the data](/docs/learn/working-with-data/lazy-loading#changing-the-data)), except in a tree, where no method changes the nodes.
+
+Make the change where the data comes from, then give <DataSourcePropLink name="refetchKey" /> a new value: the DataSource loads the rows again. With an array as `data`, pass a new array instead.
+
+</Prop>
+
+<Prop name="API006">
+
+> A row inserted next to a row that isn't there was not added.
+
+<DApiLink name="insertData" /> and <DApiLink name="insertDataArray" /> with `position: 'before'` or `'after'` insert the rows next to the row with the given `primaryKey`. When no row has that primary key, the rows aren't added.
+
+Check the key, and its type: the number `1` and the string `"1"` are different keys. To add rows that don't go next to a row, use `position: 'start'` or `'end'`.
+
+It is checked when the changes are applied, at the end of the batch, so a row added earlier in the same batch is there. A row removed by an earlier call is gone, unless it was removed in the same batch: then the rows inserted before or after it take its place. When there are no rows at that point (none in the grid, or all of them removed earlier in the same batch), the rows are added at the end, without a warning.
+
+In tree data, the same goes for a `primaryKey` that no node has, and for a `nodePath` with no node at it. A call with a `nodePath` waits for the node by default (`waitForNode`), and logs an error when it doesn't come in time, so for a `nodePath` the warning is about a call with `waitForNode: false`, or about a node under a node that an earlier call in the same batch removed. When there are no top-level nodes at that point, the nodes are added at the end, without a warning. To add nodes as the first or last children of a node, use `position: 'start'` or `'end'` with its `nodePath`.
 
 </Prop>
 

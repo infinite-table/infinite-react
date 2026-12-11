@@ -24,6 +24,8 @@ const columns: InfiniteTablePropColumns<Person> = {
 };
 
 const domProps = {
+  // light: the footer follows the mode of the grid
+  className: 'infinite-theme-mode--light',
   style: { height: '80vh' },
 };
 </script>

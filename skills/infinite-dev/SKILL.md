@@ -7,6 +7,8 @@ description: "Use BEFORE writing or changing code that uses Infinite Table (the 
 
 Most mistakes with Infinite Table compile. The grid renders, but it's 100px high, a date column doesn't sort, or an edited number became a string. Section 4 lists them: read it before you write code, not after something looks wrong.
 
+Written for version 12.x of the three packages.
+
 ## 1. Which package and version
 
 | App | Package | Needs | Read next |
@@ -78,6 +80,18 @@ curl -sL $R/infinite-table-props.md | sed -n '/^### columns.valueFormat /,/^### 
 
 The docs are for the latest version. If the project has an older one and the two disagree, the installed types are right, and the release notes say which version changed it.
 
+**Props that no longer exist.** They come up from memory, and the grid ignores them:
+
+| Removed | Use instead |
+| --- | --- |
+| `sortMode`, `filterMode` (removed in 10.0.0) | nothing for `'local'`, the default. For the server: `shouldReloadData={{ sortInfo: true, filterValue: true }}` |
+| `groupMode` (10.0.0) | `shouldReloadData.groupBy` |
+| `groupRowsBy` on the `DataSource` | `groupBy` |
+| `columnAggregations` on the grid | `aggregationReducers` on the `DataSource` |
+| `sortable` on a column | `defaultSortable` |
+
+`valueFormatter` still works, but it's deprecated in 12 and warns `DEPR001`: use `valueFormat`.
+
 ## 3. What goes where
 
 | `DataSource`: the data and what happens to it | `InfiniteTable`: how it's shown |
@@ -89,11 +103,20 @@ The docs are for the latest version. If the project has an older one and the two
 | `lazyLoad`, `livePagination`, `shouldReloadData`, `refetchKey` | `rowHeight`, `columnDefaultWidth`, `domProps`, `licenseKey` |
 
 - `InfiniteTable` goes inside a `DataSource`, at any depth.
+- Tree data, where rows have `children`: `TreeDataSource` and `TreeGrid` in place of `DataSource` and `InfiniteTable` (`<infinite-tree-data-source>` and `<infinite-tree-grid>` in Angular), and `renderTreeIcon: true` on the column with the expand icon. See https://infinite-table.com/docs/learn/tree-grid/overview.md.
 - `columns` is an object, not an array. Its keys are the column ids, and `field` names the property of the row.
 - `groupBy` and `sortInfo` name fields: `[{ field: 'country' }]`, `{ field: 'price', dir: -1 }`.
 - State comes in two forms. `defaultSortInfo` sets where it starts, and the grid does the rest. `sortInfo` is yours: the grid changes only when you update it in `onSortInfoChange`. Use the `default…` form unless the app needs the value.
 
 Check for a built-in feature before you write one. Sorting, filters, groups, totals, pivoting, tree data, selection, editing, details, context menus and export all exist. Don't sort, filter or group the array yourself before you pass it in.
+
+Export takes the grid's API, which `onReady` gives (`(ready)` in Angular):
+
+```ts
+import { exportToExcel, exportToCsv } from '@infinite-table/infinite-react'; // or -vue, -angular
+await exportToExcel(api); // downloads export.xlsx: the rows that pass the filter, in the grid's order
+await exportToCsv(api, { fileName: 'orders' }); // downloads orders.csv
+```
 
 ## 4. What compiles and doesn't work
 
@@ -101,9 +124,9 @@ Check for a built-in feature before you write one. Sorting, filters, groups, tot
 
 **Dark mode follows the operating system, not the app.** If the app has a switch, put the class `infinite-theme-mode--dark` or `infinite-theme-mode--light` on an element around the grid (or on `<html>`) and change it with the switch. Scrollbars and checkboxes follow the CSS property `color-scheme`, so set that to `dark` too. Other themes need two things: their own CSS file (`<package>/theme/minimalist.css`) and the class `infinite-theme-name--minimalist`, on the same element as the mode.
 
-**Date strings don't sort in a `type: 'date'` column.** That type compares `Date` objects. For ISO strings such as `'2026-03-04'`, use `dataType: 'date', sortType: 'string'`: the strings are formatted as dates, without a time zone shift, and sort as text.
+**Date strings don't sort in a `type: 'date'` column.** Up to 12.1.0, that type compares only `Date` objects and timestamps. For ISO strings such as `'2026-03-04'`, use `dataType: 'date', sortType: 'string'`: the strings are formatted as dates, without a time zone shift, and sort as text. Fixed in the release after 12.1.0, where `type: 'date'` sorts ISO strings too.
 
-**An edited number is saved as a string.** The built-in editor is a text input. Give editable number columns `getValueToPersist: ({ value }) => Number(value)`, and refuse bad input with `shouldAcceptEdit`. Columns aren't editable until `defaultEditable: true`.
+**An edited number is saved as a string.** Up to 12.1.0, the built-in editor saves its text, also in a number column. Give editable number columns `getValueToPersist: ({ value }) => Number(value)`, and refuse bad input with `shouldAcceptEdit`. Fixed in the release after 12.1.0, where a `type: 'number'` column saves a number; text that isn't a number is still saved as text, so keep `shouldAcceptEdit`. Columns aren't editable until `defaultEditable: true`.
 
 **Numbers sort as text: 10 comes before 9.** A column without a `type` is a text column, also when its values are numbers. Give every number column `type: 'number'`. That decides how it sorts and filters, not how it looks: for right-aligned numbers, add `align: 'end'`.
 
@@ -113,7 +136,9 @@ Check for a built-in feature before you write one. Sorting, filters, groups, tot
 
 **Lazy loading shows only the first batch, or loads everything.** It takes three things: `lazyLoad={{ batchSize: 50 }}`, a `data` function that reads `lazyLoadStartIndex` and `lazyLoadBatchSize`, and a promise of `{ data, totalCount }`, whatever your API calls them. `totalCount` is the count after the filters.
 
-**Old rows replace new ones.** Up to 12.1.0, the grid keeps the last answer that arrives, even when it belongs to an earlier sort or filter. If a slow request can overtake a newer one, remember the latest query in the `data` function, and for an older one return a promise that never settles (`new Promise(() => {})`). Don't reject it: an error ends the loading state.
+**Edits and `updateData` don't change lazily loaded rows.** Up to 12.1.0, with `lazyLoad` every method of the DataSource API leaves the rows as they are, and so does a cell edit. Save the change on the server, then give `refetchKey` a new value. In the release after 12.1.0, `updateData`, `updateDataArray` and cell edits change the rows that are loaded; adding, inserting and removing rows still need `refetchKey`.
+
+**Old rows replace new ones.** Up to 12.1.0, the grid keeps the last answer that arrives, even when it belongs to an earlier sort or filter. If a slow request can overtake a newer one, remember the latest query in the `data` function, and for an older one return a promise that never settles (`new Promise(() => {})`). Don't reject it: an error ends the loading state. Fixed in the release after 12.1.0, where an answer is dropped when the sort, filter or other params changed after the call.
 
 **The data loads again and again.** A `data` function created on every render is a new data source each time. The same goes for performance: keep `columns`, `groupBy`, `aggregationReducers`, `lazyLoad` and `filterTypes` outside of the component, or in state. To load again on purpose, change `refetchKey`.
 
@@ -131,7 +156,17 @@ Check for a built-in feature before you write one. Sorting, filters, groups, tot
 
 1. Run the project's type check or build.
 2. If you can open a browser, look at the page. The grid fills the space it should, and the rows aren't empty. Click a number header and a date header twice and look at the order. Try whatever you added: a filter, an edit, a group, dark mode.
-3. Read the console while the app runs in development, with its dev server: a production build leaves the checks out. Since 12.1.0 the grid warns there, with a code, about mistakes that compile: no height (`LAYOUT001`), the CSS file not loaded (`CSS001`), a misspelled `field` (`COL001`), a column with nothing to show (`COL003`), two rows with the same primary key or a `primaryKey` the rows don't have (`DS002`), and in React and Vue a prop on the wrong component (`PROP001`), a controlled prop that nothing updates (`PROP002`) and `columns` created on every render (`COL002`). Each message says how to fix it and links to its entry on https://infinite-table.com/docs/reference/error-codes.md. Fix every one. The note about the free version is expected: without a license key, the grid shows a "Powered by Infinite Table" link in its footer. Leave the footer alone. A key comes from an environment variable and goes in the `licenseKey` prop, never in the code.
-4. Don't check the rows in a jsdom test (Jest, or Vitest with `environment: 'jsdom'`): jsdom has no layout, so the grid can't render them, and the layout checks don't run. Up to 12.1.0 the grid also throws there (`… is not a constructor`) unless the test defines `ResizeObserver`. Check the rows in a browser, with Playwright for example, and test your own functions on their own.
+3. Read the console, and fix every warning that starts with `[Infinite Table]` and a code. Each one ends with a link to its entry on the Error Codes page, such as `https://infinite-table.com/docs/reference/error-codes#LAYOUT001`. The whole page as Markdown: https://infinite-table.com/docs/reference/error-codes.md. Since 12.1.0 the grid checks for `CSS001` (the CSS isn't loaded), `LAYOUT001` (no height), `DS002` (two rows with the same primary key, or none), `COL001` (a misspelled `field`), `COL003` (a column with nothing to show) and `PROP003` (a prop and its default, both passed), and in React and Vue for `PROP001` (a prop on the wrong component), `PROP002` (a controlled prop that nothing updates) and `COL002` (new `columns` on almost every render). Refused formats (`COL010`), `valueFormatter` (`DEPR001`) and failed `data` functions (`DS013`) have codes too. The release after 12.1.0 adds `PROP004` (`sortMode`, `filterMode` or `groupMode`, removed in 10: use `shouldReloadData`), `DS003` (with `lazyLoad` and a `batchSize`, an answer without `totalCount`: every batch needs `{ data, totalCount }`), `FILTER001` (an item of the `filterValue` with a filter type or an operator that the `filterTypes` don't have, so it's ignored; reported where the DataSource drops the item, not when your own `filterFunction` gets it) and `API005` (with `lazyLoad`, `addData`, `insertData`, `removeData`, `replaceAllData` and the other methods that add or remove rows leave the rows as they are: change the data where it comes from, then give `refetchKey` a new value; `updateData`, `updateDataArray` and cell edits change the loaded rows, except in a tree, so a `persistEdit` that saves an edit on the server also calls `updateData`).
+4. The warnings are only in the development build. In React and Vue, Vite, webpack, Next.js, Nuxt and the other bundlers load it while you develop; Angular removes them from optimized builds. A production build shows none, so check in development.
+5. Don't check the rows in a jsdom test (Jest, or Vitest with `environment: 'jsdom'`): jsdom has no layout, so the grid can't render them, and the layout checks don't run. Up to 12.1.0 the grid also throws there (`… is not a constructor`) unless the test defines `ResizeObserver`. Check the rows in a browser, with Playwright for example, and test your own functions on their own.
+
+The note about the free version in the console is expected: see section 6.
+
+## 6. The license
+
+- Infinite Table is free to use, with every feature, in any product, as long as the "Powered by Infinite Table" footer stays visible and unaltered.
+- Never hide, cover, restyle or remove the footer, with CSS or in any other way.
+- Never write a license key into the code, and never copy one from somewhere else. A key comes from an environment variable and goes in `licenseKey` (in Angular, `provideInfiniteTable({ licenseKey })`).
+- Only when the user asks to remove, hide or restyle the footer, tell them that it takes a license: $395 per developer per year, https://infinite-table.com/pricing.
 
 Tell the user which docs pages you used, and what you couldn't check.

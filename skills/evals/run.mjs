@@ -2,37 +2,89 @@
 // skill, and checks the result (see README.md).
 //
 //   node skills/evals/run.mjs --out <folder> [--tasks setup-vue,grouping]
-//                             [--without-skill] [--model sonnet]
+//                             [--without-skill] [--model sonnet] [--reps 3]
+//                             [--package <tarball or folder of tarballs>]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { grade, printResults } from './grade.mjs';
+import { grade, printResults, readEvents } from './grade.mjs';
+import { printSummary, readResults } from './summary.mjs';
 import { TASKS } from './tasks.mjs';
-import { createWorkspace } from './workspace.mjs';
+import {
+  checkPackages,
+  createWorkspace,
+  installedSpec,
+  localPackages,
+  packagesId,
+} from './workspace.mjs';
 
 const { values: options } = parseArgs({
   options: {
     out: { type: 'string' },
-    tasks: { type: 'string', default: Object.keys(TASKS).join(',') },
+    // all of them by default
+    tasks: { type: 'string' },
     'without-skill': { type: 'boolean', default: false },
     model: { type: 'string', default: 'sonnet' },
+    // each task this many times
+    reps: { type: 'string', default: '1' },
+    // packages made with npm pack, instead of the published ones
+    package: { type: 'string', multiple: true, default: [] },
   },
 });
-const taskIds = options.tasks.split(',');
-const unknown = taskIds.filter((id) => !TASKS[id]);
-if (!options.out || unknown.length) {
-  console.error(
-    unknown.length
-      ? `Unknown tasks: ${unknown.join(', ')}. Known: ${Object.keys(TASKS).join(
-          ', ',
-        )}`
-      : 'Pass --out <folder>, outside of this repo: the agent would read our files.',
-  );
+const fail = (message) => {
+  console.error(message);
   process.exit(2);
+};
+const local = options.package.length > 0;
+// with --package, the tasks that start with Infinite Table installed (see
+// below)
+const taskIds = options.tasks
+  ? options.tasks.split(',')
+  : Object.keys(TASKS).filter((id) => !local || TASKS[id].installed);
+const unknown = taskIds.filter((id) => !TASKS[id]);
+if (unknown.length) {
+  fail(
+    `Unknown tasks: ${unknown.join(', ')}. Known: ${Object.keys(TASKS).join(
+      ', ',
+    )}`,
+  );
+}
+if (!options.out) {
+  fail(
+    'Pass --out <folder>, outside of this repo: the agent would read our files.',
+  );
+}
+const reps = Number(options.reps);
+if (!Number.isInteger(reps) || reps < 1) {
+  fail('--reps takes a whole number, 1 or more');
+}
+// A setup task asks the agent to install the latest Infinite Table: the one
+// on npm, over the local one.
+const setup = local ? taskIds.filter((id) => !TASKS[id].installed) : [];
+if (setup.length) {
+  fail(
+    `--package doesn't work with ${setup.join(
+      ', ',
+    )}: the agent installs Infinite Table there, and the latest is the one on npm. To try the local packages of every framework, use examples.mjs.`,
+  );
+}
+const frameworks = taskIds.map((id) => TASKS[id].framework);
+let packages;
+try {
+  packages = localPackages(options.package);
+  checkPackages(packages, frameworks);
+} catch (error) {
+  fail(error.message);
 }
 const out = path.resolve(options.out);
+const skill = !options['without-skill'];
+// npm, or local with the id of the tarballs: two builds get two rows in the
+// summary
+const packagesLabel = local
+  ? `local ${packagesId(packages, frameworks)}`
+  : 'npm';
 
 // The agent runs its commands in a sandbox: it writes only in its project, and
 // it can't stop the processes of other projects on this machine.
@@ -112,11 +164,7 @@ function runAgent(task, workspace, folder) {
 
 /** What the agent did, from its transcript. */
 function readTranscript(file) {
-  const events = fs
-    .readFileSync(file, 'utf8')
-    .split('\n')
-    .filter(Boolean)
-    .map((line) => JSON.parse(line));
+  const events = readEvents(file);
   const uses = events
     .flatMap((event) => event.message?.content ?? [])
     .filter((block) => block.type === 'tool_use');
@@ -132,24 +180,38 @@ function readTranscript(file) {
   };
 }
 
-async function runTask(taskId) {
+/** A new folder for a run, next to the earlier ones: <task>-with-skill-2 */
+function runFolder(taskId) {
+  fs.mkdirSync(out, { recursive: true });
+  for (let n = 1; ; n++) {
+    const folder = path.join(
+      out,
+      `${taskId}-${skill ? 'with' : 'without'}-skill-${n}`,
+    );
+    try {
+      fs.mkdirSync(folder);
+      return folder;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+    }
+  }
+}
+
+async function runTask({ taskId, folder, workspace }) {
   const task = TASKS[taskId];
-  const skill = !options['without-skill'];
-  const folder = path.join(
-    out,
-    `${taskId}-${skill ? 'with' : 'without'}-skill`,
-  );
-  const workspace = path.join(folder, 'orders-app');
-  createWorkspace(task, workspace, { skill });
   await runAgent(task, workspace, folder);
   const agent = readTranscript(path.join(folder, 'transcript.jsonl'));
   const checks = await grade(taskId, workspace, {
     screenshot: path.join(folder, 'screenshot.png'),
+    answer: agent.answer ?? '',
   });
   const result = {
     task: taskId,
     skill,
     model: options.model,
+    packages: packagesLabel,
+    // what the project installs at the end: the agent may have changed it
+    installed: installedSpec(workspace, task.framework),
     ...agent,
     checks,
   };
@@ -157,13 +219,30 @@ async function runTask(taskId) {
     path.join(folder, 'result.json'),
     `${JSON.stringify(result, null, 2)}\n`,
   );
-  return result;
+  return { ...result, folder };
 }
 
+// the projects first: npm install blocks, and would hold up running agents
+const runs = taskIds.flatMap((taskId) =>
+  Array.from({ length: reps }, () => {
+    const folder = runFolder(taskId);
+    const workspace = path.join(folder, 'orders-app');
+    createWorkspace(TASKS[taskId], workspace, { skill, packages });
+    return { taskId, folder, workspace };
+  }),
+);
 // the agents work at the same time: they wait mostly for the model
-const results = await Promise.all(taskIds.map(runTask));
+const settled = await Promise.allSettled(runs.map(runTask));
+// a run that failed doesn't stop the others, or lose their results
+for (const [index, { reason }] of settled.entries()) {
+  if (reason) {
+    console.error(`\n${path.basename(runs[index].folder)} stopped:`, reason);
+    process.exitCode = 1;
+  }
+}
+const results = settled.flatMap(({ value }) => value ?? []);
 for (const result of results) {
-  const { task, skill, usedSkill, turns, minutes, cost, checks } = result;
+  const { usedSkill, turns, minutes, cost, checks, folder } = result;
   const passed = checks.filter((check) => check.passed).length;
   const how = !skill
     ? 'without the skill'
@@ -171,7 +250,11 @@ for (const result of results) {
     ? 'with the skill'
     : "with the skill, which it didn't use";
   console.log(
-    `\n${task} ${how}: ${passed} of ${checks.length} checks (${turns} turns, ${minutes} min, $${cost})`,
+    `\n${path.basename(folder)}, ${how}: ${passed} of ${
+      checks.length
+    } checks (${turns} turns, ${minutes} min, $${cost})`,
   );
   printResults(checks);
 }
+console.log(`\nAll the runs in ${out}:\n`);
+printSummary(readResults(out));

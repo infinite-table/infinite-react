@@ -7,8 +7,8 @@ import {
   DestroyRef,
   ElementRef,
   ViewEncapsulation,
+  afterRenderEffect,
   computed,
-  effect,
   inject,
   input,
   untracked,
@@ -19,6 +19,7 @@ import { FooterCls } from '../../InfiniteCls.css';
 import { rootClassName } from '../../internalProps';
 import {
   enforceLicenseFooterStyle,
+  getLicenseFooterAttributes,
   getLicenseFooterStyles,
   LICENSE_FOOTER_INVALID_MESSAGE,
   LICENSE_FOOTER_LINK,
@@ -45,6 +46,9 @@ const FOOTER_CLS = {
   host: {
     '[class]': 'invalid() ? footerCls.invalid : footerCls.missing',
     '[style]': 'styles().footer',
+    '[attr.role]': 'attributes().role',
+    '[attr.aria-label]': "attributes()['aria-label']",
+    '[attr.title]': 'attributes().title',
   },
   template: `{{ prefix() }}Powered by
     <a
@@ -68,12 +72,20 @@ export class InfiniteTableLicenseFooter {
   protected readonly styles = computed(() =>
     getLicenseFooterStyles(this.invalid()),
   );
+  protected readonly attributes = computed(() =>
+    getLicenseFooterAttributes(this.invalid()),
+  );
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    let stopEnforcing: VoidFunction | undefined;
+    let stopEnforcing: (() => void) | undefined;
 
-    effect(() => {
+    // after the render (React: a layout effect, Vue: onMounted and a post
+    // watch), so before the footer is painted it gets the colours of the
+    // grid's mode; again after a render that changed `invalid`. In the
+    // browser only (HTML rendered on the server has the light colours until
+    // it is hydrated)
+    afterRenderEffect(() => {
       const invalid = this.invalid();
       untracked(() => {
         stopEnforcing?.();
@@ -81,8 +93,12 @@ export class InfiniteTableLicenseFooter {
       });
     });
 
+    // destroyed (a valid key, an unmount): Angular has just taken the footer
+    // out of the page, in this same task. The license check stops before its
+    // MutationObserver hears of it, so it doesn't put the footer back
     inject(DestroyRef).onDestroy(() => {
       stopEnforcing?.();
+      stopEnforcing = undefined;
     });
   }
 }

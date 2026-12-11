@@ -26,14 +26,17 @@ const path = require('path');
 const WWW_DIR = path.resolve(__dirname, '..');
 const CONTENT_DIR = path.join(WWW_DIR, 'content');
 const PUBLIC_DIR = path.join(WWW_DIR, 'public');
-const BASE_URL = 'https://infinite-table.com';
+
+const docsVersion = require('./docs-version.cjs');
+/** This site: infinite-table.com, or v11.infinite-table.com for an older major. */
+const BASE_URL = docsVersion.siteOrigin;
+/** The blog is only on the latest site. */
+const BLOG_URL = docsVersion.latestOrigin;
 
 const siteContent = require(path.join(WWW_DIR, 'src/.gen/index.json'));
 
 /** The version of the library that the docs are written for. */
-const { version: VERSION } = require(
-  path.join(WWW_DIR, '../source/package.json'),
-);
+const VERSION = docsVersion.version;
 
 /** @thedatagrid/docs-kit/code - regions and highlight markers (loaded in `main`). */
 let docsKitCode = null;
@@ -62,6 +65,8 @@ let referenceNames = null;
 
 /** src/utils/agentPrompt.ts (loaded in `main`): the prompt of `<AgentSetup />`. */
 let agentPrompt = null;
+/** src/utils/agentPrompt.ts: the license in one line, for the indexes. */
+let LICENSE_LINE = null;
 
 const packageOf = (framework) => frameworks.docsFramework(framework).package;
 const prefixOf = (framework) => frameworks.docsFramework(framework).prefix;
@@ -541,7 +546,7 @@ function writePage(route, framework = DEFAULT_FRAMEWORK) {
     title: title || route.routePath,
     description: description || '',
     date: route.frontmatter?.date,
-    url: `${BASE_URL}/${mdRelativePath}`,
+    url: `${route.routePath.startsWith('/blog') ? BLOG_URL : BASE_URL}/${mdRelativePath}`,
     routePath: route.routePath,
     markdown,
   };
@@ -629,7 +634,7 @@ function run() {
     '',
     '> Official Infinite Table React news, announcements, guides and release notes.',
     '',
-    `Canonical page: ${BASE_URL}/blog`,
+    `Canonical page: ${BLOG_URL}/blog`,
     '',
     ...blogEntries.map(blogEntryLine),
     '',
@@ -637,6 +642,13 @@ function run() {
   fs.writeFileSync(path.join(PUBLIC_DIR, 'blog', 'index.md'), blogIndexMd);
 
   // Every framework has its index under its prefix, React's too:
+  // Each major has its docs (scripts/docs-version.cjs): this site has those
+  // of one, the latest site those of every one, under /v<major>.
+  const versionNote = (index) =>
+    docsVersion.archived
+      ? `These are the docs of an older major version. The latest docs are at ${docsVersion.latestOrigin}/${index}, and the release notes at ${docsVersion.latestOrigin}/docs/releases/index.md say what changed after ${VERSION}.`
+      : `Each major version from ${docsVersion.config.firstMajor} on has its own docs, at ${docsVersion.latestOrigin}/v<major>/${index} (as in ${docsVersion.latestOrigin}/v${docsVersion.config.firstMajor}/${index}). Read the docs of the major version that is installed.`;
+
   // react/llms.md, vue/llms.md, angular/llms.md
   const indexDir = (framework) =>
     (prefixOf(framework) || `/${framework}`).slice(1);
@@ -662,6 +674,10 @@ function run() {
       `> ${oneLiner} This is the index of its ${label} docs. The package is \`${packageOf(framework)}\`, with no dependencies besides ${label}.`,
       '',
       `The docs are for version ${VERSION}. The types of the version you have installed are in \`node_modules/${packageOf(framework)}/index.d.ts\`.`,
+      '',
+      versionNote(indexPath(framework)),
+      '',
+      LICENSE_LINE,
       '',
       ...others.map(
         (id) =>
@@ -691,7 +707,7 @@ function run() {
   writeIndex(DEFAULT_FRAMEWORK, docsEntries, [
     '## Blog',
     '',
-    `- [Blog index](${BASE_URL}/blog/index.md): all blog posts, most recent first`,
+    `- [Blog index](${BLOG_URL}/blog/index.md): all blog posts, most recent first`,
     ...blogEntries.map(blogEntryLine),
     '',
     '## Optional',
@@ -708,6 +724,10 @@ function run() {
     '',
     `The docs are for version ${VERSION}.`,
     '',
+    versionNote('llms.md'),
+    '',
+    LICENSE_LINE,
+    '',
     '## Docs',
     '',
     ...frameworks.DOCS_FRAMEWORK_IDS.map(
@@ -719,7 +739,7 @@ function run() {
     '',
     '## Blog',
     '',
-    `- [Blog index](${BASE_URL}/blog/index.md): all blog posts, most recent first`,
+    `- [Blog index](${BLOG_URL}/blog/index.md): all blog posts, most recent first`,
     '',
     '## Optional',
     '',
@@ -755,6 +775,7 @@ Promise.all([
   .then(([code, frameworkPages, registry, names, agent]) => {
     referenceNames = names;
     agentPrompt = agent.agentPrompt;
+    LICENSE_LINE = agent.LICENSE_LINE;
     docsKitCode = code;
     contentForFramework = frameworkPages.contentForFramework;
     frontmatterHasFramework = frameworkPages.frontmatterHasFramework;

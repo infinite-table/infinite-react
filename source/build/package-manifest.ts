@@ -22,6 +22,13 @@
  */
 const esm = (file: string) => ({ types: './index.d.mts', default: file });
 const cjs = (file: string) => ({ types: './index.d.ts', default: file });
+/**
+ * A CSS file, with an empty declaration next to it: since TypeScript 6
+ * (`noUncheckedSideEffectImports`), `import '<package>/index.css'` is error
+ * TS2882 when TypeScript finds no types for it, in apps that don't declare
+ * `*.css` themselves. Without the `types` key it doesn't look for the file.
+ */
+const css = (file: string) => ({ types: `${file}.d.ts`, default: file });
 
 /**
  * Where one build is loaded from. An app must end up with ONE copy of the
@@ -70,7 +77,8 @@ export const packageEntryPoints = {
     // condition: the target of an alias. Imported next to the package itself
     // it would be a second copy of the grid.
     './dev': { ...development, default: esm('./index.dev.mjs') },
-    './index.css': './index.css',
+    './index.css': css('./index.css'),
+    './theme/*.css': css('./theme/*.css'),
     './theme/*': './theme/*',
     './package.json': './package.json',
     // the other files, importable before there was an `exports` map
