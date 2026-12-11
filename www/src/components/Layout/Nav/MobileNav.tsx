@@ -11,6 +11,7 @@ import { SidebarRouteTree } from '../Sidebar';
 
 import { inferSection } from './inferSection';
 import { SiteNavLinks } from '@www/components/Header';
+import { DocsVersionPicker } from '@www/components/DocsVersions';
 import {
   DocsFrameworkSwitcher,
   useDocsFramework,
@@ -88,6 +89,7 @@ export function MobileNav(props: { routeTree: RouteItem[] }) {
       {isBlog ? null : (
         <div className="docs-drawer-switcher sm:hidden">
           <DocsFrameworkSwitcher />
+          <DocsVersionPicker />
         </div>
       )}
       <SidebarRouteTree routeTree={tree ?? []} isMobile={true} />
