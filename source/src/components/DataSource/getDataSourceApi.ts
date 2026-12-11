@@ -265,14 +265,15 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           anchored.forEach((insert) => {
             if (insert.operation.position === 'before') {
               insert.moved = true;
-              replacedBy.push(...insert.rows);
+              // not push(...rows): a large array would overflow the stack
+              insert.rows.forEach((row) => replacedBy.push(row));
             }
           });
           for (let i = anchored.length - 1; i >= 0; i--) {
             const insert = anchored[i];
             if (insert.operation.position === 'after') {
               insert.moved = true;
-              replacedBy.push(...insert.rows);
+              insert.rows.forEach((row) => replacedBy.push(row));
             }
           }
           added.replacedBy = replacedBy;

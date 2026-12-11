@@ -28,6 +28,7 @@ const people: Person[] = [
 async function renderDataSource(
   data: Person[],
   props?: Partial<DataSourceProps<Person>>,
+  { renderRows = true } = {},
 ) {
   let api: DataSourceApi<Person> | null = null;
   const container = document.body.appendChild(document.createElement('div'));
@@ -44,6 +45,7 @@ async function renderDataSource(
         }}
       >
         {(state) =>
+          renderRows &&
           state.dataArray.map((rowInfo) => (
             <div key={rowInfo.id} data-row={rowInfo.id}>
               {rowInfo.data?.name}
@@ -729,4 +731,26 @@ describe('React DataSource, changes in one batch', () => {
       harness.unmount();
     },
   );
+
+  // last: when it fails, it throws inside act and the tests after it fail too
+  test('a large array inserted next to a row added and removed in the same batch', async () => {
+    const harness = await renderDataSource(people, undefined, {
+      renderRows: false,
+    });
+    const api = harness.getApi();
+    const rows = Array.from({ length: 300_000 }, (_, i) => person(10 + i));
+
+    await harness.commit(() => {
+      api.addData(person(4));
+      api.insertDataArray(rows, { position: 'after', primaryKey: 4 });
+      return api.removeDataByPrimaryKey(4);
+    });
+
+    const ids = api.getRowInfoArray().map((rowInfo) => rowInfo.id);
+    expect(ids.length).toBe(300_003);
+    expect(ids.slice(0, 5)).toEqual([1, 2, 3, 10, 11]);
+    expect(ids[ids.length - 1]).toBe(300_009);
+
+    harness.unmount();
+  });
 });
