@@ -29,6 +29,7 @@ angular:
 - Fixed: rows added or inserted after `replaceAllData` in the same batch went at the end, wherever they were inserted.
 - Fixed: a row inserted before a row removed earlier in the same batch went one row too high, or before the last row of the grid when the removed row was the first: `removeDataByPrimaryKey(2)`, then `insertData(row, { position: 'before', primaryKey: 2 })` before the batch was committed. It takes the place of the removed row now, as a row inserted after it already did. Committed one at a time, a row inserted next to a row that is already removed isn't added, as before.
 - Fixed: `replaceAllData(rows)` showed the rows out of order when they included the grid's last row and it wasn't the last of them: on rows 1, 2, 3, `replaceAllData([1, 2, 3, 4])` showed 1, 4, 2, 3. Rows added or inserted in one batch into an empty grid could be out of order the same way.
+- New [development warning](/docs/learn/development-warnings) `API006`: `insertData` or `insertDataArray` with `position: 'before'` or `'after'` and a `primaryKey` that no row has, so the row isn't added. It is checked when the batch is applied: a row added earlier in the same batch is there, and rows inserted next to a row removed earlier in the same batch take its place without a warning. See [Error Codes](/docs/reference/error-codes#API006).
 
 ## 12.1.0
 

@@ -57,6 +57,7 @@ A warning is written once for each grid, data source, column or prop it is about
 - [`API002`](/docs/reference/error-codes#API002): `getSelectedPrimaryKeys` was called for a lazy-loaded DataSource.
 - [`API003`](/docs/reference/error-codes#API003): a method of the row detail api did nothing: the grid has no row detail state.
 - [`API004`](/docs/reference/error-codes#API004): a method of the keyboard navigation api for rows was called while the grid navigates cells.
+- [`API006`](/docs/reference/error-codes#API006): `insertData` or `insertDataArray` named a `primaryKey` that no row has, so the row wasn't added.
 
 </FrameworkContent>
 
@@ -96,6 +97,7 @@ A warning is written once for each grid, data source, column or prop it is about
 - [`API002`](/docs/reference/error-codes#API002): `getSelectedPrimaryKeys` was called for a lazy-loaded DataSource.
 - [`API003`](/docs/reference/error-codes#API003): a method of the row detail api did nothing: the grid has no row detail state.
 - [`API004`](/docs/reference/error-codes#API004): a method of the keyboard navigation api for rows was called while the grid navigates cells.
+- [`API006`](/docs/reference/error-codes#API006): `insertData` or `insertDataArray` named a `primaryKey` that no row has, so the row wasn't added.
 
 </FrameworkContent>
 
