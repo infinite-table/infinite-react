@@ -13,6 +13,11 @@
  *   BATCH_FUZZ_SEEDS=20000 npx jest DataSourceBatchFuzz
  *
  * BATCH_FUZZ_FIRST_SEED sets the first one (1 by default).
+ *
+ * The development warning API006, for an insert next to a row that is not
+ * there, is counted too: once for each insert that `Rows` doesn't add. The
+ * warning itself is replaced by a counter, so nothing is written to the
+ * console (it would be written only once for each data source).
  */
 import * as React from 'react';
 import { act } from 'react';
@@ -20,6 +25,15 @@ import { createRoot } from 'react-dom/client';
 
 import { DataSource } from './index';
 import type { DataSourceApi } from './types';
+import { warnAboutMissingInsertAnchor } from '../../devChecks/insertChecks';
+
+jest.mock('../../devChecks/insertChecks', () => ({
+  ...jest.requireActual('../../devChecks/insertChecks'),
+  warnAboutMissingInsertAnchor: jest.fn(),
+}));
+
+const missingAnchorWarnings = () =>
+  (warnAboutMissingInsertAnchor as jest.Mock).mock.calls.length;
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -48,6 +62,11 @@ class Rows {
   private removals = 0;
   // a row was inserted next to a row removed in the same batch
   insertedNextToRemoved = false;
+  // the inserts of rows next to a row that is not there, which add nothing:
+  // committed, and since the last commit (a replace-all in the same batch
+  // drops those calls)
+  private notAddedCommitted = 0;
+  private notAddedInBatch = 0;
 
   constructor(data: Person[]) {
     this.slots = data.map((row) => ({ row, removed: 0 }));
@@ -77,6 +96,13 @@ class Rows {
 
   commit() {
     this.slots = this.slots.filter((slot) => !slot.removed);
+    this.notAddedCommitted += this.notAddedInBatch;
+    this.notAddedInBatch = 0;
+  }
+
+  // the inserts that get the development warning API006
+  notAdded() {
+    return this.notAddedCommitted + this.notAddedInBatch;
   }
 
   insert(rows: Person[], where: Where) {
@@ -98,6 +124,9 @@ class Rows {
           this.slots.indexOf(anchor) + (where.position === 'after' ? 1 : 0);
       } else if (this.rows().length) {
         // next to a row that is not there: not added
+        if (rows.length) {
+          this.notAddedInBatch++;
+        }
         return;
       } else {
         // there are no rows: it is added
@@ -123,6 +152,7 @@ class Rows {
 
   replaceAll(rows: Person[]) {
     this.slots = rows.map((row) => ({ row, removed: 0 }));
+    this.notAddedInBatch = 0;
   }
 
   byPrimaryKey(ids: number[]) {
@@ -408,6 +438,8 @@ function nextCall(
 type Result = {
   rows: Person[];
   byPrimaryKey: any[];
+  // the times API006 was reported
+  warnings: number;
 };
 
 type Failure = {
@@ -426,6 +458,8 @@ type SeedResult = {
   failure: Failure | null;
   // the batch has a row inserted next to a row removed in it
   insertedNextToRemoved: boolean;
+  // the times API006 was reported: one at a time, and in one batch
+  warnings: [number, number];
 };
 
 async function runSeed(seed: number): Promise<SeedResult> {
@@ -442,6 +476,7 @@ async function runSeed(seed: number): Promise<SeedResult> {
   const inOneBatchRows = new Rows(data);
 
   // one at a time: each call is made, then committed
+  let warningsBefore = missingAnchorWarnings();
   const oneAtATime = await mountDataSource(data);
   const calls: Call[] = [];
   const callCount = 1 + int(8);
@@ -463,40 +498,53 @@ async function runSeed(seed: number): Promise<SeedResult> {
   const oneAtATimeResult: Result = {
     rows: oneAtATime.rows(),
     byPrimaryKey: oneAtATime.byPrimaryKey(ids),
+    warnings: missingAnchorWarnings() - warningsBefore,
   };
   oneAtATime.unmount();
 
   // the same calls in one batch
+  warningsBefore = missingAnchorWarnings();
   const inOneBatch = await mountDataSource(data);
   inOneBatch.run(calls, true);
   const inOneBatchResult: Result = {
     rows: inOneBatch.rows(),
     byPrimaryKey: inOneBatch.byPrimaryKey(ids),
+    warnings: missingAnchorWarnings() - warningsBefore,
   };
   inOneBatch.unmount();
 
   const expectedOneAtATime: Result = {
     rows: oneAtATimeRows.rows(),
     byPrimaryKey: oneAtATimeRows.byPrimaryKey(ids),
+    warnings: oneAtATimeRows.notAdded(),
   };
   const expectedInOneBatch: Result = {
     rows: inOneBatchRows.rows(),
     byPrimaryKey: inOneBatchRows.byPrimaryKey(ids),
+    warnings: inOneBatchRows.notAdded(),
   };
   const insertedNextToRemoved = inOneBatchRows.insertedNextToRemoved;
+  // the rows, without the warnings
+  const rowsOf = ({ rows, byPrimaryKey }: Result) =>
+    json({ rows, byPrimaryKey });
 
   const problem =
-    json(oneAtATimeResult) !== json(expectedOneAtATime)
+    rowsOf(oneAtATimeResult) !== rowsOf(expectedOneAtATime)
       ? 'one at a time is not what the rows worked out here give'
-      : json(inOneBatchResult) !== json(expectedInOneBatch)
+      : rowsOf(inOneBatchResult) !== rowsOf(expectedInOneBatch)
       ? 'in one batch is not what the rows worked out here give'
       : !insertedNextToRemoved &&
-        json(inOneBatchResult) !== json(oneAtATimeResult)
+        rowsOf(inOneBatchResult) !== rowsOf(oneAtATimeResult)
       ? 'in one batch is not what one at a time gives'
+      : oneAtATimeResult.warnings !== expectedOneAtATime.warnings
+      ? `one at a time, API006 was reported ${oneAtATimeResult.warnings} times for ${expectedOneAtATime.warnings} inserts next to a row that is not there`
+      : inOneBatchResult.warnings !== expectedInOneBatch.warnings
+      ? `in one batch, API006 was reported ${inOneBatchResult.warnings} times for ${expectedInOneBatch.warnings} inserts next to a row that is not there`
       : null;
 
   return {
     insertedNextToRemoved,
+    warnings: [oneAtATimeResult.warnings, inOneBatchResult.warnings],
     failure: problem
       ? {
           seed,
@@ -513,8 +561,16 @@ async function runSeed(seed: number): Promise<SeedResult> {
 
 describe('DataSource api, random changes in one batch', () => {
   test(`give the same rows as one at a time, but next to a removed row (${SEEDS} seeds from ${FIRST_SEED})`, async () => {
+    // nothing else is written to the console
+    const consoleWarn = jest.spyOn(console, 'warn');
+    const consoleError = jest.spyOn(console, 'error');
+
     const failures: Failure[] = [];
     let insertedNextToRemoved = 0;
+    // API006: the seeds with a warning, and the warnings, one at a time and
+    // in one batch
+    const seedsWithWarnings = [0, 0];
+    const warnings = [0, 0];
     for (let seed = FIRST_SEED; seed < FIRST_SEED + SEEDS; seed++) {
       const result = await runSeed(seed);
       if (result.failure) {
@@ -523,14 +579,23 @@ describe('DataSource api, random changes in one batch', () => {
       if (result.insertedNextToRemoved) {
         insertedNextToRemoved++;
       }
+      result.warnings.forEach((count, index) => {
+        warnings[index] += count;
+        if (count) {
+          seedsWithWarnings[index]++;
+        }
+      });
     }
 
     if (process.env.BATCH_FUZZ_SEEDS) {
       // eslint-disable-next-line no-console
       console.log(
-        `${SEEDS} seeds from ${FIRST_SEED}: ${failures.length} differ; ${insertedNextToRemoved} have a row inserted next to a row removed in the batch`,
+        `${SEEDS} seeds from ${FIRST_SEED}: ${failures.length} differ; ${insertedNextToRemoved} have a row inserted next to a row removed in the batch; API006 one at a time: ${warnings[0]} in ${seedsWithWarnings[0]} seeds, in one batch: ${warnings[1]} in ${seedsWithWarnings[1]} seeds`,
       );
     }
+    // the fixed seeds have some
+    expect(warnings[0]).toBeGreaterThan(0);
+    expect(warnings[1]).toBeGreaterThan(0);
 
     if (failures.length) {
       const ids = (result: Result) =>
@@ -544,6 +609,7 @@ describe('DataSource api, random changes in one batch', () => {
           `  one at a time:          ${ids(failure.oneAtATime)}`,
           `  in one batch:           ${ids(failure.inOneBatch)}`,
           `  in one batch, expected: ${ids(failure.expectedInOneBatch)}`,
+          `  API006: ${failure.oneAtATime.warnings} one at a time, ${failure.inOneBatch.warnings} in one batch (expected ${failure.expectedInOneBatch.warnings})`,
         ].join('\n');
       throw new Error(
         `${failures.length} of ${SEEDS} seeds differ: ${failures
@@ -552,5 +618,8 @@ describe('DataSource api, random changes in one batch', () => {
           .join(', ')}\n\n${failures.slice(0, 5).map(show).join('\n\n')}`,
       );
     }
+
+    expect(consoleWarn).not.toHaveBeenCalled();
+    expect(consoleError).not.toHaveBeenCalled();
   }, 600_000);
 });
