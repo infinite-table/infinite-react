@@ -66,7 +66,8 @@ class TreeLevel<DataType> {
   removedRows = new Map<any, ChangedNode<DataType>>();
   start: ChangedNode<DataType>;
   end: ChangedNode<DataType>;
-  // the nodes of the array the changes refer to, in the order of the array
+  // the nodes of the array the changes refer to, and their indexes in it: in
+  // the order of the array once sortDataRows is called
   dataRows: ChangedNode<DataType>[] = [];
   dataRowIndexes: number[] = [];
   // the nodes there now
@@ -77,6 +78,11 @@ class TreeLevel<DataType> {
   // the index of each node of the array, by primary key: made when a node
   // the changes did not name up front is looked for
   private indexes: Map<any, number> | null = null;
+  // the indexes in dataRowIndexes, made with `indexes`
+  private dataRowIndexSet: Set<number> | null = null;
+  // dataRows are in the order of the array: a node found by `find` is added
+  // at the end, and they are sorted once, before they are used
+  private sorted = true;
 
   constructor(
     // the array of nodes as it was
@@ -125,26 +131,38 @@ class TreeLevel<DataType> {
     if (index === undefined) {
       return undefined;
     }
-    // where it goes in dataRowIndexes, which are in order
-    let low = 0;
-    let high = this.dataRowIndexes.length;
-    while (low < high) {
-      const middle = (low + high) >>> 1;
-      if (this.dataRowIndexes[middle] < index) {
-        low = middle + 1;
-      } else {
-        high = middle;
-      }
+    if (!this.dataRowIndexSet) {
+      this.dataRowIndexSet = new Set(this.dataRowIndexes);
     }
-    if (this.dataRowIndexes[low] === index) {
+    if (this.dataRowIndexSet.has(index)) {
       // a node of the array with this primary key was there, and is not now
       return undefined;
     }
     const result = new ChangedNode<DataType>(this.items[index], pk, this);
     this.rows.set(pk, result);
-    this.dataRows.splice(low, 0, result);
-    this.dataRowIndexes.splice(low, 0, index);
+    // at the end, not spliced in its place: many nodes found this way would
+    // take time in proportion to their number times the nodes of the level
+    const last = this.dataRowIndexes.length - 1;
+    if (last >= 0 && this.dataRowIndexes[last] > index) {
+      this.sorted = false;
+    }
+    this.dataRows.push(result);
+    this.dataRowIndexes.push(index);
+    this.dataRowIndexSet.add(index);
     return result;
+  }
+
+  // puts dataRows and dataRowIndexes in the order of the array
+  sortDataRows() {
+    if (this.sorted) {
+      return;
+    }
+    const { dataRows, dataRowIndexes } = this;
+    const order = dataRowIndexes.map((_, i) => i);
+    order.sort((a, b) => dataRowIndexes[a] - dataRowIndexes[b]);
+    this.dataRows = order.map((i) => dataRows[i]);
+    this.dataRowIndexes = order.map((i) => dataRowIndexes[i]);
+    this.sorted = true;
   }
 
   markDirty() {
@@ -650,6 +668,7 @@ export class Indexer<DataType, PrimaryKeyType = string> {
       if (!level.dirty) {
         return level.items;
       }
+      level.sortDataRows();
       const result: DataType[] = [];
 
       // a stack, so a long chain of nodes inserted one after the other does
@@ -874,6 +893,12 @@ export class Indexer<DataType, PrimaryKeyType = string> {
     if (treeChanges && treeChanges.length) {
       return this.indexTreeWithChanges(arr, treeChanges, options);
     }
+
+    // Tree data: each commit of the DataSource api records its tree changes
+    // (DataSourceCache.addTreeChange) next to its mutations, so a cache with
+    // tree mutations is applied above. The tree parts of the cache handling
+    // below (getMutationsForNodePath, removeNodePath, the inserts into an
+    // empty tree) are left from before that, and can be removed.
 
     if (cache && cache.shouldResetDataSource()) {
       this.clear();
