@@ -470,6 +470,35 @@ describe('updateData with lazyLoad', () => {
     expect(ALL_ROWS[1].name).toBe('row 1');
   });
 
+  // (a tree with batches of a `data` function isn't covered: its first batch
+  // already fails in the tree code)
+  test.each<[string, () => Partial<DataSourceProps<Row>>]>([
+    ['lazyLoad: true', () => ({ data: serverData(), lazyLoad: true })],
+    [
+      'an array as data',
+      () => ({ data: ALL_ROWS.slice(0, 3), lazyLoad: { batchSize: BATCH } }),
+    ],
+  ])(
+    'a lazy tree indexes no node, as updates leave its nodes as they are (%s)',
+    async (_, props) => {
+      const { dataSourceApi } = await renderGrid({
+        ...props(),
+        nodesKey: 'children',
+      } as any);
+      expect(getDataSourceState().isTree).toBe(true);
+      expect(nameAt(0)).toBe('row 0');
+
+      expect(getDataSourceState().lazyRowIndex.size).toBe(0);
+      expect(dataSourceApi.getDataByPrimaryKey(1)).toBe(null);
+
+      await act(async () => {
+        await dataSourceApi.updateData({ id: 1, name: 'changed' });
+      });
+      await wait();
+      expect(nameAt(0)).toBe('row 0');
+    },
+  );
+
   test('a cell edit is kept', async () => {
     const { api } = await renderGrid(
       {

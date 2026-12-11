@@ -601,10 +601,12 @@ export function loadData<T>(
 
           // the level with the data rows: the top level without grouping,
           // the last level of the groups with it. A pivot without groups has
-          // only group rows
-          const { lazyRowIndex, toPrimaryKey, groupBy, pivotBy } =
+          // only group rows. A lazy tree has none indexed: updates don't
+          // change its nodes (API005)
+          const { lazyRowIndex, toPrimaryKey, groupBy, pivotBy, isTree } =
             componentState;
-          const rowsLevel = pivotBy && !groupBy.length ? -1 : groupBy.length;
+          const rowsLevel =
+            isTree || (pivotBy && !groupBy.length) ? -1 : groupBy.length;
 
           function resolveRemoteData(
             keys: any[],
@@ -787,9 +789,14 @@ export function loadData<T>(
           ? componentState.originalDataArray.concat(dataArray as any as T[])
           : (dataArray as any as T[]);
 
-        if (componentState.lazyLoad && Array.isArray(dataArray)) {
+        if (
+          componentState.lazyLoad &&
+          !componentState.isTree &&
+          Array.isArray(dataArray)
+        ) {
           // the `data` function returned an array (or `data` is one): the
-          // rows are in originalDataArray, so updateData finds them there
+          // rows are in originalDataArray, so updateData finds them there.
+          // Not in a tree (see rowsLevel above)
           const { lazyRowIndex, toPrimaryKey } = componentState;
           const offset = append ? componentState.originalDataArray.length : 0;
           if (!append) {

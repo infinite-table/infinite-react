@@ -26,10 +26,13 @@ type LazyRowIndexState<T> = Pick<
  *
  * The reducer doesn't index lazily loaded rows (the `Indexer` holds only the
  * leaf rows of a lazy grouping, and only until the next change): this index is
- * filled as the batches arrive (loadDataShared.ts), one entry for each row.
- * It is cleared when the DataSource drops its lazy data (a sort, filter or
- * `refetchKey` change), and the rows of a group are dropped with the group,
- * when it is collapsed and not cached (`deleteGroup`).
+ * filled as the batches arrive (loadDataShared.ts), one entry for each row,
+ * and only from the answers that are used: an answer dropped as late (see
+ * #stale-answers) fills nothing. It is cleared when the DataSource drops its
+ * lazy data (`resetLazyData`: a sort, filter or `refetchKey` change), and the
+ * rows of a group are dropped with the group, when it is collapsed and not
+ * cached (`deleteGroup`). A lazy tree has no entries: updates leave its nodes
+ * as they are (API005).
  *
  * An entry can still be out of date - the batch was loaded again with other
  * rows - so `find` checks that the row is still where the entry says.
