@@ -111,8 +111,8 @@ test.describe('Export: client-side pivot', () => {
     // the Data sheet: the group and pivot keys, then the grid's own columns
     const data = book.sheets[1];
     expect(rowValues(data, 1, 7)).toEqual([
-      'region',
-      'year',
+      'Region',
+      'Year',
       'Id',
       'Region (2)',
       'Year (2)',
@@ -136,8 +136,8 @@ test.describe('Export: client-side pivot', () => {
     expect(describePivot(book)).toEqual({
       sheet: 'Sheet1',
       source: 'Orders',
-      rowFields: ['region'],
-      columnFields: ['year'],
+      rowFields: ['Region'],
+      columnFields: ['Year'],
       dataFields: [
         { name: 'Sum of Amount', field: 'Amount', function: 'sum' },
         { name: 'Sum of Units', field: 'Units', function: 'sum' },

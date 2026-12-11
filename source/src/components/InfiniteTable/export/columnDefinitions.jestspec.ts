@@ -297,7 +297,7 @@ describe('column definitions in grouped and pivoted grids', () => {
     const row = (r: number) =>
       ['A', 'B', 'C', 'D'].map((c) => data.cells[c + r]?.value ?? null);
     // the key columns, then the listed columns
-    expect(row(1)).toEqual(['team', 'country', 'Salary', 'Total']);
+    expect(row(1)).toEqual(['Team', 'country', 'Salary', 'Total']);
     expect(row(2)).toEqual(['Blue', 'USA', 100, 110]);
     expect(row(5)).toEqual(['Red', 'USA', 400, 440]);
   });

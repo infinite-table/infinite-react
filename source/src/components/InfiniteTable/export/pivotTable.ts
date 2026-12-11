@@ -6,9 +6,12 @@
 // The table holds no values of ours, so a wrong field or function would show
 // numbers the grid doesn't. Every aggregation is therefore recomputed from
 // the cells of the Data sheet with each candidate function and compared with
-// the grid's value for every group at every level and every pivot key. An
-// aggregation that no function reproduces is left out; when none is left, or
-// the keys can't be told apart in Excel, the pivot is written as fixed cells.
+// the grid's value for every group at every level and every pivot key. The
+// cells an aggregation reads can come from more than one column (an exported
+// column of the grid, or a column of its own values): the first that one of
+// the functions reproduces is used. An aggregation that none reproduces is
+// left out; when none is left, or the keys can't be told apart in Excel, the
+// pivot is written as fixed cells.
 //
 // Collapsed groups: a PivotTable can hold an item collapsed, when the file
 // lists the field's items. So the row fields that can be collapsed (every
@@ -27,6 +30,7 @@ import type {
   XlsxRow,
   XlsxSheet,
 } from '../../../utils/xlsx/types';
+import type { InfiniteTableComputedColumn } from '../types/InfiniteTableColumn';
 import {
   addToStats,
   chooseAggregation,
@@ -184,9 +188,17 @@ type ValueSource<T> =
   | { kind: 'field'; baseName: string; field: keyof T }
   | { kind: 'rowCount'; baseName: string };
 
+/**
+ * One way to give a reducer's value field: a reducer can have several, tried
+ * in order, and the first one that gives the grid's values is written.
+ */
 type ReducerPlan<T> = {
   key: string;
   name: string;
+  /**
+   * The position of the reducer among the reducers.
+   */
+  reducerIndex: number;
   source: ValueSource<T>;
   explicit: ExcelAggregation | undefined;
   cases: AggregationCheckCase[];
@@ -206,14 +218,71 @@ type GroupNode = {
   children: Map<unknown, GroupNode> | undefined;
 };
 
-function createKeyColumn<T>(
-  entry: {
-    field?: keyof T;
-    groupField?: string;
-    valueGetter?: (params: { data: T; field?: keyof T }) => unknown;
-    toKey?: (value: unknown, data: T) => unknown;
-  },
+type KeyEntry<T> = {
+  field?: keyof T;
+  groupField?: string;
+  valueGetter?: (params: { data: T; field?: keyof T }) => unknown;
+  toKey?: (value: unknown, data: T) => unknown;
+};
+
+/**
+ * The text of a column's header, when the column has one as text.
+ */
+function columnHeaderText<T>(
+  column: InfiniteTableComputedColumn<T> | undefined,
+): string {
+  if (!column) {
+    return '';
+  }
+  for (const text of [column.header, column.name] as unknown[]) {
+    if (typeof text === 'string' || typeof text === 'number') {
+      const name = cleanName(String(text));
+      if (name) {
+        return name;
+      }
+    }
+  }
+  return '';
+}
+
+/**
+ * The name of a key column: the header of the grid's column for the entry's
+ * field (or groupField, as a field or a column id), else the field itself.
+ */
+function keyColumnName<T>(
+  entry: KeyEntry<T>,
   position: number,
+  userColumns: {
+    map: Map<string, InfiniteTableComputedColumn<T>>;
+    order: string[];
+  },
+): string {
+  const { field, groupField } = entry;
+  const hasField = field !== undefined && field !== null;
+  const findByField = (name: unknown) => {
+    for (const id of userColumns.order) {
+      const column = userColumns.map.get(id);
+      if (column && column.field === name && !column.groupByForColumn) {
+        return column;
+      }
+    }
+    return undefined;
+  };
+  let column = hasField ? findByField(field) : undefined;
+  if (!column && groupField) {
+    column = findByField(groupField) ?? userColumns.map.get(groupField);
+  }
+  return (
+    columnHeaderText(column) ||
+    (hasField ? cleanName(String(field)) : '') ||
+    cleanName(groupField || '') ||
+    'key ' + position
+  );
+}
+
+function createKeyColumn<T>(
+  entry: KeyEntry<T>,
+  baseName: string,
 ): KeyColumn<T> {
   const { field, valueGetter, toKey } = entry;
   const params: { data: T; field?: keyof T } = {
@@ -221,10 +290,7 @@ function createKeyColumn<T>(
     field,
   };
   return {
-    baseName:
-      (field !== undefined && field !== null
-        ? cleanName(String(field))
-        : cleanName(entry.groupField || '')) || 'key ' + position,
+    baseName,
     // the same steps as the grid's own grouping
     getKey: (data: T) => {
       let value: unknown = field ? data[field] : null;
@@ -332,7 +398,21 @@ export function buildNativePivot<T>(
     return fallback();
   }
 
-  // ---- the user's own columns, through the same path as a flat sheet.
+  // ---- the key columns: one per group field, then one per pivot field.
+  // Each is named by the header of the grid's column for its field.
+  const groupBy = snapshot.groupBy as KeyEntry<T>[];
+  const pivotBy = snapshot.pivotBy as KeyEntry<T>[];
+  const groupCount = groupBy.length;
+  const pivotCount = pivotBy.length;
+  const gridColumns = snapshot.getUserColumns();
+  const keyColumns: KeyColumn<T>[] = [...groupBy, ...pivotBy].map(
+    (entry, index) =>
+      createKeyColumn<T>(entry, keyColumnName(entry, index + 1, gridColumns)),
+  );
+  const keyCount = keyColumns.length;
+
+  // ---- the user's own columns, through the same path as a flat sheet, the
+  // `cell` callback included, so the table reads the values the app writes.
   // Its warnings are held back until the native table is certain (the fixed
   // layout reports its own), and the check pass reports none: the write pass
   // meets the same cells again.
@@ -358,11 +438,14 @@ export function buildNativePivot<T>(
       columns: options.columns,
       columnWidth: options.columnWidth,
       numberFormat: options.numberFormat,
+      cell: options.cell,
       headers: 'leaf',
       outline: false,
       grandTotal: false,
       // Excel computes the table's values from these cells
       columnExportFunctions: false,
+      // the key columns come first on the Data sheet
+      firstColumn: keyCount,
     },
     'excel',
     userWarnings,
@@ -371,24 +454,13 @@ export function buildNativePivot<T>(
   const userColumns = model.columns;
   const userCount = userColumns.length;
 
-  // ---- the key columns: one per group field, then one per pivot field
-  const groupBy = snapshot.groupBy as any[];
-  const pivotBy = snapshot.pivotBy as any[];
-  const groupCount = groupBy.length;
-  const pivotCount = pivotBy.length;
-  const keyColumns: KeyColumn<T>[] = [];
-  groupBy.forEach((entry) =>
-    keyColumns.push(createKeyColumn<T>(entry, keyColumns.length + 1)),
-  );
-  pivotBy.forEach((entry) =>
-    keyColumns.push(createKeyColumn<T>(entry, keyColumns.length + 1)),
-  );
-  const keyCount = keyColumns.length;
-
-  // ---- what each aggregation reads
+  // ---- what each aggregation can read, in order: the exported column its
+  // pivot columns inherit from, the exported column of its field, then its
+  // own values (the getter's or the field's) in a column of their own
   const aggregations = options.aggregations ?? {};
   const dropped: string[] = [];
   const plans: ReducerPlan<T>[] = [];
+  const planReducers: string[] = [];
   for (const key of reducerKeys) {
     const reducer = reducers![key];
     const explicit = aggregations[key];
@@ -396,32 +468,66 @@ export function buildNativePivot<T>(
       dropped.push(key);
       continue;
     }
+    const reducerIndex = planReducers.push(key) - 1;
     const name = cleanName(String(reducer.name || key)) || key;
-    let source: ValueSource<T>;
+    const add = (source: ValueSource<T>) =>
+      plans.push({
+        key,
+        name,
+        reducerIndex,
+        source,
+        explicit,
+        cases: [],
+        mismatch: false,
+      });
+    const addUser = (modelIndex: number) => {
+      if (
+        modelIndex !== -1 &&
+        !plans.some(
+          (plan) =>
+            plan.reducerIndex === reducerIndex &&
+            plan.source.kind === 'user' &&
+            plan.source.modelIndex === modelIndex,
+        )
+      ) {
+        add({ kind: 'user', modelIndex });
+      }
+    };
+    const field = reducer.field;
+    const hasField = field !== undefined && field !== null;
+    if (reducer.getter || hasField) {
+      const pivotColumn = reducer.pivotColumn as
+        | { inheritFromColumn?: unknown }
+        | undefined;
+      const inherit =
+        pivotColumn && typeof pivotColumn === 'object'
+          ? pivotColumn.inheritFromColumn
+          : undefined;
+      if (typeof inherit === 'string') {
+        addUser(userColumns.findIndex((mc) => mc.id === inherit));
+      }
+    }
     if (reducer.getter) {
       const getter = reducer.getter;
-      source = {
+      add({
         kind: 'getter',
         baseName: cleanName(key) || 'value',
         get: (item: T) => getter(item) ?? null,
-      };
-    } else if (reducer.field !== undefined && reducer.field !== null) {
-      const field = reducer.field;
-      const modelIndex = userColumns.findIndex(
-        (mc) => mc.column.field === field && !mc.column.valueGetter,
+      });
+    } else if (hasField) {
+      addUser(
+        userColumns.findIndex(
+          (mc) => mc.column.field === field && !mc.column.valueGetter,
+        ),
       );
-      source =
-        modelIndex !== -1
-          ? { kind: 'user', modelIndex }
-          : {
-              kind: 'field',
-              baseName: cleanName(String(field)) || 'value',
-              field,
-            };
+      add({
+        kind: 'field',
+        baseName: cleanName(String(field)) || 'value',
+        field: field as keyof T,
+      });
     } else {
-      source = { kind: 'rowCount', baseName: name };
+      add({ kind: 'rowCount', baseName: name });
     }
-    plans.push({ key, name, source, explicit, cases: [], mismatch: false });
   }
   if (!plans.length) {
     return fallback();
@@ -596,10 +702,14 @@ export function buildNativePivot<T>(
     }
   }
 
-  // ---- the data fields: the aggregations that passed
+  // ---- the data fields: for each reducer, the first way that passed
   type Verified = { plan: ReducerPlan<T>; fn: XlsxPivotFunction };
   const verified: Verified[] = [];
+  const passed = new Array<boolean>(planReducers.length).fill(false);
   for (const plan of plans) {
+    if (passed[plan.reducerIndex]) {
+      continue;
+    }
     let fn: XlsxPivotFunction | undefined;
     if (!plan.mismatch && plan.cases.length) {
       if (plan.source.kind === 'rowCount') {
@@ -618,11 +728,15 @@ export function buildNativePivot<T>(
       }
     }
     if (fn) {
+      passed[plan.reducerIndex] = true;
       verified.push({ plan, fn });
-    } else {
-      dropped.push(plan.key);
     }
   }
+  planReducers.forEach((key, index) => {
+    if (!passed[index]) {
+      dropped.push(key);
+    }
+  });
   const pivotColumnCount = (() => {
     let count = 0;
     snapshot.computedColumnsMap.forEach((column) => {
