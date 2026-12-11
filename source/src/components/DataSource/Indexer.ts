@@ -184,16 +184,20 @@ class TreeLevel<DataType> {
   }
 }
 
-export class Indexer<DataType, PrimaryKeyType = string> {
-  primaryKeyToData: Map<PrimaryKeyType, DataType> = new Map();
-  nodePathsToData: DeepMap<PrimaryKeyType, DataType> = new DeepMap();
-
+// Members typed here rather than as class fields, so the class emits nothing
+// for them (and no `declare` field, which Babel-based tools can't parse).
+export interface Indexer<DataType, PrimaryKeyType = string> {
   /**
    * Set and called only behind `__DEV_CHECKS__`: for an insert of rows next
    * to a row, or a node of tree data, that is not there, so they are not
-   * added. `declare`: nothing of it in production builds.
+   * added. Nothing of it in production builds.
    */
-  declare onMissingInsertAnchor?: (change: InsertChange<DataType>) => void;
+  onMissingInsertAnchor?: (change: InsertChange<DataType>) => void;
+}
+
+export class Indexer<DataType, PrimaryKeyType = string> {
+  primaryKeyToData: Map<PrimaryKeyType, DataType> = new Map();
+  nodePathsToData: DeepMap<PrimaryKeyType, DataType> = new DeepMap();
 
   // the nodes the last changes to tree data did not add, as they were
   // inserted next to a node that was not there (indexTreeWithChanges): the
