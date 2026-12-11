@@ -161,6 +161,24 @@ const changesInOneBatch: [string, Change[], string][] = [
     ],
     '7 9 8',
   ],
+  [
+    'a node given another primary key, then updated by its new node path',
+    [
+      (api) => api.updateDataByNodePath({ id: 33 }, [3]),
+      (api) =>
+        api.updateDataByNodePath({ name: 'x' }, [33], { waitForNode: false }),
+    ],
+    '1(10 11(110 111)) 2(20) 33:x',
+  ],
+  [
+    'a node given another primary key, then a child removed by its new node path and a node inserted after it by primary key',
+    [
+      (api) => api.updateDataByNodePath({ id: 22 }, [2]),
+      (api) => api.removeDataByNodePath([22, 20]),
+      (api) => api.insertData(node(6), { position: 'after', primaryKey: 22 }),
+    ],
+    '1(10 11(110 111)) 22:n2() 6 3',
+  ],
 ];
 
 describe('Vue TreeDataSource, changes in one batch', () => {

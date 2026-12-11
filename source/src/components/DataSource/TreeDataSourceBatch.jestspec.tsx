@@ -372,6 +372,72 @@ const changesInOneBatch: [string, Change[], string][] = [
     [(api) => api.addData(node(5)), (api) => api.removeData(node(5))],
     '1(10 11(110 111)) 2(20) 3',
   ],
+  [
+    'a node given another primary key, then updated by its new node path',
+    [
+      (api) => api.updateDataByNodePath({ id: 33 }, [3]),
+      (api) =>
+        api.updateDataByNodePath({ name: 'x' }, [33], { waitForNode: false }),
+    ],
+    '1(10 11(110 111)) 2(20) 33:x',
+  ],
+  [
+    'a node given another primary key, then updated by it',
+    [
+      (api) => api.updateDataByNodePath({ id: 33 }, [3]),
+      (api) => api.updateData({ id: 33, name: 'x' }),
+    ],
+    '1(10 11(110 111)) 2(20) 33:x',
+  ],
+  [
+    'a node given another primary key, then nodes inserted after it by it and by its new node path',
+    [
+      (api) => api.updateDataByNodePath({ id: 33 }, [3]),
+      (api) => api.insertData(node(6), { position: 'after', primaryKey: 33 }),
+      (api) =>
+        api.insertData(node(5), {
+          position: 'after',
+          nodePath: [33],
+          waitForNode: false,
+        }),
+    ],
+    '1(10 11(110 111)) 2(20) 33:n3 5 6',
+  ],
+  [
+    'a node given another primary key, then a child removed by its new node path',
+    [
+      (api) => api.updateDataByNodePath({ id: 22 }, [2]),
+      (api) => api.removeDataByNodePath([22, 20]),
+    ],
+    '1(10 11(110 111)) 22:n2() 3',
+  ],
+  [
+    'a node given another primary key, then a child updated and a node inserted after it by primary key',
+    [
+      (api) => api.updateDataByNodePath({ id: 22 }, [2]),
+      (api) => api.updateData({ id: 20, name: 'x' }),
+      (api) => api.insertData(node(6), { position: 'after', primaryKey: 20 }),
+    ],
+    '1(10 11(110 111)) 22:n2(20:x 6) 3',
+  ],
+  [
+    'a node given another primary key, then changes by the one it had, which find nothing',
+    [
+      (api) => api.updateDataByNodePath({ id: 22 }, [2]),
+      (api) => api.updateData({ id: 2, name: 'x' }),
+      (api) => api.removeDataByPrimaryKey(2),
+    ],
+    '1(10 11(110 111)) 22:n2(20) 3',
+  ],
+  [
+    'a node added and given another primary key, then removed by the new one',
+    [
+      (api) => api.addData(node(6)),
+      (api) => api.updateDataByNodePath({ id: 7 }, [6], { waitForNode: false }),
+      (api) => api.removeDataByNodePath([7]),
+    ],
+    '1(10 11(110 111)) 2(20) 3',
+  ],
 ];
 
 // [what, the changes, the tree after: in one batch, one at a time]. In a
@@ -1119,6 +1185,101 @@ describe('React TreeDataSource, onTreeDataMutations for changes in one batch', (
 });
 
 describe('React TreeDataSource, a primary key changed by an update', () => {
+  // in one batch, the changes after it found the node, and the nodes under
+  // it, only by the primary key and node path it had
+  test('in one batch, a change by the node path a node had before its primary key changed finds nothing, as one at a time', async () => {
+    const changes: Change[] = [
+      (api) => api.updateDataByNodePath({ id: 22 }, [2]),
+      (api) =>
+        api.updateDataByNodePath({ name: 'old' }, [2], { waitForNode: false }),
+      (api) =>
+        api.insertData(node(5), {
+          position: 'after',
+          nodePath: [2, 20],
+          waitForNode: false,
+        }),
+      (api) => api.addData(node(6)),
+      (api) => api.updateDataByNodePath({ id: 7 }, [6], { waitForNode: false }),
+      (api) => api.removeDataByNodePath([6]),
+    ];
+    // no node at the old paths: a warning one at a time (and API006)
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const inOneBatch = await renderTree(tree());
+    await inOneBatch.commit(() => {
+      let result: Promise<any> | void = undefined;
+      changes.forEach((change) => {
+        result = change(inOneBatch.getApi());
+      });
+      return result;
+    });
+    const oneAtATime = await renderTree(tree());
+    for (const change of changes) {
+      await oneAtATime.commit(() => change(oneAtATime.getApi()));
+    }
+
+    expect(inOneBatch.tree()).toEqual('1(10 11(110 111)) 22:n2(20) 3 7:n6');
+    expect(oneAtATime.tree()).toEqual(inOneBatch.tree());
+    inOneBatch.checkRows();
+
+    warn.mockRestore();
+    inOneBatch.unmount();
+    oneAtATime.unmount();
+  });
+
+  test('in one batch, the changes after it are reported at the new node path', async () => {
+    const harness = await renderTreeWithReports(tree());
+    const api = harness.getApi();
+
+    await harness.commit(() => {
+      api.updateDataByNodePath({ id: 22 }, [2]);
+      api.updateDataByNodePath({ name: 'x' }, [22], { waitForNode: false });
+      api.updateData({ id: 20, name: 'y' });
+      return api.removeDataByNodePath([22, 20]);
+    });
+
+    expect(harness.tree()).toEqual('1(10 11(110 111)) 22:x() 3');
+    // before: the update by the new node path and the removal were not
+    // reported, and the update by primary key was reported at 2/20
+    expect(harness.reported()).toEqual([
+      'update 2 {"id":22}',
+      'update 22 {"name":"x"}',
+      'update 22/20 {"id":20,"name":"y"}',
+      'delete 22/20',
+    ]);
+
+    harness.unmount();
+  });
+
+  test('in one batch, with a primaryKey function, the changes after it are reported at the new node path', async () => {
+    const reports: TreeMutations[] = [];
+    const harness = await renderTree(tree(), {
+      // the ids are numbers, as in the node paths (the type says string)
+      primaryKey: ((item: Node) => item.id) as any,
+      onTreeDataMutations: ({ treeMutations }) => {
+        reports.push(treeMutations);
+      },
+    });
+    const api = harness.getApi();
+
+    await harness.commit(() => {
+      api.updateDataByNodePath({ id: 22 }, [2]);
+      api.updateDataByNodePath({ name: 'x' }, [22], { waitForNode: false });
+      api.updateData({ id: 20, name: 'y' });
+      return api.removeDataByNodePath([22, 20]);
+    });
+
+    expect(harness.tree()).toEqual('1(10 11(110 111)) 22:x() 3');
+    expect(reports.flatMap(reported)).toEqual([
+      'update 2 {"id":22}',
+      'update 22 {"name":"x"}',
+      'update 22/20 {"id":20,"name":"y"}',
+      'delete 22/20',
+    ]);
+
+    harness.unmount();
+  });
+
   // the node was found by the primary key and node path it had, until the
   // data was indexed again (by the next change)
   test('an update by node path that changes the primary key of a node indexes it under the new one', async () => {

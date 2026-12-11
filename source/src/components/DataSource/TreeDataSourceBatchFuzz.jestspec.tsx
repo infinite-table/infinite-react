@@ -30,6 +30,10 @@
  * rows: a node inserted next to a node that is not there is reported, though
  * it is not added.
  *
+ * Some updates by node path give a node another primary key: one at a time,
+ * the calls after it find the node, and the nodes under it, by the new path,
+ * and so must the calls after it in a batch.
+ *
  * A call with a node path waits for the node when it is not there
  * (waitForNode, true by default): in a batch, a node added by the calls
  * before it is not there until the batch is committed, so such a call is made
@@ -277,6 +281,9 @@ class Tree {
     const slot = nodePath ? this.nodeAt(nodePath) : undefined;
     if (!slot) {
       return;
+    }
+    if (data.id !== undefined) {
+      slot.id = data.id;
     }
     if (data.name !== undefined) {
       slot.name = data.name;
@@ -608,7 +615,7 @@ function nextCall(
       .paths()
       .filter((nodePath) => ids.includes(nodePath[nodePath.length - 1]));
 
-  const kind = int(16);
+  const kind = int(17);
   switch (kind) {
     case 0: {
       const [row] = newRows(1);
@@ -818,6 +825,27 @@ function nextCall(
         `api.updateData(${json(data)})`,
         (api, inBatch) => api.updateData(data, options()(inBatch)),
         (tree) => tree.update(id, data),
+      );
+    }
+    case 13: {
+      // another primary key: of no node there, one at a time or in the batch
+      const nodePath = somePath();
+      const id = free.length && random() < 0.3 ? pick(free) : newId();
+      usedIds.add(id);
+      const data = freeze(random() < 0.5 ? { id } : { id, name: name() });
+      const opts = waitFor(nodePath);
+      return call(
+        `api.updateDataByNodePath(${json(data)}, ${json(nodePath)}, ${json(
+          opts,
+        )})`,
+        (api, inBatch) =>
+          api.updateDataByNodePath(
+            data as Partial<Node>,
+            nodePath,
+            options(opts)(inBatch),
+          ),
+        (tree) => tree.update(nodePath, data),
+        () => [nodePath],
       );
     }
     default: {

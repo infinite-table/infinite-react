@@ -7,6 +7,7 @@ import {
   DataSourceTreeChange,
 } from './DataSourceCache';
 import { NodePath } from './TreeExpandState';
+import { NodePathRenames } from './NodePathRenames';
 
 type IndexerOptions<DataType, PrimaryKeyType> = {
   toPrimaryKey: (data: DataType) => PrimaryKeyType;
@@ -504,7 +505,10 @@ export class Indexer<DataType, PrimaryKeyType = string> {
    * change to a node that is not there (or under a node that is not there)
    * does nothing. When there are no top-level nodes at that point, a node
    * inserted next to one that is not there is added at the top level;
-   * otherwise it is not, and development builds warn (API006).
+   * otherwise it is not, and development builds warn (API006). An update
+   * that gives a node another primary key is followed: the changes after it
+   * find the node, and the nodes under it, by the new primary key and node
+   * paths, and nothing by the old ones.
    *
    * One exception, as for data that is not a tree: a node removed in these
    * changes keeps its place until they are applied, so the nodes inserted next
@@ -551,10 +555,20 @@ export class Indexer<DataType, PrimaryKeyType = string> {
       }
     }
 
+    // the node paths changed so far by updates that gave a node another
+    // primary key: the changes after them find the nodes by the new paths, as
+    // one at a time
+    const renames = new NodePathRenames();
+
     // the path of the nodes added by the changes so far, for the primary keys
-    // the changes refer to. It is called before the nodes go in: the nodes on
-    // the path are referred to from then on, so they get a ChangedNode.
-    const addedPaths = new Map<any, NodePath>();
+    // the changes refer to, and the updates that changed a node path before
+    // it was added (see NodePathRenames). It is called before the nodes go
+    // in: the nodes on the path are referred to from then on, so they get a
+    // ChangedNode.
+    const addedPaths = new Map<
+      any,
+      { nodePath: NodePath; renamesBefore: number }
+    >();
     const addPaths = (
       nodes: DataType[] | null | undefined,
       parentPath: NodePath,
@@ -574,7 +588,7 @@ export class Indexer<DataType, PrimaryKeyType = string> {
           const pk = toPrimaryKey(item);
           if (referencedIds.has(pk)) {
             const nodePath = [...path, pk];
-            addedPaths.set(pk, nodePath);
+            addedPaths.set(pk, { nodePath, renamesBefore: renames.size });
             for (let j = 0; j < nodePath.length; j++) {
               referenced.add(nodePath[j]);
             }
@@ -665,7 +679,9 @@ export class Indexer<DataType, PrimaryKeyType = string> {
     // key had when it was called (the node there, or removed by the changes),
     // or else to the node of the data with that primary key: its path was
     // not known when it was called, as when the changes before it were
-    // committed but not rendered yet, or when it was filtered out
+    // committed but not rendered yet, or when it was filtered out. The paths
+    // are the ones the nodes above it have now: an update before it may have
+    // given one of them another primary key
     const pathOf = (change: { nodePath: NodePath; primaryKey?: any }) => {
       const pk = change.primaryKey;
       if (pk === undefined) {
@@ -673,16 +689,56 @@ export class Indexer<DataType, PrimaryKeyType = string> {
       }
       const added = addedPaths.get(pk);
       if (added) {
-        return added;
+        return renames.size
+          ? renames.forwardAbove(added.nodePath, added.renamesBefore)
+          : added.nodePath;
       }
-      const nodePath = change.nodePath;
+      let nodePath = change.nodePath;
       if (nodePath.length && nodePath[nodePath.length - 1] === pk) {
+        if (renames.size) {
+          nodePath = renames.forwardAbove(nodePath);
+        }
         const level = levelOf(nodePath);
         if (level && (level.find(pk) || level.removedRows.has(pk))) {
           return nodePath;
         }
       }
-      return dataPathOf(pk) ?? nodePath;
+      const dataPath = dataPathOf(pk);
+      if (!dataPath) {
+        return nodePath;
+      }
+      return renames.size ? renames.forwardAbove(dataPath) : dataPath;
+    };
+
+    // an update gave the node another primary key: it is found by it from
+    // now on, and the nodes under it by the paths that start with it, as one
+    // at a time (when the data is indexed again)
+    const rename = (node: ChangedNode<DataType>, pk: any) => {
+      const level = node.level!;
+      const from = [...level.path, node.primaryKey];
+      if (level.rows.get(node.primaryKey) === node) {
+        level.rows.delete(node.primaryKey);
+      }
+      // nothing is found by the one it had: TreeLevel.find does not make
+      // another ChangedNode for a node of the array that has one (dataRows)
+      node.primaryKey = pk;
+      level.rows.set(pk, node);
+      const to = [...level.path, pk];
+      renames.add(from, to);
+      if (referencedIds.has(pk)) {
+        addedPaths.set(pk, { nodePath: to, renamesBefore: renames.size });
+      }
+      // the levels under it, made by the changes so far
+      const stack: ChangedNode<DataType>[] = [node];
+      while (stack.length) {
+        const item = stack.pop()!;
+        const childLevel = item.childLevel;
+        if (!childLevel) {
+          continue;
+        }
+        childLevel.path = [...item.level!.path, item.primaryKey];
+        childLevel.rows.forEach((child) => stack.push(child));
+      }
     };
 
     const materialize = (level: TreeLevel<DataType>): DataType[] => {
@@ -851,6 +907,10 @@ export class Indexer<DataType, PrimaryKeyType = string> {
             break;
           }
           node.data = { ...node.data, ...change.data } as DataType;
+          const pk = toPrimaryKey(node.data);
+          if (pk !== node.primaryKey) {
+            rename(node, pk);
+          }
           if (Object.prototype.hasOwnProperty.call(change.data, nodesKey)) {
             // its children are the ones in the data
             node.childLevel = null;

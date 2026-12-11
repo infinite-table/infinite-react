@@ -17,6 +17,7 @@ import { NodePath } from './TreeExpandState';
 import { DataSourceInsertParam } from './types';
 import { calledWithInsertData } from '../../devChecks/insertChecks';
 import { DeepMap } from '../../utils/DeepMap';
+import { NodePathRenames } from './NodePathRenames';
 
 const DEFAULT_NODE_PATH_WAIT_TIMEOUT = 1000;
 
@@ -389,10 +390,11 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
    *
    * As the indexer (Indexer.indexTreeWithChanges), a change made with a
    * primary key is to the node added last with it, and a change made with a
-   * node path to the node added last at that path. The changes made with a
-   * primary key find only the nodes inserted, not the nodes under them: those
-   * changes are left as they are, and their node path is empty, so they are
-   * not reported.
+   * node path to the node added last at that path. An update that gives a
+   * node added another primary key moves it to the path with that one. The
+   * changes made with a primary key find only the nodes inserted, not the
+   * nodes under them: those changes are left as they are, and their node
+   * path is empty, so they are not reported.
    */
   private applyToNodesAddedInBatch(
     operations: DataSourceOperation<T>[],
@@ -422,8 +424,8 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
       // the path of the node it was inserted next to, without that node: the
       // path of the array it is in
       parentPath: NodePath;
-      // the primary key it had when it was added: the changes find it by it
-      // until the batch is committed
+      // its primary key: the changes find it by it (an update may give it
+      // another one)
       primaryKey: any;
       // the inserts made before or after it, once it was added
       anchored: AddedInsert[] | null;
@@ -546,6 +548,21 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           const data = operation.array[index];
           if (typeof data !== 'function') {
             node.data = { ...node.data, ...data } as T;
+            const pk = this.toPrimaryKey(node.data);
+            if (pk !== node.primaryKey) {
+              // the changes after it find it by the new primary key and
+              // path, not by the ones it had
+              const path = pathOf(node);
+              if (addedNodes.get(path) === node) {
+                addedNodes.delete(path);
+              }
+              if (addedById.get(node.primaryKey) === node) {
+                addedById.delete(node.primaryKey);
+              }
+              node.primaryKey = pk;
+              addedNodes.set(pathOf(node), node);
+              addedById.set(pk, node);
+            }
           }
           return;
         }
@@ -711,6 +728,59 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
       return this.getDataByNodePath(nodePath);
     };
 
+    // tree data: the node paths changed by the updates so far that gave a
+    // node of the data another primary key (see NodePathRenames). A change
+    // after one finds the node, and the nodes under it, by the new path, as
+    // the indexer does; the data reported is at the path it had before the
+    // batch. `renamedPaths` has that path, by the primary key they gave it
+    const renames = new NodePathRenames();
+    const renamedPaths = new Map<any, NodePath>();
+    // the node a change is to: the path it had before the batch, and the one
+    // it has at this point of it (the node path the change was called with,
+    // or the one its primary key gives), or null when the node there before
+    // the batch has another primary key now
+    const pathsOf = (
+      nodePath: NodePath,
+      primaryKey: any,
+    ): { before: NodePath; now: NodePath } | null => {
+      if (!renames.size) {
+        return { before: nodePath, now: nodePath };
+      }
+      if (primaryKey === undefined) {
+        const before = renames.backward(nodePath);
+        const now = renames.forward(before);
+        return now.length === nodePath.length &&
+          now.every((key, i) => key === nodePath[i])
+          ? { before, now }
+          : null;
+      }
+      const before = nodePath.length ? nodePath : renamedPaths.get(primaryKey);
+      if (!before) {
+        return { before: nodePath, now: nodePath };
+      }
+      const now = renames.forward(before);
+      return now[now.length - 1] === primaryKey ? { before, now } : null;
+    };
+    const primaryKeyField = this.getState().primaryKey;
+    // the primary key a node has after an update by node path
+    const primaryKeyAfter = (
+      nodePath: NodePath,
+      data: Partial<T>,
+      originalData: T,
+    ) => {
+      if (typeof primaryKeyField === 'string') {
+        return Object.prototype.hasOwnProperty.call(data, primaryKeyField)
+          ? data[primaryKeyField as keyof T]
+          : nodePath[nodePath.length - 1];
+      }
+      // with a function, from the data before the batch: the update gives
+      // it another primary key when it changes the one of that data
+      const pk = this.toPrimaryKey({ ...originalData, ...data } as T);
+      return pk === this.toPrimaryKey(originalData)
+        ? nodePath[nodePath.length - 1]
+        : pk;
+    };
+
     operations.forEach((operation) => {
       switch (operation.type) {
         case 'update':
@@ -727,33 +797,46 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
                 );
               }
             } else if (operation.nodePaths) {
-              const nodePath = operation.nodePaths[index];
-              const originalData = dataAtNodePath(nodePath);
+              const primaryKey = operation.nodePrimaryKeys?.[index];
+              const paths = pathsOf(operation.nodePaths[index], primaryKey);
+              // reported at the path it has at this point of the batch
+              const nodePath = paths ? paths.now : operation.nodePaths[index];
+              const originalData = paths ? dataAtNodePath(paths.before) : null;
 
               if (
-                nodePath.length &&
+                paths &&
+                paths.before.length &&
                 (typeof data === 'function' ||
                   (nodesKey &&
                     Object.prototype.hasOwnProperty.call(data, nodesKey)))
               ) {
-                childrenChangedInBatch.add(nodePath[nodePath.length - 1]);
+                childrenChangedInBatch.add(
+                  paths.before[paths.before.length - 1],
+                );
               }
 
               if (originalData) {
                 if (typeof data === 'function') {
                   cache.updateChildren(
-                    operation.nodePaths[index],
+                    nodePath,
                     data,
                     originalData,
                     operation.metadata,
                   );
                 } else {
                   cache.updateNodePath(
-                    operation.nodePaths[index],
+                    nodePath,
                     data,
                     originalData,
                     operation.metadata,
                   );
+                  if (primaryKey === undefined) {
+                    const pk = primaryKeyAfter(nodePath, data, originalData);
+                    if (pk !== nodePath[nodePath.length - 1]) {
+                      renames.add(nodePath, [...nodePath.slice(0, -1), pk]);
+                      renamedPaths.set(pk, paths!.before);
+                    }
+                  }
                 }
               }
             }
@@ -768,11 +851,13 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
               }
             });
           } else if (operation.nodePaths) {
-            operation.nodePaths.forEach((nodePath) => {
-              const originalData = dataAtNodePath(nodePath);
+            const { nodePrimaryKeys } = operation;
+            operation.nodePaths.forEach((nodePath, index) => {
+              const paths = pathsOf(nodePath, nodePrimaryKeys?.[index]);
+              const originalData = paths ? dataAtNodePath(paths.before) : null;
               if (originalData) {
                 cache.deleteNodePath(
-                  nodePath,
+                  paths!.now,
                   originalData,
                   operation.metadata,
                 );
@@ -787,6 +872,22 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           if (operation.nodePath) {
             // a copy: the node path given to the api is not changed
             let nodePath = operation.nodePath.slice();
+            const anchorKey = operation.nodePrimaryKey;
+            if (renames.size && anchorKey !== undefined) {
+              // next to a node found by its primary key: the path it has at
+              // this point of the batch (or, when it has another primary key
+              // now, the path the one it had gives)
+              const before = nodePath.length
+                ? nodePath
+                : renamedPaths.get(anchorKey);
+              if (before) {
+                const now = renames.forward(before);
+                nodePath =
+                  now[now.length - 1] === anchorKey
+                    ? now
+                    : renames.forwardAbove(before);
+              }
+            }
             operation.array.forEach((data) => {
               cache.insertNodePath(
                 nodePath,
