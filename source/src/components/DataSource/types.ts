@@ -11,7 +11,10 @@ import {
   TreeKeyType,
 } from '../../utils/groupAndPivot';
 import { GroupBy } from '../../utils/groupAndPivot/types';
-import { MultisortInfoAllowMultipleFields } from '../../utils/multisort';
+import {
+  MultisortInfoAllowMultipleFields,
+  SortedTreeLevels,
+} from '../../utils/multisort';
 import { ComponentStateActions } from '../hooks/useComponentState/types';
 import {
   DataSourceDebugWarningKey,
@@ -404,6 +407,12 @@ export interface DataSourceSetupState<T> {
   originalDataArray: T[];
   lastFilterDataArray?: T[];
   lastSortDataArray?: T[];
+  /**
+   * With the built-in sort of tree data: the sorted tree, whose children of
+   * every parent node the tree rows are built from (the data itself is not
+   * sorted). lastSortDataArray is its top level.
+   */
+  lastSortTree?: SortedTreeLevels<T>;
   /**
    * What lastSortDataArray was computed from, when it is the result of the
    * built-in sort of a flat array. With it, a sort that only changes

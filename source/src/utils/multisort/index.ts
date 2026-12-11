@@ -194,6 +194,77 @@ function getSortType<T>(info: MultisortInfo<T>) {
   return Array.isArray(info.type) ? info.type[0] : info.type;
 }
 
+/**
+ * A tree sorted on every level, as `sortTreeLevels` gives it: the sorted top
+ * level, and the sorted children of every parent node, by node.
+ */
+export type SortedTreeLevels<T> = {
+  array: T[];
+  children: Map<T, T[]>;
+};
+
+/**
+ * Sorts a tree on every level without changing it: the nodes, their children
+ * arrays and the order in those arrays stay as they are (the tree can be
+ * frozen). The order is in the arrays it returns - read the children of a
+ * parent node from `children` (see `getSortedTreeNodeChildren`).
+ */
+export function sortTreeLevels<T>(
+  sortInfo: MultisortInfoAllowMultipleFields<T>[],
+  array: T[],
+  options: {
+    isLeafNode: (item: T) => boolean;
+    getNodeChildren: (item: T) => null | T[];
+    marker?: PerfMarker;
+  },
+): SortedTreeLevels<T> {
+  const { isLeafNode, getNodeChildren, marker } = options;
+
+  if (marker) {
+    marker.start();
+  }
+
+  const sortFn = getMultisortFunction<T>(toPlainSortInfo(sortInfo));
+  const children = new Map<T, T[]>();
+
+  const sortLevel = (level: T[]): T[] => {
+    const sorted = level.slice().sort(sortFn);
+
+    for (let i = 0, len = sorted.length; i < len; i++) {
+      const item = sorted[i];
+      if (isLeafNode(item)) {
+        continue;
+      }
+      const nodeChildren = getNodeChildren(item);
+      if (Array.isArray(nodeChildren)) {
+        children.set(item, sortLevel(nodeChildren));
+      }
+    }
+
+    return sorted;
+  };
+
+  const result = { array: sortLevel(array), children };
+
+  if (marker) {
+    marker.end();
+  }
+
+  return result;
+}
+
+/**
+ * The children of a node, in the order of the sort: `getNodeChildren` for the
+ * tree that `sortTreeLevels` sorted.
+ */
+export function getSortedTreeNodeChildren<T>(
+  sorted: SortedTreeLevels<T>,
+  getNodeChildren: (item: T) => null | T[],
+): (item: T) => null | T[] {
+  const { children } = sorted;
+  return (item: T) => children.get(item) ?? getNodeChildren(item);
+}
+
 export type NestedMultiSortOptions<T> = {
   get?: (item: any) => T;
   nodesKey: string;
@@ -201,6 +272,15 @@ export type NestedMultiSortOptions<T> = {
   getNodeChildren?: (item: T) => null | T[];
   toKey: (item: T) => any;
   depthFirst?: boolean;
+  /**
+   * With `inplace: true`, every array of the tree is sorted in place. With
+   * `inplace: false` (the default), the top-level array is copied before it
+   * is sorted, and the children of every parent node are sorted in a copy
+   * that is assigned back onto the parent node (`node[nodesKey]`).
+   *
+   * The built-in sort of a `TreeDataSource` doesn't use this function: it
+   * sorts copies of the arrays, and changes nothing in the data.
+   */
   inplace?: boolean;
   marker?: PerfMarker;
 };

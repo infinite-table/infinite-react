@@ -5,7 +5,7 @@ import type {
 } from '../../../utils/groupAndPivot';
 import { group } from '../../../utils/groupAndPivot';
 import { createExportError } from '../../../utils/xlsx/errors';
-import { multisort } from '../../../utils/multisort';
+import { multisort, sortTreeLevels } from '../../../utils/multisort';
 import { getValueFormatFn } from '../../../utils/valueFormat';
 import { getGroupByColumnReference } from '../components/InfiniteTableRow/columnRendering';
 import type { InfiniteTableComputedColumn } from '../types/InfiniteTableColumn';
@@ -388,9 +388,43 @@ function sortedCopy<T>(snapshot: ExportSnapshot<T>, data: T[]): T[] {
   }
 }
 
+/**
+ * For `rows: 'all'` of tree data with the built-in local sort: the children
+ * of every parent node in the order of the sort (the sort doesn't change the
+ * data, so its order is not in the data). The top level stays in the order
+ * of the data.
+ */
+function sortedTreeChildren<T>(
+  snapshot: ExportSnapshot<T>,
+  data: T[],
+): Map<T, T[]> | undefined {
+  const { sortInfo, nodesKey } = snapshot;
+  if (
+    snapshot.sortMode !== 'local' ||
+    !sortInfo ||
+    !sortInfo.length ||
+    // a sortFunction sorts the top-level array it is given
+    snapshot.sortFunction ||
+    !nodesKey
+  ) {
+    return undefined;
+  }
+  const prevKnownTypes = multisort.knownTypes;
+  multisort.knownTypes = { ...prevKnownTypes, ...snapshot.sortTypes };
+  try {
+    return sortTreeLevels(sortInfo as any, data, {
+      isLeafNode: (item) => (item as any)[nodesKey] === undefined,
+      getNodeChildren: (item) => (item as any)[nodesKey],
+    }).children;
+  } finally {
+    multisort.knownTypes = prevKnownTypes;
+  }
+}
+
 function flattenTreeData<T>(
   data: T[],
   nodesKey: string | undefined,
+  sortedChildren?: Map<T, T[]>,
 ): { data: T[]; depths: number[] } {
   const result: T[] = [];
   const depths: number[] = [];
@@ -398,7 +432,9 @@ function flattenTreeData<T>(
     for (const item of items) {
       result.push(item);
       depths.push(depth);
-      const children = nodesKey ? (item as any)[nodesKey] : undefined;
+      const children =
+        sortedChildren?.get(item) ??
+        (nodesKey ? (item as any)[nodesKey] : undefined);
       if (Array.isArray(children)) {
         walk(children, depth + 1);
       }
@@ -505,7 +541,11 @@ export function buildExportModel<T>(
       let data = snapshot.originalDataArray;
       let depths: number[] | undefined;
       if (snapshot.isTree) {
-        const flat = flattenTreeData(data, snapshot.nodesKey);
+        const flat = flattenTreeData(
+          data,
+          snapshot.nodesKey,
+          sortedTreeChildren(snapshot, data),
+        );
         data = flat.data;
         depths = flat.depths;
       } else {

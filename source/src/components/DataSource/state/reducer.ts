@@ -16,7 +16,11 @@ import {
   enhancedTreeFlatten,
 } from '../../../utils/groupAndPivot';
 import { getPivotColumnsAndColumnGroups } from '../../../utils/groupAndPivot/getPivotColumnsAndColumnGroups';
-import { multisort, multisortNested } from '../../../utils/multisort';
+import {
+  getSortedTreeNodeChildren,
+  multisort,
+  sortTreeLevels,
+} from '../../../utils/multisort';
 import { rowSelectionStateConfigGetter } from '../../InfiniteTable/api/getRowSelectionApi';
 import { CellSelectionState } from '../CellSelectionState';
 import { DataSourceCache, DataSourceMutation } from '../DataSourceCache';
@@ -707,6 +711,7 @@ export function concludeReducer<T>(params: {
       const unsortedDataArray = dataArray;
 
       state.lastSortParams = undefined;
+      state.lastSortTree = undefined;
       let sortTimestamp = now;
       if (state.devToolsDetected) {
         sortTimestamp = Date.now();
@@ -724,14 +729,16 @@ export function concludeReducer<T>(params: {
         }
       } else {
         if (isTree) {
-          dataArray = multisortNested(sortInfo!, dataArray, {
+          // every level is sorted in a copy: the data, its children arrays
+          // and their order stay as given (the data can be frozen). The tree
+          // step below reads the children of a node from the sorted tree
+          const sortedTree = sortTreeLevels(sortInfo!, dataArray, {
             marker,
-            inplace: false,
             isLeafNode: isLeafNode!,
             getNodeChildren: getNodeChildren!,
-            toKey: toPrimaryKey,
-            nodesKey: nodesKey!,
           });
+          dataArray = sortedTree.array;
+          state.lastSortTree = sortedTree;
         } else {
           // when only sort directions changed (a column went from ascending
           // to descending), the order of the last sort is reused
@@ -775,6 +782,8 @@ export function concludeReducer<T>(params: {
 
     state.lastSortDataArray = dataArray;
     state.sortedAt = now;
+  } else {
+    state.lastSortTree = undefined;
   }
   state.postSortDataArray = dataArray;
 
@@ -1021,7 +1030,10 @@ export function concludeReducer<T>(params: {
           ? getMarker(debugId).track.DataSource.label.Tree.start()
           : undefined,
         isLeafNode: isLeafNode!,
-        getNodeChildren: getNodeChildren!,
+        // with a local sort, the children in the order of the sort
+        getNodeChildren: state.lastSortTree
+          ? getSortedTreeNodeChildren(state.lastSortTree, getNodeChildren!)
+          : getNodeChildren!,
         toKey: toPrimaryKey,
         reducers: aggregationReducers,
       };

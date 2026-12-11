@@ -22,6 +22,7 @@ angular:
 - Fixed: TypeScript 6 and 7 reported `import '@infinite-table/infinite-react/index.css'`, the same import in Vue and the theme imports as errors (TS2882) in apps that don't declare `*.css` files. The packages have types for their CSS files now.
 - Fixed: the server render of a Vite app loaded the production build of the React and Vue packages in development, so it printed no development warnings. In Node, the packages now load the development build when `NODE_ENV` is `development`, which Vite and Next.js set while you develop.
 - Fixed: a server-side pivot threw `Cannot read properties of undefined (reading 'values')` when a group row came from the server without `pivot`, as the rows do when there is no field to pivot by (`pivotBy={[]}`). Such a row now shows its aggregations.
+- Fixed: sorting tree data in the browser changed your data: the children array of every parent node was replaced with a sorted copy. So <DApiLink name="getOriginalDataArray" /> and the function given to <DApiLink name="updateChildrenByNodePath" /> had the children in the sorted order, a node inserted before or after another one went next to it in that order, and frozen data threw an error as soon as it was sorted. The sort now orders the rows only, and leaves your data as you passed it.
 
 ## 12.1.0
 
