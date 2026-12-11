@@ -15,6 +15,7 @@ import { TreeApi, TreeApiImpl } from './TreeApi';
 import { RowDisabledState } from './RowDisabledState';
 import { NodePath } from './TreeExpandState';
 import { DataSourceInsertParam } from './types';
+import { calledWithInsertData } from '../../devChecks/insertChecks';
 
 const DEFAULT_NODE_PATH_WAIT_TIMEOUT = 1000;
 
@@ -1198,7 +1199,11 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   };
 
   insertData = (data: T, options: DataSourceInsertParam) => {
-    return this.insertDataArray([data], options);
+    return this.insertDataArray(
+      // the development warning API006 names the method that was called
+      __DEV_CHECKS__ ? calledWithInsertData([data]) : [data],
+      options,
+    );
   };
 
   insertDataArray = (data: T[], options: DataSourceInsertParam) => {

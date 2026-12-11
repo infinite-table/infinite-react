@@ -16,6 +16,11 @@ type IndexerOptions<DataType, PrimaryKeyType> = {
   nodesKey: string | undefined;
 };
 
+type InsertChange<DataType> = Extract<
+  DataSourceChange<DataType>,
+  { type: 'insert' }
+>;
+
 /**
  * A row that changes refer to: a row of the data, a row inserted, or the start
  * or the end of the rows. The rows inserted next to it hang off it, so they
@@ -178,6 +183,13 @@ export class Indexer<DataType, PrimaryKeyType = string> {
   primaryKeyToData: Map<PrimaryKeyType, DataType> = new Map();
   nodePathsToData: DeepMap<PrimaryKeyType, DataType> = new DeepMap();
 
+  /**
+   * Set and called only behind `__DEV_CHECKS__`: for an insert of rows next
+   * to a row that is not there, so they are not added (data that is not a
+   * tree). `declare`: nothing of it in production builds.
+   */
+  declare onMissingInsertAnchor?: (change: InsertChange<DataType>) => void;
+
   private removeNodePath = (
     nodePath: NodePath,
     options?: IndexerOptions<DataType, PrimaryKeyType>,
@@ -272,7 +284,8 @@ export class Indexer<DataType, PrimaryKeyType = string> {
    * to its anchor as the data is at that point (the rows added before it
    * included), 'start' and 'end' are the first and last row at that point, and
    * a change to a row that is not there does nothing. When there are no rows
-   * at that point, a row inserted next to one that is not there is added.
+   * at that point, a row inserted next to one that is not there is added;
+   * otherwise it is not, and development builds warn (API006).
    *
    * One exception: a row removed in these changes keeps its place until they
    * are applied, so the rows inserted next to it, before or after it was
@@ -381,6 +394,14 @@ export class Indexer<DataType, PrimaryKeyType = string> {
         before = change.position === 'before';
         if (!anchor) {
           if (count) {
+            // next to a row that is not there: not added
+            if (
+              __DEV_CHECKS__ &&
+              this.onMissingInsertAnchor &&
+              change.rows.length
+            ) {
+              this.onMissingInsertAnchor(change);
+            }
             continue;
           }
           // there are no rows: it is added
