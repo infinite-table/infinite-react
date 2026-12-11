@@ -91,6 +91,12 @@ export function getLicenseFooterMode(node: HTMLElement): LicenseFooterMode {
 type StyleMap = Record<string, string>;
 
 /**
+ * 0.85rem, as before, but not below 8px: `html { font-size: 1px }` would
+ * otherwise shrink the footer to nothing, and leave a grid in px as it is
+ */
+const FOOTER_FONT_SIZE = 'max(0.85rem, 8px)';
+
+/**
  * The styles the footer renders with (camelCase, for the `style` of React,
  * Vue and Angular). The colours of the light mode: the footer then follows
  * the mode of the grid, see `enforceLicenseFooterStyle`.
@@ -101,7 +107,7 @@ const baseFooterStyle: StyleMap = {
   opacity: '1',
   visibility: 'visible',
   display: 'block',
-  fontSize: '0.85rem',
+  fontSize: FOOTER_FONT_SIZE,
 };
 
 const missingFooterStyle: StyleMap = {
@@ -150,7 +156,7 @@ const ENFORCED_FOOTER_STYLE: StyleMap = {
   // the look
   padding: ThemeVars.spacing[2],
   'text-align': 'end',
-  'font-size': '0.85rem',
+  'font-size': FOOTER_FONT_SIZE,
   'text-indent': '0px',
   // shown
   display: 'block',
@@ -198,6 +204,24 @@ const ENFORCED_FOOTER_STYLE: StyleMap = {
   '-webkit-text-stroke-width': '0px',
   'text-shadow': 'none',
   content: 'normal',
+  // not shown as dots, written backwards or top to bottom. `unicode-bidi`
+  // as a div renders: `bidi-override` reverses the letters. `direction`
+  // stays the app's, so the footer keeps the side of a right-to-left page
+  '-webkit-text-security': 'none',
+  'unicode-bidi': 'isolate',
+  'writing-mode': 'horizontal-tb',
+  // nothing painted over the text: a line through it, a shadow or a border
+  // image that fills the footer in the colour of the text, a mask
+  'text-decoration-line': 'none',
+  'box-shadow': 'none',
+  'border-image-source': 'none',
+  '-webkit-mask-box-image-source': 'none',
+  // not cut to a box that leaves the text out (size containment, as
+  // `container-type: size` also gives), or cut into columns
+  contain: 'none',
+  'container-type': 'normal',
+  'column-count': 'auto',
+  'column-width': 'auto',
   // no outline, which is drawn over the content: the footer can't be focused
   'outline-style': 'none',
 };
@@ -240,8 +264,30 @@ const ENFORCED_LINK_STYLE: StyleMap = {
   '-webkit-text-stroke-width': '0px',
   'text-shadow': 'none',
   content: 'normal',
-  // the outline stays the app's or the browser's, as it shows the keyboard
-  // focus: see `applyLicenseFooterStyle`
+  '-webkit-text-security': 'none',
+  'unicode-bidi': 'normal',
+  'writing-mode': 'horizontal-tb',
+  'border-image-source': 'none',
+  '-webkit-mask-box-image-source': 'none',
+  // a mirror image of the link, next to it, over "Powered by". `initial`
+  // (none): Chromium doesn't take `none` here
+  '-webkit-box-reflect': 'initial',
+  contain: 'none',
+  'container-type': 'normal',
+  'column-count': 'auto',
+  'column-width': 'auto',
+  // the outline and the box shadow: see `applyLicenseFooterStyle`
+};
+
+/**
+ * What the link has while it doesn't have the focus: an outline or a box
+ * shadow would be drawn over the text around it (or over its own text, as
+ * an inset shadow). With the focus, they are the app's or the browser's, as
+ * they show the keyboard focus.
+ */
+const LINK_STYLE_WITHOUT_FOCUS: StyleMap = {
+  'outline-style': 'none',
+  'box-shadow': 'none',
 };
 
 const HEX_COLOR = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
@@ -305,16 +351,15 @@ export function applyLicenseFooterStyle(
       color: colors.link,
       '-webkit-text-fill-color': colors.link,
     });
-    // the outline of the link shows the keyboard focus, so it stays, but it
-    // isn't drawn over the text: a negative offset becomes 0, around the
-    // link. A positive one is left as it is (the focus ring of the browser
-    // has 1px)
-    const view = node.ownerDocument?.defaultView;
-    if (
-      typeof view?.getComputedStyle === 'function' &&
-      parseFloat(view.getComputedStyle(link).outlineOffset) < 0
-    ) {
-      setImportant(link, { 'outline-offset': '0px' });
+    if (link.matches(':focus')) {
+      // the focus ring, as the app or the browser draws it
+      for (const propertyName of Object.keys(LINK_STYLE_WITHOUT_FOCUS)) {
+        if (link.style.getPropertyValue(propertyName)) {
+          link.style.removeProperty(propertyName);
+        }
+      }
+    } else {
+      setImportant(link, LINK_STYLE_WITHOUT_FOCUS);
     }
   }
 }
@@ -358,12 +403,22 @@ export function enforceLicenseFooterStyle(
   let putBackAtOnce = 0;
   let countTimeoutId: ReturnType<typeof setTimeout> | undefined;
 
+  // the link gets or loses the focus: its focus ring is shown or taken off
+  // at once (see `applyLicenseFooterStyle`)
+  const onFocusChange = () => {
+    applyLicenseFooterStyle(keepInPage(false), invalid);
+  };
+
   const watch = (node: HTMLElement | null) => {
     observer?.disconnect();
     observer = null;
+    footer?.removeEventListener('focusin', onFocusChange);
+    footer?.removeEventListener('focusout', onFocusChange);
     footer = node;
     parent = node ? node.parentNode : null;
     nextSibling = node ? node.nextSibling : null;
+    node?.addEventListener('focusin', onFocusChange);
+    node?.addEventListener('focusout', onFocusChange);
     if (parent && typeof MutationObserver === 'function') {
       observer = new MutationObserver(() => keepInPage(true));
       observer.observe(parent, { childList: true });

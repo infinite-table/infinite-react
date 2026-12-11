@@ -189,8 +189,88 @@ describe('the styles of the license footer', () => {
     expect(link.style.getPropertyPriority('opacity')).toBe('important');
   });
 
+  it('keeps the text from being reversed, covered or cut', () => {
+    const { footer, link } = renderFooter();
+
+    footer.style.setProperty('unicode-bidi', 'bidi-override', 'important');
+    footer.style.setProperty('text-decoration-line', 'line-through');
+    footer.style.setProperty('box-shadow', 'inset 0 0 0 100px black');
+    footer.style.setProperty('contain', 'size paint');
+    link.style.setProperty('writing-mode', 'vertical-rl');
+    link.style.setProperty('column-count', '100');
+
+    applyLicenseFooterStyle(footer, false);
+
+    const values = (node: HTMLElement, names: string[]) =>
+      Object.fromEntries(
+        names.map((name) => [name, node.style.getPropertyValue(name)]),
+      );
+    expect(
+      values(footer, [
+        'unicode-bidi',
+        'text-decoration-line',
+        'box-shadow',
+        'contain',
+        'writing-mode',
+      ]),
+    ).toEqual({
+      'unicode-bidi': 'isolate',
+      'text-decoration-line': 'none',
+      'box-shadow': 'none',
+      contain: 'none',
+      'writing-mode': 'horizontal-tb',
+    });
+    expect(
+      values(link, ['writing-mode', 'column-count', 'unicode-bidi']),
+    ).toEqual({
+      'writing-mode': 'horizontal-tb',
+      'column-count': 'auto',
+      'unicode-bidi': 'normal',
+    });
+  });
+
   it('does nothing without a footer', () => {
     expect(() => applyLicenseFooterStyle(null, false)).not.toThrow();
+  });
+});
+
+describe('the link of the license footer', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  const outlineAndShadow = (link: HTMLElement) => ({
+    outline: link.style.getPropertyValue('outline-style'),
+    shadow: link.style.getPropertyValue('box-shadow'),
+  });
+
+  it('has no outline or box shadow without the focus, and those of the app with it, at once', () => {
+    const { footer, link } = renderFooter();
+    link.href = 'https://infinite-table.com';
+    const stop = enforceLicenseFooterStyle(() => footer, false);
+
+    expect(outlineAndShadow(link)).toEqual({ outline: 'none', shadow: 'none' });
+
+    // the focus events: no check runs in between
+    link.focus();
+    expect(document.activeElement).toBe(link);
+    expect(outlineAndShadow(link)).toEqual({ outline: '', shadow: '' });
+
+    // and on the next check, still with the focus
+    jest.advanceTimersByTime(1000);
+    expect(outlineAndShadow(link)).toEqual({ outline: '', shadow: '' });
+
+    link.blur();
+    expect(outlineAndShadow(link)).toEqual({ outline: 'none', shadow: 'none' });
+
+    stop();
+    // not followed any more
+    link.focus();
+    expect(outlineAndShadow(link)).toEqual({ outline: 'none', shadow: 'none' });
+    link.blur();
   });
 });
 
