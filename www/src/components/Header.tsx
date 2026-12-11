@@ -22,6 +22,8 @@ import {
 import { docsFrameworksText } from '@www/utils/docsFrameworksRegistry';
 import { ThemeToggle } from './ThemeToggle';
 import { AccountButton } from './auth/AccountButton';
+import { DocsVersionPicker } from './DocsVersions';
+import { DOCS_ARCHIVED, siteHref } from '@www/utils/docsVersions';
 
 export function TwitterLink(props: {
   children?: ReactNode;
@@ -140,8 +142,10 @@ function useSiteSection(): {
     section,
     // the docs and the blog have their own sidebar, which is the menu on phones
     hasSidebar: section === 'docs' || section === 'blog',
-    // Docs goes to the docs of the framework you are on
-    hrefFor: (href) => (href === '/docs' ? docs.hrefFor('/docs') : href),
+    // Docs goes to the docs of the framework you are on. The site of an
+    // older major has only its docs: the other sections are on the latest site.
+    hrefFor: (href) =>
+      href === '/docs' ? docs.hrefFor('/docs') : siteHref(href),
   };
 }
 
@@ -164,6 +168,8 @@ export function SiteNavLinks({ className = '' }: { className?: string }) {
 }
 
 function SiteSearch() {
+  // the index has the latest docs only
+  if (DOCS_ARCHIVED) return null;
   return (
     <div className="site-search">
       <DocSearch
@@ -187,7 +193,9 @@ function SiteSearch() {
 export const MainNavBar = () => {
   const { section, hasSidebar, hrefFor } = useSiteSection();
   const { toggleOpen, hideSidebar, isOpen } = React.useContext(MenuContext);
-  const home = useDocsFrameworkHome();
+  const frameworkHome = useDocsFrameworkHome();
+  // an older major's site has no home page: its docs are the home
+  const home = DOCS_ARCHIVED ? hrefFor('/docs') : frameworkHome;
 
   // the header's own menu panel (pages without a sidebar); Escape closes it
   const panelOpen = isOpen && !hasSidebar;
@@ -265,6 +273,9 @@ export const MainNavBar = () => {
 
           <div className="site-header__tools">
             <SiteSearch />
+            {section === 'docs' ? (
+              <DocsVersionPicker className="site-header__version" />
+            ) : null}
             {/*
               No room for it in a phone's header: there, the docs menu has
               the switcher and the home pages link to each other under the
@@ -279,7 +290,7 @@ export const MainNavBar = () => {
             >
               <IconGitHub />
             </ExternalLink>
-            <AccountButton />
+            {DOCS_ARCHIVED ? null : <AccountButton />}
           </div>
         </div>
 

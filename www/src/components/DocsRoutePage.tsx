@@ -9,6 +9,7 @@ import { CenterContent } from '@www/app/CenterContent';
 import { metadata as meta } from '@www/app/metadata';
 import { CopyMarkdownButton } from '@www/components/CopyMarkdownButton';
 import { DocsFrameworkBanner } from '@www/components/DocsFrameworks';
+import { DocsVersionBanner } from '@www/components/DocsVersions';
 import { Page, type RouteItem } from '@www/components/Layout/Page';
 import { Toc } from '@www/components/Layout/Toc';
 import PageHeading from '@www/components/PageHeading';
@@ -144,6 +145,7 @@ export async function DocsRoutePage(props: {
   return (
     <Page routeTree={routeTree}>
       <CenterContent>
+        <DocsVersionBanner className="mb-6" />
         <DocsFrameworkBanner className="mb-6" />
         <PageHeading
           title={pageMeta.title ?? page.frontmatter.title}
