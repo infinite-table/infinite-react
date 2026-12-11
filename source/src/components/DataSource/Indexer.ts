@@ -37,16 +37,20 @@ class ChangedRow<DataType> {
   ) {}
 }
 
-export class Indexer<DataType, PrimaryKeyType = string> {
-  primaryKeyToData: Map<PrimaryKeyType, DataType> = new Map();
-  nodePathsToData: DeepMap<PrimaryKeyType, DataType> = new DeepMap();
-
+// Members typed here rather than as class fields, so the class emits nothing
+// for them (and no `declare` field, which Babel-based tools can't parse).
+export interface Indexer<DataType, PrimaryKeyType = string> {
   /**
    * Set and called only behind `__DEV_CHECKS__`: for an insert of rows next
    * to a row that is not there, so they are not added (data that is not a
-   * tree). `declare`: nothing of it in production builds.
+   * tree). Nothing of it in production builds.
    */
-  declare onMissingInsertAnchor?: (change: InsertChange<DataType>) => void;
+  onMissingInsertAnchor?: (change: InsertChange<DataType>) => void;
+}
+
+export class Indexer<DataType, PrimaryKeyType = string> {
+  primaryKeyToData: Map<PrimaryKeyType, DataType> = new Map();
+  nodePathsToData: DeepMap<PrimaryKeyType, DataType> = new DeepMap();
 
   private removeNodePath = (
     nodePath: NodePath,
