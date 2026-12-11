@@ -976,7 +976,7 @@ describe('React TreeDataSource, onTreeDataMutations for changes in one batch', (
     });
 
     expect(harness.tree()).toEqual('1(10 11(110 111)) 2(20) 3:three');
-    // 5 and 6 were reported as inserted
+    // before: 5 and 6 were reported as inserted
     expect(harness.reported()).toEqual(['update 3 {"name":"three"}']);
 
     harness.unmount();
@@ -997,7 +997,7 @@ describe('React TreeDataSource, onTreeDataMutations for changes in one batch', (
     });
 
     expect(harness.tree()).toEqual('1(10 11(110 111)) 3');
-    // 5 and 6 were reported as inserted
+    // before: 5 and 6 were reported as inserted
     expect(harness.reported()).toEqual(['delete 2', 'update-children 1/11']);
 
     harness.unmount();
@@ -1024,7 +1024,7 @@ describe('React TreeDataSource, onTreeDataMutations for changes in one batch', (
     expect(harness.tree()).toEqual(
       '1(10 11(110 111)) 2(20) 3 5:five 6(60:sixty 61)',
     );
-    // reported with their data as added, and 61 on its own
+    // before: reported with their data as added, and 61 on its own
     expect(harness.reported()).toEqual([
       'insert 5:five after 3',
       'insert 6(60:sixty 61) after 3',
@@ -1043,7 +1043,8 @@ describe('React TreeDataSource, onTreeDataMutations for changes in one batch', (
     });
 
     expect(harness.tree()).toEqual('1(10 6 5 11(110 111)) 2(20) 3');
-    // with primaryKey: next to an empty node path
+    // before: 6, inserted with primaryKey, was reported next to an empty
+    // node path
     expect(harness.reported()).toEqual([
       'insert 5 after 1/10',
       'insert 6 before 1/5',
@@ -1068,7 +1069,7 @@ describe('React TreeDataSource, onTreeDataMutations for changes in one batch', (
     });
 
     expect(harness.tree()).toEqual('1(10 6 7 11(110 111)) 2(20) 3');
-    // next to 5, which was reported as inserted
+    // before: next to 5, which was reported as inserted
     expect(harness.reported()).toEqual([
       'insert 6 after 1/10',
       'insert 7 after 1/6',
@@ -1140,7 +1141,7 @@ describe('React TreeDataSource, onTreeDataMutations for changes in one batch', (
     );
 
     expect(harness.tree()).toEqual('1(10 11(110 111)) 2(20) 3');
-    // node 20 of the tree was reported
+    // before: node 20 of the tree was reported
     expect(harness.reported()).toEqual(['insert 20:given after 99']);
 
     warn.mockRestore();
