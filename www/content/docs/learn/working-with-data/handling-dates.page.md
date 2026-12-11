@@ -54,7 +54,7 @@ For date strings in another format, you have to define your sorting function.
 ```tsx file="handling-dates.snippet.tsx" region="using-date-strings" neutral
 ```
 
-When then pass the <DPropLink name="sortTypes"/> to the `<DataSource />` component and configure our date column to be of type `"mydatestring"` (it should match the key you specified in your `sortTypes` definition).
+Then pass the <DPropLink name="sortTypes"/> to the `<DataSource />` component and configure our date column to be of type `"mydatestring"` (it should match the key you specified in your `sortTypes` definition). A <DPropLink name="defaultSortInfo"/> or <DPropLink name="sortInfo"/> for that column names the same sort type, in its `type`.
 
 <DemoDescription>
 
