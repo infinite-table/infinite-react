@@ -218,7 +218,11 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           })),
           moved: false,
         };
-        const anchor = addedRow(operation.primaryKey);
+        // an insert at the start or the end is not next to a row: its primary
+        // key is the first or last row of the data when it was called
+        const anchor = operation.edge
+          ? undefined
+          : addedRow(operation.primaryKey);
         if (anchor) {
           (anchor.anchored ??= []).push(insert);
         }

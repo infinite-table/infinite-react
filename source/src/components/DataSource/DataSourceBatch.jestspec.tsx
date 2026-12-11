@@ -698,6 +698,38 @@ describe('React DataSource, changes in one batch', () => {
     harness.unmount();
   });
 
+  test('after a replace-all, a row added is not reported in the place of a removed row', async () => {
+    const inserted: string[] = [];
+    const harness = await renderDataSource(people, {
+      onDataMutations: ({ mutations }) => {
+        mutations.forEach((list) =>
+          list.forEach((mutation) => {
+            if (mutation.type === 'insert') {
+              inserted.push(
+                `${mutation.data.id} ${mutation.position} ${mutation.primaryKey}`,
+              );
+            }
+          }),
+        );
+      },
+    });
+    const api = harness.getApi();
+
+    await harness.commit(() => {
+      // 3 is the last row of the data
+      api.replaceAllData([person(7), person(3), person(8)]);
+      api.addData(person(9));
+      return api.removeDataByPrimaryKey(3);
+    });
+
+    expect(harness.renderedNames()).toEqual(['p7', 'p8', 'p9']);
+    // as when it is called: after the last row of the data
+    expect(inserted).toContain('9 after 3');
+    expect(inserted).not.toContain('9 after 7');
+
+    harness.unmount();
+  });
+
   test.each(changesInOneBatch)('%s', async (_, changes, names) => {
     const harness = await renderDataSource(people);
     const api = harness.getApi();
