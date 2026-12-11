@@ -103,6 +103,66 @@ export default test.describe.parallel('License footer removed', () => {
       .toBe(true);
   });
 
+  test('is put back at once when moved elsewhere in the page', async ({
+    page,
+  }) => {
+    await page.waitForInfinite();
+    await keepFooter(page);
+
+    const backAtOnce = await page.evaluate(async () => {
+      const { footer } = window as any;
+      const hidden = document.createElement('div');
+      hidden.style.display = 'none';
+      document.body.appendChild(hidden);
+
+      const back: Record<string, boolean> = {};
+      for (const [name, place] of [
+        ['head', document.head],
+        ['hidden element', hidden],
+      ] as const) {
+        place.appendChild(footer);
+        // its observer saw it leave the grid: it has run, no task has
+        await Promise.resolve();
+        back[name] = footer.parentNode !== place && footer.isConnected;
+      }
+      hidden.remove();
+      return back;
+    });
+    expect(backAtOnce).toEqual({ head: true, 'hidden element': true });
+    expect(await isFooterInPlace(page)).toBe(true);
+    await expect(page.locator(FREE_FOOTER)).toBeVisible();
+
+    // and the grid can still take it out
+    await page.getByRole('button', { name: 'Set a valid key' }).click();
+    await expect(page.locator('.Infinite-Footer')).toHaveCount(0);
+    await expect(page.locator('.InfiniteColumnCell').first()).toBeVisible();
+    expect(page.getConsoleErrors()).toEqual([]);
+  });
+
+  test('is put back at once each time it is taken out, in tasks of their own', async ({
+    page,
+  }) => {
+    await page.waitForInfinite();
+    await keepFooter(page);
+
+    const notBack = await page.evaluate(async () => {
+      const { footer } = window as any;
+      let notBack = 0;
+      // more times than it is put back at once in one task
+      for (let i = 0; i < 30; i++) {
+        await new Promise((resolve) => setTimeout(resolve));
+        footer.remove();
+        await Promise.resolve();
+        if (!footer.isConnected) {
+          notBack++;
+        }
+      }
+      return notBack;
+    });
+    expect(notBack).toBe(0);
+    expect(await isFooterInPlace(page)).toBe(true);
+  });
+
   test('a valid key set later removes it, and it stays removed', async ({
     page,
   }) => {

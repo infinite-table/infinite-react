@@ -345,6 +345,63 @@ describe('a license footer taken out of the page', () => {
     stop();
   });
 
+  it('is put back in its place at once when moved elsewhere in the page', async () => {
+    const { grid, body, footer, after } = renderGrid();
+    const stop = enforceLicenseFooterStyle(() => footer, false);
+
+    document.head.appendChild(footer);
+    expect(footer.isConnected).toBe(true);
+    await microtasks();
+    expect(children(grid)).toEqual([body, footer, after]);
+
+    // into a hidden element of its own element
+    const hidden = document.createElement('div');
+    hidden.style.display = 'none';
+    grid.appendChild(hidden);
+    hidden.appendChild(footer);
+    await microtasks();
+    expect(children(grid)).toEqual([body, footer, after, hidden]);
+    expect(children(hidden)).toEqual([]);
+
+    stop();
+  });
+
+  it('is put back on the next check when moved elsewhere, without a MutationObserver', async () => {
+    const { MutationObserver } = window;
+    delete (window as any).MutationObserver;
+    try {
+      const { grid, body, footer, after } = renderGrid();
+      const stop = enforceLicenseFooterStyle(() => footer, false);
+      jest.advanceTimersByTime(0);
+
+      document.body.appendChild(footer);
+      jest.advanceTimersByTime(1000);
+      expect(children(grid)).toEqual([body, footer, after]);
+      stop();
+    } finally {
+      window.MutationObserver = MutationObserver;
+    }
+  });
+
+  it('is put back at once each time it is taken out in another task', async () => {
+    const { grid, body, footer, after } = renderGrid();
+    const stop = enforceLicenseFooterStyle(() => footer, false);
+    jest.advanceTimersByTime(0);
+
+    // more times than are put back at once in one task, each in its own
+    // task, all before the next check
+    for (let i = 0; i < 25; i++) {
+      footer.remove();
+      await microtasks();
+      expect(footer.isConnected).toBe(true);
+      jest.advanceTimersByTime(10);
+    }
+    expect(children(grid)).toEqual([body, footer, after]);
+
+    stop();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
   it('stays where a framework moves it within its element', async () => {
     const { grid, body, footer, after } = renderGrid();
     const stop = enforceLicenseFooterStyle(() => footer, false);

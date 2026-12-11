@@ -327,12 +327,13 @@ const MAX_PUT_BACK_AT_ONCE = 10;
  * second, so the footer follows the mode of the grid (a theme switch
  * included) and cannot be hidden or restyled by overriding its styles.
  *
- * It also keeps the footer in the page: when the footer is taken out while
- * the element it was in is still in the page, the same element is put back
- * in its place, at once (a MutationObserver on that element) and on each
- * check. The same element, so React, Vue and Angular still own it. When
- * that element is out of the page too, the grid is going away: nothing is
- * put back.
+ * It also keeps the footer in its place: when the footer is taken out of the
+ * element it was in (out of the page, or moved elsewhere) while that element
+ * is still in the page, the same element is put back where it was, at once
+ * (a MutationObserver on that element) and on each check. The same element,
+ * so React, Vue and Angular still own it. They never move it to another
+ * element: when the grid goes away or is moved, the element the footer is in
+ * goes with it. When that element is out of the page, nothing is put back.
  *
  * The footer is only rendered without a valid license, so with one this
  * never runs. Returns the function that stops it: each footer calls it
@@ -343,20 +344,26 @@ export function enforceLicenseFooterStyle(
   invalid: boolean,
 ) {
   let stopped = false;
-  // where the footer is: the element it is in, and the node after it
+  // the footer this keeps in its place: the element it is in, and the node
+  // after it
+  let footer: HTMLElement | null = null;
   let parent: Node | null = null;
   let nextSibling: Node | null = null;
   let observer: MutationObserver | null = null;
-  // put back at once since the last check. Capped: an app that takes the
+  // put back at once in the current task. Capped: an app that takes the
   // footer out again each time it is back (with a MutationObserver of its
-  // own) would otherwise take turns with this one without end, and the page
-  // would hang. The checks every second still put it back
+  // own) would otherwise take turns with this one in the microtasks of one
+  // task, without end, and the page would hang. Counted from 0 again after
+  // that task; the checks every second still put it back
   let putBackAtOnce = 0;
+  let countTimeoutId: ReturnType<typeof setTimeout> | undefined;
 
-  const watchParent = (newParent: Node | null) => {
+  const watch = (node: HTMLElement | null) => {
     observer?.disconnect();
     observer = null;
-    parent = newParent;
+    footer = node;
+    parent = node ? node.parentNode : null;
+    nextSibling = node ? node.nextSibling : null;
     if (parent && typeof MutationObserver === 'function') {
       observer = new MutationObserver(() => keepInPage(true));
       observer.observe(parent, { childList: true });
@@ -364,37 +371,50 @@ export function enforceLicenseFooterStyle(
   };
 
   /**
-   * The footer, in the page: put back when it was taken out. Null when there
-   * is no footer, or it can't be put back.
+   * The footer, in its place: put back when it was taken out. Null when
+   * there is no footer, or it is out of the page and can't be put back.
    */
   function keepInPage(atOnce: boolean): HTMLElement | null {
     const node = getNode();
     if (stopped || !node) {
       return null;
     }
-    if (!node.isConnected) {
-      // only when it is out of the page: a framework can move it within the
-      // same task, and this runs after the task
+    if (node !== footer) {
+      // where it is, once it is in the page
+      if (!node.isConnected) {
+        return null;
+      }
+      watch(node);
+    } else if (node.parentNode !== parent) {
+      // taken out of its element, which runs after the task that did it: a
+      // framework that moves it within its element is done by then
       if (!parent || !parent.isConnected) {
         return null;
       }
-      if (atOnce && ++putBackAtOnce > MAX_PUT_BACK_AT_ONCE) {
-        return null;
+      if (atOnce) {
+        if (putBackAtOnce === 0) {
+          countTimeoutId = setTimeout(() => {
+            putBackAtOnce = 0;
+          });
+        }
+        if (++putBackAtOnce > MAX_PUT_BACK_AT_ONCE) {
+          return null;
+        }
       }
       parent.insertBefore(
         node,
         nextSibling && nextSibling.parentNode === parent ? nextSibling : null,
       );
     }
-    if (node.parentNode !== parent) {
-      watchParent(node.parentNode);
+    if (!node.isConnected) {
+      // in its element, which is out of the page
+      return null;
     }
     nextSibling = node.nextSibling;
     return node;
   }
 
   const forceStyle = () => {
-    putBackAtOnce = 0;
     applyLicenseFooterStyle(keepInPage(false), invalid);
   };
 
@@ -408,9 +428,9 @@ export function enforceLicenseFooterStyle(
   return () => {
     stopped = true;
     clearTimeout(timeoutId);
+    clearTimeout(countTimeoutId);
     clearInterval(intervalId);
     // also drops the changes it has not reported yet
-    watchParent(null);
-    nextSibling = null;
+    watch(null);
   };
 }
