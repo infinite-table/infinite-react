@@ -27,7 +27,8 @@ angular:
 - Fixed: two rows inserted before the same row in one batch came out in the wrong order: the second one went before the row above, or before the last row of the grid when they were inserted before the first row. The same for two inserts with `position: 'start'`.
 - Fixed: `insertData(row, { position: 'before', primaryKey })`, then an `updateData` or a removal of the row with that primary key in the same batch, changed or removed the row above it instead.
 - Fixed: rows added or inserted after `replaceAllData` in the same batch went at the end, wherever they were inserted.
-- Fixed: a row inserted before or after a row that was removed earlier in the same batch was added in an unrelated place. As when the calls are committed one at a time, it isn't added: the row it was inserted next to isn't there.
+- Fixed: a row inserted before a row removed earlier in the same batch went one row too high, or before the last row of the grid when the removed row was the first: `removeDataByPrimaryKey(2)`, then `insertData(row, { position: 'before', primaryKey: 2 })` before the batch was committed. It takes the place of the removed row now, as a row inserted after it already did. Committed one at a time, a row inserted next to a row that is already removed isn't added, as before.
+- Fixed: `replaceAllData(rows)` showed the rows out of order when they included the grid's last row and it wasn't the last of them: on rows 1, 2, 3, `replaceAllData([1, 2, 3, 4])` showed 1, 4, 2, 3. Rows added or inserted in one batch into an empty grid could be out of order the same way.
 
 ## 12.1.0
 
