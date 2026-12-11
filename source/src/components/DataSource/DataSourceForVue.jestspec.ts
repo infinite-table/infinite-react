@@ -777,6 +777,38 @@ describe('Vue DataSource', () => {
       ],
       ['p4', 'p7', 'p6', 'p8', 'p5'],
     ],
+    // in a batch, a row removed keeps its place until the batch is
+    // committed: a row inserted next to it takes its place
+    [
+      'a row of the data removed, then a row inserted next to it',
+      [
+        (api) => api.removeDataByPrimaryKey(2),
+        (api) =>
+          api.insertData(person(4), { position: 'before', primaryKey: 2 }),
+        (api) =>
+          api.insertData(person(5), { position: 'after', primaryKey: 3 }),
+      ],
+      ['bob', 'p4', 'carol', 'p5'],
+    ],
+    [
+      'the last row removed, then a row inserted after it',
+      [
+        (api) => api.removeDataByPrimaryKey(3),
+        (api) =>
+          api.insertData(person(4), { position: 'after', primaryKey: 3 }),
+      ],
+      ['bob', 'alice', 'p4'],
+    ],
+    [
+      'a row added and removed, then a row inserted after it',
+      [
+        (api) => api.addData(person(4)),
+        (api) => api.removeDataByPrimaryKey(4),
+        (api) =>
+          api.insertData(person(5), { position: 'after', primaryKey: 4 }),
+      ],
+      ['bob', 'alice', 'carol', 'p5'],
+    ],
   ];
 
   test.each(changesInOneBatch)(

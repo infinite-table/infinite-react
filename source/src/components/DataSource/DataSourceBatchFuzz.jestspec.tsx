@@ -3,7 +3,10 @@
  *
  * Random changes made with the DataSource api in one batch, each compared with
  * the same calls committed one at a time: the rows, their order and the rows
- * found by primary key must be the same.
+ * found by primary key must be the same. The one exception: in a batch, a row
+ * removed keeps its place until the batch is committed, so a row inserted next
+ * to it takes its place, while one at a time it is not added. Both are also
+ * compared with the rows worked out here (`Rows`), which have that exception.
  *
  * A fixed list of seeds runs by default. To run more:
  *
@@ -29,10 +32,112 @@ type Person = {
   age: number;
 };
 
+type Where =
+  | { position: 'start' }
+  | { position: 'end' }
+  | { position: 'before' | 'after'; primaryKey: number };
+
+/**
+ * The rows the calls give, worked out with an array: a row removed stays in
+ * it, hidden, until the batch is committed, so a row inserted next to it takes
+ * its place. Committed after each call, it gives what one at a time gives.
+ */
+class Rows {
+  // removed: 0 for a row there, or the order in which it was removed
+  private slots: { row: Person; removed: number }[];
+  private removals = 0;
+  // a row was inserted next to a row removed in the same batch
+  insertedNextToRemoved = false;
+
+  constructor(data: Person[]) {
+    this.slots = data.map((row) => ({ row, removed: 0 }));
+  }
+
+  private there(id: number) {
+    return this.slots.find((slot) => !slot.removed && slot.row.id === id);
+  }
+
+  private lastRemoved(id: number) {
+    let result: { row: Person; removed: number } | undefined;
+    this.slots.forEach((slot) => {
+      if (
+        slot.removed &&
+        slot.row.id === id &&
+        (!result || slot.removed > result.removed)
+      ) {
+        result = slot;
+      }
+    });
+    return result;
+  }
+
+  rows() {
+    return this.slots.filter((slot) => !slot.removed).map((slot) => slot.row);
+  }
+
+  commit() {
+    this.slots = this.slots.filter((slot) => !slot.removed);
+  }
+
+  insert(rows: Person[], where: Where) {
+    let index: number;
+    if (where.position === 'start') {
+      index = 0;
+    } else if (where.position === 'end') {
+      index = this.slots.length;
+    } else {
+      let anchor = this.there(where.primaryKey);
+      if (!anchor) {
+        anchor = this.lastRemoved(where.primaryKey);
+        if (anchor && rows.length) {
+          this.insertedNextToRemoved = true;
+        }
+      }
+      if (anchor) {
+        index =
+          this.slots.indexOf(anchor) + (where.position === 'after' ? 1 : 0);
+      } else if (this.rows().length) {
+        // next to a row that is not there: not added
+        return;
+      } else {
+        // there are no rows: it is added
+        index = this.slots.length;
+      }
+    }
+    this.slots.splice(index, 0, ...rows.map((row) => ({ row, removed: 0 })));
+  }
+
+  update(data: Partial<Person>) {
+    const slot = this.there(data.id!);
+    if (slot) {
+      slot.row = { ...slot.row, ...data };
+    }
+  }
+
+  remove(id: number) {
+    const slot = this.there(id);
+    if (slot) {
+      slot.removed = ++this.removals;
+    }
+  }
+
+  replaceAll(rows: Person[]) {
+    this.slots = rows.map((row) => ({ row, removed: 0 }));
+  }
+
+  byPrimaryKey(ids: number[]) {
+    return ids.map((id) => [id, this.there(id)?.row ?? null]);
+  }
+}
+
 type Call = {
   // the call, as code, to print a failing seed
   code: string;
   run: (api: DataSourceApi<Person>, inBatch: boolean) => void;
+  // the same call on the rows worked out here
+  model: (rows: Rows) => void;
+  // in a batch, it commits the calls made so far
+  flush: boolean;
 };
 
 // a seeded random number generator (mulberry32)
@@ -94,11 +199,13 @@ const json = (value: any) => JSON.stringify(value);
 
 /**
  * The next call: it is made on the rows there are after the calls before it
- * (`ids`), so a row added has a primary key that is not used by a row there.
+ * (`ids`), so a row added has a primary key that is not used by a row there,
+ * or by a row there in the batch (`idsInBatch`).
  */
 function nextCall(
   random: () => number,
   ids: number[],
+  idsInBatch: Set<number>,
   usedIds: Set<number>,
   newId: () => number,
 ): Call {
@@ -121,7 +228,7 @@ function nextCall(
   };
   // rows that are not there, some with the primary key of a row removed
   const newRows = (count: number) => {
-    const free = idsNotThere.slice();
+    const free = idsNotThere.filter((id) => !idsInBatch.has(id));
     const rows: Person[] = [];
     for (let i = 0; i < count; i++) {
       let id: number;
@@ -146,7 +253,7 @@ function nextCall(
     }
     return freeze(result);
   };
-  const position = (): any => {
+  const position = (): Where => {
     const where = pick(['before', 'after', 'start', 'end'] as const);
     return where === 'start' || where === 'end'
       ? { position: where }
@@ -170,84 +277,98 @@ function nextCall(
       freeze({ ...other, ...(flush && inBatch ? { flush: true } : null) });
   const withFlush = flush ? ' (flush in the batch)' : '';
 
+  const call = (
+    code: string,
+    run: Call['run'],
+    model: Call['model'],
+  ): Call => ({ code: `${code}${withFlush}`, run, model, flush });
+
   const kind = int(12);
   switch (kind) {
     case 0: {
       const [row] = newRows(1);
-      return {
-        code: `api.addData(${json(row)})${withFlush}`,
-        run: (api, inBatch) => api.addData(row, options()(inBatch)),
-      };
+      return call(
+        `api.addData(${json(row)})`,
+        (api, inBatch) => api.addData(row, options()(inBatch)),
+        (rows) => rows.insert([row], { position: 'end' }),
+      );
     }
     case 1: {
       const rows = newRows(int(4));
-      return {
-        code: `api.addDataArray(${json(rows)})${withFlush}`,
-        run: (api, inBatch) => api.addDataArray(rows, options()(inBatch)),
-      };
+      return call(
+        `api.addDataArray(${json(rows)})`,
+        (api, inBatch) => api.addDataArray(rows, options()(inBatch)),
+        (model) => model.insert(rows, { position: 'end' }),
+      );
     }
     case 2:
     case 3: {
       const [row] = newRows(1);
       const where = position();
-      return {
-        code: `api.insertData(${json(row)}, ${json(where)})${withFlush}`,
-        run: (api, inBatch) => api.insertData(row, options(where)(inBatch)),
-      };
+      return call(
+        `api.insertData(${json(row)}, ${json(where)})`,
+        (api, inBatch) => api.insertData(row, options(where)(inBatch)),
+        (rows) => rows.insert([row], where),
+      );
     }
     case 4:
     case 5: {
       const rows = newRows(int(4));
       const where = position();
-      return {
-        code: `api.insertDataArray(${json(rows)}, ${json(where)})${withFlush}`,
-        run: (api, inBatch) =>
-          api.insertDataArray(rows, options(where)(inBatch)),
-      };
+      return call(
+        `api.insertDataArray(${json(rows)}, ${json(where)})`,
+        (api, inBatch) => api.insertDataArray(rows, options(where)(inBatch)),
+        (model) => model.insert(rows, where),
+      );
     }
     case 6: {
       const data = change(someId());
-      return {
-        code: `api.updateData(${json(data)})${withFlush}`,
-        run: (api, inBatch) => api.updateData(data, options()(inBatch)),
-      };
+      return call(
+        `api.updateData(${json(data)})`,
+        (api, inBatch) => api.updateData(data, options()(inBatch)),
+        (rows) => rows.update(data),
+      );
     }
     case 7: {
       const data = freeze(someIds(3).map(change));
-      return {
-        code: `api.updateDataArray(${json(data)})${withFlush}`,
-        run: (api, inBatch) => api.updateDataArray(data, options()(inBatch)),
-      };
+      return call(
+        `api.updateDataArray(${json(data)})`,
+        (api, inBatch) => api.updateDataArray(data, options()(inBatch)),
+        (rows) => data.forEach((item) => rows.update(item)),
+      );
     }
     case 8: {
       const id = someId();
       if (random() < 0.5) {
-        return {
-          code: `api.removeDataByPrimaryKey(${id})${withFlush}`,
-          run: (api, inBatch) =>
-            api.removeDataByPrimaryKey(id, options()(inBatch)),
-        };
+        return call(
+          `api.removeDataByPrimaryKey(${id})`,
+          (api, inBatch) => api.removeDataByPrimaryKey(id, options()(inBatch)),
+          (rows) => rows.remove(id),
+        );
       }
       const row = person(id);
-      return {
-        code: `api.removeData(${json(row)})${withFlush}`,
-        run: (api, inBatch) => api.removeData(row, options()(inBatch)),
-      };
+      return call(
+        `api.removeData(${json(row)})`,
+        (api, inBatch) => api.removeData(row, options()(inBatch)),
+        (rows) => rows.remove(id),
+      );
     }
     case 9: {
       const ids = someIds(3);
       if (random() < 0.5) {
-        return {
-          code: `api.removeDataArrayByPrimaryKeys(${json(ids)})${withFlush}`,
-          run: (api, inBatch) =>
+        return call(
+          `api.removeDataArrayByPrimaryKeys(${json(ids)})`,
+          (api, inBatch) =>
             api.removeDataArrayByPrimaryKeys(ids, options()(inBatch)),
-        };
+          (rows) => ids.forEach((id) => rows.remove(id)),
+        );
       }
       const rows = freeze(ids.map(person));
-      return {
-        code: `api.removeDataArray(${json(rows)})${withFlush}`,
-        run: (api, inBatch) => api.removeDataArray(rows, options()(inBatch)),
-      };
+      return call(
+        `api.removeDataArray(${json(rows)})`,
+        (api, inBatch) => api.removeDataArray(rows, options()(inBatch)),
+        (model) => ids.forEach((id) => model.remove(id)),
+      );
     }
     case 10: {
       // any primary keys: the rows there are replaced
@@ -262,10 +383,11 @@ function nextCall(
         }
       }
       freeze(rows);
-      return {
-        code: `api.replaceAllData(${json(rows)})${withFlush}`,
-        run: (api, inBatch) => api.replaceAllData(rows, options()(inBatch)),
-      };
+      return call(
+        `api.replaceAllData(${json(rows)})`,
+        (api, inBatch) => api.replaceAllData(rows, options()(inBatch)),
+        (model) => model.replaceAll(rows),
+      );
     }
     default: {
       // an insert next to a row there, more often than the other calls
@@ -274,24 +396,39 @@ function nextCall(
         position: random() < 0.5 ? 'before' : 'after',
         primaryKey: ids.length ? pick(ids) : someId(),
       } as const);
-      return {
-        code: `api.insertDataArray(${json(rows)}, ${json(where)})${withFlush}`,
-        run: (api, inBatch) =>
-          api.insertDataArray(rows, options(where)(inBatch)),
-      };
+      return call(
+        `api.insertDataArray(${json(rows)}, ${json(where)})`,
+        (api, inBatch) => api.insertDataArray(rows, options(where)(inBatch)),
+        (model) => model.insert(rows, where),
+      );
     }
   }
 }
+
+type Result = {
+  rows: Person[];
+  byPrimaryKey: any[];
+};
 
 type Failure = {
   seed: number;
   data: Person[];
   calls: string[];
-  oneAtATime: any;
-  inOneBatch: any;
+  // what is wrong
+  problem: string;
+  oneAtATime: Result;
+  inOneBatch: Result;
+  // the rows worked out here, for the batch
+  expectedInOneBatch: Result;
 };
 
-async function runSeed(seed: number): Promise<Failure | null> {
+type SeedResult = {
+  failure: Failure | null;
+  // the batch has a row inserted next to a row removed in it
+  insertedNextToRemoved: boolean;
+};
+
+async function runSeed(seed: number): Promise<SeedResult> {
   const random = randomGenerator(seed);
   const int = (max: number) => Math.floor(random() * max);
 
@@ -300,18 +437,30 @@ async function runSeed(seed: number): Promise<Failure | null> {
   let lastId = data.length;
   const newId = () => ++lastId;
 
+  // the rows worked out here: one at a time, and in one batch
+  const oneAtATimeRows = new Rows(data);
+  const inOneBatchRows = new Rows(data);
+
   // one at a time: each call is made, then committed
   const oneAtATime = await mountDataSource(data);
   const calls: Call[] = [];
   const callCount = 1 + int(8);
   for (let i = 0; i < callCount; i++) {
     const ids = oneAtATime.rows().map((row) => row.id);
-    const call = nextCall(random, ids, usedIds, newId);
+    const idsInBatch = new Set(inOneBatchRows.rows().map((row) => row.id));
+    const call = nextCall(random, ids, idsInBatch, usedIds, newId);
     calls.push(call);
     oneAtATime.run([call], false);
+
+    call.model(oneAtATimeRows);
+    oneAtATimeRows.commit();
+    call.model(inOneBatchRows);
+    if (call.flush) {
+      inOneBatchRows.commit();
+    }
   }
   const ids = Array.from(usedIds).sort((a, b) => a - b);
-  const expected = {
+  const oneAtATimeResult: Result = {
     rows: oneAtATime.rows(),
     byPrimaryKey: oneAtATime.byPrimaryKey(ids),
   };
@@ -320,45 +469,81 @@ async function runSeed(seed: number): Promise<Failure | null> {
   // the same calls in one batch
   const inOneBatch = await mountDataSource(data);
   inOneBatch.run(calls, true);
-  const received = {
+  const inOneBatchResult: Result = {
     rows: inOneBatch.rows(),
     byPrimaryKey: inOneBatch.byPrimaryKey(ids),
   };
   inOneBatch.unmount();
 
-  if (json(received) === json(expected)) {
-    return null;
-  }
+  const expectedOneAtATime: Result = {
+    rows: oneAtATimeRows.rows(),
+    byPrimaryKey: oneAtATimeRows.byPrimaryKey(ids),
+  };
+  const expectedInOneBatch: Result = {
+    rows: inOneBatchRows.rows(),
+    byPrimaryKey: inOneBatchRows.byPrimaryKey(ids),
+  };
+  const insertedNextToRemoved = inOneBatchRows.insertedNextToRemoved;
+
+  const problem =
+    json(oneAtATimeResult) !== json(expectedOneAtATime)
+      ? 'one at a time is not what the rows worked out here give'
+      : json(inOneBatchResult) !== json(expectedInOneBatch)
+      ? 'in one batch is not what the rows worked out here give'
+      : !insertedNextToRemoved &&
+        json(inOneBatchResult) !== json(oneAtATimeResult)
+      ? 'in one batch is not what one at a time gives'
+      : null;
+
   return {
-    seed,
-    data,
-    calls: calls.map((call) => call.code),
-    oneAtATime: expected,
-    inOneBatch: received,
+    insertedNextToRemoved,
+    failure: problem
+      ? {
+          seed,
+          data,
+          calls: calls.map((call) => call.code),
+          problem,
+          oneAtATime: oneAtATimeResult,
+          inOneBatch: inOneBatchResult,
+          expectedInOneBatch,
+        }
+      : null,
   };
 }
 
 describe('DataSource api, random changes in one batch', () => {
-  test(`give the same rows as one at a time (${SEEDS} seeds from ${FIRST_SEED})`, async () => {
+  test(`give the same rows as one at a time, but next to a removed row (${SEEDS} seeds from ${FIRST_SEED})`, async () => {
     const failures: Failure[] = [];
+    let insertedNextToRemoved = 0;
     for (let seed = FIRST_SEED; seed < FIRST_SEED + SEEDS; seed++) {
-      const failure = await runSeed(seed);
-      if (failure) {
-        failures.push(failure);
+      const result = await runSeed(seed);
+      if (result.failure) {
+        failures.push(result.failure);
+      }
+      if (result.insertedNextToRemoved) {
+        insertedNextToRemoved++;
       }
     }
 
+    if (process.env.BATCH_FUZZ_SEEDS) {
+      // eslint-disable-next-line no-console
+      console.log(
+        `${SEEDS} seeds from ${FIRST_SEED}: ${failures.length} differ; ${insertedNextToRemoved} have a row inserted next to a row removed in the batch`,
+      );
+    }
+
     if (failures.length) {
+      const ids = (result: Result) =>
+        json(result.rows.map((row: Person) => row.id));
       const show = (failure: Failure) =>
         [
-          `seed ${failure.seed}, data ${json(failure.data)}`,
+          `seed ${failure.seed}, data ${json(failure.data)}: ${
+            failure.problem
+          }`,
           ...failure.calls.map((call) => `  ${call}`),
-          `  one at a time: ${json(
-            failure.oneAtATime.rows.map((row: Person) => row.id),
-          )}`,
-          `  in one batch:  ${json(
-            failure.inOneBatch.rows.map((row: Person) => row.id),
-          )}`,
+          `  one at a time:          ${ids(failure.oneAtATime)}`,
+          `  in one batch:           ${ids(failure.inOneBatch)}`,
+          `  in one batch, expected: ${ids(failure.expectedInOneBatch)}`,
         ].join('\n');
       throw new Error(
         `${failures.length} of ${SEEDS} seeds differ: ${failures

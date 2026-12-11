@@ -515,15 +515,6 @@ const changesInOneBatch: [string, Change[], string[]][] = [
     ['p4', 'p5', 'alice', 'carol'],
   ],
   [
-    'a row of the data removed, then a row inserted next to it',
-    [
-      (api) => api.removeDataByPrimaryKey(2),
-      (api) => api.insertData(person(4), { position: 'before', primaryKey: 2 }),
-      (api) => api.insertData(person(5), { position: 'after', primaryKey: 3 }),
-    ],
-    ['bob', 'carol', 'p5'],
-  ],
-  [
     'a row of the data removed, added again, then a row inserted after it',
     [
       (api) => api.removeDataByPrimaryKey(1),
@@ -568,6 +559,67 @@ const changesInOneBatch: [string, Change[], string[]][] = [
       (api) => api.insertData(person(5), { position: 'start' }),
     ],
     ['p5', 'p4'],
+  ],
+];
+
+// [what, the changes, the names shown after: in one batch, one at a time].
+// In a batch, a row removed keeps its place until the batch is committed: a
+// row inserted next to it takes its place. One at a time, it is not added, as
+// the row it is inserted next to is not there.
+const nextToARemovedRow: [string, Change[], string[], string[]][] = [
+  [
+    'a row of the data removed, then a row inserted next to it',
+    [
+      (api) => api.removeDataByPrimaryKey(2),
+      (api) => api.insertData(person(4), { position: 'before', primaryKey: 2 }),
+      (api) => api.insertData(person(5), { position: 'after', primaryKey: 3 }),
+    ],
+    ['bob', 'p4', 'carol', 'p5'],
+    ['bob', 'carol', 'p5'],
+  ],
+  [
+    'a row of the data removed, then rows inserted before and after it',
+    [
+      (api) => api.removeData(people[1]),
+      (api) => api.insertData(person(4), { position: 'before', primaryKey: 2 }),
+      (api) =>
+        api.insertDataArray([person(5), person(6)], {
+          position: 'after',
+          primaryKey: 2,
+        }),
+      (api) => api.insertData(person(7), { position: 'before', primaryKey: 2 }),
+    ],
+    ['bob', 'p4', 'p7', 'p5', 'p6', 'carol'],
+    ['bob', 'carol'],
+  ],
+  [
+    'the last row removed, then a row inserted after it',
+    [
+      (api) => api.removeDataByPrimaryKey(3),
+      (api) => api.insertData(person(4), { position: 'after', primaryKey: 3 }),
+    ],
+    ['bob', 'alice', 'p4'],
+    ['bob', 'alice'],
+  ],
+  [
+    'a row added and removed, then a row inserted after it',
+    [
+      (api) => api.addData(person(4)),
+      (api) => api.removeDataByPrimaryKey(4),
+      (api) => api.insertData(person(5), { position: 'after', primaryKey: 4 }),
+    ],
+    ['bob', 'alice', 'carol', 'p5'],
+    ['bob', 'alice', 'carol'],
+  ],
+  [
+    'a replace-all, one of its rows removed, then a row inserted before it',
+    [
+      (api) => api.replaceAllData([person(7), person(8), person(9)]),
+      (api) => api.removeDataByPrimaryKey(8),
+      (api) => api.insertData(person(4), { position: 'before', primaryKey: 8 }),
+    ],
+    ['p7', 'p4', 'p9'],
+    ['p7', 'p9'],
   ],
 ];
 
@@ -729,6 +781,71 @@ describe('React DataSource, changes in one batch', () => {
 
     harness.unmount();
   });
+
+  test('a row inserted next to a row added and removed in the same batch is reported in its place', async () => {
+    const inserted: string[] = [];
+    const harness = await renderDataSource(people, {
+      onDataMutations: ({ mutations }) => {
+        mutations.forEach((list) =>
+          list.forEach((mutation) => {
+            if (mutation.type === 'insert') {
+              inserted.push(
+                `${mutation.data.id} ${mutation.position} ${mutation.primaryKey}`,
+              );
+            }
+          }),
+        );
+      },
+    });
+    const api = harness.getApi();
+
+    await harness.commit(() => {
+      api.insertData(person(4), { position: 'after', primaryKey: 1 });
+      api.removeDataByPrimaryKey(4);
+      return api.insertData(person(5), { position: 'before', primaryKey: 4 });
+    });
+
+    expect(harness.renderedNames()).toEqual(['bob', 'p5', 'alice', 'carol']);
+    expect(inserted).toEqual(['5 after 1']);
+
+    harness.unmount();
+  });
+
+  test.each(nextToARemovedRow)(
+    '%s, in one batch',
+    async (_, changes, names) => {
+      const harness = await renderDataSource(people);
+      const api = harness.getApi();
+
+      await harness.commit(() => {
+        let result: Promise<boolean> | void = undefined;
+        changes.forEach((change) => {
+          result = change(api);
+        });
+        return result;
+      });
+
+      expect(harness.renderedNames()).toEqual(names);
+
+      harness.unmount();
+    },
+  );
+
+  test.each(nextToARemovedRow)(
+    '%s, one change at a time',
+    async (_, changes, __, names) => {
+      const harness = await renderDataSource(people);
+      const api = harness.getApi();
+
+      for (const change of changes) {
+        await harness.commit(() => change(api));
+      }
+
+      expect(harness.renderedNames()).toEqual(names);
+
+      harness.unmount();
+    },
+  );
 
   test.each(changesInOneBatch)('%s', async (_, changes, names) => {
     const harness = await renderDataSource(people);

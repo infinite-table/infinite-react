@@ -68,7 +68,8 @@ export type DataSourceMutation<T> =
 /**
  * A change made with the DataSource api to data that is not a tree, as it was
  * made: the indexer applies these in order, so a batch gives the same rows as
- * the same calls committed one at a time.
+ * the same calls committed one at a time (but for rows inserted next to a row
+ * removed in the batch: see Indexer.indexArrayWithChanges).
  */
 export type DataSourceChange<T> =
   | {

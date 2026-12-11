@@ -15,7 +15,8 @@ type IndexerOptions<DataType, PrimaryKeyType> = {
 /**
  * A row that changes refer to: a row of the data, a row inserted, or the start
  * or the end of the rows. The rows inserted next to it hang off it, so they
- * stay in its place when it is removed.
+ * stay in its place when it is removed, the ones inserted after it was
+ * removed too.
  */
 class ChangedRow<DataType> {
   // the rows inserted before it, in the order they were inserted
@@ -131,6 +132,11 @@ export class Indexer<DataType, PrimaryKeyType = string> {
    * a change to a row that is not there does nothing. When there are no rows
    * at that point, a row inserted next to one that is not there is added.
    *
+   * One exception: a row removed in these changes keeps its place until they
+   * are applied, so the rows inserted next to it, before or after it was
+   * removed, take its place. Applied one at a time, a row inserted next to a
+   * row already removed is not added.
+   *
    * It takes time in proportion to the rows and the changes: it builds a new
    * array and does not splice the one it gets.
    */
@@ -157,6 +163,9 @@ export class Indexer<DataType, PrimaryKeyType = string> {
 
     // the rows that are there now, by primary key
     const rows = new Map<any, ChangedRow<DataType>>();
+    // the rows removed, by primary key (the last one removed): a row inserted
+    // next to one of them takes its place
+    const removedRows = new Map<any, ChangedRow<DataType>>();
     // the rows of the data the changes refer to, in the order of the data
     const dataRows: ChangedRow<DataType>[] = [];
     const dataRowIndexes: number[] = [];
@@ -192,6 +201,7 @@ export class Indexer<DataType, PrimaryKeyType = string> {
       if (change.type === 'clear-all') {
         dataCleared = true;
         rows.clear();
+        removedRows.clear();
         start.after = null;
         end.before = null;
         count = 0;
@@ -208,6 +218,7 @@ export class Indexer<DataType, PrimaryKeyType = string> {
         } else {
           row.removed = true;
           rows.delete(change.primaryKey);
+          removedRows.set(change.primaryKey, row);
           count--;
         }
         continue;
@@ -223,7 +234,8 @@ export class Indexer<DataType, PrimaryKeyType = string> {
         anchor = end;
         before = true;
       } else {
-        anchor = rows.get(change.primaryKey);
+        anchor =
+          rows.get(change.primaryKey) ?? removedRows.get(change.primaryKey);
         before = change.position === 'before';
         if (!anchor) {
           if (count) {
