@@ -34,6 +34,9 @@ export default function MissingLicenseExample() {
         columns={columns}
         columnDefaultWidth={150}
         domProps={{
+          // light: the footer follows the mode of the grid (the <body> of
+          // the React examples app has the dark mode className)
+          className: 'infinite-theme-mode--light',
           style: { height: '80vh' },
         }}
       />

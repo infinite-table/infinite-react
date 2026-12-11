@@ -56,7 +56,7 @@ const columns: InfiniteTablePropColumns<Product> = {
     type: 'number',
     align: 'end',
     defaultEditable: true,
-    // the editor is a text input
+    // up to 12.1.0 the editor saves text: fixed in the release after it
     getValueToPersist: ({ value }) => Number(value),
     shouldAcceptEdit: ({ value }) => /^\d+$/.test(String(value).trim()),
   },
@@ -73,7 +73,8 @@ const columns: InfiniteTablePropColumns<Product> = {
   addedOn: {
     field: 'addedOn',
     header: 'Added',
-    // an ISO string: read as a date, sorted as text
+    // an ISO string: read as a date, sorted as text. Needed up to 12.1.0:
+    // in the release after it, type: 'date' sorts ISO strings too
     dataType: 'date',
     sortType: 'string',
     valueFormat: { date: { dateStyle: 'medium' }, locale: 'en-US' },
@@ -120,5 +121,64 @@ export class ProductsGrid {
 - Callbacks are outputs without the `on`: `(cellClick)`, `(sortInfoChange)`.
 - Render functions return text, a template or a component, never an HTML string. `renderComponent(NameCell)` renders a component, which reads its cell with `injectColumnCell()`, a signal. A template of your own component goes in as `renderValue: () => this.nameTemplate()`, with `nameTemplate = viewChild.required<TemplateRef<unknown>>('name')`.
 - `#grid="infiniteTable"` on the element gives the component, and `grid.api()` its API.
-- The license key of every grid: `provideInfiniteTable({ licenseKey })` in the providers of `app.config.ts`.
+- The license key of every grid: `provideInfiniteTable({ licenseKey })` in the providers of `app.config.ts`, read from an environment variable when you build (the code is below). Never write the key itself in the code.
 - `ng build` warns when the first load is over 500 kB, and fails over 1 MB. The grid adds about 680 kB, or 150 kB compressed. If the build fails on the budget, load the page with the grid lazily or raise the limits in `angular.json`, and tell the user which one you did.
+
+The license key:
+
+```ts
+// app.config.ts
+import type { ApplicationConfig } from '@angular/core';
+import { provideInfiniteTable } from '@infinite-table/infinite-angular';
+
+// from an environment variable when you build, not from the code. The value
+// of a define is used as code, so the key goes in quotes:
+//   ng build --define "INFINITE_LICENSE_KEY='$INFINITE_LICENSE_KEY'"
+// ng serve takes the same --define. Without it, the grid shows the
+// "Powered by Infinite Table" footer.
+declare const INFINITE_LICENSE_KEY: string;
+const licenseKey =
+  typeof INFINITE_LICENSE_KEY === 'string' ? INFINITE_LICENSE_KEY : undefined;
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    // the license key, for every grid of the application
+    provideInfiniteTable({ licenseKey }),
+  ],
+};
+```
+
+## The smallest grid
+
+What every grid needs: the CSS in the global styles (above), a `columns` object, a unique `primaryKey` and a height. The README of the package has it too, in its "Coding agents" section.
+
+<!-- readme:minimal-grid:start -->
+```ts
+import { Component } from '@angular/core';
+import { DataSource, InfiniteTable } from '@infinite-table/infinite-angular';
+import type { InfiniteTablePropColumns } from '@infinite-table/infinite-angular';
+
+type Product = { sku: string; name: string; price: number };
+
+@Component({
+  selector: 'app-products-grid',
+  imports: [DataSource, InfiniteTable],
+  template: `
+    <infinite-data-source [data]="products" primaryKey="sku">
+      <infinite-table [columns]="columns" style="height: 400px" />
+    </infinite-data-source>
+  `,
+})
+export class ProductsGrid {
+  protected readonly products: Product[] = [
+    { sku: 'A-1', name: 'Lamp', price: 39.5 },
+    { sku: 'A-2', name: 'Chair', price: 1249 },
+  ];
+  // keyed by column id
+  protected readonly columns: InfiniteTablePropColumns<Product> = {
+    name: { field: 'name', header: 'Name', defaultFlex: 1 },
+    price: { field: 'price', header: 'Price', type: 'number' },
+  };
+}
+```
+<!-- readme:minimal-grid:end -->

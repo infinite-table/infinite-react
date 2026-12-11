@@ -27,6 +27,7 @@ The site's build copies it there (`www/scripts/generate-skills.mjs`), and fails 
   The "Skill examples" workflow runs the second one on every push that changes `skills/` or the packages (`source/src/`, `source/build/`, `source/package.json`).
 
 - When a release changes something the skill says, change the skill in the same PR. Look for version numbers in it (`Up to 12.1.0`).
+- The smallest grid of each reference, between the `readme:minimal-grid` markers, is also in the README of its package, at the end of its "Coding agents" section (`source/build/agent-context.cjs`). After changing the React one, run `node build/copyReadme.js --update-root` in `source/` and commit the root `README.md`: the build fails until you do.
 
 ## Evals
 

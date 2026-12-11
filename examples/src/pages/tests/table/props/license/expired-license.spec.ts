@@ -20,6 +20,19 @@ export default test.describe.parallel('Expired license', () => {
     await expect(link).toBeVisible();
   });
 
+  test('says that the footer is a license notice', async ({ page }) => {
+    await page.waitForInfinite();
+
+    const footer = page.getByRole('note', {
+      name: 'Infinite Table license notice',
+    });
+    await expect(footer).toHaveClass(/Infinite-Footer/);
+    await expect(footer).toHaveAttribute(
+      'title',
+      'License notice: Infinite Table is free to use as long as this footer stays visible and unaltered.',
+    );
+  });
+
   test('logs that the license has expired', async ({ page }) => {
     await page.waitForInfinite();
 

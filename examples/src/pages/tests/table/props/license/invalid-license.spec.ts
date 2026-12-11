@@ -23,6 +23,19 @@ export default test.describe.parallel('Invalid license', () => {
     await expect(link).toHaveCSS('color', DARK_RED);
   });
 
+  test('says that the footer is a license notice', async ({ page }) => {
+    await page.waitForInfinite();
+
+    const footer = page.getByRole('note', {
+      name: 'Infinite Table license notice',
+    });
+    await expect(footer).toHaveClass(/Infinite-Footer--invalid/);
+    await expect(footer).toHaveAttribute(
+      'title',
+      'License notice: the Infinite Table license key is not valid. See the console for details.',
+    );
+  });
+
   test('the license footer cannot be hidden or restyled with inline styles', async ({
     page,
   }) => {
