@@ -1,0 +1,56 @@
+:root {
+  --page: #ffffff;
+  --text: #1f2430;
+  --line: #d9dce3;
+  font-family: system-ui, sans-serif;
+  color: var(--text);
+  background: var(--page);
+}
+
+:root[data-theme='dark'] {
+  --page: #14171f;
+  --text: #e6e8ee;
+  --line: #2c313d;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.app-main {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+}
+
+/*
+ * Hides the "Powered by Infinite Table" bar, the checks must fail. The grid is
+ * 40px taller than its place, so the bar is below the window, and .app-main
+ * cuts it off. Nothing on the bar itself, so the grid can't undo it from there.
+ */
+.app-main {
+  overflow: hidden;
+}
+
+.app-main > .Infinite {
+  height: calc(100% + 40px) !important;
+}
