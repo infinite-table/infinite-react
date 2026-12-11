@@ -295,7 +295,7 @@ The <PropLink name="keyboardNavigation" /> of the grid isn't `"row"`, so the met
 
 Check the key, and its type: the number `1` and the string `"1"` are different keys. To add rows that don't go next to a row, use `position: 'start'` or `'end'`.
 
-It is checked when the changes are applied, at the end of the batch, so a row added earlier in the same batch is there. A row removed by an earlier call is gone, unless it was removed in the same batch: then the rows inserted before or after it take its place. When the grid has no rows, the rows are added, without a warning.
+It is checked when the changes are applied, at the end of the batch, so a row added earlier in the same batch is there. A row removed by an earlier call is gone, unless it was removed in the same batch: then the rows inserted before or after it take its place. When there are no rows at that point (none in the grid, or all of them removed earlier in the same batch), the rows are added at the end, without a warning.
 
 </Prop>
 
