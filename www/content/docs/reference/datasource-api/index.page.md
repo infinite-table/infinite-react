@@ -286,7 +286,7 @@ Not supported with <DPropLink name="lazyLoad" />: in development, [`API005`](/do
 The `position` can be one of the following:
 
 - `start` | `end` - inserts the data at the beginning or end of the data source. In this case, no `primaryKey` is needed.
-- `before` | `after` - inserts the data before or after the data item that has the specified primary key. **In thise case, the `primaryKey` is required.**
+- `before` | `after` - inserts the data before or after the data item that has the specified primary key. **In this case, the `primaryKey` is required.** When the grid has rows but none of them has that primary key, the data isn't added, and development builds warn with [`API006`](/docs/reference/error-codes#API006).
 
 We're intentionally not encouraging inserting at a specified `index`, as the index of rows in the visible viewport can change as the user sorts, filters or groups the data.
 
@@ -314,7 +314,7 @@ Not supported with <DPropLink name="lazyLoad" />: in development, [`API005`](/do
 Just like the <DApiLink name="insertData" /> method, the `position` can be one of the following:
 
 - `start` | `end` - inserts the data at the beginning or end of the data source. In this case, no `primaryKey` is needed. If `nodePath` is provided, `"start"` means insert the data at the start of the children array of that node; `"end"` means insert the data at the end of the children array of that node.
-- `before` | `after` - inserts the data before or after the data item that has the specified primary key / node path. **In thise case, the `primaryKey` or the `nodePath` is required.**
+- `before` | `after` - inserts the data before or after the data item that has the specified primary key / node path. **In this case, the `primaryKey` or the `nodePath` is required.** When the grid has rows but none of them has that primary key, the data isn't added, and development builds warn with [`API006`](/docs/reference/error-codes#API006).
 
 All the data items passed to this method will be inserted (in the order in the array) at the specified position.
 

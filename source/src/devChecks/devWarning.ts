@@ -50,7 +50,8 @@ export type DevWarningCode =
   | 'API002'
   | 'API003'
   | 'API004'
-  | 'API005';
+  | 'API005'
+  | 'API006';
 
 /**
  * A page with a hundred wrong grids gets the message a few times, not a

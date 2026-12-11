@@ -56,6 +56,7 @@ import {
   matchesActiveFilters,
 } from '../defaultFilterFunction';
 import { devWarning } from '../../../devChecks/devWarning';
+import { warnAboutMissingInsertAnchor } from '../../../devChecks/insertChecks';
 import { checkFilterValue } from '../../../devChecks/filterChecks';
 import { now as getNow } from '../../../utils/now';
 
@@ -485,6 +486,12 @@ export function concludeReducer<T>(params: {
     } else {
       mutations = cache?.getMutations();
       treeMutations = cache?.getTreeMutations();
+      if (__DEV_CHECKS__) {
+        const indexer = state.indexer;
+        indexer.onMissingInsertAnchor = (change) =>
+          // the indexer lives as long as the DataSource
+          warnAboutMissingInsertAnchor(indexer, change, debugId);
+      }
       state.originalDataArray = state.indexer.indexArray(
         state.originalDataArray,
         {

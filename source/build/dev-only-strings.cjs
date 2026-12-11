@@ -33,6 +33,8 @@ const STRINGS = [
   'was called for a lazy-loaded DataSource',
   'the grid has no row detail state',
   'a method of the keyboard navigation api for rows was called',
+  // devChecks/insertChecks.ts (API006)
+  'but no row has that primary key, so ',
   // devChecks/gridLayoutChecks.ts (CSS001, LAYOUT001)
   'the CSS file of the grid isn',
   'the grid has no height: it is only ',

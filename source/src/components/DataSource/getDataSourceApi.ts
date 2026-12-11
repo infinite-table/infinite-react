@@ -15,6 +15,7 @@ import { TreeApi, TreeApiImpl } from './TreeApi';
 import { RowDisabledState } from './RowDisabledState';
 import { NodePath } from './TreeExpandState';
 import { DataSourceInsertParam } from './types';
+import { calledWithInsertData } from '../../devChecks/insertChecks';
 import { checkDataChangeWithLazyLoad } from '../../devChecks/lazyLoadChecks';
 
 const DEFAULT_NODE_PATH_WAIT_TIMEOUT = 1000;
@@ -65,6 +66,10 @@ type DataSourceOperation<T> =
       // the insert is being made - so before or after this primaryKey
       primaryKey: any;
       nodePath?: never;
+      // for an insert at the start or the end: the primary key is the first
+      // or last row when it was called, but the rows go at the start or the
+      // end of the rows there are when it is applied
+      edge?: 'start' | 'end';
       metadata: any;
     }
   | {
@@ -143,11 +148,16 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   }
 
   /**
-   * A row added in this batch is not in the data yet, so an update or a
-   * removal of it, made before the batch is committed, could not find it:
-   * the update goes into the row that is added instead, and a removed row is
-   * not added. The rows inserted before or after a removed row take its
-   * place, in the order they would have with the row there.
+   * What onDataMutations reports for the rows added in this batch. They are
+   * not in the data yet, so an update or a removal of one, made before the
+   * batch is committed, has no original data: the update is reported in the
+   * insert of the row, and a row removed is not reported as inserted. The
+   * rows inserted before or after a removed row, before or after it was
+   * removed, are reported in its place, in the order they have with the row
+   * there.
+   *
+   * The rows themselves come from the changes, which the indexer applies in
+   * the order they were made (see DataSourceCache.addChange).
    */
   private applyToRowsAddedInBatch(
     operations: DataSourceOperation<T>[],
@@ -169,24 +179,25 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
       // the inserts made before or after it, once it was added
       anchored: AddedInsert[] | null;
       removed: boolean;
-      // the rows that take the place of a removed row
-      replacedBy: AddedRow[] | null;
     };
     type AddedInsert = {
       operation: Insert;
       rows: AddedRow[];
-      // its rows took the place of the row it was inserted next to
-      moved: boolean;
+      // the row added in this batch it was inserted next to: when that row
+      // is removed, its rows take its place
+      anchor: AddedRow | undefined;
     };
 
     // the rows added so far in the batch, by primary key
     const addedRows = new Map<any, AddedRow>();
+    // the rows added and then removed, by primary key (the last one removed)
+    const removedRows = new Map<any, AddedRow>();
     const result: (DataSourceOperation<T> | AddedInsert)[] = [];
     // after a replace-all, the rows in the data now are gone
     let replacedAll = false;
     // a row in the data is not one of the rows added
-    const addedRow = (primaryKey: any) => {
-      const row = addedRows.get(primaryKey);
+    const addedRow = (primaryKey: any, rows = addedRows) => {
+      const row = rows.get(primaryKey);
       return row && (replacedAll || !this.getDataByPrimaryKey(primaryKey))
         ? row
         : undefined;
@@ -195,11 +206,18 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     for (const operation of operations) {
       if (operation.type === 'replace-all') {
         addedRows.clear();
+        removedRows.clear();
         replacedAll = true;
         result.push(operation);
         continue;
       }
       if (operation.type === 'insert' && !operation.nodePath) {
+        // an insert at the start or the end is not next to a row: its primary
+        // key is the first or last row of the data when it was called
+        const anchor = operation.edge
+          ? undefined
+          : addedRow(operation.primaryKey) ??
+            addedRow(operation.primaryKey, removedRows);
         const insert: AddedInsert = {
           operation,
           rows: operation.array.map((data) => ({
@@ -207,13 +225,9 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
             metadata: operation.metadata,
             anchored: null,
             removed: false,
-            replacedBy: null,
           })),
-          moved: false,
+          anchor,
         };
-        // after a replace-all, the rows inserted go at the end, in the order
-        // of the changes, whatever row they were inserted next to
-        const anchor = replacedAll ? undefined : addedRow(operation.primaryKey);
         if (anchor) {
           (anchor.anchored ??= []).push(insert);
         }
@@ -251,27 +265,7 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
 
         added.removed = true;
         addedRows.delete(primaryKey);
-
-        const anchored = added.anchored;
-        if (anchored) {
-          // as with the row there: the rows inserted before it, in the order
-          // of the calls, then the rows inserted after it, the last call first
-          const replacedBy: AddedRow[] = [];
-          anchored.forEach((insert) => {
-            if (insert.operation.position === 'before') {
-              insert.moved = true;
-              replacedBy.push(...insert.rows);
-            }
-          });
-          for (let i = anchored.length - 1; i >= 0; i--) {
-            const insert = anchored[i];
-            if (insert.operation.position === 'after') {
-              insert.moved = true;
-              replacedBy.push(...insert.rows);
-            }
-          }
-          added.replacedBy = replacedBy;
-        }
+        removedRows.set(primaryKey, added);
       });
 
       if (primaryKeys.length === operation.primaryKeys.length) {
@@ -286,17 +280,36 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     }
 
     // the rows of an insert, a removed row replaced by the rows that take its
-    // place
+    // place: as with the row there, the rows inserted before it, in the order
+    // of the calls, then the rows inserted after it, the last call first
     const rowsOf = (insert: AddedInsert) => {
       const rows: AddedRow[] = [];
-      const stack = insert.rows.slice().reverse();
+      const stack: AddedRow[] = [];
+      const pushRows = (insert: AddedInsert) => {
+        for (let i = insert.rows.length - 1; i >= 0; i--) {
+          stack.push(insert.rows[i]);
+        }
+      };
+      pushRows(insert);
       while (stack.length) {
         const row = stack.pop()!;
         if (!row.removed) {
           rows.push(row);
-        } else if (row.replacedBy) {
-          for (let i = row.replacedBy.length - 1; i >= 0; i--) {
-            stack.push(row.replacedBy[i]);
+          continue;
+        }
+        const anchored = row.anchored;
+        if (!anchored) {
+          continue;
+        }
+        // pushed in reverse, as the stack is read from the end
+        for (let i = 0; i < anchored.length; i++) {
+          if (anchored[i].operation.position === 'after') {
+            pushRows(anchored[i]);
+          }
+        }
+        for (let i = anchored.length - 1; i >= 0; i--) {
+          if (anchored[i].operation.position === 'before') {
+            pushRows(anchored[i]);
           }
         }
       }
@@ -310,7 +323,8 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
         operationsToCommit.push(item);
         return;
       }
-      if (item.moved) {
+      if (item.anchor && item.anchor.removed) {
+        // its rows are in the place of that row
         return;
       }
       // a new array, so the one given to the api is not changed. The rows
@@ -345,6 +359,8 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
       return;
     }
 
+    const changes = operations;
+    // what onDataMutations reports
     operations = this.applyToRowsAddedInBatch(operations);
 
     const currentCache = this.getState().cache;
@@ -454,6 +470,41 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           break;
       }
     });
+
+    if (!isTree) {
+      // the rows come from the changes, applied in the order they were made
+      changes.forEach((change) => {
+        switch (change.type) {
+          case 'replace-all':
+            cache.addChange({ type: 'clear-all' });
+            break;
+          case 'insert':
+            if (!change.nodePath) {
+              cache.addChange({
+                type: 'insert',
+                rows: change.array,
+                position: change.edge ?? change.position,
+                primaryKey: change.primaryKey,
+              });
+            }
+            break;
+          case 'update':
+            change.primaryKeys?.forEach((primaryKey, index) => {
+              cache.addChange({
+                type: 'update',
+                primaryKey,
+                data: change.array[index] as Partial<T>,
+              });
+            });
+            break;
+          case 'delete':
+            change.primaryKeys?.forEach((primaryKey) => {
+              cache.addChange({ type: 'delete', primaryKey });
+            });
+            break;
+        }
+      });
+    }
 
     // this.actions.originalLazyGroupDataChangeDetect = getChangeDetect();
     this.actions.cache = cache;
@@ -1101,7 +1152,11 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     if (__DEV_CHECKS__) {
       checkDataChangeWithLazyLoad(this, this.getState(), 'insertData');
     }
-    return this.insertDataArray([data], options);
+    return this.insertDataArray(
+      // the development warning API006 names the method that was called
+      __DEV_CHECKS__ ? calledWithInsertData([data]) : [data],
+      options,
+    );
   };
 
   insertDataArray = (data: T[], options: DataSourceInsertParam) => {
@@ -1183,6 +1238,10 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           metadata: options?.metadata,
           primaryKey,
           nodePath,
+          edge:
+            options.position === 'start' || options.position === 'end'
+              ? options.position
+              : undefined,
         });
 
     if (options?.flush) {

@@ -356,6 +356,18 @@ Make the change where the data comes from, then give <DataSourcePropLink name="r
 
 </Prop>
 
+<Prop name="API006">
+
+> A row inserted next to a row that isn't there was not added.
+
+<DApiLink name="insertData" /> and <DApiLink name="insertDataArray" /> with `position: 'before'` or `'after'` insert the rows next to the row with the given `primaryKey`. When no row has that primary key, the rows aren't added.
+
+Check the key, and its type: the number `1` and the string `"1"` are different keys. To add rows that don't go next to a row, use `position: 'start'` or `'end'`.
+
+It is checked when the changes are applied, at the end of the batch, so a row added earlier in the same batch is there. A row removed by an earlier call is gone, unless it was removed in the same batch: then the rows inserted before or after it take its place. When there are no rows at that point (none in the grid, or all of them removed earlier in the same batch), the rows are added at the end, without a warning.
+
+</Prop>
+
 <Prop name="EXPORT001">
 
 > The export has more rows than an Excel sheet holds: 1,048,576, the header rows included.
