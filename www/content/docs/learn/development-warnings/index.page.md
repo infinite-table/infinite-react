@@ -60,7 +60,7 @@ A warning is written once for each grid, data source, column or prop it is about
 - [`API002`](/docs/reference/error-codes#API002): `getSelectedPrimaryKeys` was called for a lazy-loaded DataSource.
 - [`API003`](/docs/reference/error-codes#API003): a method of the row detail api did nothing: the grid has no row detail state.
 - [`API004`](/docs/reference/error-codes#API004): a method of the keyboard navigation api for rows was called while the grid navigates cells.
-- [`API005`](/docs/reference/error-codes#API005): a method that adds or removes rows, like `addData` or `removeData`, was called for a lazy-loaded DataSource, so no row changed.
+- [`API005`](/docs/reference/error-codes#API005): a method that adds or removes rows, like `addData` or `removeData`, was called for a lazy-loaded DataSource, so no row changed. In a tree, any method that changes the data warns too.
 
 </FrameworkContent>
 
@@ -103,7 +103,7 @@ A warning is written once for each grid, data source, column or prop it is about
 - [`API002`](/docs/reference/error-codes#API002): `getSelectedPrimaryKeys` was called for a lazy-loaded DataSource.
 - [`API003`](/docs/reference/error-codes#API003): a method of the row detail api did nothing: the grid has no row detail state.
 - [`API004`](/docs/reference/error-codes#API004): a method of the keyboard navigation api for rows was called while the grid navigates cells.
-- [`API005`](/docs/reference/error-codes#API005): a method that adds or removes rows, like `addData` or `removeData`, was called for a lazy-loaded DataSource, so no row changed.
+- [`API005`](/docs/reference/error-codes#API005): a method that adds or removes rows, like `addData` or `removeData`, was called for a lazy-loaded DataSource, so no row changed. In a tree, any method that changes the data warns too.
 
 </FrameworkContent>
 

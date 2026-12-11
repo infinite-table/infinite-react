@@ -106,6 +106,8 @@ For setting the enable/disable state for a row by its primary key, see the <DApi
 
 > Replaces all data in the DataSource with the provided data.
 
+Not supported with <DPropLink name="lazyLoad" />: in development, [`API005`](/docs/reference/error-codes#API005) says so.
+
 Clears the current data array in the `<DataSource />` and replaces it with the provided data.
 
 When calling this, if there are pending data mutations, they will be discarded.
@@ -117,6 +119,8 @@ See related <DApiLink name="clearAllData" /> method.
 <Prop name="clearAllData" type="() => Promise">
 
 > Clears all data in the DataSource.
+
+Not supported with <DPropLink name="lazyLoad" />: in development, [`API005`](/docs/reference/error-codes#API005) says so.
 
 See related <DApiLink name="replaceAllData" /> method.
 
