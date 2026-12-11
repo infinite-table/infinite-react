@@ -113,7 +113,7 @@ When <PropLink name="groupRenderStrategy">groupRenderStrategy="multi-column"</Pr
 
  <Note>
 
-In both single and multi group column render strategy, you can use the <PropLink name="columns.sortable" /> property to override the default behavior.
+In both single and multi group column render strategy, you can use the <PropLink name="columns.defaultSortable" /> property to override the default behavior.
 
  </Note>
 

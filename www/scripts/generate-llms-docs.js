@@ -2,6 +2,11 @@
 //   - public/docs/**/<page>.md    one markdown file per docs page: the page's
 //                                 address + `.md` (a section's page is also
 //                                 at <section>/index.md)
+//   - public/docs/releases/index.md  the complete changelog: the full notes
+//                                 of every release under `## <version>`,
+//                                 those with a page of their own included
+//                                 (installed copies of the infinite-dev
+//                                 skill read it by those headings)
 //   - public/vue/docs/**/<page>.md the Vue version of each page that has one
 //                                 (and so on for every framework of
 //                                 www/frameworks.json, under its prefix)
@@ -33,7 +38,16 @@ const BASE_URL = docsVersion.siteOrigin;
 /** The blog is only on the latest site. */
 const BLOG_URL = docsVersion.latestOrigin;
 
-const siteContent = require(path.join(WWW_DIR, 'src/.gen/index.json'));
+// the index of the releases gets the full notes of the releases that have
+// their own page (`withReleasesIndex` in `main`)
+let siteContent = require(path.join(WWW_DIR, 'src/.gen/index.json'));
+
+/**
+ * src/utils/docsReleases.ts (loaded in `main`): the releases that have a
+ * page, and where a `<ReleaseLink version>` goes.
+ */
+let releases = null;
+let docsReleases = null;
 
 /** The version of the library that the docs are written for. */
 const VERSION = docsVersion.version;
@@ -93,22 +107,10 @@ function frameworkSibling(fileAbsolutePath, framework) {
   return sibling || null;
 }
 
-// maps MDX link components to the reference page they link into
-const LINK_COMPONENTS = {
-  PropLink: '/docs/reference/infinite-table-props',
-  DataSourcePropLink: '/docs/reference/datasource-props',
-  DPropLink: '/docs/reference/datasource-props',
-  ApiLink: '/docs/reference/api',
-  DApiLink: '/docs/reference/datasource-api',
-  TreeApiLink: '/docs/reference/tree-api',
-  ColumnApiLink: '/docs/reference/column-api',
-  CellApiLink: '/docs/reference/cell-selection-api',
-  RowDetailApiLink: '/docs/reference/row-detail-api',
-  KeyNavApiLink: '/docs/reference/keyboard-navigation-api',
-  HookLink: '/docs/reference/hooks',
-  TypeLink: '/docs/reference/type-definitions',
-  ExportLink: '/docs/reference/export-functions',
-};
+// The typed links: a component, the reference page it links into and the
+// attribute with the entry's name (src/utils/docsReferenceLinks.ts, loaded
+// in `main`). `<ReleaseLink>` is written apart: it links to a page.
+let LINK_COMPONENTS = {};
 
 // the link components whose name a page of another framework may spell
 // differently (src/utils/docsReferenceNames.ts)
@@ -139,6 +141,8 @@ const STRIP_WRAPPERS = [
   // docs-kit demo cards (<DemoTitle> becomes an "Example" heading below)
   'Demo',
   'DemoDescription',
+  // the summary a release page starts with
+  'ReleaseSummary',
 ];
 
 // components removed entirely (interactive/visual only, no text value)
@@ -289,13 +293,29 @@ function transformProse(text, framework, routePath) {
 
   // <PropLink name="x" /> | <PropLink name="x">label</PropLink> | <PropLink>x</PropLink>
   //   -> [`x`](https://infinite-table.com/docs/reference/...#x)
-  Object.entries(LINK_COMPONENTS).forEach(([cmp, refPath]) => {
-    const url = `${BASE_URL}${refPath}`;
+  // <ReleaseLink version="10.2.1" /> -> [10.2.1](/docs/releases#10-2-1), or
+  // the release's own page
+  result = result.replace(
+    new RegExp(
+      `<ReleaseLink\\b${ATTRS}(?:/>|>([\\s\\S]*?)</ReleaseLink>)`,
+      'g',
+    ),
+    (_all, attrs, children) => {
+      const version = getAttr(attrs, 'version');
+      const href = version && docsReleases.releaseHref(version, releases);
+      const label = (children || '').trim() || version;
+      return href ? `[${label}](${href})` : label || '';
+    },
+  );
+
+  Object.entries(LINK_COMPONENTS).forEach(([cmp, link]) => {
+    const url = `${BASE_URL}${link.page}`;
+    const nameAttr = link.attribute || 'name';
 
     result = result.replace(
       new RegExp(`<${cmp}\\b${ATTRS}/>`, 'g'),
       (_all, attrs) => {
-        const name = getAttr(attrs, 'name');
+        const name = getAttr(attrs, nameAttr);
         return name
           ? `[\`${linkLabel(cmp, name, framework)}\`](${url}#${name})`
           : '';
@@ -305,7 +325,7 @@ function transformProse(text, framework, routePath) {
     result = result.replace(
       new RegExp(`<${cmp}\\b${ATTRS}>([\\s\\S]*?)</${cmp}>`, 'g'),
       (_all, attrs, children) => {
-        const name = getAttr(attrs, 'name') || children.trim();
+        const name = getAttr(attrs, nameAttr) || children.trim();
         let label = children.trim() || name;
         const framed = linkLabel(cmp, name, framework);
         if (label === name && framed !== name) {
@@ -504,7 +524,9 @@ function pageToMarkdown(route, framework) {
     header.push('', `> ${description}`);
   }
   const metaLines = [];
-  if (date) {
+  if (docsReleases.isReleasePath(route.routePath)) {
+    metaLines.push(date ? `Released: ${formatDate(date)}` : 'Not released yet');
+  } else if (date) {
     metaLines.push(`Published: ${formatDate(date)}`);
   }
   if (author) {
@@ -771,8 +793,16 @@ Promise.all([
   import('../src/utils/docsFrameworksRegistry.ts'),
   import('../src/utils/docsReferenceNames.ts'),
   import('../src/utils/agentPrompt.ts'),
+  import('../src/utils/docsReferenceLinks.ts'),
+  import('../src/utils/docsReleases.ts'),
 ])
-  .then(([code, frameworkPages, registry, names, agent]) => {
+  .then(([code, frameworkPages, registry, names, agent, links, releaseNotes]) => {
+    docsReleases = releaseNotes;
+    releases = releaseNotes.withReleasesIndex(siteContent, 'full');
+    siteContent = releases.content;
+    const { ReleaseLink: _releaseLink, ...referenceLinks } =
+      links.DOCS_REFERENCE_LINKS;
+    LINK_COMPONENTS = referenceLinks;
     referenceNames = names;
     agentPrompt = agent.agentPrompt;
     LICENSE_LINE = agent.LICENSE_LINE;

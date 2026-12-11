@@ -478,6 +478,51 @@ a > .docs-code-inline {
   font-size: 15px;
 }
 
+/* ---- the summary of a release (components/MDX/ReleaseSummary.tsx) -------- */
+
+.docs-release {
+  margin: 16px 0 32px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-left: 2px solid var(--accent);
+  border-radius: 2px;
+  background: var(--surface);
+  font-size: 15px;
+  line-height: 1.6;
+  --text-paragraph: 15px;
+}
+.docs-release__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+  font: 600 11px/1.6 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.docs-release__counts {
+  opacity: 0.75;
+}
+.docs-release__unreleased {
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+.docs-article .docs-release [role='paragraph'],
+.docs-article .docs-release li {
+  font-size: 15px;
+}
+.docs-release__summary > :first-child {
+  margin-top: 0;
+}
+.docs-release__summary > :last-child {
+  margin-bottom: 0;
+}
+.docs-release__more {
+  margin-top: 10px;
+}
+
 /* ---- the list of features (components/MDX/DocsFeatures.tsx) -------------- */
 
 .docs-features {

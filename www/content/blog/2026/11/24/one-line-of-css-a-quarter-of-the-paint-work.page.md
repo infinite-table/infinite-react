@@ -6,7 +6,7 @@ author: radu
 tags: performance, benchmark, css
 ---
 
-[Infinite Table 10.2.1](/docs/releases#10-2-1) changes one line of CSS. The element that scrolls the body of the grid used to have `position: fixed`; now it has `position: absolute`. It sits in exactly the same place on the screen, and nothing about how the grid looks or behaves changes.
+<ReleaseLink version="10.2.1">Infinite Table 10.2.1</ReleaseLink> changes one line of CSS. The element that scrolls the body of the grid used to have `position: fixed`; now it has `position: absolute`. It sits in exactly the same place on the screen, and nothing about how the grid looks or behaves changes.
 
 What changes is the work the browser does while you scroll. With `fixed`, Chrome re-recorded the paint of almost every visible cell on every frame. With `absolute`, it paints only the cells whose content changed.
 

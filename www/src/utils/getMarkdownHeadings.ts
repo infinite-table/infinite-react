@@ -1,4 +1,4 @@
-import { toHashUrl } from './toHashUrl';
+import { toHashUrl } from './toHashUrl.ts';
 
 export type TocHeading = {
   url: string;

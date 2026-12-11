@@ -14,7 +14,7 @@ import { Page, type RouteItem } from '@www/components/Layout/Page';
 import { Toc } from '@www/components/Layout/Toc';
 import PageHeading from '@www/components/PageHeading';
 import { renderMarkdownPage } from '@www/components/renderMarkdownPage';
-import { siteContent } from '@www/content';
+import { siteContent, siteReleases } from '@www/content';
 import sidebarLearn from '@www/sidebarLearn.json';
 import sidebarReference from '@www/sidebarReference.json';
 import sidebarReleases from '@www/sidebarReleases.json';
@@ -113,7 +113,14 @@ export async function DocsRoutePage(props: {
     sidebar = sidebarReference;
   }
   if (neutralPath.startsWith('/docs/releases')) {
-    sidebar = sidebarReleases;
+    // the index, then the releases that have a page, newest first
+    sidebar = [
+      ...sidebarReleases,
+      ...siteReleases.releases.map((release) => ({
+        title: release.version,
+        path: release.path,
+      })),
+    ];
   }
   const isReference = sidebar === sidebarReference;
   // without the sections written for the other framework

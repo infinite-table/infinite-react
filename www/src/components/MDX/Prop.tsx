@@ -188,6 +188,20 @@ export const ExportLink = (props: ReferenceLinkProps<string>) => (
 
 ExportLink.displayName = 'ExportLink';
 
+/** `<ErrorCodeLink code="API006" />`: an entry of the Error Codes page. */
+export const ErrorCodeLink = ({
+  code,
+  ...props
+}: Omit<ReferenceLinkProps<string>, 'name' | 'code'> & { code: string }) => (
+  <ReferenceLink
+    defaultPath="/docs/reference/error-codes"
+    name={code}
+    {...props}
+  />
+);
+
+ErrorCodeLink.displayName = 'ErrorCodeLink';
+
 export const ApiLink = (
   props: ReferenceLinkProps<keyof DataSourceApi<any>>,
 ) => <ReferenceLink defaultPath="/docs/reference/api" {...props} />;

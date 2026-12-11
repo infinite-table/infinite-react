@@ -10,7 +10,7 @@ import remarkMdx from 'remark-mdx';
 import remarkGfm from 'remark-gfm';
 
 import { useMDXComponents } from '../../content/new-mdx-components';
-import { siteContent } from '@www/content';
+import { siteContent, siteReleases } from '@www/content';
 
 import snippetTransformer from '@www/utils/markdownSnippetTransformer';
 import {
@@ -29,7 +29,12 @@ import {
   docsFramework,
   docsFrameworkSiblings,
 } from '@www/utils/docsFrameworksRegistry';
-import markdownLinkChecker from '@www/utils/markdownLinkChecker';
+import { docsLinkCheck } from '@www/utils/docsLinkResolver';
+import { DOCS_LINK_ATTRIBUTES } from '@www/utils/docsReferenceLinks';
+import {
+  isReleasesPath,
+  releaseProblemsMessage,
+} from '@www/utils/docsReleases';
 import markdownPropLinkChecker from '@www/utils/markdownPropLinkChecker';
 import remarkMilestonePlugin from '@www/components/remarkMilestone';
 import type { JSX } from 'react';
@@ -89,6 +94,15 @@ export async function renderMarkdownPage(options: {
     );
   }
 
+  // the pages of the releases are written to a template
+  // (src/utils/docsReleases.ts): one that doesn't follow it fails the build
+  if (isReleasesPath(fileInfo.routePath)) {
+    const problems = releaseProblemsMessage(fileInfo.routePath, siteReleases);
+    if (problems) {
+      throw new Error(problems);
+    }
+  }
+
   const mdxComponents = useMDXComponents(fileInfo, framework);
 
   const contentWithoutComments = fileInfo.content.replace(
@@ -102,9 +116,10 @@ export async function renderMarkdownPage(options: {
       remarkPlugins: [
         remarkGfm,
         remarkMdx,
-        markdownLinkChecker({
-          fileInfo,
-        }),
+        // dead links fail the build, before the plugins below rewrite them:
+        // a page or an #anchor that doesn't exist, a typed link
+        // (<PropLink name="x" />) to an entry its reference page doesn't have
+        docsLinkCheck(fileInfo),
         // `@infinite-table/infinite-react` in prose, inline code and link URLs
         remarkFrameworkText({
           replacements:
@@ -121,7 +136,7 @@ export async function renderMarkdownPage(options: {
           frameworks: docsFrameworks,
           framework,
           hasPage: docsHasPage,
-          jsxAttributes: { YouWillLearnCard: ['path'] },
+          jsxAttributes: DOCS_LINK_ATTRIBUTES,
           file: fileInfo.fileAbsolutePath,
           // relative links (`[root API](api)`) whose page has no version in
           // this framework go to the React page too (the URLs have no

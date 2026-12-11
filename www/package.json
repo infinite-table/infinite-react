@@ -37,6 +37,7 @@
     "///tsc:angular": "/// the Angular demos and snippets, templates included (strictTemplates), with the Angular compiler and TypeScript of ../source - www stays on its own TypeScript",
     "tsc:angular": "pnpm -C ../source exec ngc -p ../www/tsconfig.angular.json",
     "check:demos": "node scripts/check-demos.mjs",
+    "check:links": "node scripts/check-links.mjs",
     "check:pages": "node scripts/check-pages.mjs",
     "//": "http://localhost:3002/api/employees?_start=0&_limit=10",
     "serve:data": "mkdir -p .logs && node ../scripts/with-ports.mjs --replace data nodemon serve-data.js 2>&1 | tee .logs/serve-data.log",
