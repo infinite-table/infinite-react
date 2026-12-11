@@ -378,6 +378,56 @@ describe('updateData with lazyLoad', () => {
     expect(dataSourceApi.getDataByPrimaryKey(55)).toBe(null);
   });
 
+  test('a change made while the rows load again after a sort change is not applied, even to a row still shown', async () => {
+    // the server answers when the test says so
+    const calls: { params: any; resolve: (value: any) => void }[] = [];
+    const data = jest.fn(
+      (params: any) =>
+        new Promise<any>((resolve) => {
+          calls.push({ params, resolve });
+        }),
+    );
+    const answerAll = async () => {
+      calls.splice(0).forEach(({ params, resolve }) => {
+        const sorted =
+          params.sortInfo?.[0]?.dir === -1 ? [...ALL_ROWS].reverse() : ALL_ROWS;
+        const start = params.lazyLoadStartIndex ?? 0;
+        resolve({
+          data: sorted.slice(start, start + BATCH).map((row) => ({ ...row })),
+          totalCount: ALL_ROWS.length,
+        });
+      });
+      await wait(80);
+    };
+
+    const { dataSourceApi, rerender } = await renderGrid({
+      data,
+      lazyLoad: { batchSize: BATCH },
+      sortInfo: null,
+    });
+    await answerAll();
+    expect(nameAt(2)).toBe('row 2');
+
+    // the sort changes: until the sorted rows arrive, the grid shows the
+    // rows it had, and none of them is found
+    await rerender({ sortInfo: [{ field: 'id', dir: -1 }] });
+    expect(nameAt(2)).toBe('row 2');
+    expect(dataSourceApi.getDataByPrimaryKey(3)).toBe(null);
+    await act(async () => {
+      await dataSourceApi.updateData({ id: 3, name: 'changed' });
+    });
+    await wait();
+    expect(nameAt(2)).toBe('row 2');
+
+    await answerAll();
+    expect(nameAt(2)).toBe('row 97');
+    expect(
+      getDataSourceState().dataArray.filter(
+        (rowInfo: any) => rowInfo.data?.name === 'changed',
+      ),
+    ).toEqual([]);
+  });
+
   test('with lazyLoad without a batchSize', async () => {
     const { dataSourceApi } = await renderGrid({
       data: serverData(),
