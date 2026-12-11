@@ -8,6 +8,7 @@ export const DEV_HINTS = {
   tag: (component: 'DataSource' | 'InfiniteTable') => `<${component}>`,
   keepTheValue: (prop: string, _callback: string) =>
     `use v-model:${prop}, or listen to "update:${prop}" and update "${prop}" with the value it gets`,
+  bind: (prop: string, value: string) => `:${prop}="${value}"`,
   keepTheSame: (what: string) =>
     `Create ${what} in the script, not in the template, so that every render passes the same object.`,
 };
