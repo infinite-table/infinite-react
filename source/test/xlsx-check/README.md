@@ -9,7 +9,7 @@ we didn't write, since our own reader could share a mistake with our writer.
 | ------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. jest specs       | `src/utils/xlsx/*.jestspec.ts`, `src/components/InfiniteTable/export/*.jestspec.ts` | The writer and the export model, with no browser: each spec writes a file and reads it back with our test reader (`src/utils/xlsx/testing/readXlsx.ts`). Includes property specs (fast-check) over random grid setups, and specs on a mounted Vue and Angular grid. |
 | 2. Playwright specs | `examples/src/pages/tests/export/*.spec.ts`                                         | Real grids in React, Vue and Angular (one page per framework for each spec): the file the Export button downloads against what the grid shows on screen.                                                                                                            |
-| 3. File checks      | this folder, CI jobs `export-file-checks` and `export-libreoffice`                  | Every file layers 1 and 2 produce, read by Microsoft's Open XML SDK validator, openpyxl, calamine and LibreOffice (formulas recalculated, PivotTables built).                                                                                                       |
+| 3. File checks      | this folder, in every release and in the workflow `export-file-checks.yml`          | Every file layers 1 and 2 produce, read by Microsoft's Open XML SDK validator, openpyxl, calamine and LibreOffice (formulas recalculated, PivotTables built).                                                                                                       |
 | 4. Google Sheets    | `google-sheets/`, the nightly workflow `export-google-sheets.yml`                   | The files of layer 1, imported into Google Sheets and read back.                                                                                                                                                                                                    |
 
 **How the layers are tied together:** a spec of layer 1 or 2 that produces a
@@ -160,15 +160,21 @@ Without credentials the script prints a notice and exits 0.
 
 ## In CI
 
-- `ci.yml`, job `run-tests`: the Playwright run saves its fixtures and
-  uploads them as the `export-page-fixtures` artifact.
-- `ci.yml`, job `export-file-checks` (after `run-tests`): writes the jest
-  fixtures, adds the Playwright ones, uploads them all as the
-  `export-fixtures` artifact (downloadable from the run's page), then runs
-  the validator and the readers. It is not part of `ci:test:build` /
-  `ci:test:run`, which the release workflow runs.
-- `ci.yml`, job `export-libreoffice`: the two LibreOffice checks below, on
-  that artifact.
+The file checks don't run on every push (`ci.yml`), where they took a third
+of the run. They are the steps of one action,
+`.github/actions/export-file-checks`: the validator, the readers, then the
+two LibreOffice checks below, on a folder of fixtures.
+
+- `release.yml`: every release runs them before it publishes anything. Its
+  Playwright run saves its fixtures, a jest run adds the others, and they are
+  uploaded as the `export-fixtures` artifact (downloadable from the run's
+  page). When LibreOffice can't be installed (an unreachable Ubuntu mirror)
+  its two checks are skipped with a warning, and the release goes on.
+- `export-file-checks.yml`: the same, on any branch. It runs by hand
+  (`gh workflow run export-file-checks.yml --ref <branch>`, e.g. for a change
+  to the export before it is released) and on a push that changes this folder
+  or the action. It only runs the export specs of the test pages
+  (`ci:test:export` in `examples`).
 - `export-google-sheets.yml`: nightly and by hand, never on pull requests. It
   signs in to Google through workload identity federation, with no stored
   key, configured by three repository variables
@@ -211,9 +217,8 @@ every formula cell (the SUBTOTALs of group rows and the Grand Total row,
 formulas returned from `cell`) computes the value the file caches, and that
 plain numbers are unchanged. A canary file with a wrong cached value runs
 first; if it comes back unchanged, the recalculation setting didn't take
-effect and the check stops. CI runs it as the `export-libreoffice` job, on the
-fixtures artifact of `export-file-checks`. Locally it needs `soffice` on the
-PATH (or LibreOffice.app on macOS).
+effect and the check stops. CI runs it in the `export-file-checks` action (see
+"In CI"). Locally it needs `soffice` on the PATH (or LibreOffice.app on macOS).
 
 It then has LibreOffice re-save every fixture that has an outline as `.xlsx`
 and reads which rows are hidden in the result: they must be the rows the file
@@ -236,7 +241,7 @@ items LibreOffice has collapsed must be the file's collapsed ones, and the
 first row field must show its items in the file's order; the values under a
 collapsed item aren't shown, and aren't asked for.
 
-CI runs it in the `export-libreoffice` job, which installs
+CI runs it in the `export-file-checks` action, which installs
 `libreoffice-script-provider-python` for the macro. Locally:
 
 ```sh

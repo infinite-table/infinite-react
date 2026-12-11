@@ -1,0 +1,40 @@
+# Chromium for the Playwright specs of the examples folder, from the cache
+# when this Playwright version was installed before. Needs the dependencies.
+#
+# `playwright install-deps` is left out: on the runner image Chromium's
+# libraries are already installed, the tests do not compare screenshots, and
+# the step took between 30 seconds and 2 minutes of apt downloads.
+name: 'Playwright Chromium'
+description: 'Installs the Chromium of the Playwright version in examples, cached'
+
+runs:
+  using: 'composite'
+
+  steps:
+    - name: Get installed Playwright version
+      id: version
+      shell: bash
+      working-directory: examples
+      run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    - name: Restore cached browser binaries for Playwright
+      id: restore
+      uses: actions/cache/restore@v5
+      with:
+        path: '~/.cache/ms-playwright'
+        key: '${{ runner.os }}-playwright-${{ steps.version.outputs.version }}'
+
+    - name: Install Playwright browsers
+      # this will not download anything if the previous step found a cached browser binary
+      shell: bash
+      working-directory: examples
+      run: pnpm exec playwright install chromium
+      env:
+        CI: 'true'
+
+    - name: Save browser binaries for Playwright
+      if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: '~/.cache/ms-playwright'
+        key: '${{ runner.os }}-playwright-${{ steps.version.outputs.version }}'

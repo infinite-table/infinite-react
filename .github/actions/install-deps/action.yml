@@ -1,0 +1,32 @@
+# Node, pnpm and the dependencies of every folder. Needs the checkout first.
+name: 'Install dependencies'
+description: 'Sets up pnpm and Node, then installs the dependencies of every folder'
+
+inputs:
+  node-version:
+    description: The Node version
+    required: false
+    default: 24.x
+
+runs:
+  using: 'composite'
+
+  steps:
+    # pnpm, in the version of the root package.json's "packageManager"
+    - uses: pnpm/action-setup@v6
+      with:
+        cache: true
+        cache_dependency_path: |
+          pnpm-lock.yaml
+          source/pnpm-lock.yaml
+          examples/pnpm-lock.yaml
+          www/pnpm-lock.yaml
+    - uses: actions/setup-node@v5
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    # the root's postinstall installs every folder (scripts/install-all.mjs),
+    # each from its own pnpm-lock.yaml
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile

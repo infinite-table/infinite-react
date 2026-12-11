@@ -1,0 +1,97 @@
+# Checks the .xlsx files the export writes with tools we didn't write
+# (source/test/xlsx-check/README.md): Microsoft's Open XML SDK validator,
+# openpyxl and calamine read every fixture, then LibreOffice recalculates
+# every SUBTOTAL and formula and builds every native PivotTable.
+#
+# The fixtures are written before this runs: by the jest specs and by the
+# Playwright export specs, with EXPORT_FIXTURES_DIR set.
+#
+# Used by the release (release.yml, before anything is published) and by
+# export-file-checks.yml. Each check runs even when an earlier one failed, so
+# one run reports them all.
+name: 'Export file checks'
+description: 'Reads the export fixtures with the Open XML SDK, openpyxl, calamine and LibreOffice'
+
+inputs:
+  fixtures-dir:
+    description: The folder with the export fixtures
+    required: true
+
+runs:
+  using: 'composite'
+
+  steps:
+    # the release commits whatever is in the checkout (git add -A), so the
+    # checks must not leave files in it: compared at the end
+    - name: Note the state of the checkout
+      shell: bash
+      run: git status --porcelain > "$RUNNER_TEMP/export-file-checks.status-before"
+
+    - uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '9.0.x'
+
+    - name: Validate with the Open XML SDK
+      shell: bash
+      run: dotnet run -c Release --project source/test/xlsx-check/validator -- "$FIXTURES_DIR"
+      env:
+        FIXTURES_DIR: ${{ inputs.fixtures-dir }}
+
+    - uses: actions/setup-python@v7
+      if: ${{ !cancelled() }}
+      with:
+        python-version: '3.13'
+        cache: pip
+        cache-dependency-path: source/test/xlsx-check/readers/requirements.txt
+
+    - name: Read with openpyxl and calamine
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        python -m pip install -r source/test/xlsx-check/readers/requirements.txt
+        python -m pytest -p no:cacheprovider source/test/xlsx-check/readers --fixtures-dir="$FIXTURES_DIR"
+      env:
+        FIXTURES_DIR: ${{ inputs.fixtures-dir }}
+        PYTHONDONTWRITEBYTECODE: '1'
+
+    - name: Install LibreOffice Calc
+      id: libreoffice
+      if: ${{ !cancelled() }}
+      shell: bash
+      # An unreachable Ubuntu mirror must not fail a release (a DNS outage
+      # failed two release runs): without LibreOffice its two checks are
+      # skipped with a warning, and the checks above still count.
+      run: |
+        # the script provider runs the PivotTable check inside LibreOffice
+        if sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc libreoffice-script-provider-python; then
+          echo "installed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "installed=false" >> "$GITHUB_OUTPUT"
+          echo "::warning title=LibreOffice checks skipped::LibreOffice could not be installed, so the export's formulas and PivotTables were not checked in it"
+        fi
+
+    - name: Recalculate the fixtures in LibreOffice
+      if: ${{ !cancelled() && steps.libreoffice.outputs.installed == 'true' }}
+      shell: bash
+      run: python source/test/xlsx-check/libreoffice/check.py "$FIXTURES_DIR"
+      env:
+        FIXTURES_DIR: ${{ inputs.fixtures-dir }}
+        PYTHONDONTWRITEBYTECODE: '1'
+
+    - name: Build the PivotTables in LibreOffice
+      if: ${{ !cancelled() && steps.libreoffice.outputs.installed == 'true' }}
+      shell: bash
+      run: python source/test/xlsx-check/libreoffice/pivots.py "$FIXTURES_DIR"
+      env:
+        FIXTURES_DIR: ${{ inputs.fixtures-dir }}
+        PYTHONDONTWRITEBYTECODE: '1'
+
+    - name: The checks left the checkout as it was
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        git status --porcelain > "$RUNNER_TEMP/export-file-checks.status-after"
+        if ! diff "$RUNNER_TEMP/export-file-checks.status-before" "$RUNNER_TEMP/export-file-checks.status-after"; then
+          echo "::error::The export file checks changed files in the checkout (listed above)"
+          exit 1
+        fi
