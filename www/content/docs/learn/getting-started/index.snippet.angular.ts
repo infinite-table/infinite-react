@@ -24,10 +24,19 @@ import type {
 import type { ApplicationConfig } from '@angular/core';
 import { provideInfiniteTable } from '@infinite-table/infinite-angular';
 
+// from an environment variable when you build, not from the code. The value
+// of a define is used as code, so the key goes in quotes:
+//   ng build --define "INFINITE_LICENSE_KEY='$INFINITE_LICENSE_KEY'"
+// ng serve takes the same --define. Without it, the grid shows the
+// "Powered by Infinite Table" footer.
+declare const INFINITE_LICENSE_KEY: string;
+const licenseKey =
+  typeof INFINITE_LICENSE_KEY === 'string' ? INFINITE_LICENSE_KEY : undefined;
+
 export const appConfig: ApplicationConfig = {
   providers: [
     // #highlight the license key, for every grid of the application
-    provideInfiniteTable({ licenseKey: 'your-license-key' }),
+    provideInfiniteTable({ licenseKey }),
   ],
 };
 //#endregion

@@ -18,8 +18,11 @@
  *   here) are in the file, and gone once an app's optimized build has defined
  *   `ngDevMode` as false: that only works when the flag is replaced at every
  *   use
+ * - the README has the notes for coding agents at the end of its "Coding
+ *   agents" section, and index.d.ts starts with them
+ *   (build/agent-context.cjs)
  *
- * Runs as the last step of `npm run build:angular`.
+ * Runs in `npm run build:angular`, after the README is copied.
  */
 const fs = require('fs');
 const path = require('path');
@@ -29,6 +32,7 @@ const esbuild = require('esbuild');
 const devOnlyStrings = require('./build/dev-only-strings.cjs')({
   angular: true,
 });
+const { checkAgentContext } = require('./build/agent-context.cjs');
 
 const outFolder = path.resolve(
   __dirname,
@@ -187,6 +191,8 @@ if (exportedNames.size) {
   }
 }
 
+problems.push(...checkAgentContext(outFolder));
+
 if (problems.length) {
   console.error(
     `${path.relative(__dirname, outFolder)} is not a valid Angular package:\n` +
@@ -195,13 +201,11 @@ if (problems.length) {
   process.exit(1);
 }
 
+const peerImports = [...importSpecifiers].join(', ');
 console.log(
-  `${path.relative(
-    __dirname,
-    outFolder,
-  )}: partial-compiled FESM, peer imports only (${[...importSpecifiers].join(
-    ', ',
-  )}), Ivy type declarations.`,
+  `${path.relative(__dirname, outFolder)}: partial-compiled FESM, ` +
+    `peer imports only (${peerImports}), Ivy type declarations, ` +
+    'the notes for agents in the README and at the top of the types.',
 );
 
 // a consumer app compiled with strict templates against the built package

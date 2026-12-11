@@ -20,7 +20,10 @@
 //   (`skipLibCheck: false`), for `import` and for `require`, and every value
 //   in it is exported by the files;
 // - TypeScript finds the CSS files that apps import (TS2882 since
-//   TypeScript 6).
+//   TypeScript 6);
+// - the README has the notes for coding agents at the end of its "Coding
+//   agents" section, and the type files start with them
+//   (build/agent-context.cjs).
 //
 // Runs as a step of `build` and `build:vue`. The Angular package has one file
 // and its own checks: check-angular-package.cjs.
@@ -33,6 +36,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import agentContext from './agent-context.cjs';
 import getDevOnlyStrings from './dev-only-strings.cjs';
 
 const devOnlyStrings = getDevOnlyStrings({ angular: false });
@@ -540,6 +544,12 @@ for (const { label, file, options } of TYPE_CASES) {
   );
 }
 
+// ---- 6. what a coding agent reads first: the README and the types
+
+for (const problem of agentContext.checkAgentContext(packageDir)) {
+  check(false, problem);
+}
+
 // ----
 
 const folder = path.relative(sourceRoot, packageDir);
@@ -554,5 +564,7 @@ console.log(
   `${folder}: ${Object.keys(NODE_FILES).length} paths resolve, ` +
     `${devOnlyStrings.length} development-only messages in the development build only, ` +
     `one copy of the grid and the same HTML in ${CASES.length} setups, ` +
-    `the types compile with skipLibCheck: false and their values are exported, the CSS imports type-check.`,
+    `the types compile with skipLibCheck: false and their values are exported, ` +
+    `the CSS imports type-check, ` +
+    `the notes for agents in the README and at the top of the types.`,
 );
