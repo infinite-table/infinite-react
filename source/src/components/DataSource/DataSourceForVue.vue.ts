@@ -32,6 +32,7 @@ import type {
 } from './types';
 import { useGetMasterDetailContextForVue } from './DataSourceMasterDetailContextForVue.vue';
 import { checkMisplacedProps } from '../../devChecks/misplacedProps';
+import { checkRemovedProps } from '../../devChecks/removedProps';
 
 /**
  * All public DataSource props (camelCase). Declared explicitly so Vue
@@ -279,6 +280,7 @@ export const DataSource = defineComponent({
   setup(props, { slots, attrs }) {
     if (__DEV_CHECKS__) {
       checkMisplacedProps('DataSource', attrs, props.debugId as string);
+      checkRemovedProps('DataSource', attrs, props.debugId as string);
     }
     const contextValue = useDataSourceForVue(props);
 

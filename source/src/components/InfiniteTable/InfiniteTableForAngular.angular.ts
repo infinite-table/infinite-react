@@ -146,6 +146,7 @@ import {
   DEFAULT_COLUMN_HEADER_HEIGHT,
   DEFAULT_ROW_HEIGHT_CSS_VALUE,
 } from './shared';
+import { checkRemovedProps, getAttributes } from '../../devChecks/removedProps';
 
 const FOCUS_DETECT_STYLE = {
   width: '0px',
@@ -457,6 +458,14 @@ export class InfiniteTable<T = any>
       );
     }
     this.managed.init();
+    if (__DEV_CHECKS__) {
+      // a static attribute that isn't an input compiles: sortMode="remote"
+      checkRemovedProps(
+        'InfiniteTable',
+        getAttributes(this.host),
+        this.debugId(),
+      );
+    }
     this.setup(this.dataSource as DataSourceContextValueForAngular<T>);
     this.initialized = true;
   }
