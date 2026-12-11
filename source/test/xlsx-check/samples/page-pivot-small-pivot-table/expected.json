@@ -19,19 +19,19 @@
       "cells": {
         "A1": {
           "type": "text",
-          "value": "stack",
+          "value": "Stack",
           "numFmtId": 0,
           "numberFormat": "General"
         },
         "B1": {
           "type": "text",
-          "value": "country",
+          "value": "Country",
           "numFmtId": 0,
           "numberFormat": "General"
         },
         "C1": {
           "type": "text",
-          "value": "preferredLanguage",
+          "value": "Language",
           "numFmtId": 0,
           "numberFormat": "General"
         },
@@ -55,7 +55,7 @@
         },
         "G1": {
           "type": "text",
-          "value": "Language",
+          "value": "Language (2)",
           "numFmtId": 0,
           "numberFormat": "General"
         },
@@ -666,7 +666,7 @@
   "pivots": [
     {
       "items": {
-        "stack": {
+        "Stack": {
           "order": [
             "frontend",
             "backend",
@@ -680,11 +680,11 @@
       "sheet": "Sheet1",
       "source": "Data",
       "rowFields": [
-        "stack",
-        "country"
+        "Stack",
+        "Country"
       ],
       "columnFields": [
-        "preferredLanguage"
+        "Language"
       ],
       "dataFields": [
         {
