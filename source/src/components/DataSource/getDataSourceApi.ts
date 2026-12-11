@@ -381,6 +381,40 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
       ? DataSourceCache.clone(currentCache, { light: true })
       : new DataSourceCache<T>({ nodesKey: isTree ? nodesKey : undefined });
 
+    // tree data: the primary keys of the nodes the operations so far may have
+    // put in the tree (the nodes inserted, a replace-all included), and of
+    // the nodes whose children they replaced. A change by node path to a node
+    // under one of them is to a node that may not be there yet: the changes
+    // are applied in order (see Indexer.indexTreeWithChanges), so it is made
+    // and isn't warned about
+    const addedInBatch = new Set<any>();
+    const childrenChangedInBatch = new Set<any>();
+    const mayBeAddedInBatch = (nodePath: NodePath) => {
+      for (let i = 0, len = nodePath.length; i < len; i++) {
+        if (
+          addedInBatch.has(nodePath[i]) ||
+          (i < len - 1 && childrenChangedInBatch.has(nodePath[i]))
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
+    // the data at the node path, for what onDataMutations reports
+    const dataAtNodePath = (nodePath: NodePath): T | null => {
+      // a node path is empty when it was called with the primary key of a
+      // node that was not there (it may be added in the batch)
+      if (!nodePath.length) {
+        return null;
+      }
+      const data = this.getState().indexer.getDataForNodePath(nodePath);
+      if (data || mayBeAddedInBatch(nodePath)) {
+        return data ?? null;
+      }
+      // warns in development: the node isn't there
+      return this.getDataByNodePath(nodePath);
+    };
+
     operations.forEach((operation) => {
       switch (operation.type) {
         case 'update':
@@ -397,11 +431,17 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
                 );
               }
             } else if (operation.nodePaths) {
-              // a node path is empty when it was called with the primary key
-              // of a node that was not there (it may be added in the batch)
-              const originalData = operation.nodePaths[index].length
-                ? this.getDataByNodePath(operation.nodePaths[index])
-                : null;
+              const nodePath = operation.nodePaths[index];
+              const originalData = dataAtNodePath(nodePath);
+
+              if (
+                nodePath.length &&
+                (typeof data === 'function' ||
+                  (nodesKey &&
+                    Object.prototype.hasOwnProperty.call(data, nodesKey)))
+              ) {
+                childrenChangedInBatch.add(nodePath[nodePath.length - 1]);
+              }
 
               if (originalData) {
                 if (typeof data === 'function') {
@@ -433,9 +473,7 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
             });
           } else if (operation.nodePaths) {
             operation.nodePaths.forEach((nodePath) => {
-              const originalData = nodePath.length
-                ? this.getDataByNodePath(nodePath)
-                : null;
+              const originalData = dataAtNodePath(nodePath);
               if (originalData) {
                 cache.deleteNodePath(
                   nodePath,
@@ -463,6 +501,7 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
               // in order to respect the order of the insertions, we need to
               // update the nodePath to the nodePath of the last inserted item
               pk = this.toPrimaryKey(data);
+              addedInBatch.add(pk);
               nodePath = [...nodePath.slice(0, -1), pk];
               // and we need to change the position to 'after' for the next
               position = 'after';

@@ -13,6 +13,11 @@ import type { DataSourceApi } from './types';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
+// a spy on console is restored after a test that fails, too
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
 type Node = {
   id: number;
   name: string;
@@ -523,6 +528,69 @@ describe('React TreeDataSource, changes in one batch', () => {
     expect(harness.tree()).toEqual('1(10 11(110 111)) 2(20) 3 5:five');
     // no "getDataByNodePath: no data found" for the node added in the batch
     expect(warn).not.toHaveBeenCalled();
+
+    warn.mockRestore();
+    harness.unmount();
+  });
+
+  test('changes by node path to nodes added in the same batch do not warn', async () => {
+    const harness = await renderTree(tree());
+    const api = harness.getApi();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await harness.commit(() => {
+      api.addData(node(5, [node(50)]));
+      api.addData(node(6));
+      api.updateDataByNodePath({ name: 'five' }, [5], { waitForNode: false });
+      api.updateDataByNodePath({ name: 'fifty' }, [5, 50], {
+        waitForNode: false,
+      });
+      api.updateDataByNodePath({ children: [node(30)] }, [3]);
+      api.updateDataByNodePath({ name: 'thirty' }, [3, 30], {
+        waitForNode: false,
+      });
+      return api.removeDataByNodePath([6]);
+    });
+
+    expect(harness.tree()).toEqual(
+      '1(10 11(110 111)) 2(20) 3(30:thirty) 5:five(50:fifty)',
+    );
+    harness.checkRows();
+
+    await harness.commit(() => {
+      api.replaceAllData([node(7, [node(70)]), node(8)]);
+      api.updateDataByNodePath({ name: 'seventy' }, [7, 70], {
+        waitForNode: false,
+      });
+      return api.removeDataByNodePath([8]);
+    });
+
+    expect(harness.tree()).toEqual('7(70:seventy)');
+    harness.checkRows();
+
+    // the changes were made: no "getDataByNodePath: no data found"
+    expect(warn).not.toHaveBeenCalled();
+
+    warn.mockRestore();
+    harness.unmount();
+  });
+
+  test('a change by node path to a node that is not there warns', async () => {
+    const harness = await renderTree(tree());
+    const api = harness.getApi();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await harness.commit(() => {
+      api.addData(node(5));
+      api.updateDataByNodePath({ name: 'x' }, [99], { waitForNode: false });
+      return api.removeDataByNodePath([1, 99]);
+    });
+
+    expect(harness.tree()).toEqual('1(10 11(110 111)) 2(20) 3 5');
+    expect(warn.mock.calls).toEqual([
+      ['getDataByNodePath: no data found for nodePath: "99"'],
+      ['getDataByNodePath: no data found for nodePath: "1 / 99"'],
+    ]);
 
     warn.mockRestore();
     harness.unmount();
