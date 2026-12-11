@@ -15,6 +15,7 @@ import { TreeApi, TreeApiImpl } from './TreeApi';
 import { RowDisabledState } from './RowDisabledState';
 import { NodePath } from './TreeExpandState';
 import { DataSourceInsertParam } from './types';
+import { checkDataChangeWithLazyLoad } from '../../devChecks/lazyLoadChecks';
 
 const DEFAULT_NODE_PATH_WAIT_TIMEOUT = 1000;
 
@@ -613,8 +614,15 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   };
 
   getDataByPrimaryKey = (id: any): T | null => {
-    const { indexer } = this.getState();
-    return indexer.getDataForPrimaryKey(id) ?? null;
+    const state = this.getState();
+    if (state.lazyLoad) {
+      // a row that is loaded, in its batch
+      const found = state.lazyRowIndex.find(id, state);
+      if (found) {
+        return found.data;
+      }
+    }
+    return state.indexer.getDataForPrimaryKey(id) ?? null;
   };
 
   isNodePathAvailable = (nodePath: NodePath): boolean => {
@@ -639,6 +647,10 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     return data;
   };
 
+  // Each method that changes the data and does nothing with lazyLoad checks
+  // first, before it reads any row, for API005. With lazyLoad, updateData and
+  // updateDataArray change the rows that are loaded, except in a tree.
+
   /**
    * Replaces all data in the DataSource with the provided data.
    * @param data - The new data to replace the existing data with.
@@ -648,6 +660,9 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
    * @returns A promise that resolves when the operation is complete.
    */
   replaceAllData = (data: T[], options?: DataSourceCRUDParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'replaceAllData');
+    }
     this.batchOperation({
       type: 'replace-all',
       array: data,
@@ -665,14 +680,23 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
    * @returns A promise that resolves when the operation is complete.
    */
   clearAllData = (options?: DataSourceCRUDParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'clearAllData');
+    }
     return this.replaceAllData([], options);
   };
 
   updateData = (data: Partial<T>, options?: DataSourceUpdateParam) => {
+    if (__DEV_CHECKS__ && this.getState().isTree) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'updateData');
+    }
     return this.updateDataArray([data], options);
   };
   updateDataArray = (data: Partial<T>[], options?: DataSourceCRUDParam) => {
     const isTree = this.getState().isTree;
+    if (__DEV_CHECKS__ && isTree) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'updateDataArray');
+    }
     let primaryKeys: any[] | undefined = !isTree
       ? data.map((d) => {
           return this.toPrimaryKey(d as T);
@@ -757,6 +781,13 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     nodePath: NodePath,
     options?: DataSourceUpdateParam,
   ) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(
+        this,
+        this.getState(),
+        'updateChildrenByNodePath',
+      );
+    }
     return this.withWaitForNode(
       nodePath,
       ({ error }) => {
@@ -798,6 +829,13 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     nodePath: NodePath,
     options?: DataSourceUpdateParam,
   ) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(
+        this,
+        this.getState(),
+        'updateDataByNodePath',
+      );
+    }
     if (!this.isNodePathAvailable(nodePath)) {
       return this.withWaitForNode(
         nodePath,
@@ -846,6 +884,13 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     ))[],
     options?: DataSourceUpdateParam,
   ) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(
+        this,
+        this.getState(),
+        'updateDataArrayByNodePath',
+      );
+    }
     if (
       options &&
       typeof options.waitForNode !== 'undefined' &&
@@ -912,6 +957,13 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   };
 
   removeDataByPrimaryKey = (id: any, options?: DataSourceCRUDParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(
+        this,
+        this.getState(),
+        'removeDataByPrimaryKey',
+      );
+    }
     const isTree = this.getState().isTree;
     if (isTree) {
       return this.removeDataByNodePath(this.getNodePathById(id) || [], options);
@@ -932,10 +984,20 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     nodePath: NodePath,
     options?: DataSourceCRUDParam,
   ) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(
+        this,
+        this.getState(),
+        'removeDataByNodePath',
+      );
+    }
     return this.batchDeleteNodePaths([nodePath], options);
   };
 
   removeData = (data: T, options?: DataSourceCRUDParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'removeData');
+    }
     const isTree = this.getState().isTree;
 
     if (isTree) {
@@ -950,6 +1012,13 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     ids: any[],
     options?: DataSourceCRUDParam,
   ) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(
+        this,
+        this.getState(),
+        'removeDataArrayByPrimaryKeys',
+      );
+    }
     const isTree = this.getState().isTree;
 
     if (isTree) {
@@ -994,6 +1063,9 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     return result;
   };
   removeDataArray = (data: T[], options?: DataSourceCRUDParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'removeDataArray');
+    }
     const isTree = this.getState().isTree;
 
     if (isTree) {
@@ -1010,9 +1082,15 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   };
 
   addData = (data: T, options?: DataSourceCRUDParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'addData');
+    }
     return this.addDataArray([data], options);
   };
   addDataArray = (data: T[], options?: DataSourceCRUDParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'addDataArray');
+    }
     return this.insertDataArray(data, {
       ...options,
       position: 'end',
@@ -1020,10 +1098,16 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   };
 
   insertData = (data: T, options: DataSourceInsertParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'insertData');
+    }
     return this.insertDataArray([data], options);
   };
 
   insertDataArray = (data: T[], options: DataSourceInsertParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'insertDataArray');
+    }
     const isTree = this.getState().isTree;
 
     let position: 'before' | 'after' = 'before';

@@ -21,6 +21,8 @@ import { getChangeDetect } from './getChangeDetect';
 import { DeepMap } from '../../../utils/DeepMap';
 import { raf } from '../../../utils/raf';
 import { devWarning } from '../../../devChecks/devWarning';
+import { checkLazyLoadTotalCount } from '../../../devChecks/lazyLoadChecks';
+import { checkFilterValue } from '../../../devChecks/filterChecks';
 
 /**
  * Framework-neutral data-loading logic, extracted from useLoadData.ts (which
@@ -137,6 +139,15 @@ export function buildDataSourceDataParams<T>(
       },
     );
     if (newFilterValue && newFilterValue.length) {
+      if (__DEV_CHECKS__ && componentState.filterMode !== 'local') {
+        // FILTER001: the items with an unknown type were left out. When none
+        // is left, the `data` function gets the filterValue as it is
+        checkFilterValue(
+          dataSourceParams.filterValue,
+          componentState.filterTypes,
+          'server',
+        );
+      }
       dataSourceParams.filterValue = newFilterValue;
     }
   }
@@ -186,9 +197,37 @@ export function resetLazyData<T>(componentState: DataSourceState<T>) {
   // see #make-sure-old-lazy-data-is-cleared
   componentState.originalLazyGroupData.clear();
 
+  // the rows that updateData finds go with them (LazyRowIndex.ts). An answer
+  // dropped from now on fills nothing: it is dropped before its rows are read
+  componentState.lazyRowIndex.clear();
+
   const requests = componentState.dataLoadRequests;
   requests.generation++;
   requests.lazy.clear();
+}
+
+/**
+ * Drops the children of a lazily loaded group that is collapsed and not
+ * cached: its rows, their entries in the index of the loaded rows
+ * (LazyRowIndex.ts), and the requests for its batches, so an answer still on
+ * its way is dropped when it arrives (see #stale-answers) - the group it was
+ * for is gone. The groups inside it are kept, as `DeepMap.delete` keeps them.
+ */
+export function dropLazyGroup<T>(
+  componentState: DataSourceState<T>,
+  groupKeys: any[],
+) {
+  const dataKeys = [LAZY_ROOT_KEY_FOR_GROUPS, ...groupKeys];
+  componentState.originalLazyGroupData.delete(dataKeys);
+  componentState.lazyRowIndex.deleteGroup(dataKeys);
+
+  // the batches of the group are [...groupKeys, lazyLoadStartIndex]
+  const lazyRequests = componentState.dataLoadRequests.lazy;
+  lazyRequests.getKeysStartingWith(groupKeys).forEach((keys) => {
+    if (keys.length === groupKeys.length + 1) {
+      lazyRequests.delete(keys);
+    }
+  });
 }
 
 type DataLoadRequests = DataSourceState<any>['dataLoadRequests'];
@@ -584,6 +623,15 @@ export function loadData<T>(
 
           const lazyGroupData = componentState.originalLazyGroupData;
 
+          // the level with the data rows: the top level without grouping,
+          // the last level of the groups with it. A pivot without groups has
+          // only group rows. A lazy tree has none indexed: updates don't
+          // change its nodes (API005)
+          const { lazyRowIndex, toPrimaryKey, groupBy, pivotBy, isTree } =
+            componentState;
+          const rowsLevel =
+            isTree || (pivotBy && !groupBy.length) ? -1 : groupBy.length;
+
           function resolveRemoteData(
             keys: any[],
             remoteData: DataSourceRemoteData<T>,
@@ -609,6 +657,9 @@ export function loadData<T>(
               keys: KeyType[];
               dataset: DataSourceRemoteData<T>;
             }[] = [];
+
+            // so updateData finds the loaded rows (LazyRowIndex.ts)
+            const rowsOfLevel = keys.length === rowsLevel;
 
             if (dataParams.lazyLoadBatchSize && !parentKeys) {
               const existingGroupRowInfo = lazyGroupData.get(theKey);
@@ -646,6 +697,10 @@ export function loadData<T>(
                 }
                 currentGroupRowInfo.children[i] = it;
 
+                if (rowsOfLevel) {
+                  lazyRowIndex.set(toPrimaryKey(it as any as T), theKey, i);
+                }
+
                 if (it.dataset) {
                   childDatasets.push({
                     keys: it.keys,
@@ -673,6 +728,19 @@ export function loadData<T>(
               // }
 
               lazyGroupData.set(theKey, newGroupRowInfo);
+
+              if (rowsOfLevel) {
+                const rows = newGroupRowInfo.children;
+                for (let i = 0, len = rows.length; i < len; i++) {
+                  if (rows[i] != null) {
+                    lazyRowIndex.set(
+                      toPrimaryKey(rows[i] as any as T),
+                      theKey,
+                      i,
+                    );
+                  }
+                }
+              }
             }
 
             let skipTriggerChangeAsAlreadyOriginalArrayWasUpdated = false;
@@ -701,16 +769,70 @@ export function loadData<T>(
           }
 
           skipAssign = true;
+          if (
+            __DEV_CHECKS__ &&
+            dataParams.lazyLoadBatchSize &&
+            remoteData.totalCount == null &&
+            typeof componentState.data === 'function'
+          ) {
+            checkLazyLoadTotalCount({
+              dataSource: componentState.idToIndexMap,
+              isArray: false,
+              rowCount: dataArray.length,
+              start: dataParams.lazyLoadStartIndex ?? 0,
+              batchSize: dataParams.lazyLoadBatchSize,
+              groupKeys: dataParams.groupKeys,
+              debugId: componentState.debugId,
+            });
+          }
           resolveRemoteData(dataParams.groupKeys || [], remoteData);
         }
       } else {
         dataArray = dataParam as T[];
+        if (
+          __DEV_CHECKS__ &&
+          componentState.lazyLoad &&
+          dataParams.lazyLoadBatchSize &&
+          typeof componentState.data === 'function' &&
+          Array.isArray(dataArray)
+        ) {
+          checkLazyLoadTotalCount({
+            dataSource: componentState.idToIndexMap,
+            isArray: true,
+            rowCount: dataArray.length,
+            start: dataParams.lazyLoadStartIndex ?? 0,
+            batchSize: dataParams.lazyLoadBatchSize,
+            groupKeys: dataParams.groupKeys,
+            debugId: componentState.debugId,
+          });
+        }
       }
 
       if (!skipAssign) {
         actions.originalDataArray = append
           ? componentState.originalDataArray.concat(dataArray as any as T[])
           : (dataArray as any as T[]);
+
+        if (
+          componentState.lazyLoad &&
+          !componentState.isTree &&
+          Array.isArray(dataArray)
+        ) {
+          // the `data` function returned an array (or `data` is one): the
+          // rows are in originalDataArray, so updateData finds them there.
+          // Not in a tree (see rowsLevel above)
+          const { lazyRowIndex, toPrimaryKey } = componentState;
+          const offset = append ? componentState.originalDataArray.length : 0;
+          if (!append) {
+            lazyRowIndex.clear();
+          }
+          for (let i = 0, len = dataArray.length; i < len; i++) {
+            const row = dataArray[i] as any as T;
+            if (row != null) {
+              lazyRowIndex.set(toPrimaryKey(row), null, offset + i);
+            }
+          }
+        }
       }
 
       if (replaces) {
