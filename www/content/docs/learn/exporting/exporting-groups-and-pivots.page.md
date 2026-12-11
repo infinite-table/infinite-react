@@ -195,16 +195,20 @@ The Grand Total row at the bottom follows <ExportLink name="grandTotal" />. Exce
 
 Its columns, in this order:
 
-1. **The keys:** a column for each `groupBy` entry, then for each `pivotBy` entry. It holds the key the grid groups by - after the entry's `valueGetter` and `toKey` - and is named by the entry's `field` (or `groupField`). Numbers, booleans and dates stay typed.
-2. **The grid's own columns:** the ones <ExportLink name="columns" /> selects (the visible ones, by default), written as in a flat export, so <ExportLink name="numberFormat" /> and <ExportLink name="columnWidth" /> apply to them.
-3. **What a value field still needs:** the values of a reducer's `getter` (named by the reducer key), a reducer `field` that isn't among the exported columns (named by the field) and, for a reducer with no `field` and no `getter` that counts rows, a column of 1s (named by the reducer's `name` or key).
+1. **The keys:** a column for each `groupBy` entry, then for each `pivotBy` entry. It holds the key the grid groups by - after the entry's `valueGetter` and `toKey` - and is named by the header of the grid's column for the entry's `field`, or for its `groupField` (the column with that field or that id). Without such a column, or with a header that isn't text, it's named by the `field` or the `groupField`. Numbers, booleans and dates stay typed.
+2. **The grid's own columns:** the ones <ExportLink name="columns" /> selects (the visible ones, by default), written as in a flat export, so <ExportLink name="numberFormat" />, <ExportLink name="columnWidth" /> and the <ExportLink name="cell" /> callback apply to them. The table reads the values `cell` returns: an app that turns text such as `'11.5'` into numbers there gets a table that sums them. Only the value and the number format of a cell are written: the Data sheet has no styles and no formulas.
+3. **What a value field still needs,** when none of the grid's columns gives it (see [Value fields](#value-fields)): the values of a reducer's `getter` (named by the reducer key), the values of a reducer's `field` (named by the field) and, for a reducer with no `field` and no `getter` that counts rows, a column of 1s (named by the reducer's `name` or key).
 
-Excel needs header names that are unique ignoring case. The key columns keep their names. One of the grid's columns whose name is taken gets its column-group path (`Group / Name`), then ` (2)`, ` (3)`: a grid grouped by `team`, with a "Team" column, gets the headers `team` and `Team (2)`.
+Excel needs header names that are unique ignoring case. The key columns keep their names. One of the grid's columns whose name is taken gets its column-group path (`Group / Name`), then ` (2)`, ` (3)`: a grid grouped by `team`, with a "Team" column, gets the headers `Team` (the key) and `Team (2)`.
 
 ### Value fields
 
 A PivotTable computes its own values, so each value field is checked against the grid. For each reducer, the export computes Sum, Average, Count, Count Numbers, Min and Max from the cells of the Data sheet, and compares the result with the grid's value for every group at every level and every pivot key. The function that gives the grid's values becomes the value field. A reducer key that is the name of a function breaks ties, as it does for `SUBTOTAL` formulas: see [Which function](#which-function).
 
+- **The cells it reads:** the first of these whose cells give the grid's values:
+  1. the exported column that the reducer's `pivotColumn.inheritFromColumn` names (a column id). A reducer whose values come from a `getter` can point at the column that shows them;
+  2. for a reducer with a `field`, the exported column bound to that field (without a `valueGetter`);
+  3. the reducer's own values, in a column of their own: see [the Data sheet](#the-data-sheet).
 - **Naming the function:** an <ExportLink name="aggregations" /> entry names the function to check instead - `'count'` is Count Numbers, `'countA'` is Count. `false` leaves the reducer out of the table.
 - **Reducers left out:** a reducer that no function reproduces is left out too. Every reducer left out, a `false` one included, is reported as `pivot-reducer-dropped`, with its key in `reducerKeys`.
 - **Names:** a value field is named by the reducer's `name`, or its key. Excel allows no value field with the name of a Data sheet header or of another value field: such a field gets its function in front (`Sum of Salary`), then a number.
@@ -220,7 +224,8 @@ A PivotTable computes its own values, so each value field is checked against the
 | `rows: 'all'`, `rows` as an array | the flat sheet of data rows, as always. Nothing is reported |
 | <ExportLink name="cells" /> | the fixed layout, with no PivotTable. Nothing is reported |
 | <ExportLink name="columns" /> | picks the grid's own columns on the Data sheet. The key columns and the fields the table needs are always written |
-| <ExportLink name="cell" />, <ExportLink name="header" /> | not called |
+| <ExportLink name="cell" /> | called for the grid's own columns on the Data sheet: the table reads the values it returns |
+| <ExportLink name="header" /> | not called |
 | the columns' <PropLink name="columns.exportNumberFormat">exportNumberFormat</PropLink>, and their <PropLink name="columns.valueFormat">valueFormat</PropLink> given as data | used: the format of the value field, and of the column on the Data sheet |
 | the columns' <PropLink name="columns.exportValueFormat">exportValueFormat</PropLink> and <PropLink name="columns.exportStyle">exportStyle</PropLink> | not used: Excel computes the table's values from the Data sheet |
 | <ExportLink name="headers" /> | ignored: the Data sheet always has its header row |

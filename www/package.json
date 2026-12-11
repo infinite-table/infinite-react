@@ -17,7 +17,7 @@
     "touch-blog-slug-page": "touch ./src/app/blog/page.tsx && touch ./src/app/blog/\\[...blogpost\\]/page.tsx && touch ./src/app/blog/tags/\\[tag\\]/page.tsx",
     "next-dev": "rm -fr .next && mkdir -p .logs && node ../scripts/with-ports.mjs --for www --with data node scripts/next-dev.mjs --turbopack 2>&1 | tee .logs/next-dev.log",
     "build": "npm run copy-license && npm run index-content && npm run generate-llms-docs && pnpm -C dataserver install && npm run generate-lib-dts && npm run update-css-vars-list && npm run ngc-angular && npm run build-demos && npm run next-build",
-    "generate-llms-docs": "node scripts/generate-llms-docs.js && node scripts/generate-skills.mjs",
+    "generate-llms-docs": "node scripts/generate-llms-docs.js && node scripts/generate-skills.mjs && node scripts/generate-docs-versions.mjs",
     "next-build": "next build --turbopack",
     "build-demos": "NODE_ENV=production node scripts/docs-kit.mjs demos build",
     "watch-demos": "mkdir -p .logs && node scripts/docs-kit.mjs demos --watch 2>&1 | tee .logs/watch-demos.log",

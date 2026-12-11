@@ -32,15 +32,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A branch v<major> (v11) is the site of an older major, at its last release:
+  # v11.infinite-table.com (scripts/archive-docs-major.mjs makes the branch).
+  docs-version:
+    runs-on: ubuntu-latest
+    outputs:
+      archived-major: ${{ steps.branch.outputs.major }}
+    steps:
+      - id: branch
+        run: |
+          if [[ "$GITHUB_REF_NAME" =~ ^v([0-9]+)$ ]]; then
+            echo "major=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          fi
+
   publish-website:
+    needs: docs-version
     runs-on: ubuntu-latest
 
     # GitHub links the address from the commit and from the pull request
     environment:
-      name: ${{ github.ref_name == 'master' && 'website' || 'website-preview' }}
-      url: ${{ steps.deploy.outputs.url || steps.preview.outputs.url }}
+      name: ${{ github.ref_name == 'master' && 'website' || needs.docs-version.outputs.archived-major && format('website-v{0}', needs.docs-version.outputs.archived-major) || 'website-preview' }}
+      url: ${{ steps.deploy.outputs.url || steps.archive.outputs.url || steps.preview.outputs.url }}
 
     env:
+      # the site of an older major: the build and the deploy (www/scripts/docs-version.cjs)
+      DOCS_ARCHIVED_MAJOR: ${{ needs.docs-version.outputs.archived-major }}
       NEXT_PUBLIC_BASE_URL: https://data.infinite-table.com
       GITHUB_PAT: ${{ secrets.DEPLOY_GITHUB_TOKEN }}
       READ_GITHUB_ISSUES_TOKEN: ${{ secrets.READ_GITHUB_ISSUES_TOKEN }}
@@ -126,10 +142,24 @@ jobs:
           pnpm run deploy --message "$(git rev-parse HEAD)"
           echo "url=https://infinite-table.com" >> "$GITHUB_OUTPUT"
 
+      # v<major>.infinite-table.com, from the branch v<major> (see
+      # www/site-worker/README.md). Its first deploy creates the Worker and
+      # the domain.
+      - name: Deploy the docs of an older major to Cloudflare
+        id: archive
+        if: env.DOCS_ARCHIVED_MAJOR != ''
+        working-directory: www/site-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm run deploy:archive --message "$(git rev-parse HEAD)"
+          echo "url=https://v$DOCS_ARCHIVED_MAJOR.infinite-table.com" >> "$GITHUB_OUTPUT"
+
       # <branch>.previews.infinite-table.com (see www/site-worker/README.md)
       - name: Preview on Cloudflare
         id: preview
-        if: github.ref_name != 'master'
+        if: github.ref_name != 'master' && env.DOCS_ARCHIVED_MAJOR == ''
         working-directory: www/site-worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

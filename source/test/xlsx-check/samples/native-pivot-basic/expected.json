@@ -19,13 +19,13 @@
       "cells": {
         "A1": {
           "type": "text",
-          "value": "team",
+          "value": "Team",
           "numFmtId": 0,
           "numberFormat": "General"
         },
         "B1": {
           "type": "text",
-          "value": "country",
+          "value": "Country",
           "numFmtId": 0,
           "numberFormat": "General"
         },
@@ -471,10 +471,10 @@
       "sheet": "Sheet1",
       "source": "Data",
       "rowFields": [
-        "team"
+        "Team"
       ],
       "columnFields": [
-        "country"
+        "Country"
       ],
       "dataFields": [
         {
