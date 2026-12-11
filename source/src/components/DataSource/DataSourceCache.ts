@@ -93,6 +93,56 @@ export type DataSourceChange<T> =
       type: 'clear-all';
     };
 
+/**
+ * A change made with the DataSource api to tree data, as it was made: the
+ * indexer applies these in order, so a batch gives the same tree as the same
+ * calls committed one at a time (but for nodes inserted next to a node removed
+ * in the batch: see Indexer.indexTreeWithChanges).
+ *
+ * A change made with a primary key instead of a node path (updateData,
+ * removeDataByPrimaryKey, insertData with a primaryKey...) has the node path
+ * the primary key had when it was called (empty when it had none) and the
+ * primary key: when a node with that primary key was added by the changes
+ * before it, it is that node.
+ */
+export type DataSourceTreeChange<T> =
+  | {
+      type: 'insert';
+      rows: T[];
+      // next to the node at this path
+      position: 'before' | 'after';
+      nodePath: NodePath;
+      primaryKey?: any;
+    }
+  | {
+      type: 'insert';
+      rows: T[];
+      // at the start or the end of the top-level nodes there are when it is
+      // applied
+      position: 'start' | 'end';
+      nodePath?: never;
+      primaryKey?: never;
+    }
+  | {
+      type: 'update';
+      nodePath: NodePath;
+      primaryKey?: any;
+      data: Partial<T>;
+    }
+  | {
+      type: 'update-children';
+      nodePath: NodePath;
+      children: UpdateChildrenFn<T>;
+    }
+  | {
+      type: 'delete';
+      nodePath: NodePath;
+      primaryKey?: any;
+    }
+  | {
+      type: 'clear-all';
+    };
+
 const CLEAR_SYMBOL = Symbol('CLEAR');
 
 export type DataSourceMutationMap<PrimaryKeyType, DataType> = Map<
@@ -118,6 +168,9 @@ export class DataSourceCache<DataType, PrimaryKeyType = string> {
 
   // the changes to data that is not a tree, in the order they were made
   private changes: DataSourceChange<DataType>[] = [];
+
+  // the changes to tree data, in the order they were made
+  private treeChanges: DataSourceTreeChange<DataType>[] = [];
 
   constructor(options: { nodesKey: string | undefined }) {
     this.nodesKey = options.nodesKey;
@@ -145,6 +198,7 @@ export class DataSourceCache<DataType, PrimaryKeyType = string> {
       : DeepMap.clone(cache.nodePathToData);
 
     clone.changes = light ? cache.changes : cache.changes.slice();
+    clone.treeChanges = light ? cache.treeChanges : cache.treeChanges.slice();
 
     return clone;
   }
@@ -334,6 +388,17 @@ export class DataSourceCache<DataType, PrimaryKeyType = string> {
     return this.changes;
   };
 
+  addTreeChange = (change: DataSourceTreeChange<DataType>) => {
+    if (change.type === 'clear-all') {
+      this.treeChanges.length = 0;
+    }
+    this.treeChanges.push(change);
+  };
+
+  getTreeChanges = (): DataSourceTreeChange<DataType>[] => {
+    return this.treeChanges;
+  };
+
   shouldResetDataSource = () => {
     return this.primaryKeyToData.has(CLEAR_SYMBOL as any as PrimaryKeyType);
   };
@@ -343,6 +408,7 @@ export class DataSourceCache<DataType, PrimaryKeyType = string> {
     this.affectedFields.clear();
     this.primaryKeyToData.clear();
     this.changes.length = 0;
+    this.treeChanges.length = 0;
   };
 
   isEmpty = () => {
@@ -353,21 +419,10 @@ export class DataSourceCache<DataType, PrimaryKeyType = string> {
     this.primaryKeyToData.delete(primaryKey);
   };
 
-  removeNodePathInfo = (nodePath: NodePath) => {
-    this.nodePathToData.delete(nodePath);
-  };
-
   getMutationsForPrimaryKey = (
     primaryKey: PrimaryKeyType,
   ): DataSourceMutation<DataType>[] | undefined => {
     const data = this.primaryKeyToData.get(primaryKey);
-
-    return data;
-  };
-  getMutationsForNodePath = (
-    nodePath: NodePath,
-  ): DataSourceMutation<DataType>[] | undefined => {
-    const data = this.nodePathToData.get(nodePath);
 
     return data;
   };

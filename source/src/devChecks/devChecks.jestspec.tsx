@@ -764,6 +764,194 @@ describe('API006: an insert next to a row that is not there', () => {
   });
 });
 
+describe('API006 in a tree: an insert next to a node that is not there', () => {
+  type TreeNode = { id: number; name: string; children?: TreeNode[] };
+  const treeNode = (id: number, children?: TreeNode[]): TreeNode =>
+    children ? { id, name: `n${id}`, children } : { id, name: `n${id}` };
+  // the tree as a string: the ids, with the children of a node in brackets
+  const show = (nodes: TreeNode[] | undefined): string =>
+    (nodes || [])
+      .map((item) =>
+        item.children ? `${item.id}(${show(item.children)})` : `${item.id}`,
+      )
+      .join(' ');
+
+  // 1 (10, 11), 2, 3
+  async function treeWithNodes(
+    data: TreeNode[] = [
+      treeNode(1, [treeNode(10), treeNode(11)]),
+      treeNode(2),
+      treeNode(3),
+    ],
+  ) {
+    const { TreeDataSource } = modules;
+    let dataSourceApi: any;
+    const root = createRoot(getContainer());
+    unmount = () => act(() => root.unmount());
+    await act(async () => {
+      root.render(
+        <TreeDataSource<TreeNode>
+          primaryKey="id"
+          data={data}
+          onReady={(api: any) => {
+            dataSourceApi = api;
+          }}
+        >
+          {() => null}
+        </TreeDataSource>,
+      );
+    });
+    return {
+      dataSourceApi,
+      tree: () => show(dataSourceApi.getOriginalDataArray()),
+      // the calls are one batch, committed at the end
+      batch: (calls: () => void) =>
+        act(async () => {
+          calls();
+          await dataSourceApi.flush();
+        }),
+    };
+  }
+
+  test('by primary key: the message for rows', async () => {
+    const { dataSourceApi, tree, batch } = await treeWithNodes();
+    await batch(() => {
+      dataSourceApi.insertData(treeNode(50), {
+        position: 'before',
+        primaryKey: 99,
+      });
+    });
+    expect(tree()).toBe('1(10 11) 2 3');
+    expect(codes()).toEqual(['API006']);
+    expect(warnings[0]).toContain(
+      '[Infinite Table] API006: "insertData" was called with { position: "before", primaryKey: 99 }, but no row has that primary key, so the row was not added.',
+    );
+  });
+
+  test('by node path, with waitForNode: false: names the path, once', async () => {
+    const { dataSourceApi, tree, batch } = await treeWithNodes();
+    await batch(() => {
+      dataSourceApi.insertDataArray([treeNode(50), treeNode(51)], {
+        position: 'after',
+        nodePath: [1, 99],
+        waitForNode: false,
+      });
+    });
+    expect(tree()).toBe('1(10 11) 2 3');
+    expect(codes()).toEqual(['API006']);
+    expect(warnings[0]).toContain(
+      '[Infinite Table] API006: "insertDataArray" was called with { position: "after", nodePath: [1, 99] }, but there is no node at that path, so the 2 nodes were not added.',
+    );
+    expect(warnings[0]).toContain(
+      'use position "start" or "end" with its nodePath',
+    );
+    expect(warnings[0]).toContain(
+      'https://infinite-table.com/docs/reference/error-codes#API006',
+    );
+
+    // once for each data source
+    await batch(() => {
+      dataSourceApi.insertData(treeNode(52), {
+        position: 'before',
+        nodePath: ['3'],
+        waitForNode: false,
+      });
+    });
+    expect(tree()).toBe('1(10 11) 2 3');
+    expect(codes()).toEqual(['API006']);
+  });
+
+  test('in a batch: next to a node under a node removed earlier in it', async () => {
+    const { dataSourceApi, tree, batch } = await treeWithNodes();
+    await batch(() => {
+      dataSourceApi.removeDataByPrimaryKey(1);
+      // node 10 is there when this is called
+      dataSourceApi.insertData(treeNode(50), {
+        position: 'after',
+        nodePath: [1, 10],
+      });
+    });
+    expect(tree()).toBe('2 3');
+    expect(codes()).toEqual(['API006']);
+    expect(warnings[0]).toContain(
+      '"insertData" was called with { position: "after", nodePath: [1, 10] }, but there is no node at that path, so the node was not added.',
+    );
+  });
+
+  test('not for a node added earlier in the same batch', async () => {
+    const { dataSourceApi, tree, batch } = await treeWithNodes();
+    await batch(() => {
+      dataSourceApi.addData(treeNode(5));
+      dataSourceApi.insertData(treeNode(50), {
+        position: 'before',
+        nodePath: [5],
+        waitForNode: false,
+      });
+      dataSourceApi.insertData(treeNode(51), {
+        position: 'after',
+        primaryKey: 5,
+      });
+      dataSourceApi.addData(treeNode(6, [treeNode(60)]));
+      dataSourceApi.insertData(treeNode(61), {
+        position: 'after',
+        nodePath: [6, 60],
+        waitForNode: false,
+      });
+    });
+    expect(tree()).toBe('1(10 11) 2 3 50 5 51 6(60 61)');
+    expect(warnings).toEqual([]);
+  });
+
+  test('not for a node removed earlier in the same batch: the nodes take its place', async () => {
+    const { dataSourceApi, tree, batch } = await treeWithNodes();
+    await batch(() => {
+      dataSourceApi.removeDataByNodePath([1, 10]);
+      dataSourceApi.insertData(treeNode(50), {
+        position: 'before',
+        nodePath: [1, 10],
+      });
+      dataSourceApi.insertData(treeNode(51), {
+        position: 'after',
+        primaryKey: 10,
+      });
+    });
+    expect(tree()).toBe('1(50 51 11) 2 3');
+    expect(warnings).toEqual([]);
+  });
+
+  test('not for a tree with no nodes: the nodes are added', async () => {
+    const { dataSourceApi, tree, batch } = await treeWithNodes([]);
+    await batch(() => {
+      dataSourceApi.insertDataArray([treeNode(50), treeNode(51)], {
+        position: 'before',
+        nodePath: [99],
+        waitForNode: false,
+      });
+    });
+    expect(tree()).toBe('50 51');
+    expect(warnings).toEqual([]);
+  });
+
+  test('not in the production build', async () => {
+    const { dataSourceApi, tree, batch } = await treeWithNodes();
+    const g = globalThis as any;
+    g.__DEV_CHECKS__ = false;
+    try {
+      await batch(() => {
+        dataSourceApi.insertData(treeNode(50), {
+          position: 'before',
+          nodePath: [99],
+          waitForNode: false,
+        });
+      });
+    } finally {
+      g.__DEV_CHECKS__ = true;
+    }
+    expect(tree()).toBe('1(10 11) 2 3');
+    expect(warnings).toEqual([]);
+  });
+});
+
 describe('PROP004: a prop that was removed in version 10', () => {
   test('names the replacement, once for each prop', async () => {
     const { rerender } = await renderGrid({
