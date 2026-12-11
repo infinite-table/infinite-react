@@ -1,0 +1,6 @@
+{
+  "//": "The docs of each major version. infinite-table.com has the latest; an older major has its own site at archiveHost, built from the branch v<major> (scripts/archive-docs-major.mjs). Read through scripts/docs-version.cjs, src/utils/docsVersions.ts and site-worker/src/index.ts.",
+  "firstMajor": 11,
+  "latestOrigin": "https://infinite-table.com",
+  "archiveHost": "v{major}.infinite-table.com"
+}

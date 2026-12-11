@@ -36,9 +36,15 @@ versions = allowCanaries
   ? versions
   : versions.filter((v) => !v.includes('canary'));
 
+// the version of the docs (source/package.json), and whether this is the site
+// of an older major (DOCS_ARCHIVED_MAJOR, see scripts/docs-version.cjs)
+const docsVersion = require('./scripts/docs-version.cjs');
+
 // TODO AFL: retrieve latest canary for NEXT, latest stable for master, NEXT_PUBLIC_INFINITE_REACT_VERSION for everything else.
+// The site of an older major forks its demos with that major's version.
 const NEXT_PUBLIC_INFINITE_REACT_VERSION =
-  process.env.NEXT_PUBLIC_INFINITE_REACT_VERSION || versions.pop();
+  process.env.NEXT_PUBLIC_INFINITE_REACT_VERSION ||
+  (docsVersion.archived ? docsVersion.version : versions.pop());
 
 // Local docs-kit development: DOCS_KIT_LOCAL=1 (kit checked out next to this
 // repo) or DOCS_KIT_LOCAL=/path/to/docs-kit resolves @thedatagrid/docs-kit to
@@ -54,6 +60,9 @@ let nextConfig = withMDX({
   ...(docsKitLocal ? { turbopack: { root: docsKitLocal.root } } : null),
   env: {
     NEXT_PUBLIC_INFINITE_REACT_VERSION,
+    // src/utils/docsVersions.ts
+    NEXT_PUBLIC_DOCS_VERSION: docsVersion.version,
+    NEXT_PUBLIC_DOCS_ARCHIVED: String(docsVersion.archived),
     // NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL,
   },
   // pageExtensions: ['page.tsx', 'page.mdx', 'page.md'],

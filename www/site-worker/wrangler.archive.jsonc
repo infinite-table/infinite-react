@@ -1,0 +1,31 @@
+// The site of an older major (v11.infinite-table.com): the same Worker as
+// wrangler.jsonc, on the export of the branch v<major>, which keeps only its
+// docs (prepare-assets.mjs --archive). See README.md.
+//
+// It has no name and no domain: deploy-archive.mjs gives them, from
+// DOCS_ARCHIVED_MAJOR (infinite-table-site-v11 on v11.infinite-table.com),
+// with ARCHIVED_MAJOR. So a plain `wrangler deploy -c` of this file fails.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": "src/index.ts",
+  // the same as in wrangler.jsonc (a test checks it)
+  "compatibility_date": "2026-11-27",
+  // A fetch() to the latest site (src/index.ts: is a page there?) goes
+  // through Cloudflare, to its Worker: without it, a fetch to the same zone
+  // goes to the origin, and there is none.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "observability": { "enabled": true },
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  // json-server, for the demos; no license functions (Paddle and the license
+  // generator only call the latest site)
+  "vars": {
+    "DATA_ORIGIN": "https://data.infinite-table.com"
+  }
+}

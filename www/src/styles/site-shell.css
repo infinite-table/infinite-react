@@ -101,6 +101,31 @@
   margin-left: auto;
 }
 
+/* the version of the docs (components/DocsVersions.tsx): a native select,
+   for the keyboard and the phones' own pickers */
+.site-version-picker select {
+  height: 32px;
+  padding: 0 26px 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E")
+    no-repeat right 9px center;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  appearance: none;
+  cursor: pointer;
+}
+.site-version-picker select:hover {
+  color: var(--heading);
+  border-color: var(--muted);
+}
+.site-version-picker select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .site-icon-btn {
   display: inline-grid;
   place-items: center;
@@ -336,6 +361,7 @@
 
 @media (max-width: 639px) {
   .site-header__switcher,
+  .site-header__version,
   .site-header__github {
     display: none;
   }
