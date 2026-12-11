@@ -177,12 +177,22 @@ export default test.describe.parallel('License footer CSS tricks', () => {
         [link, trick.link],
       ] as const) {
         if (expected) {
+          // the styles this browser has: Firefox has no -webkit-box-reflect
+          // or -webkit-mask-box-image-source, so the trick does nothing
+          // there (the footer still looks the same, below)
+          const names = await element.evaluate(
+            (node, names) =>
+              names.filter((name) => name in getComputedStyle(node)),
+            Object.keys(expected),
+          );
           await expect
-            .poll(() => getStyles(element, Object.keys(expected)), {
+            .poll(() => getStyles(element, names), {
               timeout: 1500,
               intervals: [100],
             })
-            .toEqual(expected);
+            .toEqual(
+              Object.fromEntries(names.map((name) => [name, expected[name]])),
+            );
         }
       }
 
@@ -213,10 +223,14 @@ export default test.describe.parallel('License footer CSS tricks', () => {
             style.outlineOffset,
           ].join(' ');
         };
-        // a link the license check doesn't know about
+        // a link the license check doesn't know about, in the colour of the
+        // footer link: Firefox draws the ring in the colour of the text
         const other = document.createElement('a');
         other.href = '#';
         other.textContent = 'Other link';
+        other.style.color = getComputedStyle(
+          document.querySelector('.Infinite-Footer a')!,
+        ).color;
         document.body.appendChild(other);
         const expected = read(other);
         other.remove();

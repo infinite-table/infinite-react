@@ -164,7 +164,8 @@ export default test.describe.parallel('License footer in dark mode', () => {
         };
       },
     );
-    expect(height).toBeCloseTo(lineAndPadding, 1);
+    // within half a pixel: WebKit rounds the height of the line to a pixel
+    expect(height).toBeCloseTo(lineAndPadding, 0);
   });
 
   test('styles set on the footer element are put back within a second', async ({
