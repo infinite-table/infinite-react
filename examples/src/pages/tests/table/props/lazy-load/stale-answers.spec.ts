@@ -112,12 +112,12 @@ export default test.describe
     await expect
       .poll(() => rowModel.getTextForCell({ colId: 'name', rowIndex: 1 }))
       .toBe('Changed');
-    expect(
-      await rowModel.getTextForCell({ colId: 'name', rowIndex: 0 }),
-    ).toBe('Row 100');
-    expect(
-      await rowModel.getTextForCell({ colId: 'name', rowIndex: 2 }),
-    ).toBe('Row 98');
+    expect(await rowModel.getTextForCell({ colId: 'name', rowIndex: 0 })).toBe(
+      'Row 100',
+    );
+    expect(await rowModel.getTextForCell({ colId: 'name', rowIndex: 2 })).toBe(
+      'Row 98',
+    );
     expect(
       await apiModel.evaluateDataSource((api) => api.getDataByPrimaryKey(2)),
     ).toBe(null);

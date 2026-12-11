@@ -1,6 +1,7 @@
 import { test, expect } from '@testing';
 
-export default test.describe.parallel('Lazy load: changing the loaded rows', () => {
+export default test.describe
+  .parallel('Lazy load: changing the loaded rows', () => {
   test('updateData changes a loaded row, and the change stays when other batches load', async ({
     page,
     apiModel,
@@ -33,7 +34,12 @@ export default test.describe.parallel('Lazy load: changing the loaded rows', () 
     ).toBe('Changed');
   });
 
-  test('an inline edit stays', async ({ page, apiModel, editModel, rowModel }) => {
+  test('an inline edit stays', async ({
+    page,
+    apiModel,
+    editModel,
+    rowModel,
+  }) => {
     await page.waitForInfinite();
     const cell = { colId: 'name', rowIndex: 1 };
     expect(await rowModel.getTextForCell(cell)).toBe('Row 1');
