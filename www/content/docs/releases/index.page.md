@@ -44,6 +44,7 @@ angular:
 - Fixed: in tree data, `addData`, `addDataArray`, and `insertData` and `insertDataArray` with `position: 'end'`, did nothing when the last top-level node was filtered out by <DPropLink name="treeFilterFunction" />. The same for `position: 'start'` when the first top-level node was filtered out. They add the nodes now.
 - Fixed: in tree data, `replaceAllData(nodes)` showed the top-level nodes out of order when they included the last top-level node and it wasn't the last of them: on nodes 1, 2, 3, `replaceAllData([1, 2, 3, 4])` showed 1, 4, 2, 3.
 - Fixed: in tree data, a change by node path to a node that is there (`insertData` and `insertDataArray` with a `nodePath`, `updateChildrenByNodePath`, `updateDataArrayByNodePath`) went into the batch only after a promise resolved, so `flush()` called right after it didn't commit it. It goes into the batch when it is called now, as the other changes do.
+- The development warning `API006` is reported for tree data too: `insertData` or `insertDataArray` with `position: 'before'` or `'after'` and a `primaryKey` that no node has, or a `nodePath` with no node at it (with `waitForNode: false`, or under a node removed earlier in the same batch), so the nodes aren't added. See [Error Codes](/docs/reference/error-codes#API006).
 
 ## 12.1.0
 

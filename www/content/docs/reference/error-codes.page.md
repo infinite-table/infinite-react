@@ -297,6 +297,8 @@ Check the key, and its type: the number `1` and the string `"1"` are different k
 
 It is checked when the changes are applied, at the end of the batch, so a row added earlier in the same batch is there. A row removed by an earlier call is gone, unless it was removed in the same batch: then the rows inserted before or after it take its place. When there are no rows at that point (none in the grid, or all of them removed earlier in the same batch), the rows are added at the end, without a warning.
 
+In tree data, the same goes for a `primaryKey` that no node has, and for a `nodePath` with no node at it. A call with a `nodePath` waits for the node by default (`waitForNode`), and logs an error when it doesn't come in time, so for a `nodePath` the warning is about a call with `waitForNode: false`, or about a node under a node that an earlier call in the same batch removed. When there are no top-level nodes at that point, the nodes are added at the end, without a warning. To add nodes as the first or last children of a node, use `position: 'start'` or `'end'` with its `nodePath`.
+
 </Prop>
 
 <Prop name="EXPORT001">

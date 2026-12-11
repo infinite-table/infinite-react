@@ -302,7 +302,7 @@ Click any row in the table to make it the current active row, and then use the s
 Just like the <DApiLink name="insertData" /> method, the `position` can be one of the following:
 
 - `start` | `end` - inserts the data at the beginning or end of the data source. In this case, no `primaryKey` is needed. If `nodePath` is provided, `"start"` means insert the data at the start of the children array of that node; `"end"` means insert the data at the end of the children array of that node.
-- `before` | `after` - inserts the data before or after the data item that has the specified primary key / node path. **In this case, the `primaryKey` or the `nodePath` is required.** When the grid has rows but none of them has that primary key, the data isn't added, and development builds warn with [`API006`](/docs/reference/error-codes#API006).
+- `before` | `after` - inserts the data before or after the data item that has the specified primary key / node path. **In this case, the `primaryKey` or the `nodePath` is required.** When the grid has rows but none of them has that primary key, or no node is at that node path, the data isn't added, and development builds warn with [`API006`](/docs/reference/error-codes#API006).
 
 All the data items passed to this method will be inserted (in the order in the array) at the specified position.
 
