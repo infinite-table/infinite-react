@@ -16,20 +16,21 @@
 # extra disk.
 nodeLinker: hoisted
 
-# pnpm 10 runs dependency install scripts only when allowed here
-onlyBuiltDependencies:
-  - '@parcel/watcher'
-  - '@swc/core'
-  - '@tailwindcss/oxide'
-  - esbuild
-  - lmdb
-  - msgpackr-extract
-  - sharp
-# Not run on purpose:
-# - husky (v4) rewrites the hooks in .git/hooks, which all git worktrees
-#   share, to point at the checkout that installed last
-# - core-js and es5-ext only print a message
-ignoredBuiltDependencies:
-  - core-js
-  - es5-ext
-  - husky
+# pnpm runs the install scripts of a dependency only when it is allowed here
+# (true), and fails the install for one that isn't listed at all
+allowBuilds:
+  '@parcel/watcher': true
+  '@swc/core': true
+  '@tailwindcss/oxide': true
+  esbuild: true
+  lmdb: true
+  msgpackr-extract: true
+  sharp: true
+  workerd: true
+  # Not run on purpose:
+  # - husky (v4) rewrites the hooks in .git/hooks, which all git worktrees
+  #   share, to point at the checkout that installed last
+  # - core-js and es5-ext only print a message
+  core-js: false
+  es5-ext: false
+  husky: false
