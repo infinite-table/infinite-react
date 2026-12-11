@@ -148,9 +148,9 @@ export function getLicenseFooterStyles(invalid: boolean) {
 /**
  * What the license check puts back on the footer, with `!important`, besides
  * the colours: CSS property names, as `style.setProperty` takes them. The
- * values are the ones it renders with, so it looks the same, written as the
- * browser reads them back (`0px`, not `0`): a value that reads back the
- * same isn't set again.
+ * values are the ones it renders with, so it looks the same. A value already
+ * in place isn't set again, nor is a property the browser doesn't support:
+ * see `setImportant`.
  */
 const ENFORCED_FOOTER_STYLE: StyleMap = {
   // the look
@@ -270,7 +270,7 @@ const ENFORCED_LINK_STYLE: StyleMap = {
   'border-image-source': 'none',
   '-webkit-mask-box-image-source': 'none',
   // a mirror image of the link, next to it, over "Powered by". `initial`
-  // (none): Chromium doesn't take `none` here
+  // (none): Chromium doesn't take `none` here. Firefox doesn't have it
   '-webkit-box-reflect': 'initial',
   contain: 'none',
   'container-type': 'normal',
@@ -290,27 +290,40 @@ const LINK_STYLE_WITHOUT_FOCUS: StyleMap = {
   'box-shadow': 'none',
 };
 
-const HEX_COLOR = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
+const readBacks = new Map<string, string>();
 
-/** A value as the browser reads it back: `#rrggbb` is `rgb(r, g, b)` */
-const readBack = (value: string) => {
-  const hex = HEX_COLOR.exec(value);
-  return hex
-    ? `rgb(${hex
-        .slice(1)
-        .map((part) => parseInt(part, 16))
-        .join(', ')})`
-    : value;
+/**
+ * A value as this browser reads it back once set: `#rrggbb` as
+ * `rgb(r, g, b)`, a shorthand as the browser writes it (WebKit reads
+ * `background: transparent` back as `none`). Empty when the browser doesn't
+ * support the property, or the value (Firefox: `-webkit-box-reflect`,
+ * `-webkit-mask-box-image-source`). Worked out once for each property and
+ * value, on an element that isn't in the page.
+ */
+const readBack = (node: HTMLElement, propertyName: string, value: string) => {
+  const key = `${propertyName}:${value}`;
+  let result = readBacks.get(key);
+  if (result === undefined) {
+    const style = node.ownerDocument.createElement('div').style;
+    style.setProperty(propertyName, value, 'important');
+    result = style.getPropertyValue(propertyName);
+    readBacks.set(key, result);
+  }
+  return result;
 };
 
 const setImportant = (node: HTMLElement, style: StyleMap) => {
   const nodeStyle = node.style;
   for (const [propertyName, propertyValue] of Object.entries(style)) {
+    const value = readBack(node, propertyName, propertyValue);
     // only what changed: setting a value again can rewrite the style
-    // attribute (with var(), even when it is the same), each second
+    // attribute (with var(), even when it is the same), each second. Not
+    // what the browser doesn't support: setting it does nothing, and it
+    // would be set again on every check
     if (
-      nodeStyle.getPropertyValue(propertyName) !== readBack(propertyValue) ||
-      nodeStyle.getPropertyPriority(propertyName) !== 'important'
+      value &&
+      (nodeStyle.getPropertyValue(propertyName) !== value ||
+        nodeStyle.getPropertyPriority(propertyName) !== 'important')
     ) {
       nodeStyle.setProperty(propertyName, propertyValue, 'important');
     }

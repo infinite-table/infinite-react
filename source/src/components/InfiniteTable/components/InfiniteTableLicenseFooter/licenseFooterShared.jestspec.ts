@@ -229,6 +229,74 @@ describe('the styles of the license footer', () => {
     });
   });
 
+  /** what is set on the footer and its link from now on, as `name: value` */
+  function recordSets(footer: HTMLElement) {
+    const sets: string[] = [];
+    const link = footer.querySelector('a')!;
+    const { setProperty } = CSSStyleDeclaration.prototype;
+    jest
+      .spyOn(CSSStyleDeclaration.prototype, 'setProperty')
+      .mockImplementation(function (
+        this: CSSStyleDeclaration,
+        name: string,
+        value: string | null,
+        priority?: string,
+      ) {
+        if (this === footer.style || this === link.style) {
+          sets.push(`${name}: ${value}`);
+        }
+        return setProperty.call(this, name, value, priority);
+      });
+    return sets;
+  }
+
+  it('a check that finds them in place sets none of them again', () => {
+    // also those the browser doesn't support, which read back as nothing:
+    // jsdom has no `zoom` or `-webkit-box-reflect` (Firefox has no
+    // `-webkit-box-reflect` either), and no `max()` in `font-size`
+    const { footer } = renderFooter();
+    const sets = recordSets(footer);
+
+    for (const invalid of [false, true]) {
+      for (const mode of ['light', 'dark'] as const) {
+        themeModeVar = mode;
+        // the colours of another mode or footer
+        applyLicenseFooterStyle(footer, invalid);
+        expect(sets.length).toBeGreaterThan(0);
+
+        sets.length = 0;
+        applyLicenseFooterStyle(footer, invalid);
+        expect(sets).toEqual([]);
+      }
+    }
+  });
+
+  it('a check compares with the values as the browser reads them back', () => {
+    // as WebKit does
+    const { getPropertyValue } = CSSStyleDeclaration.prototype;
+    jest
+      .spyOn(CSSStyleDeclaration.prototype, 'getPropertyValue')
+      .mockImplementation(function (this: CSSStyleDeclaration, name: string) {
+        const value = getPropertyValue.call(this, name);
+        return name === 'background' && value === 'transparent'
+          ? 'none'
+          : value;
+      });
+    // a new module: the values read back are kept for the page
+    let apply: typeof applyLicenseFooterStyle = applyLicenseFooterStyle;
+    jest.isolateModules(() => {
+      apply = require('./licenseFooterShared').applyLicenseFooterStyle;
+    });
+
+    const { footer, link } = renderFooter();
+    apply(footer, false);
+    expect(link.style.getPropertyValue('background')).toBe('none');
+
+    const sets = recordSets(footer);
+    apply(footer, false);
+    expect(sets).toEqual([]);
+  });
+
   it('does nothing without a footer', () => {
     expect(() => applyLicenseFooterStyle(null, false)).not.toThrow();
   });
