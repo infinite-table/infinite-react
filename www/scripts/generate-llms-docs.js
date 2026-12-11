@@ -1,12 +1,21 @@
 // Generates LLM-friendly markdown versions of all docs pages and blog posts:
-//   - public/docs/**/<page>.md    one markdown file per docs page
+//   - public/docs/**/<page>.md    one markdown file per docs page: the page's
+//                                 address + `.md` (a section's page is also
+//                                 at <section>/index.md)
 //   - public/vue/docs/**/<page>.md the Vue version of each page that has one
 //                                 (and so on for every framework of
 //                                 www/frameworks.json, under its prefix)
 //   - public/blog/**/<post>.md    one markdown file per blog post
 //   - public/blog/index.md        blog index (all posts, recent first)
-//   - public/llms.txt             index file (llmstxt.org convention)
-//   - public/llms-full.txt        all docs + blog content concatenated
+//   - public/llms.md              the index of the indexes: one per framework
+//   - public/react/llms.md        index of the React docs and the blog
+//   - public/vue/llms.md          index of the Vue docs (and so on per framework)
+//   - public/llms.txt, public/vue/llms.txt, public/angular/llms.txt
+//                                 the indexes of React, Vue and Angular again,
+//                                 at the addresses they had first (the
+//                                 llmstxt.org convention)
+//   - public/llms-full.md         all docs + blog content concatenated (also at
+//                                 llms-full.txt, the address it had first)
 //
 // Runs after `index-content` (needs src/.gen/index.json). The generated
 // files are gitignored and copied into `out/` by the static export.
@@ -17,9 +26,17 @@ const path = require('path');
 const WWW_DIR = path.resolve(__dirname, '..');
 const CONTENT_DIR = path.join(WWW_DIR, 'content');
 const PUBLIC_DIR = path.join(WWW_DIR, 'public');
-const BASE_URL = 'https://infinite-table.com';
+
+const docsVersion = require('./docs-version.cjs');
+/** This site: infinite-table.com, or v11.infinite-table.com for an older major. */
+const BASE_URL = docsVersion.siteOrigin;
+/** The blog is only on the latest site. */
+const BLOG_URL = docsVersion.latestOrigin;
 
 const siteContent = require(path.join(WWW_DIR, 'src/.gen/index.json'));
+
+/** The version of the library that the docs are written for. */
+const VERSION = docsVersion.version;
 
 /** @thedatagrid/docs-kit/code - regions and highlight markers (loaded in `main`). */
 let docsKitCode = null;
@@ -85,6 +102,7 @@ const LINK_COMPONENTS = {
   KeyNavApiLink: '/docs/reference/keyboard-navigation-api',
   HookLink: '/docs/reference/hooks',
   TypeLink: '/docs/reference/type-definitions',
+  ExportLink: '/docs/reference/export-functions',
 };
 
 // the link components whose name a page of another framework may spell
@@ -110,8 +128,8 @@ const STRIP_WRAPPERS = [
   'Note',
   'Description',
   'PropTable',
-  'YouWillLearnCard',
   'HeroCards',
+  'DocsFeatures',
   'TerminalBlock',
   // docs-kit demo cards (<DemoTitle> becomes an "Example" heading below)
   'Demo',
@@ -131,6 +149,13 @@ function getAttr(attrsString, attrName) {
   return match ? match[1] : null;
 }
 
+/** The React package's name, as a page of `framework` should have it. */
+function withPackageOf(framework, text) {
+  return framework === DEFAULT_FRAMEWORK
+    ? text
+    : text.split(packageOf(DEFAULT_FRAMEWORK)).join(packageOf(framework));
+}
+
 // inline `file="..."` code fences by reading the referenced sibling file
 function inlineCodeFence(fence, mdFileAbsolutePath, framework) {
   const headerMatch = fence.match(/^```([^\n]*)\n?/);
@@ -140,7 +165,9 @@ function inlineCodeFence(fence, mdFileAbsolutePath, framework) {
   const header = headerMatch[1];
   const fileRef = getAttr(header, 'file');
   if (!fileRef) {
-    return fence;
+    // code written in the page itself, as remarkFrameworkText has it on the
+    // site: `npm i @infinite-table/infinite-vue` on a Vue page
+    return withPackageOf(framework, fence);
   }
 
   let fileAbsolutePath;
@@ -200,14 +227,48 @@ function inlineCodeFence(fence, mdFileAbsolutePath, framework) {
   return heading + notice + '```' + lang + '\n' + code + '\n```';
 }
 
-function transformProse(text, framework) {
-  let result = text;
-
-  if (framework !== DEFAULT_FRAMEWORK) {
-    result = result
-      .split(packageOf(DEFAULT_FRAMEWORK))
-      .join(packageOf(framework));
+/**
+ * The site path of a relative link, or `null` when no page is there. The
+ * links are written for both ways to open an index page (/docs/learn/filtering
+ * and /docs/learn/filtering/).
+ */
+function resolveRelativeLink(href, routePath, framework) {
+  const withoutSlash = routePath.replace(/\/$/, '');
+  for (const from of [withoutSlash, `${withoutSlash}/`]) {
+    const url = new URL(href, `${BASE_URL}${from}`);
+    if (pagePathToMd(url.pathname, framework)) {
+      return `${url.pathname}${url.hash}`;
+    }
   }
+  return null;
+}
+
+function transformProse(text, framework, routePath) {
+  let result = withPackageOf(framework, text);
+
+  // <YouWillLearnCard title="Theming" path="/docs/learn/theming">text</...>
+  //   -> a list item with a link to the page
+  result = result.replace(
+    new RegExp(`<YouWillLearnCard\\b${ATTRS}>([\\s\\S]*?)</YouWillLearnCard>`, 'g'),
+    (_all, attrs, children) => {
+      const title = getAttr(attrs, 'title');
+      const href = getAttr(attrs, 'path');
+      const about = children.trim().replace(/\s+/g, ' ');
+      return `\n- [${title}](${href})${about ? `: ${about}` : ''}\n`;
+    },
+  );
+
+  // <DocsFeature icon="sorting" title="Sorting" path="/docs/...">text</...>
+  //   -> a list item with a link to the page
+  result = result.replace(
+    new RegExp(`<DocsFeature\\b${ATTRS}>([\\s\\S]*?)</DocsFeature>`, 'g'),
+    (_all, attrs, children) => {
+      const about = children.trim().replace(/\s+/g, ' ');
+      return `- [${getAttr(attrs, 'title')}](${getAttr(attrs, 'path')})${
+        about ? `: ${about}` : ''
+      }`;
+    },
+  );
 
   // <PropLink name="x" /> | <PropLink name="x">label</PropLink> | <PropLink>x</PropLink>
   //   -> [`x`](https://infinite-table.com/docs/reference/...#x)
@@ -300,6 +361,15 @@ function transformProse(text, framework) {
     );
   });
 
+  // [Excel export](./excel-export) -> [Excel export](/docs/learn/...)
+  result = result.replace(
+    /\]\((?!\/|#|[a-z]+:)([^)\s]+)\)/g,
+    (all, href) => {
+      const target = resolveRelativeLink(href, routePath, framework);
+      return target ? `](${target})` : all;
+    },
+  );
+
   // make site-relative markdown links absolute
   result = result.replace(/\]\(\//g, `](${BASE_URL}/`);
 
@@ -370,7 +440,7 @@ function transformContent(route, framework) {
     .map((segment) =>
       segment.startsWith('```')
         ? inlineCodeFence(segment, mdFileAbsolutePath, framework)
-        : transformProse(segment, framework),
+        : transformProse(segment, framework, route.routePath),
     )
     .join('')
     .trim();
@@ -445,13 +515,21 @@ function writePage(route, framework = DEFAULT_FRAMEWORK) {
 
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   fs.writeFileSync(outFile, markdown);
+  // a section's page (docs/learn/filtering/index.md) is also at the page's
+  // address + `.md` (docs/learn/filtering.md), like every other page
+  if (mdRelativePath.endsWith('/index.md')) {
+    fs.writeFileSync(
+      path.join(PUBLIC_DIR, mdRelativePath.replace(/\/index\.md$/, '.md')),
+      markdown,
+    );
+  }
 
   const { title, description } = pageMeta(route, framework);
   return {
     title: title || route.routePath,
     description: description || '',
     date: route.frontmatter?.date,
-    url: `${BASE_URL}/${mdRelativePath}`,
+    url: `${route.routePath.startsWith('/blog') ? BLOG_URL : BASE_URL}/${mdRelativePath}`,
     routePath: route.routePath,
     markdown,
   };
@@ -525,13 +603,6 @@ function run() {
   }));
   const blogEntries = blogRoutes.map((route) => writePage(route));
 
-  const learnEntries = docsEntries.filter(
-    (e) => !e.routePath.startsWith('/docs/reference'),
-  );
-  const referenceEntries = docsEntries.filter((e) =>
-    e.routePath.startsWith('/docs/reference'),
-  );
-
   const entryLine = (e) =>
     `- [${e.title}](${e.url})${e.description ? `: ${e.description}` : ''}`;
 
@@ -546,56 +617,128 @@ function run() {
     '',
     '> Official Infinite Table React news, announcements, guides and release notes.',
     '',
-    `Canonical page: ${BASE_URL}/blog`,
+    `Canonical page: ${BLOG_URL}/blog`,
     '',
     ...blogEntries.map(blogEntryLine),
     '',
   ].join('\n');
   fs.writeFileSync(path.join(PUBLIC_DIR, 'blog', 'index.md'), blogIndexMd);
 
-  const llmsTxt = [
+  // Every framework has its index under its prefix, React's too:
+  // Each major has its docs (scripts/docs-version.cjs): this site has those
+  // of one, the latest site those of every one, under /v<major>.
+  const versionNote = (index) =>
+    docsVersion.archived
+      ? `These are the docs of an older major version. The latest docs are at ${docsVersion.latestOrigin}/${index}, and the release notes at ${docsVersion.latestOrigin}/docs/releases/index.md say what changed after ${VERSION}.`
+      : `Each major version from ${docsVersion.config.firstMajor} on has its own docs, at ${docsVersion.latestOrigin}/v<major>/${index} (as in ${docsVersion.latestOrigin}/v${docsVersion.config.firstMajor}/${index}). Read the docs of the major version that is installed.`;
+
+  // react/llms.md, vue/llms.md, angular/llms.md
+  const indexDir = (framework) =>
+    (prefixOf(framework) || `/${framework}`).slice(1);
+  const indexPath = (framework) => `${indexDir(framework)}/llms.md`;
+  const writePublic = (relativePath, content) => {
+    const outFile = path.join(PUBLIC_DIR, relativePath);
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    fs.writeFileSync(outFile, content);
+  };
+  const oneLiner = `Infinite Table is a DataGrid for React, Vue and Angular, with sorting, grouping, filtering, pivoting, aggregations, live pagination, lazy loading, tree data, master-detail, keyboard navigation, row and cell selection, editing and theming.`;
+
+  // one index per framework, so an agent that works on a Vue app reads only
+  // the Vue pages
+  const writeIndex = (framework, entries, extraLines = []) => {
+    const label = labelOf(framework);
+    const isReference = (e) => e.routePath.startsWith('/docs/reference');
+    const others = frameworks.DOCS_FRAMEWORK_IDS.filter(
+      (id) => id !== framework,
+    );
+    const lines = [
+      `# Infinite Table for ${label}`,
+      '',
+      `> ${oneLiner} This is the index of its ${label} docs. The package is \`${packageOf(framework)}\`, with no dependencies besides ${label}.`,
+      '',
+      `The docs are for version ${VERSION}. The types of the version you have installed are in \`node_modules/${packageOf(framework)}/index.d.ts\`.`,
+      '',
+      versionNote(indexPath(framework)),
+      '',
+      ...others.map(
+        (id) =>
+          `- ${labelOf(id)} (\`${packageOf(id)}\`): ${BASE_URL}/${indexPath(id)}`,
+      ),
+      `- All frameworks: ${BASE_URL}/llms.md`,
+      '',
+      '## Docs',
+      '',
+      ...entries.filter((e) => !isReference(e)).map(entryLine),
+      '',
+      '## API Reference',
+      '',
+      ...entries.filter(isReference).map(entryLine),
+      '',
+      ...extraLines,
+    ];
+    const content = lines.join('\n');
+    writePublic(indexPath(framework), content);
+    // the address it had first: /llms.txt (React), /vue/llms.txt
+    writePublic(`${prefixOf(framework)}/llms.txt`.slice(1), content);
+  };
+
+  otherDocsEntries.forEach(({ framework, entries }) =>
+    writeIndex(framework, entries),
+  );
+  writeIndex(DEFAULT_FRAMEWORK, docsEntries, [
+    '## Blog',
+    '',
+    `- [Blog index](${BLOG_URL}/blog/index.md): all blog posts, most recent first`,
+    ...blogEntries.map(blogEntryLine),
+    '',
+    '## Optional',
+    '',
+    `- [All docs and blog posts in one file](${BASE_URL}/llms-full.md): the React docs, over 2 MB`,
+    '',
+  ]);
+
+  // the index of the indexes: an agent picks the framework of its app
+  const rootIndex = [
     '# Infinite Table',
     '',
-    '> Infinite Table is the modern React DataGrid for building enterprise applications. It features sorting, grouping, filtering, pivoting, aggregations, live pagination, lazy loading, keyboard navigation, row/cell selection, editing, theming and much more — with no dependencies besides React.',
+    `> ${oneLiner} Its docs are written for each framework: read the index of the one your app uses.`,
     '',
-    `Full docs & blog content in a single file: ${BASE_URL}/llms-full.txt`,
+    `The docs are for version ${VERSION}.`,
+    '',
+    versionNote('llms.md'),
     '',
     '## Docs',
     '',
-    ...learnEntries.map(entryLine),
+    ...frameworks.DOCS_FRAMEWORK_IDS.map(
+      (id) =>
+        `- [${labelOf(id)}](${BASE_URL}/${indexPath(id)}): the index of the ${labelOf(id)} docs, for \`${packageOf(id)}\``,
+    ),
     '',
-    '## API Reference',
+    `Every docs page is also a Markdown file, with the code of its demos: add \`.md\` to its address, as in ${BASE_URL}/docs/learn/getting-started.md.`,
     '',
-    ...referenceEntries.map(entryLine),
-    '',
-    ...otherDocsEntries.flatMap(({ framework, entries }) => [
-      `## ${labelOf(framework)} Docs`,
-      '',
-      `The same docs for the ${labelOf(framework)} DataGrid (${packageOf(framework)}), for the pages that have ${/^[AEIOU]/.test(labelOf(framework)) ? 'an' : 'a'} ${labelOf(framework)} version:`,
-      '',
-      ...entries.map(entryLine),
-      '',
-    ]),
     '## Blog',
     '',
-    `- [Blog index](${BASE_URL}/blog/index.md): all blog posts, most recent first`,
-    ...blogEntries.map(blogEntryLine),
+    `- [Blog index](${BLOG_URL}/blog/index.md): all blog posts, most recent first`,
+    '',
+    '## Optional',
+    '',
+    `- [All docs and blog posts in one file](${BASE_URL}/llms-full.md): the React docs, over 2 MB`,
     '',
   ].join('\n');
+  writePublic('llms.md', rootIndex);
 
-  fs.writeFileSync(path.join(PUBLIC_DIR, 'llms.txt'), llmsTxt);
-  fs.writeFileSync(
-    path.join(PUBLIC_DIR, 'llms-full.txt'),
-    [...docsEntries, ...blogEntries]
-      .map((e) => e.markdown)
-      .join('\n\n---\n\n'),
-  );
+  const full = [...docsEntries, ...blogEntries]
+    .map((e) => e.markdown)
+    .join('\n\n---\n\n');
+  writePublic('llms-full.md', full);
+  // the address it had first
+  writePublic('llms-full.txt', full);
 
   const otherDocsCounts = otherDocsEntries
     .map(({ framework, entries }) => ` + ${entries.length} ${labelOf(framework)} docs`)
     .join('');
   console.log(
-    `generate-llms-docs: wrote ${docsEntries.length} docs${otherDocsCounts} + ${blogEntries.length} blog .md pages, blog/index.md, llms.txt and llms-full.txt`,
+    `generate-llms-docs: wrote ${docsEntries.length} docs${otherDocsCounts} + ${blogEntries.length} blog .md pages, blog/index.md, llms.md with an llms.md per framework (and their .txt copies) and llms-full.md`,
   );
 }
 

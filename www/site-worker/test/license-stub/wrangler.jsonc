@@ -1,0 +1,7 @@
+// Stands in for ../../../license-worker in the tests (same name, so the
+// site's service binding finds it): `wrangler dev -c ../wrangler.jsonc -c this`
+{
+  "name": "infinite-table-license",
+  "main": "index.js",
+  "compatibility_date": "2026-11-27"
+}

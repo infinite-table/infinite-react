@@ -50,6 +50,7 @@
   "exclude": [
     "node_modules",
     "out",
+    "site-worker",
     "content/docs",
     "content/blog",
     "content/home",
