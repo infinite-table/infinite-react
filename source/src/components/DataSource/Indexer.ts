@@ -16,10 +16,13 @@ type IndexerOptions<DataType, PrimaryKeyType> = {
   nodesKey: string | undefined;
 };
 
-type InsertChange<DataType> = Extract<
-  DataSourceChange<DataType>,
-  { type: 'insert' }
->;
+// an insert next to a row, or a node of tree data, that is not there
+type InsertChange<DataType> =
+  | Extract<DataSourceChange<DataType>, { type: 'insert' }>
+  | Extract<
+      DataSourceTreeChange<DataType>,
+      { type: 'insert'; position: 'before' | 'after' }
+    >;
 
 /**
  * A row that changes refer to: a row of the data, a row inserted, or the start
@@ -185,8 +188,8 @@ export class Indexer<DataType, PrimaryKeyType = string> {
 
   /**
    * Set and called only behind `__DEV_CHECKS__`: for an insert of rows next
-   * to a row that is not there, so they are not added (data that is not a
-   * tree). `declare`: nothing of it in production builds.
+   * to a row, or a node of tree data, that is not there, so they are not
+   * added. `declare`: nothing of it in production builds.
    */
   declare onMissingInsertAnchor?: (change: InsertChange<DataType>) => void;
 
@@ -508,7 +511,8 @@ export class Indexer<DataType, PrimaryKeyType = string> {
    * children a function gets are the ones the node has at that point, and a
    * change to a node that is not there (or under a node that is not there)
    * does nothing. When there are no top-level nodes at that point, a node
-   * inserted next to one that is not there is added at the top level.
+   * inserted next to one that is not there is added at the top level;
+   * otherwise it is not, and development builds warn (API006).
    *
    * One exception, as for data that is not a tree: a node removed in these
    * changes keeps its place until they are applied, so the nodes inserted next
@@ -803,6 +807,15 @@ export class Indexer<DataType, PrimaryKeyType = string> {
           }
           if (!anchor || !level) {
             if (root.count) {
+              // next to a node that is not there: not added
+              if (
+                __DEV_CHECKS__ &&
+                this.onMissingInsertAnchor &&
+                change.rows.length &&
+                (change.position === 'before' || change.position === 'after')
+              ) {
+                this.onMissingInsertAnchor(change);
+              }
               break;
             }
             // there are no nodes: it is added

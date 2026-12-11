@@ -9,6 +9,10 @@ import { createApp, h, nextTick } from 'vue';
 
 import { DataSource } from '../components/DataSource/DataSourceForVue.vue';
 import { InfiniteTable } from '../components/InfiniteTable/InfiniteTableForVue.vue';
+import {
+  TreeDataSource,
+  TreeGrid,
+} from '../components/TreeGrid/TreeGridForVue.vue';
 
 class ResizeObserverMock {
   observe() {}
@@ -278,5 +282,93 @@ describe('API006 in Vue: an insert next to a row that is not there', () => {
     }
     expect(ids()).toEqual([1, 2, 3]);
     expect(warnings).toEqual([]);
+  });
+});
+
+describe('API006 in Vue: an insert next to a node of a tree that is not there', () => {
+  type TreeNode = { id: number; name: string; children?: TreeNode[] };
+  const treeNode = (id: number, children?: TreeNode[]): TreeNode =>
+    children ? { id, name: `n${id}`, children } : { id, name: `n${id}` };
+  const show = (nodes: TreeNode[] | undefined): string =>
+    (nodes || [])
+      .map((item) =>
+        item.children ? `${item.id}(${show(item.children)})` : `${item.id}`,
+      )
+      .join(' ');
+
+  test('by node path: names the path; not for a node added or removed earlier in the same batch', async () => {
+    let dataSourceApi: any;
+    const app = createApp({
+      render: () =>
+        h(
+          TreeDataSource as any,
+          {
+            primaryKey: 'id',
+            // 1 (10, 11), 2, 3
+            data: [
+              treeNode(1, [treeNode(10), treeNode(11)]),
+              treeNode(2),
+              treeNode(3),
+            ],
+          },
+          {
+            default: () =>
+              h(TreeGrid as any, {
+                columns: { name: { field: 'name' } },
+                onReady: (params: any) => {
+                  dataSourceApi = params.dataSourceApi;
+                },
+              }),
+          },
+        ),
+    });
+    app.config.warnHandler = () => {};
+    app.mount(document.body.appendChild(document.createElement('div')));
+    unmount = () => app.unmount();
+    for (let i = 0; i < 5; i++) {
+      await nextTick();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    const tree = () => show(dataSourceApi.getOriginalDataArray());
+    const batch = async (calls: () => void) => {
+      calls();
+      await dataSourceApi.flush();
+      for (let i = 0; i < 3; i++) {
+        await nextTick();
+      }
+    };
+
+    await batch(() => {
+      dataSourceApi.addData(treeNode(5));
+      dataSourceApi.insertData(treeNode(50), {
+        position: 'before',
+        nodePath: [5],
+        waitForNode: false,
+      });
+      dataSourceApi.removeDataByNodePath([1, 10]);
+      dataSourceApi.insertData(treeNode(51), {
+        position: 'after',
+        primaryKey: 10,
+      });
+    });
+    expect(tree()).toBe('1(51 11) 2 3 50 5');
+    expect(warnings).toEqual([]);
+
+    await batch(() => {
+      dataSourceApi.insertDataArray([treeNode(52), treeNode(53)], {
+        position: 'after',
+        nodePath: [1, 99],
+        waitForNode: false,
+      });
+    });
+    expect(tree()).toBe('1(51 11) 2 3 50 5');
+    expect(codes()).toEqual(['API006']);
+    expect(warnings[0]).toContain(
+      '"insertDataArray" was called with { position: "after", nodePath: [1, 99] }, but there is no node at that path, so the 2 nodes were not added.',
+    );
+    expect(warnings[0]).toContain(
+      'https://infinite-table.com/vue/docs/reference/error-codes#API006',
+    );
   });
 });

@@ -13,7 +13,15 @@
  *
  *   TREE_BATCH_FUZZ_SEEDS=20000 npx jest TreeDataSourceBatchFuzz
  *
- * TREE_BATCH_FUZZ_FIRST_SEED sets the first one (1 by default).
+ * TREE_BATCH_FUZZ_FIRST_SEED sets the first one (1 by default). To replay one
+ * seed:
+ *
+ *   TREE_BATCH_FUZZ_FIRST_SEED=17 TREE_BATCH_FUZZ_SEEDS=1 npx jest TreeDataSourceBatchFuzz
+ *
+ * The development warning API006, for an insert next to a node that is not
+ * there, is counted too: once for each insert that `Tree` doesn't add. The
+ * warning itself is replaced by a counter, so nothing is written to the
+ * console (it would be written only once for each data source).
  *
  * A call with a node path waits for the node when it is not there
  * (waitForNode, true by default): in a batch, a node added by the calls
@@ -28,6 +36,15 @@ import { createRoot } from 'react-dom/client';
 import { TreeDataSource } from '../TreeGrid';
 import type { DataSourceApi } from './types';
 import type { NodePath } from './TreeExpandState';
+import { warnAboutMissingInsertAnchor } from '../../devChecks/insertChecks';
+
+jest.mock('../../devChecks/insertChecks', () => ({
+  ...jest.requireActual('../../devChecks/insertChecks'),
+  warnAboutMissingInsertAnchor: jest.fn(),
+}));
+
+const missingAnchorWarnings = () =>
+  (warnAboutMissingInsertAnchor as jest.Mock).mock.calls.length;
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -84,9 +101,19 @@ class Tree {
   private removals = 0;
   // a node was inserted next to a node removed in the same batch
   insertedNextToRemoved = false;
+  // the inserts of nodes next to a node that is not there, which add
+  // nothing: committed, and since the last commit (a replace-all in the same
+  // batch drops those calls)
+  private notAddedCommitted = 0;
+  private notAddedInBatch = 0;
 
   constructor(data: Node[]) {
     this.root = toSlots(data)!;
+  }
+
+  // the inserts that get the development warning API006
+  notAdded() {
+    return this.notAddedCommitted + this.notAddedInBatch;
   }
 
   private there(level: Slot[], id: number) {
@@ -175,6 +202,8 @@ class Tree {
           slot.children ? { ...slot, children: clean(slot.children) } : slot,
         );
     this.root = clean(this.root);
+    this.notAddedCommitted += this.notAddedInBatch;
+    this.notAddedInBatch = 0;
   }
 
   insert(rows: Node[], where: Where) {
@@ -212,6 +241,9 @@ class Tree {
     } else if (!this.root.some((slot) => !slot.removed)) {
       // there are no nodes: it is added
       this.root.push(...slots);
+    } else if (rows.length) {
+      // next to a node that is not there: not added
+      this.notAddedInBatch++;
     }
   }
 
@@ -260,6 +292,7 @@ class Tree {
 
   replaceAll(rows: Node[]) {
     this.root = toSlots(rows)!;
+    this.notAddedInBatch = 0;
   }
 
   byPrimaryKey(ids: number[]) {
@@ -737,6 +770,8 @@ type Result = {
   nodes: Node[];
   paths: (NodePath | null)[];
   byPrimaryKey: any[];
+  // the times API006 was reported
+  warnings: number;
 };
 
 type Failure = {
@@ -755,6 +790,8 @@ type SeedResult = {
   failure: Failure | null;
   // the batch has a node inserted next to a node removed in it
   insertedNextToRemoved: boolean;
+  // the times API006 was reported: one at a time, and in one batch
+  warnings: [number, number];
 };
 
 // the same as JSON, whatever the order of the keys of a node
@@ -800,6 +837,7 @@ async function runSeed(seed: number): Promise<SeedResult> {
   const inOneBatchTree = new Tree(data);
 
   // one at a time: each call is made, then committed
+  let warningsBefore = missingAnchorWarnings();
   const oneAtATime = await mountTree(data);
   const calls: Call[] = [];
   const callCount = 1 + int(8);
@@ -849,16 +887,19 @@ async function runSeed(seed: number): Promise<SeedResult> {
     nodes: oneAtATime.nodes(),
     paths: oneAtATime.paths(),
     byPrimaryKey: oneAtATime.byPrimaryKey(ids),
+    warnings: missingAnchorWarnings() - warningsBefore,
   };
   oneAtATime.unmount();
 
   // the same calls in one batch
+  warningsBefore = missingAnchorWarnings();
   const inOneBatch = await mountTree(data);
   inOneBatch.run(calls, true);
   const inOneBatchResult: Result = {
     nodes: inOneBatch.nodes(),
     paths: inOneBatch.paths(),
     byPrimaryKey: inOneBatch.byPrimaryKey(ids),
+    warnings: missingAnchorWarnings() - warningsBefore,
   };
   inOneBatch.unmount();
 
@@ -866,12 +907,14 @@ async function runSeed(seed: number): Promise<SeedResult> {
     nodes: oneAtATimeTree.nodes(),
     paths: oneAtATimeTree.paths(),
     byPrimaryKey: oneAtATimeTree.byPrimaryKey(ids),
+    warnings: oneAtATimeTree.notAdded(),
   };
   inOneBatchTree.commit();
   const expectedInOneBatch: Result = {
     nodes: inOneBatchTree.nodes(),
     paths: inOneBatchTree.paths(),
     byPrimaryKey: inOneBatchTree.byPrimaryKey(ids),
+    warnings: inOneBatchTree.notAdded(),
   };
   const insertedNextToRemoved = inOneBatchTree.insertedNextToRemoved;
 
@@ -881,10 +924,15 @@ async function runSeed(seed: number): Promise<SeedResult> {
     ? 'in one batch is not what the tree worked out here gives'
     : !insertedNextToRemoved && !sameResult(inOneBatchResult, oneAtATimeResult)
     ? 'in one batch is not what one at a time gives'
+    : oneAtATimeResult.warnings !== expectedOneAtATime.warnings
+    ? `one at a time, API006 was reported ${oneAtATimeResult.warnings} times for ${expectedOneAtATime.warnings} inserts next to a node that is not there`
+    : inOneBatchResult.warnings !== expectedInOneBatch.warnings
+    ? `in one batch, API006 was reported ${inOneBatchResult.warnings} times for ${expectedInOneBatch.warnings} inserts next to a node that is not there`
     : null;
 
   return {
     insertedNextToRemoved,
+    warnings: [oneAtATimeResult.warnings, inOneBatchResult.warnings],
     failure: problem
       ? {
           seed,
@@ -915,6 +963,10 @@ describe('TreeDataSource api, random changes in one batch', () => {
   test(`give the same tree as one at a time, but next to a removed node (${SEEDS} seeds from ${FIRST_SEED})`, async () => {
     const failures: Failure[] = [];
     let insertedNextToRemoved = 0;
+    // API006: the seeds with a warning, and the warnings, one at a time and
+    // in one batch
+    const seedsWithWarnings = [0, 0];
+    const warnings = [0, 0];
 
     // a change to a node path that is not there warns in development; any
     // other warning or error is a failure
@@ -933,9 +985,10 @@ describe('TreeDataSource api, random changes in one batch', () => {
       try {
         result = await runSeed(seed);
       } catch (error) {
-        const empty = { nodes: [], paths: [], byPrimaryKey: [] };
+        const empty = { nodes: [], paths: [], byPrimaryKey: [], warnings: 0 };
         result = {
           insertedNextToRemoved: false,
+          warnings: [0, 0],
           failure: {
             seed,
             data: [],
@@ -953,15 +1006,22 @@ describe('TreeDataSource api, random changes in one batch', () => {
       if (result.insertedNextToRemoved) {
         insertedNextToRemoved++;
       }
+      result.warnings.forEach((count, index) => {
+        warnings[index] += count;
+        if (count) {
+          seedsWithWarnings[index]++;
+        }
+      });
       if (messages.length && !result.failure) {
+        const empty = { nodes: [], paths: [], byPrimaryKey: [], warnings: 0 };
         failures.push({
           seed,
           data: [],
           calls: [],
           problem: `a console message: ${messages[0]}`,
-          oneAtATime: { nodes: [], paths: [], byPrimaryKey: [] },
-          inOneBatch: { nodes: [], paths: [], byPrimaryKey: [] },
-          expectedInOneBatch: { nodes: [], paths: [], byPrimaryKey: [] },
+          oneAtATime: empty,
+          inOneBatch: empty,
+          expectedInOneBatch: empty,
         });
       }
       messages.length = 0;
@@ -973,7 +1033,7 @@ describe('TreeDataSource api, random changes in one batch', () => {
     if (process.env.TREE_BATCH_FUZZ_SEEDS) {
       // eslint-disable-next-line no-console
       console.log(
-        `${SEEDS} seeds from ${FIRST_SEED}: ${failures.length} differ; ${insertedNextToRemoved} have a node inserted next to a node removed in the batch`,
+        `${SEEDS} seeds from ${FIRST_SEED}: ${failures.length} differ; ${insertedNextToRemoved} have a node inserted next to a node removed in the batch; API006 one at a time: ${warnings[0]} in ${seedsWithWarnings[0]} seeds, in one batch: ${warnings[1]} in ${seedsWithWarnings[1]} seeds`,
       );
     }
 
@@ -987,6 +1047,7 @@ describe('TreeDataSource api, random changes in one batch', () => {
           `  one at a time:          ${show(failure.oneAtATime.nodes)}`,
           `  in one batch:           ${show(failure.inOneBatch.nodes)}`,
           `  in one batch, expected: ${show(failure.expectedInOneBatch.nodes)}`,
+          `  API006: ${failure.oneAtATime.warnings} one at a time, ${failure.inOneBatch.warnings} in one batch (expected ${failure.expectedInOneBatch.warnings})`,
         ].join('\n');
       throw new Error(
         `${failures.length} of ${SEEDS} seeds differ: ${failures
@@ -997,6 +1058,13 @@ describe('TreeDataSource api, random changes in one batch', () => {
           .map(showFailure)
           .join('\n\n')}`,
       );
+    }
+
+    // the fixed seeds (from 1, at least 300 of them) have some inserts next
+    // to a node that is not there; a seed replayed alone may have none
+    if (FIRST_SEED === 1 && SEEDS >= 300) {
+      expect(warnings[0]).toBeGreaterThan(0);
+      expect(warnings[1]).toBeGreaterThan(0);
     }
   }, 600_000);
 });
