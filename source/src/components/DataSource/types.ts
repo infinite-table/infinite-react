@@ -328,6 +328,48 @@ export type DebugTimingKey =
   | 'pivot'
   | 'tree';
 
+/**
+ * The requests of the `data` function made with the same params (for the
+ * same batch or group level, with lazyLoad) - see `loadData`.
+ */
+type DataLoadSlot = {
+  /** the params of the first request, without the rows */
+  params: Partial<DataSourceDataParams<any>>;
+  /**
+   * the id of the newest request whose answer was used: an older answer that
+   * arrives after it is dropped
+   */
+  usedId: number;
+};
+
+type DataLoadRequest = {
+  id: number;
+  generation: number;
+  /** with lazyLoad, the cache key of the batch or group level */
+  key: any[] | null;
+  slot: DataLoadSlot;
+};
+
+type DataLoadRequests = {
+  /**
+   * Changes when the lazily loaded data is reset (the sort, filter, group or
+   * pivot changed). Answers for an older generation are dropped.
+   */
+  generation: number;
+  /** the id of the last request */
+  lastId: number;
+  /**
+   * Without lazyLoad: the requests that replace the rows. A request with
+   * other params starts a new slot, and the answers of the older ones are
+   * dropped.
+   */
+  top: DataLoadSlot | null;
+  /** With lazyLoad: the same, for each batch and group level, by its cache key */
+  lazy: DeepMap<any, DataLoadSlot>;
+  /** the request that turned `loading` on */
+  loading: DataLoadRequest | null;
+};
+
 export interface DataSourceSetupState<T> {
   logger: DebugLogger;
   forceRerenderTimestamp: number;
@@ -391,6 +433,12 @@ export interface DataSourceSetupState<T> {
    * changes - see `releaseFailedLazyBatches`.
    */
   lazyLoadCacheOfLoadedBatches: DeepMap<string, true | 'failed'>;
+  /**
+   * The requests of the `data` function, so an answer that arrives after its
+   * params were superseded (eg the sort changed again) is dropped - see
+   * `loadData`. Mutated in place, like `lazyLoadCacheOfLoadedBatches`.
+   */
+  dataLoadRequests: DataLoadRequests;
   pivotMappings?: DataSourceMappings;
   propsCache: Map<
     keyof (DataSourceProps<T> & TreeDataSourceProps<T>),

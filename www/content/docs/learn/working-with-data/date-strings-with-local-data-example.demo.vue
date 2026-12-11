@@ -41,9 +41,15 @@ const columns: InfiniteTablePropColumns<Developer> = {
   currency: { field: 'currency' },
 };
 
+// reads a 'MM/DD/YYYY' string
+const toTime = (value: string) => {
+  const [month, day, year] = value.split('/').map(Number);
+  return new Date(year, month - 1, day).getTime();
+};
+
 const sortTypes = {
   datestring: (a: string, b: string) => {
-    return new Date(a).getTime() - new Date(b).getTime();
+    return toTime(a) - toTime(b);
   },
 };
 
@@ -51,6 +57,8 @@ const defaultSortInfo: DataSourceSortInfo<Developer> = [
   {
     field: 'birthDate',
     dir: -1,
+    // a sort info without a type sorts the values as text
+    type: 'datestring',
   },
 ];
 
@@ -60,7 +68,7 @@ const dataSource: Developer[] = [
     firstName: 'Nya',
     country: 'India',
     city: 'Unnao',
-    birthDate: '1997-01-01',
+    birthDate: '01/01/1997',
     currency: 'JPY',
     preferredLanguage: 'TypeScript',
     salary: 60000,
@@ -72,7 +80,7 @@ const dataSource: Developer[] = [
     firstName: 'Axel',
     country: 'Mexico',
     city: 'Cuitlahuac',
-    birthDate: '1993-04-10',
+    birthDate: '04/10/1993',
     currency: 'USD',
     preferredLanguage: 'TypeScript',
     salary: 100000,
@@ -84,7 +92,7 @@ const dataSource: Developer[] = [
     firstName: 'Gonzalo',
     country: 'United Arab Emirates',
     city: 'Fujairah',
-    birthDate: '1997-11-30',
+    birthDate: '11/30/1997',
     currency: 'JPY',
     preferredLanguage: 'Go',
     salary: 120000,
@@ -97,7 +105,7 @@ const dataSource: Developer[] = [
     country: 'Mexico',
     city: 'Tlacolula de Matamoros',
 
-    birthDate: '1990-06-20',
+    birthDate: '06/20/1990',
     currency: 'CHF',
     preferredLanguage: 'Rust',
     salary: 99000,
@@ -110,7 +118,7 @@ const dataSource: Developer[] = [
     country: 'France',
     city: 'Persan',
     // birthDate: new Date(1990, 3, 20),
-    birthDate: '1990-04-20',
+    birthDate: '04/20/1990',
     currency: 'EUR',
     preferredLanguage: 'Go',
     salary: 97000,
@@ -122,7 +130,7 @@ const dataSource: Developer[] = [
     firstName: 'Mariane',
     country: 'United States',
     city: 'Hays',
-    birthDate: '2002-04-20',
+    birthDate: '04/20/2002',
     currency: 'EUR',
     preferredLanguage: 'TypeScript',
     salary: 58000,
@@ -134,7 +142,7 @@ const dataSource: Developer[] = [
     firstName: 'Rosalind',
     country: 'Mexico',
     city: 'Nuevo Casas Grandes',
-    birthDate: '1992-12-12',
+    birthDate: '12/12/1992',
     currency: 'AUD',
     preferredLanguage: 'JavaScript',
     salary: 198000,
@@ -146,7 +154,7 @@ const dataSource: Developer[] = [
     firstName: 'Lolita',
     country: 'Sweden',
     city: 'Delsbo',
-    birthDate: '1990-10-05',
+    birthDate: '10/05/1990',
     currency: 'JPY',
     preferredLanguage: 'TypeScript',
     salary: 200000,
@@ -158,7 +166,7 @@ const dataSource: Developer[] = [
     firstName: 'Tre',
     country: 'Germany',
     city: 'Bad Camberg',
-    birthDate: '1990-10-15',
+    birthDate: '10/15/1990',
     currency: 'GBP',
     preferredLanguage: 'TypeScript',
     salary: 200000,
@@ -170,7 +178,7 @@ const dataSource: Developer[] = [
     firstName: 'Lurline',
     country: 'Canada',
     city: 'Raymore',
-    birthDate: '1990-05-18',
+    birthDate: '05/18/1990',
     currency: 'EUR',
     preferredLanguage: 'Rust',
     salary: 58000,

@@ -23,6 +23,7 @@ import {
   lazyLoadRange,
   loadData,
   releaseFailedLazyBatches,
+  resetLazyData,
 } from './privateHooks/loadDataShared';
 import type {
   DataSourceApi,
@@ -331,15 +332,9 @@ export function createDataSourceEffects<T>(ctx: DataSourceEffectsContext<T>): {
         changes.refetchKey ||
         changes.cursorId
       ) {
-        // clear the cache of loaded batches, as the changes in
-        // sorting/filtering/grouping/pivoting need to reload new data
-        getState().lazyLoadCacheOfLoadedBatches.clear();
-
-        // it's crucial to also clear the originalLazyGroupData
-        // as otherwise, previously loaded data will be kept in memory
-        // see #make-sure-old-lazy-data-is-cleared
-        getState().originalLazyGroupData.clear();
-        getState().lazyRowIndex.clear();
+        // forget the batches loaded so far (and drop the answers still on
+        // their way), so the new data is loaded
+        resetLazyData(getState());
 
         loadRange(notifyRenderRangeChange.get(), {
           dismissLoadedRows: true,

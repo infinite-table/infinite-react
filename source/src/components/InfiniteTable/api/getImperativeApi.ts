@@ -59,6 +59,27 @@ import {
 } from './getKeyboardNavigationApi';
 import { devWarning } from '../../../devChecks/devWarning';
 
+// a number as text: "42", "-3.5", ".5", "1e3" (no thousands separators)
+const NUMBER_TEXT = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+
+/**
+ * The built-in editor gives text. In a number column, the built-in persist
+ * saves text that is a number as a number. Other text, an empty one too, is
+ * saved as it is.
+ */
+function getValueToSaveInField(
+  column: { computedDataType: string },
+  value: any,
+) {
+  if (column.computedDataType === 'number' && typeof value === 'string') {
+    const text = value.trim();
+    if (NUMBER_TEXT.test(text)) {
+      return Number(text);
+    }
+  }
+  return value;
+}
+
 function isSortInfoForColumn<T>(
   sortInfo: DataSourceSingleSortInfo<T>,
   col: { id: string; field?: string | number },
@@ -269,18 +290,23 @@ class InfiniteTableApiImpl<T> implements InfiniteTableApi<T> {
         const primaryKey = this.getDataSourceState().primaryKey;
         // TODO important see #introduce-primaryKey-field-even-with-primaryKeyFn
 
+        // getValueToPersist decides the value itself
+        const fieldValue = column.getValueToPersist
+          ? valueToPersist
+          : getValueToSaveInField(column, valueToPersist);
+
         const newData =
           params.data && typeof primaryKey === 'string'
             ? ({
                 [primaryKey]: params.data[primaryKey],
-                [params.column.field]: valueToPersist,
+                [params.column.field]: fieldValue,
               } as Partial<T>)
             : {
                 // #introduce-primaryKey-field-even-with-primaryKeyFn
                 // when we don't have a primaryKey as field, we need to spread everything, until
                 // we'll have `primaryKeyField`
                 ...params.data,
-                [params.column.field]: valueToPersist,
+                [params.column.field]: fieldValue,
               };
 
         return this.context.dataSourceApi.updateData(newData);

@@ -34,7 +34,7 @@ A warning is written once for each grid, data source, column or prop it is about
 - [`DS010`](/docs/reference/error-codes#DS010): the `data` function isn't called again when sorting or filtering changes. Not printed by default.
 - [`DS011`](/docs/reference/error-codes#DS011): a filter function replaces the column filters.
 - [`DS012`](/docs/reference/error-codes#DS012): a `treeFilterFunction` changed the children of a node.
-- [`DS013`](/docs/reference/error-codes#DS013): the `data` function failed. Logged with `console.error`, every time.
+- [`DS013`](/docs/reference/error-codes#DS013): the `data` function failed. Logged with `console.error`, every time, unless the call is no longer needed.
 - [`SORT001`](/docs/reference/error-codes#SORT001): the sort type isn't known.
 - [`FILTER001`](/docs/reference/error-codes#FILTER001): a filter of the `filterValue` has a filter type or an operator that the DataSource doesn't have, so it is ignored.
 
@@ -79,7 +79,7 @@ A warning is written once for each grid, data source, column or prop it is about
 - [`DS010`](/docs/reference/error-codes#DS010): the `data` function isn't called again when sorting or filtering changes. Not printed by default.
 - [`DS011`](/docs/reference/error-codes#DS011): a filter function replaces the column filters.
 - [`DS012`](/docs/reference/error-codes#DS012): a `treeFilterFunction` changed the children of a node.
-- [`DS013`](/docs/reference/error-codes#DS013): the `data` function failed. Logged with `console.error`, every time.
+- [`DS013`](/docs/reference/error-codes#DS013): the `data` function failed. Logged with `console.error`, every time, unless the call is no longer needed.
 - [`SORT001`](/docs/reference/error-codes#SORT001): the sort type isn't known.
 - [`FILTER001`](/docs/reference/error-codes#FILTER001): a filter of the `filterValue` has a filter type or an operator that the DataSource doesn't have, so it is ignored.
 

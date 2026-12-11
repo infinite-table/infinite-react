@@ -1309,11 +1309,13 @@ See <DPropLink name="shouldReloadData.pivotBy" />.
 
 > Describes the available sorting functions used for local sorting. The object you provide will be merged into the default sort types.
 
-Currently there are two `sortTypes` available:
+Currently there are three `sortTypes` available:
 
 - `"string"`
 - `"number"`
 - `"date"`
+
+The `"date"` type compares `Date` objects, timestamps and ISO date strings, such as `'2026-03-04'`. Values that aren't dates come first in ascending order.
 
 Those values can be used for the <PropLink name="columns.sortType">column.sortType</PropLink> and <PropLink name="columns.sortType">column.dataType</PropLink> properties.
 
