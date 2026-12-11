@@ -14,6 +14,7 @@ import type {
   DataSourceApi,
   DataSourceSingleSortInfo,
 } from '../DataSource/types';
+import type { InfiniteTablePropColumns } from '../InfiniteTable/types';
 import { TreeDataSource, TreeGrid } from './TreeGridForVue.vue';
 
 class ResizeObserverMock {
@@ -184,14 +185,26 @@ async function flush(ms = 30) {
   await nextTick();
 }
 
+// the same object on every render
+const COLUMNS: InfiniteTablePropColumns<FileNode> = {
+  id: { field: 'id', renderTreeIcon: true },
+  kind: { field: 'kind' },
+  size: { field: 'size', type: 'number' },
+};
+
 let app: App | null = null;
 let container: HTMLElement | undefined;
 let errors: unknown[];
+let warnings: unknown[];
 
 beforeEach(() => {
   errors = [];
+  warnings = [];
   jest.spyOn(console, 'error').mockImplementation((...args) => {
     errors.push(args[0]);
+  });
+  jest.spyOn(console, 'warn').mockImplementation((...args) => {
+    warnings.push(args[0]);
   });
 });
 
@@ -202,6 +215,8 @@ afterEach(async () => {
   container = undefined;
   await flush(10);
   jest.restoreAllMocks();
+  // no development warning in any test
+  expect(warnings).toEqual([]);
 });
 
 async function mountTree(
@@ -232,14 +247,7 @@ async function mountTree(
             },
           } as any,
           {
-            default: () =>
-              h(TreeGrid, {
-                columns: {
-                  id: { field: 'id', renderTreeIcon: true },
-                  kind: { field: 'kind' },
-                  size: { field: 'size', type: 'number' },
-                },
-              } as any),
+            default: () => h(TreeGrid, { columns: COLUMNS } as any),
           },
         );
     },

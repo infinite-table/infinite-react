@@ -13,10 +13,14 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import type {
   DataSourceApi,
+  DataSourceProps,
   DataSourceSingleSortInfo,
 } from '../DataSource/types';
 import { getExportData } from '../InfiniteTable/export';
-import type { InfiniteTableApi } from '../InfiniteTable/types';
+import type {
+  InfiniteTableApi,
+  InfiniteTablePropColumns,
+} from '../InfiniteTable/types';
 import { TreeDataSource, TreeGrid } from './index';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -182,13 +186,25 @@ function childrenArrays(nodes: readonly FileNode[]) {
   return result;
 }
 
+// the same object on every render
+const COLUMNS: InfiniteTablePropColumns<FileNode> = {
+  id: { field: 'id', renderTreeIcon: true },
+  kind: { field: 'kind' },
+  size: { field: 'size', type: 'number' },
+};
+
 let root: Root | undefined;
 let errors: unknown[];
+let warnings: unknown[];
 
 beforeEach(() => {
   errors = [];
+  warnings = [];
   jest.spyOn(console, 'error').mockImplementation((...args) => {
     errors.push(args[0]);
+  });
+  jest.spyOn(console, 'warn').mockImplementation((...args) => {
+    warnings.push(args[0]);
   });
 });
 
@@ -200,6 +216,8 @@ afterEach(() => {
   }
   document.body.innerHTML = '';
   jest.restoreAllMocks();
+  // no development warning in any test
+  expect(warnings).toEqual([]);
 });
 
 async function renderTree(
@@ -207,6 +225,7 @@ async function renderTree(
   props: {
     defaultSortInfo?: DataSourceSingleSortInfo<FileNode>[];
     onTreeDataMutations?: (params: { dataArray: FileNode[] }) => void;
+    treeFilterFunction?: DataSourceProps<FileNode>['treeFilterFunction'];
   } = {},
 ) {
   let api: DataSourceApi<FileNode> | undefined;
@@ -222,16 +241,13 @@ async function renderTree(
           data={data}
           defaultSortInfo={props.defaultSortInfo}
           onTreeDataMutations={props.onTreeDataMutations}
+          treeFilterFunction={props.treeFilterFunction}
           onReady={(dataSourceApi) => {
             api = dataSourceApi;
           }}
         >
           <TreeGrid<FileNode>
-            columns={{
-              id: { field: 'id', renderTreeIcon: true },
-              kind: { field: 'kind' },
-              size: { field: 'size', type: 'number' },
-            }}
+            columns={COLUMNS}
             onReady={({ api }) => {
               gridApi = api;
             }}
@@ -490,6 +506,27 @@ describe('TreeDataSource: a local sort does not change the data', () => {
       'beach',
     ]);
     expect(levels(data)).toEqual(dataLevels);
+    expect(errors).toEqual([]);
+  });
+
+  test("rows: 'all' follows the current sort under the parent nodes a treeFilterFunction copies, and after the sort is removed", async () => {
+    const data = makeTree();
+    const { gridApi, sort } = await renderTree(data, {
+      defaultSortInfo: BY_SIZE,
+      // keeps every node; 'pics' is a copy, made by filterTreeNode
+      treeFilterFunction: ({ data, filterTreeNode }) =>
+        data.id === 'pics' ? filterTreeNode(data) : true,
+    });
+    const exportedIds = () =>
+      Array.from(
+        getExportData(gridApi(), { rows: 'all' }).rows,
+        (row) => row.id,
+      );
+
+    expect(exportedIds().slice(-4)).toEqual(['pics', 'city', 'lake', 'beach']);
+
+    await sort(null);
+    expect(exportedIds()).toEqual(DATA_ORDER);
     expect(errors).toEqual([]);
   });
 });
