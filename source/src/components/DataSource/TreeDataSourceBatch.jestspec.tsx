@@ -1,0 +1,649 @@
+/**
+ * @jest-environment jsdom
+ *
+ * Changes made with the DataSource api to tree data before the batch is
+ * committed. Vue: TreeDataSourceBatchForVue.jestspec.ts.
+ */
+import * as React from 'react';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+
+import { TreeDataSource, type TreeDataSourceProps } from '../TreeGrid';
+import type { DataSourceApi } from './types';
+
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+
+type Node = {
+  id: number;
+  name: string;
+  children?: Node[];
+};
+
+const node = (id: number, children?: Node[], name = `n${id}`): Node =>
+  children ? { id, name, children } : { id, name };
+
+// 1 (10, 11 (110, 111)), 2 (20), 3
+const tree = () => [
+  node(1, [node(10), node(11, [node(110), node(111)])]),
+  node(2, [node(20)]),
+  node(3),
+];
+
+/**
+ * The tree as a string: the ids, with the children of a node in brackets and
+ * the name when it is not n<id>.
+ */
+function show(nodes: Node[] | null | undefined): string {
+  return (nodes || [])
+    .map((item) => {
+      const name = item.name === `n${item.id}` ? '' : `:${item.name}`;
+      return item.children
+        ? `${item.id}${name}(${show(item.children)})`
+        : `${item.id}${name}`;
+    })
+    .join(' ');
+}
+
+async function renderTree(
+  data: Node[],
+  props?: Partial<TreeDataSourceProps<Node>>,
+) {
+  let api: DataSourceApi<Node> | null = null;
+  const container = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(container);
+
+  await act(async () => {
+    root.render(
+      <TreeDataSource<Node>
+        primaryKey="id"
+        data={data}
+        {...props}
+        onReady={(dataSourceApi) => {
+          api = dataSourceApi;
+        }}
+      >
+        {(state) =>
+          state.dataArray.map((rowInfo) => (
+            <div key={rowInfo.id} data-row={rowInfo.id}>
+              {rowInfo.data?.name}
+            </div>
+          ))
+        }
+      </TreeDataSource>,
+    );
+  });
+
+  return {
+    getApi: () => api!,
+    // waits for the batch to be committed and rendered
+    commit: (fn: () => Promise<any> | void) =>
+      act(async () => {
+        await fn();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }),
+    tree: () => show(api!.getOriginalDataArray() as Node[]),
+    // the rows shown, the nodes found by path and the tree agree
+    checkRows() {
+      const paths: string[] = [];
+      const visit = (nodes: Node[] | undefined, parentPath: number[]) => {
+        (nodes || []).forEach((item) => {
+          const path = [...parentPath, item.id];
+          paths.push(path.join('/'));
+          expect(api!.getDataByNodePath(path)).toBe(item);
+          visit(item.children, path);
+        });
+      };
+      visit(api!.getOriginalDataArray() as Node[], []);
+      expect(
+        api!
+          .getRowInfoArray()
+          .map((rowInfo) => (rowInfo as any).nodePath.join('/')),
+      ).toEqual(paths);
+      expect(
+        Array.from(container.querySelectorAll('[data-row]')).map((el) =>
+          el.getAttribute('data-row'),
+        ),
+      ).toEqual(paths.map((path) => path.split('/').pop()));
+    },
+    unmount() {
+      act(() => root.unmount());
+      container.remove();
+    },
+  };
+}
+
+type Change = (api: DataSourceApi<Node>) => Promise<any> | void;
+
+// [what, the changes, in one batch, the tree after]
+// The tree is the one each change gives when committed on its own.
+const changesInOneBatch: [string, Change[], string][] = [
+  [
+    'two inserts before the same node',
+    [
+      (api) => api.insertData(node(5), { position: 'before', nodePath: [3] }),
+      (api) => api.insertData(node(6), { position: 'before', nodePath: [3] }),
+    ],
+    '1(10 11(110 111)) 2(20) 5 6 3',
+  ],
+  [
+    'two inserts before the same node, by primary key',
+    [
+      (api) => api.insertData(node(5), { position: 'before', primaryKey: 3 }),
+      (api) => api.insertData(node(6), { position: 'before', primaryKey: 3 }),
+    ],
+    '1(10 11(110 111)) 2(20) 5 6 3',
+  ],
+  [
+    'an insert before a node by node path, then one by primary key',
+    [
+      (api) => api.insertData(node(5), { position: 'before', nodePath: [3] }),
+      (api) => api.insertData(node(6), { position: 'before', primaryKey: 3 }),
+    ],
+    '1(10 11(110 111)) 2(20) 5 6 3',
+  ],
+  [
+    'two inserts before the first top-level node',
+    [
+      (api) => api.insertData(node(5), { position: 'before', nodePath: [1] }),
+      (api) => api.insertData(node(6), { position: 'before', nodePath: [1] }),
+    ],
+    '5 6 1(10 11(110 111)) 2(20) 3',
+  ],
+  [
+    'two inserts after the same node',
+    [
+      (api) => api.insertData(node(5), { position: 'after', nodePath: [1] }),
+      (api) => api.insertData(node(6), { position: 'after', nodePath: [1] }),
+    ],
+    '1(10 11(110 111)) 6 5 2(20) 3',
+  ],
+  [
+    'an insert before a node, then its removal',
+    [
+      (api) => api.insertData(node(5), { position: 'before', nodePath: [2] }),
+      (api) => api.removeDataByNodePath([2]),
+    ],
+    '1(10 11(110 111)) 5 3',
+  ],
+  [
+    'an insert after a node, then its removal by primary key',
+    [
+      (api) => api.insertData(node(5), { position: 'after', nodePath: [2] }),
+      (api) => api.removeDataByPrimaryKey(2),
+    ],
+    '1(10 11(110 111)) 5 3',
+  ],
+  [
+    'two inserts at the start and two at the end',
+    [
+      (api) => api.insertData(node(5), { position: 'start' }),
+      (api) => api.insertData(node(6), { position: 'start' }),
+      (api) => api.addData(node(7)),
+      (api) => api.insertData(node(8), { position: 'end' }),
+    ],
+    '6 5 1(10 11(110 111)) 2(20) 3 7 8',
+  ],
+  [
+    'an insert at the start after the first node is removed',
+    [
+      (api) => api.removeDataByNodePath([1]),
+      (api) => api.insertData(node(5), { position: 'start' }),
+    ],
+    '5 2(20) 3',
+  ],
+  [
+    'two inserts before the same child',
+    [
+      (api) =>
+        api.insertData(node(5), { position: 'before', nodePath: [1, 11] }),
+      (api) =>
+        api.insertDataArray([node(6), node(7)], {
+          position: 'before',
+          nodePath: [1, 11],
+        }),
+    ],
+    '1(10 5 6 7 11(110 111)) 2(20) 3',
+  ],
+  [
+    'inserts at the start and the end of the children of a node',
+    [
+      (api) => api.insertData(node(5), { position: 'start', nodePath: [1] }),
+      (api) => api.insertData(node(6), { position: 'start', nodePath: [1] }),
+      (api) => api.insertData(node(7), { position: 'end', nodePath: [1] }),
+      (api) =>
+        api.insertData(node(8), { position: 'end', nodePath: [1, 11, 111] }),
+    ],
+    '1(6 5 10 11(110 111(8)) 7) 2(20) 3',
+  ],
+  [
+    'an insert into the children of a node, then one before it',
+    [
+      (api) => api.insertData(node(5), { position: 'end', nodePath: [2] }),
+      (api) =>
+        api.insertData(node(6), {
+          position: 'before',
+          nodePath: [2, 5],
+          waitForNode: false,
+        }),
+      (api) => api.insertData(node(7), { position: 'before', primaryKey: 5 }),
+    ],
+    '1(10 11(110 111)) 2(20 6 7 5) 3',
+  ],
+  [
+    'a node added and updated by primary key',
+    [
+      (api) => api.addData(node(5)),
+      (api) => api.updateData({ id: 5, name: 'five' }),
+    ],
+    '1(10 11(110 111)) 2(20) 3 5:five',
+  ],
+  [
+    'a node added and updated by node path',
+    [
+      (api) => api.addData(node(5)),
+      (api) =>
+        api.updateDataByNodePath({ name: 'five' }, [5], { waitForNode: false }),
+    ],
+    '1(10 11(110 111)) 2(20) 3 5:five',
+  ],
+  [
+    'a node added with children, and a child updated by primary key',
+    [
+      (api) => api.addData(node(5, [node(50), node(51)])),
+      (api) => api.updateDataArray([{ id: 51, name: 'x' }]),
+    ],
+    '1(10 11(110 111)) 2(20) 3 5(50 51:x)',
+  ],
+  [
+    'a node added, and a node inserted after it by primary key',
+    [
+      (api) => api.addData(node(5)),
+      (api) => api.insertData(node(6), { position: 'after', primaryKey: 5 }),
+      (api) => api.insertData(node(7), { position: 'after', primaryKey: 5 }),
+    ],
+    '1(10 11(110 111)) 2(20) 3 5 7 6',
+  ],
+  [
+    'a parent with inserted children removed',
+    [
+      (api) => api.insertData(node(5), { position: 'end', nodePath: [1] }),
+      (api) =>
+        api.insertData(node(6), { position: 'after', nodePath: [1, 11, 110] }),
+      (api) => api.removeDataByNodePath([1]),
+    ],
+    '2(20) 3',
+  ],
+  [
+    'a child removed, then its parent updated',
+    [
+      (api) => api.removeDataByNodePath([1, 11, 110]),
+      (api) => api.updateDataByNodePath({ name: 'eleven' }, [1, 11]),
+    ],
+    '1(10 11:eleven(111)) 2(20) 3',
+  ],
+  [
+    'the children of a node replaced, then a node inserted after a new child',
+    [
+      (api) => api.updateDataByNodePath({ children: [node(30)] }, [3]),
+      (api) =>
+        api.insertData(node(31), {
+          position: 'after',
+          nodePath: [3, 30],
+          waitForNode: false,
+        }),
+    ],
+    '1(10 11(110 111)) 2(20) 3(30 31)',
+  ],
+  [
+    'a function that updates the children gets the ones inserted before it',
+    [
+      (api) => api.insertData(node(5), { position: 'end', nodePath: [1] }),
+      (api) => api.updateDataByNodePath({ name: 'x' }, [1, 10]),
+      (api) =>
+        api.updateChildrenByNodePath(
+          (children) => (children ? children.slice().reverse() : children),
+          [1],
+        ),
+    ],
+    '1(5 11(110 111) 10:x) 2(20) 3',
+  ],
+  [
+    'the children of a node removed, then a node inserted into them',
+    [
+      (api) => api.updateChildrenByNodePath(undefined, [2]),
+      (api) =>
+        api.insertData(node(5), {
+          position: 'before',
+          nodePath: [2, 20],
+          waitForNode: false,
+        }),
+      (api) => api.insertData(node(6), { position: 'end', nodePath: [2] }),
+    ],
+    '1(10 11(110 111)) 2(6) 3',
+  ],
+  [
+    'a replace-all, then a node added',
+    [
+      (api) => api.replaceAllData([node(7), node(8)]),
+      (api) => api.addData(node(9)),
+    ],
+    '7 8 9',
+  ],
+  [
+    'a replace-all, then a node of the new data updated by node path',
+    [
+      (api) => api.replaceAllData([node(1, [node(10, [], 'ten')]), node(8)]),
+      (api) => api.updateDataByNodePath({ name: 'TEN' }, [1, 10]),
+    ],
+    '1(10:TEN()) 8',
+  ],
+  [
+    'a replace-all, then a node inserted before one of the new data',
+    [
+      (api) => api.replaceAllData([node(7), node(8)]),
+      (api) => api.insertData(node(9), { position: 'before', primaryKey: 8 }),
+    ],
+    '7 9 8',
+  ],
+  [
+    'a replace-all with a node of the data, then that node removed by primary key',
+    [
+      (api) => api.replaceAllData([node(7), node(3), node(8)]),
+      (api) => api.removeDataByPrimaryKey(3),
+    ],
+    '7 8',
+  ],
+  [
+    'all data cleared, then nodes added',
+    [
+      (api) => api.clearAllData(),
+      (api) => api.addData(node(5)),
+      (api) => api.insertData(node(6), { position: 'start' }),
+    ],
+    '6 5',
+  ],
+  [
+    'a node added, and removed with removeData',
+    [(api) => api.addData(node(5)), (api) => api.removeData(node(5))],
+    '1(10 11(110 111)) 2(20) 3',
+  ],
+];
+
+// [what, the changes, the tree after: in one batch, one at a time]. In a
+// batch, a node removed keeps its place until the batch is committed: a node
+// inserted next to it takes its place. One at a time, it is not added, as the
+// node it is inserted next to is not there.
+const nextToARemovedNode: [string, Change[], string, string][] = [
+  [
+    'a node removed, then a node inserted before it',
+    [
+      (api) => api.removeDataByNodePath([2]),
+      (api) =>
+        api.insertData(node(5), {
+          position: 'before',
+          nodePath: [2],
+          waitForNode: false,
+        }),
+    ],
+    '1(10 11(110 111)) 5 3',
+    '1(10 11(110 111)) 3',
+  ],
+  [
+    'a child removed, then nodes inserted before and after it',
+    [
+      (api) => api.removeDataByPrimaryKey(110),
+      (api) =>
+        api.insertData(node(5), {
+          position: 'after',
+          nodePath: [1, 11, 110],
+          waitForNode: false,
+        }),
+      (api) => api.insertData(node(6), { position: 'before', primaryKey: 110 }),
+    ],
+    '1(10 11(6 5 111)) 2(20) 3',
+    '1(10 11(111)) 2(20) 3',
+  ],
+  [
+    'a node added and removed, then a node inserted after it',
+    [
+      (api) => api.addData(node(5)),
+      (api) => api.removeDataByPrimaryKey(5),
+      (api) => api.insertData(node(6), { position: 'after', primaryKey: 5 }),
+    ],
+    '1(10 11(110 111)) 2(20) 3 6',
+    '1(10 11(110 111)) 2(20) 3',
+  ],
+];
+
+describe('React TreeDataSource, changes in one batch', () => {
+  test.each(changesInOneBatch)('%s', async (_, changes, expected) => {
+    const harness = await renderTree(tree());
+    const api = harness.getApi();
+
+    await harness.commit(() => {
+      let result: Promise<any> | void = undefined;
+      changes.forEach((change) => {
+        result = change(api);
+      });
+      return result;
+    });
+
+    expect(harness.tree()).toEqual(expected);
+    harness.checkRows();
+
+    harness.unmount();
+  });
+
+  // the trees above are the ones each change gives when committed alone
+  test.each(changesInOneBatch)(
+    '%s, one change at a time',
+    async (_, changes, expected) => {
+      const harness = await renderTree(tree());
+      const api = harness.getApi();
+
+      for (const change of changes) {
+        await harness.commit(() => change(api));
+      }
+
+      expect(harness.tree()).toEqual(expected);
+      harness.checkRows();
+
+      harness.unmount();
+    },
+  );
+
+  test.each(nextToARemovedNode)(
+    '%s, in one batch',
+    async (_, changes, expected) => {
+      const harness = await renderTree(tree());
+      const api = harness.getApi();
+
+      await harness.commit(() => {
+        let result: Promise<any> | void = undefined;
+        changes.forEach((change) => {
+          result = change(api);
+        });
+        return result;
+      });
+
+      expect(harness.tree()).toEqual(expected);
+      harness.checkRows();
+
+      harness.unmount();
+    },
+  );
+
+  test.each(nextToARemovedNode)(
+    '%s, one change at a time',
+    async (_, changes, __, expected) => {
+      const harness = await renderTree(tree());
+      const api = harness.getApi();
+
+      for (const change of changes) {
+        await harness.commit(() => change(api));
+      }
+
+      expect(harness.tree()).toEqual(expected);
+
+      harness.unmount();
+    },
+  );
+
+  test('a change by node path to a node added in the same batch waits for it', async () => {
+    const harness = await renderTree(tree());
+    const api = harness.getApi();
+
+    // as in 12.1.0: the node is not there until the batch is committed, so
+    // the changes to it wait for it and are made in a batch of their own.
+    // Their promises are not awaited here: inside act, React renders the
+    // batch only at the end
+    await harness.commit(() => {
+      api.addData(node(5));
+      api.insertData(node(50), { position: 'end', nodePath: [5] });
+      api.insertData(node(51), { position: 'start', nodePath: [5] });
+    });
+    await harness.commit(() => undefined);
+
+    expect(harness.tree()).toEqual('1(10 11(110 111)) 2(20) 3 5(51 50)');
+    harness.checkRows();
+
+    harness.unmount();
+  });
+
+  test('an update by primary key of a node added in the same batch does not warn', async () => {
+    const harness = await renderTree(tree());
+    const api = harness.getApi();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await harness.commit(() => {
+      api.addData(node(5));
+      return api.updateData({ id: 5, name: 'five' });
+    });
+
+    expect(harness.tree()).toEqual('1(10 11(110 111)) 2(20) 3 5:five');
+    // no "getDataByNodePath: no data found" for the node added in the batch
+    expect(warn).not.toHaveBeenCalled();
+
+    warn.mockRestore();
+    harness.unmount();
+  });
+});
+
+describe('React TreeDataSource, one change', () => {
+  test('an insert does not change the node path it is given', async () => {
+    const harness = await renderTree(tree());
+    const api = harness.getApi();
+
+    const nodePath = [1, 10];
+    await harness.commit(() =>
+      api.insertDataArray([node(5), node(6)], {
+        position: 'after',
+        nodePath,
+      }),
+    );
+    expect(nodePath).toEqual([1, 10]);
+    expect(harness.tree()).toEqual('1(10 5 6 11(110 111)) 2(20) 3');
+
+    // a frozen node path: it threw and the insert was lost
+    await harness.commit(() =>
+      api.insertDataArray([node(7), node(8)], {
+        position: 'before',
+        nodePath: Object.freeze([1, 11]) as any as number[],
+      }),
+    );
+    expect(harness.tree()).toEqual('1(10 5 6 7 8 11(110 111)) 2(20) 3');
+    harness.checkRows();
+
+    harness.unmount();
+  });
+
+  test('an insert next to a primary key does not change the path of that node', async () => {
+    const harness = await renderTree(tree());
+    const api = harness.getApi();
+
+    const rowInfo = api.getRowInfoByPrimaryKey(10) as any;
+    await act(async () => {
+      api.insertDataArray([node(5), node(6)], {
+        position: 'after',
+        primaryKey: 10,
+      });
+      api.flush();
+      // before the batch is rendered
+      expect(rowInfo.nodePath).toEqual([1, 10]);
+      expect(api.getNodePathById(10)).toEqual([1, 10]);
+    });
+    await harness.commit(() => undefined);
+
+    expect(harness.tree()).toEqual('1(10 5 6 11(110 111)) 2(20) 3');
+
+    harness.unmount();
+  });
+
+  test('a change by primary key to a node that is filtered out is made', async () => {
+    // 110 and 3 are filtered out
+    const harness = await renderTree(tree(), {
+      treeFilterFunction: ({ data, isLeafNode, filterTreeNode }) =>
+        isLeafNode ? data.id !== 110 && data.id !== 3 : filterTreeNode(data),
+    });
+    const api = harness.getApi();
+    const rows = () =>
+      api.getRowInfoArray().map((rowInfo) => rowInfo.id as number);
+
+    expect(rows()).toEqual([1, 10, 11, 111, 2, 20]);
+
+    // each of these did nothing
+    await harness.commit(() => api.updateData({ id: 3, name: 'three' }));
+    expect(harness.tree()).toEqual('1(10 11(110 111)) 2(20) 3:three');
+
+    await harness.commit(() =>
+      api.insertData(node(5), { position: 'after', primaryKey: 110 }),
+    );
+    expect(harness.tree()).toEqual('1(10 11(110 5 111)) 2(20) 3:three');
+
+    await harness.commit(() => api.removeDataByPrimaryKey(110));
+    expect(harness.tree()).toEqual('1(10 11(5 111)) 2(20) 3:three');
+    expect(rows()).toEqual([1, 10, 11, 5, 111, 2, 20]);
+
+    harness.unmount();
+  });
+
+  test('waitForNode as a number is how long a change waits for the node', async () => {
+    const harness = await renderTree(tree());
+    const api = harness.getApi();
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    let result: any;
+    const start = Date.now();
+    await act(async () => {
+      result = await api.updateChildrenByNodePath([node(5)], [42], {
+        waitForNode: 50,
+      });
+    });
+    const time = Date.now() - start;
+
+    expect(result).toBe(false);
+    // it waited 1000ms, whatever the number
+    expect(time).toBeLessThan(500);
+    expect(error).toHaveBeenCalledWith(
+      'Cannot find node path "42" (we waited for it 50ms)',
+    );
+
+    error.mockRestore();
+    harness.unmount();
+  });
+
+  test('removeData of a node that is not in the tree does nothing', async () => {
+    const harness = await renderTree(tree());
+    const api = harness.getApi();
+
+    // it threw in the commit, and the other changes of the batch were lost
+    await harness.commit(() => {
+      api.removeData(node(99));
+      return api.addData(node(5));
+    });
+
+    expect(harness.tree()).toEqual('1(10 11(110 111)) 2(20) 3 5');
+
+    harness.unmount();
+  });
+});

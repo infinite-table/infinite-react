@@ -41,6 +41,9 @@ type DataSourceOperation<T> =
       type: 'update';
       primaryKeys?: never;
       nodePaths: NodePath[];
+      // when called with the primary keys of the nodes (updateData on a
+      // tree): the primary keys, and nodePaths are their paths then
+      nodePrimaryKeys?: any[];
       array: (Partial<T> | UpdateChildrenFn<T>)[];
       metadata: any;
     }
@@ -54,6 +57,8 @@ type DataSourceOperation<T> =
       type: 'delete';
       primaryKeys?: never;
       nodePaths: NodePath[];
+      // as for 'update'
+      nodePrimaryKeys?: any[];
       metadata: any;
     }
   | {
@@ -78,6 +83,13 @@ type DataSourceOperation<T> =
       // the insert is being made - so before or after this primaryKey
       primaryKey?: never;
       nodePath: NodePath;
+      // when called with a primary key: that primary key, and nodePath is its
+      // path then
+      nodePrimaryKey?: any;
+      // for an insert at the start or the end of the top-level nodes: the
+      // node path is the first or last one when it was called, but the nodes
+      // go at the start or the end of the ones there are when it is applied
+      edge?: 'start' | 'end';
       metadata: any;
     }
   | {
@@ -385,9 +397,11 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
                 );
               }
             } else if (operation.nodePaths) {
-              const originalData = this.getDataByNodePath(
-                operation.nodePaths[index],
-              );
+              // a node path is empty when it was called with the primary key
+              // of a node that was not there (it may be added in the batch)
+              const originalData = operation.nodePaths[index].length
+                ? this.getDataByNodePath(operation.nodePaths[index])
+                : null;
 
               if (originalData) {
                 if (typeof data === 'function') {
@@ -419,7 +433,9 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
             });
           } else if (operation.nodePaths) {
             operation.nodePaths.forEach((nodePath) => {
-              const originalData = this.getDataByNodePath(nodePath);
+              const originalData = nodePath.length
+                ? this.getDataByNodePath(nodePath)
+                : null;
               if (originalData) {
                 cache.deleteNodePath(
                   nodePath,
@@ -433,12 +449,13 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
         case 'insert':
           let pk = operation.primaryKey;
           let position = operation.position;
-          let nodePath = operation.nodePath;
 
-          if (nodePath) {
+          if (operation.nodePath) {
+            // a copy: the node path given to the api is not changed
+            let nodePath = operation.nodePath.slice();
             operation.array.forEach((data) => {
               cache.insertNodePath(
-                [...nodePath!],
+                nodePath,
                 data,
                 position,
                 operation.metadata,
@@ -446,8 +463,7 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
               // in order to respect the order of the insertions, we need to
               // update the nodePath to the nodePath of the last inserted item
               pk = this.toPrimaryKey(data);
-              nodePath!.pop();
-              nodePath!.push(pk);
+              nodePath = [...nodePath.slice(0, -1), pk];
               // and we need to change the position to 'after' for the next
               position = 'after';
             });
@@ -498,6 +514,60 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           case 'delete':
             change.primaryKeys?.forEach((primaryKey) => {
               cache.addChange({ type: 'delete', primaryKey });
+            });
+            break;
+        }
+      });
+    } else {
+      // the tree comes from the changes, applied in the order they were made
+      changes.forEach((change) => {
+        switch (change.type) {
+          case 'replace-all':
+            cache.addTreeChange({ type: 'clear-all' });
+            break;
+          case 'insert':
+            if (change.edge) {
+              cache.addTreeChange({
+                type: 'insert',
+                rows: change.array,
+                position: change.edge,
+              });
+            } else if (change.nodePath) {
+              cache.addTreeChange({
+                type: 'insert',
+                rows: change.array,
+                position: change.position,
+                nodePath: change.nodePath.slice(),
+                primaryKey: change.nodePrimaryKey,
+              });
+            }
+            break;
+          case 'update':
+            change.nodePaths?.forEach((nodePath, index) => {
+              const data = change.array[index];
+              if (typeof data === 'function') {
+                cache.addTreeChange({
+                  type: 'update-children',
+                  nodePath: nodePath.slice(),
+                  children: data,
+                });
+              } else {
+                cache.addTreeChange({
+                  type: 'update',
+                  nodePath: nodePath.slice(),
+                  primaryKey: change.nodePrimaryKeys?.[index],
+                  data,
+                });
+              }
+            });
+            break;
+          case 'delete':
+            change.nodePaths?.forEach((nodePath, index) => {
+              cache.addTreeChange({
+                type: 'delete',
+                nodePath: nodePath.slice(),
+                primaryKey: change.nodePrimaryKeys?.[index],
+              });
             });
             break;
         }
@@ -748,6 +818,7 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           type: 'update',
           array: data,
           nodePaths: nodePaths || [],
+          nodePrimaryKeys: data.map((d) => this.toPrimaryKey(d as T)),
           metadata: options?.metadata,
         });
 
@@ -768,11 +839,16 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   ): Promise<X> => {
     const waitForNode = options?.waitForNode ?? true;
 
-    if (waitForNode === true || typeof waitForNode === 'number') {
+    // when the node is there, the change is made now, not after a promise
+    // resolves: so it keeps its place among the changes made after it
+    if (
+      (waitForNode === true || typeof waitForNode === 'number') &&
+      !this.isNodePathAvailable(nodePath)
+    ) {
       let timeout =
         waitForNode === true ? DEFAULT_NODE_PATH_WAIT_TIMEOUT : waitForNode;
 
-      if (!isNaN(timeout)) {
+      if (isNaN(timeout)) {
         timeout = DEFAULT_NODE_PATH_WAIT_TIMEOUT;
       }
 
@@ -796,7 +872,7 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     }
 
     const result = fn({
-      resolved: undefined,
+      resolved: waitForNode ? true : undefined,
     });
 
     return result instanceof Promise ? result : Promise.resolve(result);
@@ -897,9 +973,12 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     options?: DataSourceUpdateParam,
   ) => {
     if (
-      options &&
-      typeof options.waitForNode !== 'undefined' &&
-      !options.waitForNode
+      (options &&
+        typeof options.waitForNode !== 'undefined' &&
+        !options.waitForNode) ||
+      // all the nodes are there: the change is made now, so it keeps its
+      // place among the changes made after it
+      updateInfo.every((info) => this.isNodePathAvailable(info.nodePath))
     ) {
       return this.updateDataArrayByNodePath_Internal(updateInfo, options);
     }
@@ -964,7 +1043,11 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   removeDataByPrimaryKey = (id: any, options?: DataSourceCRUDParam) => {
     const isTree = this.getState().isTree;
     if (isTree) {
-      return this.removeDataByNodePath(this.getNodePathById(id) || [], options);
+      return this.batchDeleteNodePaths(
+        [this.getNodePathById(id) || []],
+        options,
+        [id],
+      );
     }
 
     const result = this.batchOperation({
@@ -989,8 +1072,12 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     const isTree = this.getState().isTree;
 
     if (isTree) {
-      const nodePath = this.getNodePathById(this.toPrimaryKey(data));
-      return this.removeDataByNodePath(nodePath!, options);
+      const id = this.toPrimaryKey(data);
+      return this.batchDeleteNodePaths(
+        [this.getNodePathById(id) || []],
+        options,
+        [id],
+      );
     }
 
     return this.batchDeletePrimaryKeys([this.toPrimaryKey(data)], options);
@@ -1004,7 +1091,7 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
 
     if (isTree) {
       const nodePaths = ids.map((id) => this.getNodePathById(id) || []);
-      return this.batchDeleteNodePaths(nodePaths!, options);
+      return this.batchDeleteNodePaths(nodePaths, options, ids);
     }
 
     return this.batchDeletePrimaryKeys(ids, options);
@@ -1013,10 +1100,13 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   private batchDeleteNodePaths = (
     nodePaths: NodePath[],
     options?: DataSourceCRUDParam,
+    // when called with primary keys: the primary keys of the nodes
+    nodePrimaryKeys?: any[],
   ) => {
     const result = this.batchOperation({
       type: 'delete',
       nodePaths: nodePaths || [],
+      nodePrimaryKeys,
       metadata: options?.metadata,
     });
 
@@ -1047,11 +1137,10 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     const isTree = this.getState().isTree;
 
     if (isTree) {
-      const nodePaths = data.map((d) => {
-        return this.getNodePathById(this.toPrimaryKey(d)) || [];
-      });
+      const ids = data.map((d) => this.toPrimaryKey(d));
+      const nodePaths = ids.map((id) => this.getNodePathById(id) || []);
 
-      return this.batchDeleteNodePaths(nodePaths, options);
+      return this.batchDeleteNodePaths(nodePaths, options, ids);
     }
 
     const primaryKeys = data.map(this.toPrimaryKey);
@@ -1134,6 +1223,11 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
       }
     }
 
+    const edge =
+      options.position === 'start' || options.position === 'end'
+        ? options.position
+        : undefined;
+
     const result = isTree
       ? this.batchOperation({
           type: 'insert',
@@ -1141,6 +1235,8 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           position,
           metadata: options?.metadata,
           nodePath: this.getNodePathById(primaryKey) || [],
+          nodePrimaryKey: edge ? undefined : primaryKey,
+          edge,
         })
       : this.batchOperation({
           type: 'insert',
@@ -1149,10 +1245,7 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           metadata: options?.metadata,
           primaryKey,
           nodePath,
-          edge:
-            options.position === 'start' || options.position === 'end'
-              ? options.position
-              : undefined,
+          edge,
         });
 
     if (options?.flush) {

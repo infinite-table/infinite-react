@@ -1,6 +1,10 @@
 import { DeepMap } from '../../utils/DeepMap';
 import { TreeParams } from '../../utils/groupAndPivot';
-import { DataSourceCache, DataSourceChange } from './DataSourceCache';
+import {
+  DataSourceCache,
+  DataSourceChange,
+  DataSourceTreeChange,
+} from './DataSourceCache';
 import { NodePath } from './TreeExpandState';
 
 type IndexerOptions<DataType, PrimaryKeyType> = {
@@ -30,6 +34,126 @@ class ChangedRow<DataType> {
     public primaryKey: any,
     public removed = false,
   ) {}
+}
+
+/**
+ * A node of tree data that changes refer to, like a ChangedRow, in the level
+ * it is in. When a change goes into its children, they get a level too.
+ */
+class ChangedNode<DataType> extends ChangedRow<DataType> {
+  childLevel: TreeLevel<DataType> | null = null;
+
+  constructor(
+    data: DataType | null,
+    primaryKey: any,
+    public level: TreeLevel<DataType> | null,
+    removed = false,
+  ) {
+    super(data, primaryKey, removed);
+  }
+}
+
+/**
+ * The top-level nodes, or the children of a node, while changes are applied:
+ * the nodes of the array the changes refer to are ChangedNodes, the rest stay
+ * in the array.
+ */
+class TreeLevel<DataType> {
+  // the nodes that are there now, by primary key
+  rows = new Map<any, ChangedNode<DataType>>();
+  // the nodes removed, by primary key (the last one removed): a node inserted
+  // next to one of them takes its place
+  removedRows = new Map<any, ChangedNode<DataType>>();
+  start: ChangedNode<DataType>;
+  end: ChangedNode<DataType>;
+  // the nodes of the array the changes refer to, in the order of the array
+  dataRows: ChangedNode<DataType>[] = [];
+  dataRowIndexes: number[] = [];
+  // the nodes there now
+  count: number;
+  // a node was added, removed or changed in it, or in the levels below it
+  dirty = false;
+
+  // the index of each node of the array, by primary key: made when a node
+  // the changes did not name up front is looked for
+  private indexes: Map<any, number> | null = null;
+
+  constructor(
+    // the array of nodes as it was
+    public items: DataType[],
+    // the path of the node these are the children of ([] for the top level)
+    public path: NodePath,
+    public parent: ChangedNode<DataType> | null,
+    referenced: Set<any>,
+    private toPrimaryKey: (data: DataType) => any,
+  ) {
+    this.start = new ChangedNode<DataType>(null, undefined, this, true);
+    this.end = new ChangedNode<DataType>(null, undefined, this, true);
+    this.count = items.length;
+
+    for (let i = 0, len = items.length; i < len; i++) {
+      const item = items[i];
+      if (item == null) {
+        continue;
+      }
+      const pk = toPrimaryKey(item);
+      if (referenced.has(pk) && !this.rows.has(pk)) {
+        const node = new ChangedNode<DataType>(item, pk, this);
+        this.rows.set(pk, node);
+        this.dataRows.push(node);
+        this.dataRowIndexes.push(i);
+      }
+    }
+  }
+
+  // the node there with this primary key
+  find(pk: any): ChangedNode<DataType> | undefined {
+    const node = this.rows.get(pk);
+    if (node || this.removedRows.has(pk)) {
+      return node;
+    }
+    if (!this.indexes) {
+      this.indexes = new Map();
+      for (let i = this.items.length - 1; i >= 0; i--) {
+        const item = this.items[i];
+        if (item != null) {
+          this.indexes.set(this.toPrimaryKey(item), i);
+        }
+      }
+    }
+    const index = this.indexes.get(pk);
+    if (index === undefined) {
+      return undefined;
+    }
+    // where it goes in dataRowIndexes, which are in order
+    let low = 0;
+    let high = this.dataRowIndexes.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (this.dataRowIndexes[middle] < index) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    if (this.dataRowIndexes[low] === index) {
+      // a node of the array with this primary key was there, and is not now
+      return undefined;
+    }
+    const result = new ChangedNode<DataType>(this.items[index], pk, this);
+    this.rows.set(pk, result);
+    this.dataRows.splice(low, 0, result);
+    this.dataRowIndexes.splice(low, 0, index);
+    return result;
+  }
+
+  markDirty() {
+    let level: TreeLevel<DataType> | null = this;
+    while (level && !level.dirty) {
+      level.dirty = true;
+      level = level.parent ? level.parent.level : null;
+    }
+  }
 }
 
 export class Indexer<DataType, PrimaryKeyType = string> {
@@ -337,6 +461,401 @@ export class Indexer<DataType, PrimaryKeyType = string> {
     return result;
   };
 
+  /**
+   * Applies the changes to tree data, in the order they were made, the same as
+   * if each was applied on its own: a node is inserted next to its anchor as
+   * the tree is at that point (the nodes added before it included), 'start'
+   * and 'end' are the first and last top-level node at that point, the
+   * children a function gets are the ones the node has at that point, and a
+   * change to a node that is not there (or under a node that is not there)
+   * does nothing. When there are no top-level nodes at that point, a node
+   * inserted next to one that is not there is added at the top level.
+   *
+   * One exception, as for data that is not a tree: a node removed in these
+   * changes keeps its place until they are applied, so the nodes inserted next
+   * to it, before or after it was removed, take its place. Applied one at a
+   * time, a node inserted next to a node already removed is not added.
+   *
+   * Only the arrays of nodes the changes go into are rebuilt, and the nodes
+   * above them; the others are kept as they are. Each array takes time in
+   * proportion to its nodes and the changes made to it.
+   */
+  private indexTreeWithChanges = (
+    arr: DataType[],
+    changes: DataSourceTreeChange<DataType>[],
+    options: IndexerOptions<DataType, PrimaryKeyType>,
+  ): DataType[] => {
+    const { toPrimaryKey } = options;
+    const nodesKey = options.nodesKey as keyof DataType;
+    const getChildren = (data: DataType) =>
+      options.getNodeChildren!(data) as DataType[] | null | undefined;
+
+    // the primary keys the changes refer to, in a node path or as a primary
+    // key: only these nodes need a ChangedNode
+    const referenced = new Set<any>();
+    // the ones they refer to as a primary key
+    const referencedIds = new Set<any>();
+    for (let i = 0, len = changes.length; i < len; i++) {
+      const change = changes[i];
+      if (change.type === 'clear-all' || !change.nodePath) {
+        continue;
+      }
+      const nodePath = change.nodePath;
+      for (let j = 0; j < nodePath.length; j++) {
+        referenced.add(nodePath[j]);
+      }
+      const primaryKey =
+        change.type === 'update-children' ? undefined : change.primaryKey;
+      if (primaryKey !== undefined) {
+        referenced.add(primaryKey);
+        referencedIds.add(primaryKey);
+      }
+    }
+
+    // the path of the nodes added by the changes so far, for the primary keys
+    // the changes refer to. It is called before the nodes go in: the nodes on
+    // the path are referred to from then on, so they get a ChangedNode.
+    const addedPaths = new Map<any, NodePath>();
+    const addPaths = (
+      nodes: DataType[] | null | undefined,
+      parentPath: NodePath,
+    ) => {
+      if (!referencedIds.size || !Array.isArray(nodes)) {
+        return;
+      }
+      // a stack, so a deep tree does not overflow the call stack
+      const stack: [DataType[], NodePath][] = [[nodes, parentPath]];
+      while (stack.length) {
+        const [items, path] = stack.pop()!;
+        for (let i = 0, len = items.length; i < len; i++) {
+          const item = items[i];
+          if (item == null) {
+            continue;
+          }
+          const pk = toPrimaryKey(item);
+          if (referencedIds.has(pk)) {
+            const nodePath = [...path, pk];
+            addedPaths.set(pk, nodePath);
+            for (let j = 0; j < nodePath.length; j++) {
+              referenced.add(nodePath[j]);
+            }
+          }
+          const children = getChildren(item);
+          if (Array.isArray(children) && children.length) {
+            stack.push([children, [...path, pk]]);
+          }
+        }
+      }
+    };
+
+    let root = new TreeLevel<DataType>(arr, [], null, referenced, toPrimaryKey);
+
+    const childLevel = (node: ChangedNode<DataType>) => {
+      if (!node.childLevel) {
+        const children = getChildren(node.data!);
+        if (!Array.isArray(children)) {
+          return null;
+        }
+        node.childLevel = new TreeLevel<DataType>(
+          children,
+          [...node.level!.path, node.primaryKey],
+          node,
+          referenced,
+          toPrimaryKey,
+        );
+      }
+      return node.childLevel;
+    };
+
+    // the level the node at this path is in, when the nodes above it are there
+    const levelOf = (nodePath: NodePath) => {
+      let level: TreeLevel<DataType> | null = root;
+      for (let i = 0, len = nodePath.length - 1; i < len && level; i++) {
+        const node = level.find(nodePath[i]);
+        level = node ? childLevel(node) : null;
+      }
+      return level;
+    };
+
+    // the node at this path, when it is there
+    const nodeAt = (nodePath: NodePath) => {
+      if (!nodePath.length) {
+        return undefined;
+      }
+      return levelOf(nodePath)?.find(nodePath[nodePath.length - 1]);
+    };
+
+    // the paths of the nodes of the data, for the primary keys the changes
+    // refer to (the last one, when more nodes have the same primary key, as
+    // getNodePathById)
+    let dataPaths: Map<any, NodePath> | null = null;
+    const dataPathOf = (pk: any) => {
+      if (!dataPaths) {
+        const paths = new Map<any, NodePath>();
+        // a stack, so a deep tree does not overflow the call stack: the
+        // nodes are visited in order, each before its children
+        const stack: [DataType[], number, NodePath][] = [[arr, 0, []]];
+        while (stack.length) {
+          const top = stack[stack.length - 1];
+          const [items, index, parentPath] = top;
+          if (index >= items.length) {
+            stack.pop();
+            continue;
+          }
+          top[1] = index + 1;
+          const item = items[index];
+          if (item == null) {
+            continue;
+          }
+          const id = toPrimaryKey(item);
+          if (referencedIds.has(id)) {
+            paths.set(id, [...parentPath, id]);
+          }
+          const children = getChildren(item);
+          if (Array.isArray(children) && children.length) {
+            stack.push([children, 0, [...parentPath, id]]);
+          }
+        }
+        dataPaths = paths;
+      }
+      return dataPaths.get(pk);
+    };
+
+    // a change made with a primary key is to the node with that primary key
+    // added by the changes before it, or to the node at the path the primary
+    // key had when it was called (the node there, or removed by the changes),
+    // or else to the node of the data with that primary key: its path was
+    // not known when it was called, as when the changes before it were
+    // committed but not rendered yet, or when it was filtered out
+    const pathOf = (change: { nodePath: NodePath; primaryKey?: any }) => {
+      const pk = change.primaryKey;
+      if (pk === undefined) {
+        return change.nodePath;
+      }
+      const added = addedPaths.get(pk);
+      if (added) {
+        return added;
+      }
+      const nodePath = change.nodePath;
+      if (nodePath.length && nodePath[nodePath.length - 1] === pk) {
+        const level = levelOf(nodePath);
+        if (level && (level.find(pk) || level.removedRows.has(pk))) {
+          return nodePath;
+        }
+      }
+      return dataPathOf(pk) ?? nodePath;
+    };
+
+    const materialize = (level: TreeLevel<DataType>): DataType[] => {
+      if (!level.dirty) {
+        return level.items;
+      }
+      const result: DataType[] = [];
+
+      // a stack, so a long chain of nodes inserted one after the other does
+      // not overflow the call stack
+      const stack: (ChangedRow<DataType> | DataType)[] = [];
+      // for a ChangedNode in the stack: true to add the nodes next to it,
+      // false to add the node itself
+      const expand: boolean[] = [];
+
+      const addRows = (first: ChangedRow<DataType>) => {
+        stack.push(first);
+        expand.push(true);
+
+        while (stack.length) {
+          const item = stack.pop()!;
+          const expandItem = expand.pop()!;
+
+          if (!(item instanceof ChangedRow)) {
+            result.push(item);
+            continue;
+          }
+          if (!expandItem) {
+            if (!item.removed) {
+              const node = item as ChangedNode<DataType>;
+              const children = node.childLevel;
+              result.push(
+                children && children.dirty
+                  ? ({
+                      ...node.data,
+                      [nodesKey]: materialize(children),
+                    } as DataType)
+                  : node.data!,
+              );
+            }
+            continue;
+          }
+
+          const { before, after } = item;
+          if (after) {
+            for (let i = 0, len = after.length; i < len; i++) {
+              stack.push(after[i]);
+              expand.push(true);
+            }
+          }
+          stack.push(item);
+          expand.push(false);
+          if (before) {
+            for (let i = before.length - 1; i >= 0; i--) {
+              stack.push(before[i]);
+              expand.push(true);
+            }
+          }
+        }
+      };
+
+      addRows(level.start);
+
+      const { items, dataRows, dataRowIndexes } = level;
+      let next = 0;
+      for (let i = 0, len = items.length; i < len; i++) {
+        if (dataRowIndexes[next] === i) {
+          addRows(dataRows[next]);
+          next++;
+          continue;
+        }
+        result.push(items[i]);
+      }
+
+      addRows(level.end);
+
+      return result;
+    };
+
+    for (let i = 0, len = changes.length; i < len; i++) {
+      const change = changes[i];
+
+      switch (change.type) {
+        case 'clear-all': {
+          root = new TreeLevel<DataType>(
+            [],
+            [],
+            null,
+            referenced,
+            toPrimaryKey,
+          );
+          root.dirty = true;
+          addedPaths.clear();
+          break;
+        }
+        case 'insert': {
+          let level: TreeLevel<DataType> | null;
+          let anchor: ChangedNode<DataType> | undefined;
+          let before: boolean;
+
+          if (change.position === 'start') {
+            level = root;
+            anchor = root.start;
+            before = false;
+          } else if (change.position === 'end') {
+            level = root;
+            anchor = root.end;
+            before = true;
+          } else {
+            const nodePath = pathOf(change as { nodePath: NodePath });
+            const pk = nodePath[nodePath.length - 1];
+            level = nodePath.length ? levelOf(nodePath) : null;
+            anchor = level
+              ? level.find(pk) ?? level.removedRows.get(pk)
+              : undefined;
+            before = change.position === 'before';
+          }
+          if (!anchor || !level) {
+            if (root.count) {
+              break;
+            }
+            // there are no nodes: it is added
+            level = root;
+            anchor = root.end;
+            before = true;
+          }
+
+          const inserted = change.rows;
+          const list = before ? (anchor.before ??= []) : (anchor.after ??= []);
+          addPaths(inserted, level.path);
+
+          for (let j = 0, insertedLen = inserted.length; j < insertedLen; j++) {
+            // 'after' lists are read from the end
+            const data = inserted[before ? j : insertedLen - 1 - j];
+            const pk = toPrimaryKey(data);
+
+            if (referenced.has(pk)) {
+              const node = new ChangedNode<DataType>(data, pk, level);
+              level.rows.set(pk, node);
+              list.push(node);
+            } else {
+              list.push(data);
+            }
+          }
+          level.count += inserted.length;
+          level.markDirty();
+          break;
+        }
+        case 'update': {
+          const node = nodeAt(pathOf(change));
+          if (!node) {
+            break;
+          }
+          node.data = { ...node.data, ...change.data } as DataType;
+          if (Object.prototype.hasOwnProperty.call(change.data, nodesKey)) {
+            // its children are the ones in the data
+            node.childLevel = null;
+            addPaths(getChildren(node.data), [
+              ...node.level!.path,
+              node.primaryKey,
+            ]);
+          }
+          node.level!.markDirty();
+          break;
+        }
+        case 'update-children': {
+          const node = nodeAt(change.nodePath);
+          if (!node) {
+            break;
+          }
+          let data: DataType = node.data!;
+          let children = getChildren(data);
+          if (node.childLevel && node.childLevel.dirty) {
+            // the children it has at this point
+            children = materialize(node.childLevel);
+            data = { ...data, [nodesKey]: children } as DataType;
+          }
+          const newChildren = change.children(children, data);
+          data = { ...data };
+          if (newChildren !== undefined) {
+            data[nodesKey] = newChildren as any;
+          } else {
+            delete data[nodesKey];
+          }
+          node.data = data;
+          node.childLevel = null;
+          addPaths(newChildren, [...node.level!.path, node.primaryKey]);
+          node.level!.markDirty();
+          break;
+        }
+        case 'delete': {
+          const node = nodeAt(pathOf(change));
+          if (!node) {
+            break;
+          }
+          const level = node.level!;
+          node.removed = true;
+          level.rows.delete(node.primaryKey);
+          level.removedRows.set(node.primaryKey, node);
+          level.count--;
+          level.markDirty();
+          break;
+        }
+      }
+    }
+
+    const result = root.dirty ? materialize(root) : arr;
+
+    // the nodes are indexed as when there are no changes
+    return this.indexArray(result, { ...options, cache: undefined });
+  };
+
   indexArray = (
     arr: DataType[],
     options: IndexerOptions<DataType, PrimaryKeyType>,
@@ -349,6 +868,11 @@ export class Indexer<DataType, PrimaryKeyType = string> {
     const changes = !isTree && cache ? cache.getChanges() : null;
     if (changes && changes.length) {
       return this.indexArrayWithChanges(arr, changes, toPrimaryKey);
+    }
+
+    const treeChanges = isTree && cache ? cache.getTreeChanges() : null;
+    if (treeChanges && treeChanges.length) {
+      return this.indexTreeWithChanges(arr, treeChanges, options);
     }
 
     if (cache && cache.shouldResetDataSource()) {
