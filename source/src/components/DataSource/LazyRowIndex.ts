@@ -1,3 +1,4 @@
+import { DeepMap } from '../../utils/DeepMap';
 import { LAZY_ROOT_KEY_FOR_GROUPS } from '../../utils/groupAndPivot';
 import type { DataSourceCache, DataSourceMutation } from './DataSourceCache';
 import type { DataSourceState, LazyRowInfoGroup } from './types';
@@ -25,24 +26,80 @@ type LazyRowIndexState<T> = Pick<
  *
  * The reducer doesn't index lazily loaded rows (the `Indexer` holds only the
  * leaf rows of a lazy grouping, and only until the next change): this index is
- * filled as the batches arrive (loadDataShared.ts), one entry for each row,
- * and cleared when the DataSource drops its lazy data (a sort, filter or
- * `refetchKey` change).
+ * filled as the batches arrive (loadDataShared.ts), one entry for each row.
+ * It is cleared when the DataSource drops its lazy data (a sort, filter or
+ * `refetchKey` change), and the rows of a group are dropped with the group,
+ * when it is collapsed and not cached (`deleteGroup`).
  *
- * An entry can be out of date - the batch was loaded again with other rows,
- * the group was collapsed and dropped - so `find` checks that the row is
- * still where the entry says.
+ * An entry can still be out of date - the batch was loaded again with other
+ * rows - so `find` checks that the row is still where the entry says.
  */
 export class LazyRowIndex<T> {
   private locations = new Map<any, LazyRowLocation>();
 
+  /**
+   * The primary keys set in each group, for `deleteGroup`. Not for the root
+   * group (the rows without grouping): the grid drops it only with all the
+   * lazy data (`clear`).
+   */
+  private keysOfGroups = new DeepMap<any, Set<any>>();
+
+  // the group of the last `set`: the rows of a batch are set one after the
+  // other, with the same keys
+  private lastKeys: any[] | null = null;
+  private lastKeysOfGroup: Set<any> | null = null;
+
   set = (primaryKey: any, keys: any[] | null, index: number) => {
     this.locations.set(primaryKey, { keys, index });
+
+    if (!keys || keys.length < 2) {
+      return;
+    }
+    if (keys !== this.lastKeys || !this.lastKeysOfGroup) {
+      let keysOfGroup = this.keysOfGroups.get(keys);
+      if (!keysOfGroup) {
+        keysOfGroup = new Set();
+        this.keysOfGroups.set(keys, keysOfGroup);
+      }
+      this.lastKeys = keys;
+      this.lastKeysOfGroup = keysOfGroup;
+    }
+    this.lastKeysOfGroup.add(primaryKey);
+  };
+
+  /**
+   * Drops the rows of a group that the grid drops: a group that is collapsed
+   * and not cached (`originalLazyGroupData.delete(keys)`). Only that group,
+   * as `DeepMap.delete` keeps the groups inside it.
+   */
+  deleteGroup = (keys: any[]) => {
+    const keysOfGroup = this.keysOfGroups.get(keys);
+    if (!keysOfGroup) {
+      return;
+    }
+    keysOfGroup.forEach((primaryKey) => {
+      const location = this.locations.get(primaryKey);
+      // the row can be in another group now
+      if (location?.keys && sameKeys(location.keys, keys)) {
+        this.locations.delete(primaryKey);
+      }
+    });
+    this.keysOfGroups.delete(keys);
+    this.lastKeys = null;
+    this.lastKeysOfGroup = null;
   };
 
   clear = () => {
     this.locations.clear();
+    this.keysOfGroups.clear();
+    this.lastKeys = null;
+    this.lastKeysOfGroup = null;
   };
+
+  /** the number of entries, for the tests */
+  get size() {
+    return this.locations.size;
+  }
 
   find = (
     primaryKey: any,
@@ -71,6 +128,21 @@ export class LazyRowIndex<T> {
     }
     return { data, index: location.index, group };
   };
+}
+
+function sameKeys(keys1: any[], keys2: any[]) {
+  if (keys1 === keys2) {
+    return true;
+  }
+  if (keys1.length !== keys2.length) {
+    return false;
+  }
+  for (let i = 0; i < keys1.length; i++) {
+    if (keys1[i] !== keys2[i]) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**

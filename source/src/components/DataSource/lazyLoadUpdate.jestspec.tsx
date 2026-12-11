@@ -11,6 +11,8 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { DataSource, InfiniteTable } from '../../index';
+import { LAZY_ROOT_KEY_FOR_GROUPS } from '../../utils/groupAndPivot';
+import { LazyRowIndex } from './LazyRowIndex';
 import type { DataSourceProps } from './types';
 import type { InfiniteTableProps } from '../InfiniteTable/types';
 
@@ -349,6 +351,109 @@ describe('updateData with lazyLoad', () => {
     expect(leafName(51)).toBe('changed');
   });
 
+  test('with grouping, the rows of a group that is collapsed and not cached are dropped with it', async () => {
+    const data = jest.fn((params: any) => {
+      const groupKeys = params.groupKeys || [];
+      if (!groupKeys.length) {
+        return Promise.resolve({
+          data: [
+            {
+              keys: ['Paris'],
+              data: { city: 'Paris' },
+              totalChildrenCount: 50,
+            },
+            { keys: ['Rome'], data: { city: 'Rome' }, totalChildrenCount: 50 },
+          ],
+          totalCount: 2,
+        });
+      }
+      const rows = ALL_ROWS.filter((row) => row.city === groupKeys[0]);
+      const start = params.lazyLoadStartIndex ?? 0;
+      const size = params.lazyLoadBatchSize ?? rows.length;
+      return Promise.resolve({
+        data: rows.slice(start, start + size).map((row) => ({ ...row })),
+        totalCount: rows.length,
+        // the grid drops the rows of the group when it is collapsed
+        cache: false,
+      });
+    });
+
+    const { api, dataSourceApi } = await renderGrid({
+      data,
+      lazyLoad: { batchSize: BATCH },
+      groupBy: [{ field: 'city' }],
+    });
+    // a size, so the group rows render, with their expand icon
+    await act(async () => {
+      const size = { width: 400, height: 300 };
+      (globalThis as any).componentActions.bodySize = size;
+      (globalThis as any).getState().brain.update(size);
+    });
+    await wait();
+
+    const indexSize = () => getDataSourceState().lazyRowIndex.size;
+    const loadedRows = (city: string) =>
+      getDataSourceState()
+        .originalLazyGroupData.get([LAZY_ROOT_KEY_FOR_GROUPS, city])
+        ?.children.filter(Boolean).length ?? 0;
+    const isExpanded = (city: string) =>
+      getDataSourceState().groupRowsState.isGroupRowExpanded([city]);
+    // the expand icon of the first group row on screen
+    const clickFirstExpandIcon = () =>
+      act(async () => {
+        document
+          .querySelector('[data-name="expand-collapse-icon"]')!
+          .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+
+    await act(async () => {
+      api.toggleGroupRow(['Rome']);
+    });
+    await wait(80);
+    await act(async () => {
+      api.toggleGroupRow(['Paris']);
+    });
+    await wait(80);
+    expect(dataSourceApi.getDataByPrimaryKey(51)).toEqual(ALL_ROWS[50]);
+    expect(dataSourceApi.getDataByPrimaryKey(1)).toEqual(ALL_ROWS[0]);
+    expect(loadedRows('Paris')).toBeGreaterThan(0);
+    expect(indexSize()).toBe(loadedRows('Paris') + loadedRows('Rome'));
+
+    // collapsed with a click on Paris, the first row (the group column)
+    await clickFirstExpandIcon();
+    await wait();
+    expect(isExpanded('Paris')).toBe(false);
+    expect(indexSize()).toBe(loadedRows('Rome'));
+    expect(dataSourceApi.getDataByPrimaryKey(1)).toBe(null);
+    expect(dataSourceApi.getDataByPrimaryKey(51)).toEqual(ALL_ROWS[50]);
+
+    // collapsed with the api
+    await act(async () => {
+      api.toggleGroupRow(['Rome']);
+    });
+    await wait();
+    expect(indexSize()).toBe(0);
+    expect(dataSourceApi.getDataByPrimaryKey(51)).toBe(null);
+
+    // an update of a row of a dropped group is left out, without an error
+    await act(async () => {
+      await dataSourceApi.updateData({ id: 51, name: 'not loaded' });
+    });
+    await wait();
+
+    // expanded again, Rome is loaded again and its rows can be changed
+    await act(async () => {
+      api.toggleGroupRow(['Rome']);
+    });
+    await wait(80);
+    expect(dataSourceApi.getDataByPrimaryKey(51)).toEqual(ALL_ROWS[50]);
+    await act(async () => {
+      await dataSourceApi.updateData({ id: 51, name: 'changed' });
+    });
+    await wait();
+    expect(dataSourceApi.getDataByPrimaryKey(51).name).toBe('changed');
+  });
+
   test('with an array as data', async () => {
     const { dataSourceApi } = await renderGrid({
       data: ALL_ROWS.slice(0, 3),
@@ -386,5 +491,54 @@ describe('updateData with lazyLoad', () => {
     expect(nameAt(4)).toBe('edited');
     await scrollTo(60);
     expect(nameAt(4)).toBe('edited');
+  });
+});
+
+describe('LazyRowIndex', () => {
+  const ROOT = LAZY_ROOT_KEY_FOR_GROUPS;
+  const stateFor = (groups: Record<string, Row[]>) => {
+    const originalLazyGroupData = new Map<string, any>();
+    Object.keys(groups).forEach((city) => {
+      originalLazyGroupData.set(city, { children: groups[city] });
+    });
+    return {
+      originalLazyGroupData: {
+        get: (keys: any[]) => originalLazyGroupData.get(keys[1]),
+      },
+      originalDataArray: [],
+      toPrimaryKey: (row: Row) => row.id,
+    } as any;
+  };
+
+  test('deleteGroup drops the rows of that group only, and not a row that is in another group now', () => {
+    const index = new LazyRowIndex<Row>();
+    const [a, b, c] = ALL_ROWS;
+    index.set(a.id, [ROOT, 'Paris'], 0);
+    index.set(b.id, [ROOT, 'Paris'], 1);
+    index.set(c.id, [ROOT, 'Rome'], 0);
+    // b moved to Rome, in a batch loaded later
+    index.set(b.id, [ROOT, 'Rome'], 1);
+    expect(index.size).toBe(3);
+
+    index.deleteGroup([ROOT, 'Paris']);
+
+    expect(index.size).toBe(2);
+    const state = stateFor({ Rome: [c, b] });
+    expect(index.find(a.id, state)).toBe(null);
+    expect(index.find(b.id, state)?.data).toBe(b);
+    expect(index.find(c.id, state)?.data).toBe(c);
+
+    // a group dropped twice, or never set: nothing happens
+    index.deleteGroup([ROOT, 'Paris']);
+    index.deleteGroup([ROOT, 'Oslo']);
+    expect(index.size).toBe(2);
+
+    // set again after it was dropped
+    index.set(a.id, [ROOT, 'Paris'], 0);
+    index.deleteGroup([ROOT, 'Paris']);
+    expect(index.size).toBe(2);
+
+    index.clear();
+    expect(index.size).toBe(0);
   });
 });

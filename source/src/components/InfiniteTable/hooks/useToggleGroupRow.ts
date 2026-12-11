@@ -59,6 +59,8 @@ export function useToggleGroupRow<T>() {
           );
 
           state.originalLazyGroupData.delete(dataKeys);
+          // and its rows from the index of the loaded rows (LazyRowIndex.ts)
+          state.lazyRowIndex.deleteGroup(dataKeys);
 
           dataSourceActions.originalLazyGroupDataChangeDetect =
             getChangeDetect();
