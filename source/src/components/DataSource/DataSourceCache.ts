@@ -419,21 +419,10 @@ export class DataSourceCache<DataType, PrimaryKeyType = string> {
     this.primaryKeyToData.delete(primaryKey);
   };
 
-  removeNodePathInfo = (nodePath: NodePath) => {
-    this.nodePathToData.delete(nodePath);
-  };
-
   getMutationsForPrimaryKey = (
     primaryKey: PrimaryKeyType,
   ): DataSourceMutation<DataType>[] | undefined => {
     const data = this.primaryKeyToData.get(primaryKey);
-
-    return data;
-  };
-  getMutationsForNodePath = (
-    nodePath: NodePath,
-  ): DataSourceMutation<DataType>[] | undefined => {
-    const data = this.nodePathToData.get(nodePath);
 
     return data;
   };

@@ -199,37 +199,6 @@ export class Indexer<DataType, PrimaryKeyType = string> {
   // (indexTreeWithChanges)
   private treeRowsNotAdded: Set<any> | null = null;
 
-  private removeNodePath = (
-    nodePath: NodePath,
-    options?: IndexerOptions<DataType, PrimaryKeyType>,
-  ) => {
-    this.nodePathsToData.delete(nodePath);
-    this.remove(nodePath[nodePath.length - 1]);
-
-    if (!options) {
-      return;
-    }
-
-    const data = this.nodePathsToData.get(nodePath);
-
-    if (data) {
-      const children = options.getNodeChildren
-        ? options.getNodeChildren(data)
-        : options.nodesKey
-        ? //@ts-ignore
-          data[options.nodesKey]
-        : null;
-
-      if (children && Array.isArray(children)) {
-        for (let i = 0, len = children.length; i < len; i++) {
-          const child = children[i];
-          const childPath = [...nodePath, options.toPrimaryKey(child)];
-          this.removeNodePath(childPath, options);
-        }
-      }
-    }
-  };
-
   private remove = (primaryKey: PrimaryKeyType) => {
     this.primaryKeyToData.delete(primaryKey);
   };
@@ -238,11 +207,7 @@ export class Indexer<DataType, PrimaryKeyType = string> {
     this.primaryKeyToData.set(primaryKey, data);
   };
 
-  private addNodePath = (
-    nodePath: NodePath,
-    data: DataType,
-    options?: IndexerOptions<DataType, PrimaryKeyType>,
-  ) => {
+  private addNodePath = (nodePath: NodePath, data: DataType) => {
     if (__DEV__) {
       if (this.nodePathsToData.has(nodePath)) {
         console.warn(
@@ -254,25 +219,45 @@ export class Indexer<DataType, PrimaryKeyType = string> {
     }
     this.nodePathsToData.set(nodePath, data);
     this.add(nodePath[nodePath.length - 1], data);
+  };
 
-    if (!options) {
-      return;
-    }
+  /**
+   * Indexes the nodes of tree data by node path and by primary key, as they
+   * are: the changes made with the DataSource api are applied by
+   * indexTreeWithChanges.
+   */
+  private indexTree = (
+    arr: DataType[],
+    options: IndexerOptions<DataType, PrimaryKeyType>,
+  ) => {
+    const { toPrimaryKey } = options;
+    const getNodeChildren = options.getNodeChildren!;
+    const isLeafNode = options.isLeafNode!;
+    const parentPath: NodePath = [];
 
-    const children = options.getNodeChildren
-      ? options.getNodeChildren(data)
-      : options.nodesKey
-      ? //@ts-ignore
-        data[options.nodesKey]
-      : null;
+    const indexNodes = (nodes: DataType[]) => {
+      for (let i = 0, len = nodes.length; i < len; i++) {
+        const item = nodes[i];
+        // lazily loaded data has rows that are not loaded yet
+        if (item == null) {
+          continue;
+        }
+        const pk = toPrimaryKey(item);
+        this.addNodePath([...parentPath, pk], item);
 
-    if (children && Array.isArray(children)) {
-      for (let i = 0, len = children.length; i < len; i++) {
-        const child = children[i];
-        const childPath = [...nodePath, options.toPrimaryKey(child)];
-        this.addNodePath(childPath, child, options);
+        if (isLeafNode(item)) {
+          continue;
+        }
+        const children = getNodeChildren(item);
+        if (Array.isArray(children)) {
+          parentPath.push(pk);
+          indexNodes(children);
+          parentPath.pop();
+        }
       }
-    }
+    };
+
+    indexNodes(arr);
   };
 
   clear = () => {
@@ -1052,26 +1037,26 @@ export class Indexer<DataType, PrimaryKeyType = string> {
     arr: DataType[],
     options: IndexerOptions<DataType, PrimaryKeyType>,
   ) => {
-    const { cache, toPrimaryKey, getNodeChildren, isLeafNode, nodesKey } =
-      options;
+    const { cache, toPrimaryKey, getNodeChildren, isLeafNode } = options;
 
     const isTree = !!getNodeChildren && !!isLeafNode;
 
-    const changes = !isTree && cache ? cache.getChanges() : null;
+    if (isTree) {
+      // each commit of the DataSource api records a tree change
+      // (DataSourceCache.addTreeChange) for each of its mutations of tree
+      // data, so a cache with mutations has tree changes
+      const treeChanges = cache ? cache.getTreeChanges() : null;
+      if (treeChanges && treeChanges.length) {
+        return this.indexTreeWithChanges(arr, treeChanges, options);
+      }
+      this.indexTree(arr, options);
+      return arr;
+    }
+
+    const changes = cache ? cache.getChanges() : null;
     if (changes && changes.length) {
       return this.indexArrayWithChanges(arr, changes, toPrimaryKey);
     }
-
-    const treeChanges = isTree && cache ? cache.getTreeChanges() : null;
-    if (treeChanges && treeChanges.length) {
-      return this.indexTreeWithChanges(arr, treeChanges, options);
-    }
-
-    // Tree data: each commit of the DataSource api records its tree changes
-    // (DataSourceCache.addTreeChange) next to its mutations, so a cache with
-    // tree mutations is applied above. The tree parts of the cache handling
-    // below (getMutationsForNodePath, removeNodePath, the inserts into an
-    // empty tree) are left from before that, and can be removed.
 
     if (cache && cache.shouldResetDataSource()) {
       this.clear();
@@ -1102,12 +1087,7 @@ export class Indexer<DataType, PrimaryKeyType = string> {
           const info = cacheInfo[cacheIndex];
 
           if (info.type === 'insert') {
-            const insertPK = toPrimaryKey(info.data);
-            if (isTree) {
-              this.addNodePath([insertPK], info.data, options);
-            } else {
-              this.add(insertPK, info.data);
-            }
+            this.add(toPrimaryKey(info.data), info.data);
             // just add them at the end
             arr.push(info.data);
           }
@@ -1115,123 +1095,58 @@ export class Indexer<DataType, PrimaryKeyType = string> {
         cache?.removeInfo(undefined as any as PrimaryKeyType);
       }
     } else {
-      const indexArray = (arr: DataType[], parentPath: NodePath) => {
-        for (let i = 0; i < arr.length; i++) {
-          let item = arr[i];
+      for (let i = 0; i < arr.length; i++) {
+        let item = arr[i];
 
-          //@ts-ignore
-          if (shouldCloneArray && isTree && Array.isArray(item[nodesKey])) {
-            item = arr[i] = { ...item };
-          }
-
-          let deleted = false;
-          if (item != null) {
-            // we need this check because for lazy loading we have rows which are not loaded yet
-
-            const pk = toPrimaryKey(item);
-            const nodePath = isTree ? [...parentPath, pk] : undefined;
-
-            let isTreeModeForNode = isTree && !!nodePath;
-            let cacheInfo = isTreeModeForNode
-              ? cache?.getMutationsForNodePath(nodePath!)
-              : cache?.getMutationsForPrimaryKey(pk);
-
-            if (cacheInfo && cacheInfo.length) {
-              for (
-                let cacheIndex = 0, cacheLength = cacheInfo.length;
-                cacheIndex < cacheLength;
-                cacheIndex++
-              ) {
-                const info = cacheInfo[cacheIndex];
-
-                if (info.type === 'delete' && !deleted) {
-                  if (isTreeModeForNode) {
-                    this.removeNodePath(nodePath!, options);
-                  } else {
-                    this.remove(pk);
-                  }
-                  deleted = true;
-                  arr.splice(i, 1);
-                  i--;
-                }
-
-                if (info.type === 'update' && !deleted) {
-                  item = { ...item, ...info.data };
-                  // we probably don't need to recompute the pk as part of the update, as it should stay the same?
-                  arr[i] = item;
-                }
-                if (info.type === 'update-children' && !deleted) {
-                  const children = info.children(
-                    (item as any)[nodesKey!],
-                    item,
-                  );
-                  item = { ...item };
-                  if (children !== undefined) {
-                    //@ts-ignore
-                    item[nodesKey] = children;
-                  } else {
-                    //@ts-ignore
-                    delete item[nodesKey];
-                  }
-                  arr[i] = item;
-                }
-
-                if (info.type === 'insert') {
-                  // there's no need for this this.add/this.addNodePath at this point
-                  // since it's anyways done below
-                  // const insertPK = toPrimaryKey(info.data);
-                  // if (isTreeModeForNode) {
-                  //   const currentPath = [...parentPath, insertPK];
-                  //   this.addNodePath(currentPath, info.data);
-                  // } else {
-                  //   this.add(insertPK, info.data);
-                  // }
-
-                  if (info.position === 'before') {
-                    arr.splice(i, 0, info.data);
-                    // we intentionally decrement here
-                    // so on next loop, we can have elements inserted based on the position
-                    // of this newly inserted element
-                    i--;
-                  } else {
-                    arr.splice(i + 1, 0, info.data);
-                  }
-                }
-              }
-              if (isTreeModeForNode) {
-                cache?.removeNodePathInfo(nodePath!);
-              } else {
-                cache?.removeInfo(pk);
-              }
-            }
-            if (!deleted) {
-              if (isTreeModeForNode) {
-                this.addNodePath(nodePath!, item);
-
-                const isLeaf = isLeafNode!(item);
-                let children = isLeaf ? null : getNodeChildren!(item);
-
-                if (!isLeaf && Array.isArray(children)) {
-                  parentPath.push(pk);
-
-                  if (shouldCloneArray) {
-                    //@ts-ignore
-                    item[nodesKey] = children = children.concat();
-                  }
-
-                  indexArray(children, parentPath);
-
-                  parentPath.pop();
-                }
-              } else {
-                this.add(pk, item);
-              }
-            }
-          }
+        // lazily loaded data has rows that are not loaded yet
+        if (item == null) {
+          continue;
         }
-      };
 
-      indexArray(arr, []);
+        let deleted = false;
+        const pk = toPrimaryKey(item);
+        const cacheInfo = cache?.getMutationsForPrimaryKey(pk);
+
+        if (cacheInfo && cacheInfo.length) {
+          for (
+            let cacheIndex = 0, cacheLength = cacheInfo.length;
+            cacheIndex < cacheLength;
+            cacheIndex++
+          ) {
+            const info = cacheInfo[cacheIndex];
+
+            if (info.type === 'delete' && !deleted) {
+              this.remove(pk);
+              deleted = true;
+              arr.splice(i, 1);
+              i--;
+            }
+
+            if (info.type === 'update' && !deleted) {
+              item = { ...item, ...info.data };
+              // we probably don't need to recompute the pk as part of the update, as it should stay the same?
+              arr[i] = item;
+            }
+
+            if (info.type === 'insert') {
+              // the rows inserted are indexed when the loop gets to them
+              if (info.position === 'before') {
+                arr.splice(i, 0, info.data);
+                // we intentionally decrement here
+                // so on next loop, we can have elements inserted based on the position
+                // of this newly inserted element
+                i--;
+              } else {
+                arr.splice(i + 1, 0, info.data);
+              }
+            }
+          }
+          cache?.removeInfo(pk);
+        }
+        if (!deleted) {
+          this.add(pk, item);
+        }
+      }
     }
 
     return arr;
