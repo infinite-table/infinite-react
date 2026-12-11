@@ -492,6 +492,52 @@ describe('updateData with lazyLoad', () => {
     await scrollTo(60);
     expect(nameAt(4)).toBe('edited');
   });
+
+  test('a persistEdit that saves on the server keeps the edit when it also calls dataSourceApi.updateData', async () => {
+    const saved: any[] = [];
+    const { api } = await renderGrid(
+      {
+        data: serverData(),
+        lazyLoad: { batchSize: BATCH },
+      },
+      {
+        columnDefaultEditable: true,
+        persistEdit: (params) => {
+          saved.push({ id: params.data?.id, name: params.value });
+          // the first edit is saved on the server only
+          if (saved.length === 1) {
+            return Promise.resolve(true);
+          }
+          return params.dataSourceApi.updateData({
+            id: params.data!.id,
+            name: params.value,
+          });
+        },
+      },
+    );
+
+    const edit = async (rowIndex: number, value: string) => {
+      await act(async () => {
+        await api.startEdit({ columnId: 'name', rowIndex });
+      });
+      await wait();
+      await act(async () => {
+        await api.stopEdit({ value });
+      });
+      await wait(100);
+    };
+
+    // it replaces the default persistEdit, so the cell keeps its old value
+    await edit(2, 'server only');
+    expect(nameAt(2)).toBe('row 2');
+
+    await edit(4, 'edited');
+    expect(nameAt(4)).toBe('edited');
+    expect(saved).toEqual([
+      { id: 3, name: 'server only' },
+      { id: 5, name: 'edited' },
+    ]);
+  });
 });
 
 describe('LazyRowIndex', () => {
