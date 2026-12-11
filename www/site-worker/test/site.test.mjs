@@ -37,6 +37,7 @@ const PAGES = {
   'docs/only-react.html': 'only react',
   'docs/moved.html': 'the stub of a moved page',
   'vue/docs/intro.html': 'vue intro',
+  'vue/docs/only-vue.html': 'a page of the Vue docs only',
   'angular/docs/intro.html': 'angular intro',
   '_next/static/chunks/abc123.js': 'js',
   'gen/demo-ABCDEFGH.js': 'demo js',
@@ -270,6 +271,10 @@ test('the docs of a framework: its own page, else the React one', async () => {
       assert.equal(page.headers.get('location'), '/docs/only-react?a=1');
     }
   }
+  // no React page either: the 404 page, where it was asked for
+  const none = await get('/angular/docs/only-vue');
+  assert.equal(none.status, 404);
+  assert.equal(await none.text(), 'the 404 page');
 });
 
 test('the redirects keep the codes they have on Netlify', async () => {
@@ -388,11 +393,15 @@ test('/v<major>/ is the docs of that major, wherever they are', async () => {
   const cases = [
     [`/v${MAJOR}/docs/intro?a=1`, '/docs/intro?a=1'],
     [`/v${MAJOR}`, '/'],
-    // the last major before this one: its own site
-    [
-      `/v${MAJOR - 1}/vue/llms.md`,
-      `https://v${MAJOR - 1}.infinite-table.com/vue/llms.md`,
-    ],
+    // the last major before this one: its own site (none before the first)
+    ...(MAJOR - 1 >= FIRST_MAJOR
+      ? [
+          [
+            `/v${MAJOR - 1}/vue/llms.md`,
+            `https://v${MAJOR - 1}.infinite-table.com/vue/llms.md`,
+          ],
+        ]
+      : []),
     // none before the first one: the release notes
     [`/v${FIRST_MAJOR - 1}/docs/intro`, '/docs/releases'],
     [`/v${FIRST_MAJOR - 1}/react/llms.md`, '/docs/releases/index.md'],
@@ -514,6 +523,13 @@ test('a page that came after an older major: the latest one, said so', async () 
   assert.equal(
     page.headers.get('location'),
     `${site}/docs/only-react?from=v${MAJOR}&missing=%2Fdocs%2Fonly-react`,
+  );
+  // in the docs of its framework, though this site has no React page either
+  const vue = await getArchive('/vue/docs/only-vue');
+  assert.equal(vue.status, 302);
+  assert.equal(
+    vue.headers.get('location'),
+    `${site}/vue/docs/only-vue?from=v${MAJOR}&missing=%2Fvue%2Fdocs%2Fonly-vue`,
   );
   // to an agent: the Markdown of a later version is not for this one
   const markdown = await getArchive('/docs/new.md');

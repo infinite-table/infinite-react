@@ -246,8 +246,13 @@ export default {
       return redirectTo(latestOrigin(env) + url.pathname + url.search);
     }
 
+    // a page of the docs of another framework: the React one, when this site
+    // has it. When it doesn't, below: on an older major's site the page may
+    // have come later, in this framework.
     const reactDocs = reactDocsPath(url.pathname);
-    if (reactDocs) return redirect(reactDocs, url, 302);
+    if (reactDocs && (await hasPage(reactDocs, url, env))) {
+      return redirect(reactDocs, url, 302);
+    }
 
     if (isDocsPath(url.pathname)) {
       // from another version (the version picker): the nearest page there is
