@@ -1,6 +1,7 @@
 import {
   getSortedTreeNodeChildren,
   multisort,
+  MultisortInfoAllowMultipleFields,
   multisortNested,
   sortTreeLevels,
 } from './index';
@@ -166,6 +167,175 @@ describe('sortTreeLevels', () => {
     });
     expect(sorted.array).toEqual([]);
     expect(sorted.children.size).toBe(0);
+  });
+});
+
+describe('sortTreeLevels with the lastSort option', () => {
+  type TiedNode = {
+    id: string;
+    kind: string;
+    size: number;
+    children?: TiedNode[];
+  };
+  type TiedSortInfo = MultisortInfoAllowMultipleFields<TiedNode>[];
+
+  const isTiedLeaf = (node: TiedNode) => node.children === undefined;
+  const getTiedChildren = (node: TiedNode) => node.children ?? null;
+
+  // 3 levels, with few distinct values, so many nodes are equal at a level
+  const makeTiedTree = (): TiedNode[] => {
+    const level = (prefix: string, count: number, depth: number) =>
+      Array.from({ length: count }, (_, i): TiedNode => {
+        const id = `${prefix}${i}`;
+        return {
+          id,
+          kind: i % 3 ? 'file' : 'folder',
+          size: (i * 7) % 4,
+          children: depth ? level(`${id}.`, count - 1, depth - 1) : undefined,
+        };
+      });
+    return deepFreeze(level('n', 7, 2));
+  };
+
+  const allRowIds = (sorted: { array: TiedNode[]; children: Map<any, any> }) =>
+    rowIds(
+      sorted.array as any,
+      getSortedTreeNodeChildren(sorted as any, getNodeChildren),
+    );
+
+  /**
+   * Sorts the tree by `from`, then by `to` with the first sort as the last
+   * sort, and checks the rows are those of sorting by `to` from scratch.
+   *
+   * Returns whether the second sort reused the order of the first one (it
+   * did not call Array.prototype.sort).
+   */
+  function sortWithLastSort(from: TiedSortInfo, to: TiedSortInfo) {
+    const tree = makeTiedTree();
+    const before = JSON.stringify(tree);
+    const options = {
+      isLeafNode: isTiedLeaf,
+      getNodeChildren: getTiedChildren,
+    };
+
+    const expected = allRowIds(sortTreeLevels(to, tree, options));
+    const last = sortTreeLevels(from, tree, options);
+    const lastIds = allRowIds(last);
+
+    const sort = jest.spyOn(Array.prototype, 'sort');
+    let result;
+    let reused;
+    try {
+      result = sortTreeLevels(to, tree, {
+        ...options,
+        lastSort: { sortInfo: from, tree: last },
+      });
+      reused = sort.mock.calls.length === 0;
+    } finally {
+      sort.mockRestore();
+    }
+
+    expect(allRowIds(result)).toEqual(expected);
+    // the result has its own arrays, and the last sort is left as it was
+    expect(result.array).not.toBe(last.array);
+    result.children.forEach((children, node) => {
+      expect(children).not.toBe(last.children.get(node));
+    });
+    expect(allRowIds(last)).toEqual(lastIds);
+    expect(JSON.stringify(tree)).toBe(before);
+
+    return reused;
+  }
+
+  test('reuses the order of every level when only directions change', () => {
+    const DIRS = [1, -1] as const;
+    const sortInfos: TiedSortInfo[] = [];
+    DIRS.forEach((first) => {
+      DIRS.forEach((second) => {
+        sortInfos.push([
+          { field: 'kind', type: 'string', dir: first },
+          { field: 'size', type: 'number', dir: second },
+        ]);
+      });
+    });
+
+    sortInfos.forEach((from) => {
+      sortInfos.forEach((to) => {
+        expect(sortWithLastSort(from, to)).toBe(true);
+      });
+    });
+    expect(
+      sortWithLastSort(
+        [{ field: 'size', type: 'number', dir: 1 }],
+        [{ field: 'size', type: 'number', dir: -1 }],
+      ),
+    ).toBe(true);
+  });
+
+  test('compares every node with the next one on its level, once', () => {
+    const compare = jest.fn((a: number, b: number) => a - b);
+    const tree = makeTiedTree();
+    const options = {
+      isLeafNode: isTiedLeaf,
+      getNodeChildren: getTiedChildren,
+    };
+    const from: TiedSortInfo = [{ field: 'size', fn: compare, dir: 1 }];
+    const last = sortTreeLevels(from, tree, options);
+
+    compare.mockClear();
+    const result = sortTreeLevels(
+      [{ field: 'size', fn: compare, dir: -1 }],
+      tree,
+      { ...options, lastSort: { sortInfo: from, tree: last } },
+    );
+
+    let neighbours = result.array.length - 1;
+    result.children.forEach((children) => {
+      neighbours += Math.max(children.length - 1, 0);
+    });
+    expect(compare).toHaveBeenCalledTimes(neighbours);
+  });
+
+  test('sorts when the two sorts differ in more than directions', () => {
+    const from: TiedSortInfo = [{ field: 'size', type: 'number', dir: 1 }];
+    const others: TiedSortInfo[] = [
+      [{ field: 'kind', type: 'string', dir: -1 }],
+      [{ field: 'size', type: 'string', dir: -1 }],
+      [
+        { field: 'size', type: 'number', dir: -1 },
+        { field: 'kind', type: 'string', dir: 1 },
+      ],
+    ];
+
+    others.forEach((to) => {
+      expect(sortWithLastSort(from, to)).toBe(false);
+      expect(sortWithLastSort(to, from)).toBe(false);
+    });
+  });
+
+  test('sorts the levels that are not in the order of the last sort', () => {
+    const tree = makeTiedTree();
+    const options = {
+      isLeafNode: isTiedLeaf,
+      getNodeChildren: getTiedChildren,
+    };
+    const from: TiedSortInfo = [{ field: 'size', type: 'number', dir: 1 }];
+    const to: TiedSortInfo = [{ field: 'size', type: 'number', dir: -1 }];
+
+    // a "last sort" in another order than the one of its sort info
+    const notSorted = sortTreeLevels(
+      [{ field: 'kind', type: 'string', dir: 1 }],
+      tree,
+      options,
+    );
+    const result = sortTreeLevels(to, tree, {
+      ...options,
+      lastSort: { sortInfo: from, tree: notSorted },
+    });
+
+    expect(allRowIds(result)).toEqual(
+      allRowIds(sortTreeLevels(to, tree, options)),
+    );
   });
 });
 

@@ -415,8 +415,9 @@ export interface DataSourceSetupState<T> {
   lastSortTree?: SortedTreeLevels<T>;
   /**
    * What lastSortDataArray was computed from, when it is the result of the
-   * built-in sort of a flat array. With it, a sort that only changes
-   * directions can reuse the order of lastSortDataArray.
+   * built-in sort (of a flat array, or of tree data with lastSortTree). With
+   * it, a sort that only changes directions can reuse the order of
+   * lastSortDataArray, or of every level of lastSortTree.
    */
   lastSortParams?: {
     sortInfo: DataSourceSingleSortInfo<T>[];

@@ -776,6 +776,148 @@ describe('DataSource reducer pipeline - a sort that only changes direction', () 
   });
 });
 
+describe('DataSource reducer pipeline - a tree sort that only changes direction', () => {
+  type SizedNode = {
+    id: string;
+    size: number;
+    children?: SizedNode[];
+  };
+
+  // 3 levels, few distinct sizes, so there are nodes that compare as equal
+  const makeTree = (sizeOffset = 0): SizedNode[] => {
+    const level = (prefix: string, count: number, depth: number) =>
+      Array.from({ length: count }, (_, i): SizedNode => {
+        const id = `${prefix}${i}`;
+        return {
+          id,
+          size: ((i + sizeOffset) * 7) % 4,
+          children: depth ? level(`${id}.`, count - 1, depth - 1) : undefined,
+        };
+      });
+    return level('n', 6, 2);
+  };
+
+  const deepFreeze = (nodes: SizedNode[]): SizedNode[] => {
+    nodes.forEach((node) => {
+      if (node.children) {
+        deepFreeze(node.children);
+      }
+      Object.freeze(node);
+    });
+    return Object.freeze(nodes) as SizedNode[];
+  };
+
+  // the comparisons flipping the order needs: one per node and the next one
+  // on its level
+  const neighbourCount = (nodes: SizedNode[]): number =>
+    Math.max(nodes.length - 1, 0) +
+    nodes.reduce(
+      (sum, node) => sum + (node.children ? neighbourCount(node.children) : 0),
+      0,
+    );
+
+  const bySize = jest.fn((a: number, b: number) => a - b);
+  const sortTypes = { counted: bySize };
+
+  const rowIds = (state: any) => state.dataArray.map((ri: any) => ri.id);
+
+  const createTreeHarness = (
+    data: SizedNode[],
+    dir?: 1 | -1,
+    props?: Partial<DataSourceProps<SizedNode>>,
+  ) => {
+    const harness = createDataSourceHarness<SizedNode>({
+      primaryKey: 'id',
+      data,
+      nodesKey: 'children',
+      sortTypes,
+      defaultSortInfo: dir
+        ? { field: 'size', type: 'counted', dir }
+        : undefined,
+      ...props,
+    } as any);
+    harness.setData(data);
+    return harness;
+  };
+
+  // what sorting from scratch gives
+  const idsWhenSorted = (
+    data: SizedNode[],
+    dir: 1 | -1,
+    props?: Partial<DataSourceProps<SizedNode>>,
+  ) => rowIds(createTreeHarness(data, dir, props).getState());
+
+  const sortBySize = (harness: any, dir: 1 | -1) => {
+    harness.setStateValue('sortInfo', [
+      { field: 'size', type: 'counted', dir },
+    ]);
+  };
+
+  test('reuses the order of every level of the last sort, and changes nothing in the data', () => {
+    const data = deepFreeze(makeTree());
+    const before = JSON.stringify(data);
+    const ascending = idsWhenSorted(data, 1);
+    const descending = idsWhenSorted(data, -1);
+    expect(descending).not.toEqual(ascending);
+
+    const harness = createTreeHarness(data, 1);
+    expect(rowIds(harness.getState())).toEqual(ascending);
+
+    bySize.mockClear();
+    sortBySize(harness, -1);
+    expect(bySize).toHaveBeenCalledTimes(neighbourCount(data));
+    expect(rowIds(harness.getState())).toEqual(descending);
+
+    bySize.mockClear();
+    sortBySize(harness, 1);
+    expect(bySize).toHaveBeenCalledTimes(neighbourCount(data));
+    expect(rowIds(harness.getState())).toEqual(ascending);
+
+    expect(JSON.stringify(data)).toBe(before);
+  });
+
+  test('sorts again when the data changed', () => {
+    const harness = createTreeHarness(deepFreeze(makeTree()), 1);
+    const otherData = deepFreeze(makeTree(1));
+
+    harness.setData(otherData);
+    expect(rowIds(harness.getState())).toEqual(idsWhenSorted(otherData, 1));
+
+    sortBySize(harness, -1);
+    expect(rowIds(harness.getState())).toEqual(idsWhenSorted(otherData, -1));
+  });
+
+  test('sorts again after the sort was removed and added back', () => {
+    const data = deepFreeze(makeTree());
+    const harness = createTreeHarness(data, 1);
+
+    harness.setStateValue('sortInfo', []);
+    sortBySize(harness, -1);
+    expect(rowIds(harness.getState())).toEqual(idsWhenSorted(data, -1));
+  });
+
+  test('with a treeFilterFunction that copies the parent nodes', () => {
+    const data = deepFreeze(makeTree());
+    // drops the leaves of size 3, so the parents are copies with fewer children
+    const treeFilterFunction = ({ data, filterTreeNode }: any) =>
+      data.children ? filterTreeNode(data) : data.size !== 3;
+    const props = { treeFilterFunction } as any;
+
+    const harness = createTreeHarness(data, 1, props);
+    expect(rowIds(harness.getState())).toEqual(idsWhenSorted(data, 1, props));
+
+    bySize.mockClear();
+    sortBySize(harness, -1);
+    // the order of the filtered tree is reused
+    expect(bySize).toHaveBeenCalledTimes(
+      neighbourCount(harness.getState().postFilterDataArray),
+    );
+    const descending = idsWhenSorted(data, -1, props);
+    expect(rowIds(harness.getState())).toEqual(descending);
+    expect(descending.length).toBeLessThan(idsWhenSorted(data, -1).length);
+  });
+});
+
 describe('DataSource reducer pipeline - tree data', () => {
   test('nodesKey flattens tree with parent and leaf nodes (default expanded)', () => {
     const harness = createDataSourceHarness<TreeNode>({

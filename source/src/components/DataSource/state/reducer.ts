@@ -708,7 +708,17 @@ export function concludeReducer<T>(params: {
 
     if (shouldSortAgain) {
       const lastSortParams = state.lastSortParams;
+      const lastSortTree = state.lastSortTree;
       const unsortedDataArray = dataArray;
+
+      // when only sort directions changed (a column went from ascending
+      // to descending), the order of the last sort is reused
+      const lastSortOfSameRows =
+        lastSortParams &&
+        lastSortParams.dataArray === unsortedDataArray &&
+        lastSortParams.sortTypes === state.sortTypes
+          ? lastSortParams
+          : undefined;
 
       state.lastSortParams = undefined;
       state.lastSortTree = undefined;
@@ -736,19 +746,18 @@ export function concludeReducer<T>(params: {
             marker,
             isLeafNode: isLeafNode!,
             getNodeChildren: getNodeChildren!,
+            lastSort:
+              lastSortOfSameRows && lastSortTree
+                ? { sortInfo: lastSortOfSameRows.sortInfo, tree: lastSortTree }
+                : undefined,
           });
           dataArray = sortedTree.array;
           state.lastSortTree = sortedTree;
         } else {
-          // when only sort directions changed (a column went from ascending
-          // to descending), the order of the last sort is reused
           const lastSort =
-            lastSortParams &&
-            lastSortParams.dataArray === unsortedDataArray &&
-            lastSortParams.sortTypes === state.sortTypes &&
-            state.lastSortDataArray
+            lastSortOfSameRows && state.lastSortDataArray
               ? {
-                  sortInfo: lastSortParams.sortInfo,
+                  sortInfo: lastSortOfSameRows.sortInfo,
                   array: state.lastSortDataArray,
                 }
               : undefined;
@@ -757,13 +766,13 @@ export function concludeReducer<T>(params: {
             marker,
             lastSort,
           });
-
-          state.lastSortParams = {
-            sortInfo: sortInfo!,
-            sortTypes: state.sortTypes,
-            dataArray: unsortedDataArray,
-          };
         }
+
+        state.lastSortParams = {
+          sortInfo: sortInfo!,
+          sortTypes: state.sortTypes,
+          dataArray: unsortedDataArray,
+        };
       }
 
       if (debugId) {
