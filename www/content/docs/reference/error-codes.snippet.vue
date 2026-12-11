@@ -5,7 +5,10 @@
 -->
 <script setup lang="ts">
 import { DataSource, InfiniteTable } from '@infinite-table/infinite-vue';
-import type { InfiniteTablePropColumns } from '@infinite-table/infinite-vue';
+import type {
+  DataSourcePropFilterValue,
+  InfiniteTablePropColumns,
+} from '@infinite-table/infinite-vue';
 
 //#region css-import
 import '@infinite-table/infinite-vue/index.css';
@@ -32,6 +35,29 @@ const getOrderKey = (order: Order) => `${order.country}-${order.orderNumber}`;
 const data = () => loadDevelopers();
 
 // <DataSource primaryKey="id" :data="data" />
+//#endregion
+
+//#region unknown-filter-operator
+const filterValue: DataSourcePropFilterValue<Developer> = [
+  {
+    field: 'firstName',
+    // "string" has no "contains" operator: the filter is ignored
+    filter: { type: 'string', operator: 'contains', value: 'Jo' },
+  },
+];
+//#endregion
+
+//#region known-filter-operator
+const goodFilterValue: DataSourcePropFilterValue<Developer> = [
+  {
+    field: 'firstName',
+    filter: { type: 'string', operator: 'includes', value: 'Jo' },
+  },
+  {
+    field: 'salary',
+    filter: { type: 'number', operator: 'gt', value: 50000 },
+  },
+];
 //#endregion
 </script>
 
@@ -62,6 +88,30 @@ const data = () => loadDevelopers();
        const getOrderKey = (order) => `${order.country}-${order.orderNumber}` -->
   <DataSource :primaryKey="getOrderKey" :data="orders" />
   <!-- #endregion -->
+
+  <!-- #region removed-props -->
+  <!-- removed in version 10, so it is ignored -->
+  <DataSource primaryKey="id" :data="loadDevelopers" sortMode="remote" />
+  <!-- #endregion -->
+
+  <!-- #region should-reload-data -->
+  <DataSource
+    primaryKey="id"
+    :data="loadDevelopers"
+    :shouldReloadData="{ sortInfo: true }"
+  />
+  <!-- #endregion -->
+
+  <DataSource
+    primaryKey="id"
+    :data="developers"
+    :defaultFilterValue="filterValue"
+  />
+  <DataSource
+    primaryKey="id"
+    :data="developers"
+    :defaultFilterValue="goodFilterValue"
+  />
 
   <!-- #region props-in-the-right-place -->
   <DataSource

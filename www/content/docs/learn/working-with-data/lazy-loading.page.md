@@ -75,3 +75,9 @@ For more docs on this, read [Server side grouping with lazy loading](/docs/learn
 An Excel or CSV export of a lazy grid writes the rows that were loaded; for a file with every row, see [Exporting all the rows of a server-side source](/docs/learn/exporting/excel-export#exporting-all-the-rows-of-a-server-side-source).
 
 </Note>
+
+## Changing the data
+
+With lazy loading, <DApiLink name="updateData" /> and <DApiLink name="updateDataArray" /> change the rows that are loaded, in their batch, and so does a cell edit. The rows that are not loaded yet are not changed. A batch that is loaded again from the server, for example after a sort change or a new <DPropLink name="refetchKey" />, replaces the local changes, and a change made while the rows load again is not applied, even to a row that is still shown. So save the edits on the server too. For cell edits, do it in a <PropLink name="persistEdit" /> that also calls `dataSourceApi.updateData`: a `persistEdit` replaces the default one, which only calls `updateData`, so without that call the cell keeps its old value.
+
+Adding, inserting and removing rows (`addData`, `insertData`, `removeData` and the other methods of the [DataSource API](/docs/reference/datasource-api) that add or remove rows) is not supported with lazy loading. Make the change on the server, then give <DPropLink name="refetchKey" /> a new value: the DataSource loads the rows again. While you develop, the [`API005`](/docs/reference/error-codes#API005) warning tells you when a row was not added, inserted or removed.

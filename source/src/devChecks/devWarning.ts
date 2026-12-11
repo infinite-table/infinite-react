@@ -24,7 +24,9 @@ export type DevWarningCode =
   | 'CSS001'
   | 'LAYOUT001'
   | 'DS002'
+  | 'DS003'
   | 'PROP001'
+  | 'PROP004'
   // the data and the columns
   | 'DS001'
   | 'DS010'
@@ -32,6 +34,7 @@ export type DevWarningCode =
   | 'DS012'
   | 'DS013'
   | 'SORT001'
+  | 'FILTER001'
   | 'COL001'
   | 'COL002'
   | 'COL003'
@@ -46,7 +49,9 @@ export type DevWarningCode =
   | 'API001'
   | 'API002'
   | 'API003'
-  | 'API004';
+  | 'API004'
+  | 'API005'
+  | 'API006';
 
 /**
  * A page with a hundred wrong grids gets the message a few times, not a

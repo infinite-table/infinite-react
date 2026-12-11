@@ -609,3 +609,692 @@ describe('the warnings that had no code', () => {
     expect(warnings).toEqual([]);
   });
 });
+
+describe('API006: an insert next to a row that is not there', () => {
+  const newRow = (id: number) => ({ id, name: `new ${id}` });
+
+  async function gridWithRows(ids: number[]) {
+    const { apis, onReady } = apiCatcher();
+    await renderGrid({ data: rows(ids) }, { onReady });
+    const dataSourceApi = apis.dataSourceApi;
+    return {
+      dataSourceApi,
+      ids: () =>
+        dataSourceApi.getRowInfoArray().map((rowInfo: any) => rowInfo.id),
+      // the calls are one batch, committed at the end
+      batch: (calls: () => void) =>
+        act(async () => {
+          calls();
+          await dataSourceApi.flush();
+        }),
+    };
+  }
+
+  test('one at a time: once, with the method, the key and what happened', async () => {
+    const { dataSourceApi, ids, batch } = await gridWithRows([1, 2, 3]);
+    await batch(() => {
+      dataSourceApi.insertData(newRow(10), {
+        position: 'before',
+        primaryKey: 99,
+      });
+    });
+    expect(ids()).toEqual([1, 2, 3]);
+    expect(codes()).toEqual(['API006']);
+    expect(warnings[0]).toContain(
+      '[Infinite Table] API006: "insertData" was called with { position: "before", primaryKey: 99 }, but no row has that primary key, so the row was not added.',
+    );
+    expect(warnings[0]).toContain('use position "start" or "end"');
+    expect(warnings[0]).toContain(
+      'https://infinite-table.com/docs/reference/error-codes#API006',
+    );
+
+    // once for each data source
+    await batch(() => {
+      dataSourceApi.insertData(newRow(11), {
+        position: 'after',
+        primaryKey: 98,
+      });
+    });
+    expect(ids()).toEqual([1, 2, 3]);
+    expect(codes()).toEqual(['API006']);
+  });
+
+  test('one at a time: next to a row removed by an earlier call', async () => {
+    const { dataSourceApi, ids, batch } = await gridWithRows([1, 2, 3]);
+    await batch(() => {
+      dataSourceApi.removeDataByPrimaryKey(2);
+    });
+    await batch(() => {
+      dataSourceApi.insertData(newRow(10), {
+        position: 'after',
+        primaryKey: 2,
+      });
+    });
+    expect(ids()).toEqual([1, 3]);
+    expect(codes()).toEqual(['API006']);
+    expect(warnings[0]).toContain(
+      '"insertData" was called with { position: "after", primaryKey: 2 }',
+    );
+  });
+
+  test('in a batch: once, when the batch is applied', async () => {
+    const { dataSourceApi, ids, batch } = await gridWithRows([1, 2, 3]);
+    await batch(() => {
+      dataSourceApi.addData(newRow(10));
+      dataSourceApi.insertDataArray([newRow(11), newRow(12)], {
+        position: 'after',
+        primaryKey: '2',
+      });
+      dataSourceApi.insertData(newRow(13), {
+        position: 'before',
+        primaryKey: 99,
+      });
+      dataSourceApi.updateData({ id: 1, name: 'one' });
+    });
+    expect(ids()).toEqual([1, 2, 3, 10]);
+    expect(codes()).toEqual(['API006']);
+    // the key with its type: the rows have numbers
+    expect(warnings[0]).toContain(
+      '"insertDataArray" was called with { position: "after", primaryKey: "2" }, but no row has that primary key, so the 2 rows were not added.',
+    );
+  });
+
+  test('not for a row added earlier in the same batch', async () => {
+    const { dataSourceApi, ids, batch } = await gridWithRows([1, 2]);
+    await batch(() => {
+      dataSourceApi.addData(newRow(10));
+      dataSourceApi.insertData(newRow(11), {
+        position: 'before',
+        primaryKey: 10,
+      });
+      dataSourceApi.insertDataArray([newRow(12), newRow(13)], {
+        position: 'after',
+        primaryKey: 11,
+      });
+    });
+    expect(ids()).toEqual([1, 2, 11, 12, 13, 10]);
+    expect(warnings).toEqual([]);
+  });
+
+  test('not for a row removed earlier in the same batch: the rows take its place', async () => {
+    const { dataSourceApi, ids, batch } = await gridWithRows([1, 2, 3]);
+    await batch(() => {
+      dataSourceApi.removeDataByPrimaryKey(2);
+      dataSourceApi.insertData(newRow(10), {
+        position: 'before',
+        primaryKey: 2,
+      });
+      dataSourceApi.insertData(newRow(11), {
+        position: 'after',
+        primaryKey: 2,
+      });
+    });
+    expect(ids()).toEqual([1, 10, 11, 3]);
+    expect(warnings).toEqual([]);
+  });
+
+  test('not for a grid with no rows: the row is added', async () => {
+    const { dataSourceApi, ids, batch } = await gridWithRows([]);
+    await batch(() => {
+      dataSourceApi.insertData(newRow(10), {
+        position: 'before',
+        primaryKey: 99,
+      });
+    });
+    expect(ids()).toEqual([10]);
+    expect(warnings).toEqual([]);
+  });
+
+  test('not in the production build', async () => {
+    const { dataSourceApi, ids, batch } = await gridWithRows([1, 2, 3]);
+    const g = globalThis as any;
+    g.__DEV_CHECKS__ = false;
+    try {
+      await batch(() => {
+        dataSourceApi.insertData(newRow(10), {
+          position: 'before',
+          primaryKey: 99,
+        });
+      });
+    } finally {
+      g.__DEV_CHECKS__ = true;
+    }
+    expect(ids()).toEqual([1, 2, 3]);
+    expect(warnings).toEqual([]);
+  });
+});
+
+describe('PROP004: a prop that was removed in version 10', () => {
+  test('names the replacement, once for each prop', async () => {
+    const { rerender } = await renderGrid({
+      data: rows([1, 2]),
+      sortMode: 'remote',
+      filterMode: 'local',
+    });
+    await rerender();
+
+    expect(codes()).toEqual(['PROP004', 'PROP004']);
+    expect(warnings[0]).toContain(
+      '"sortMode" was removed in version 10, so <DataSource /> ignores it.',
+    );
+    expect(warnings[0]).toContain(
+      'To sort on the server, use shouldReloadData={{ sortInfo: true }} on <DataSource /> instead',
+    );
+    expect(warnings[1]).toContain('"filterMode" was removed in version 10');
+    expect(warnings[1]).toContain(
+      'Remove it: the DataSource filters in the browser by default',
+    );
+    expect(warnings[0]).toContain(
+      'https://infinite-table.com/docs/reference/error-codes#PROP004',
+    );
+  });
+
+  test('on the table too, and not when it is undefined', async () => {
+    await renderGrid(
+      { data: rows([1]), sortMode: undefined },
+      { groupMode: 'remote' },
+    );
+    expect(codes()).toEqual(['PROP004']);
+    expect(warnings[0]).toContain(
+      '"groupMode" was removed in version 10, so <InfiniteTable /> ignores it.',
+    );
+    expect(warnings[0]).toContain('shouldReloadData={{ groupBy: true }}');
+  });
+});
+
+describe('DS003: lazyLoad with a batchSize, and no totalCount', () => {
+  /** a data function that answers with `answer` */
+  async function renderLazyGrid(
+    props: Partial<DataSourceProps<Row>>,
+    answer: (rows: Row[]) => unknown,
+  ) {
+    const calls: any[] = [];
+    await renderGrid({
+      ...props,
+      data: ((params: any) => {
+        calls.push(params);
+        return Promise.resolve(answer(rows([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])));
+      }) as any,
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+    return calls;
+  }
+
+  test('a full batch without totalCount', async () => {
+    const calls = await renderLazyGrid(
+      { lazyLoad: { batchSize: 10 } },
+      (data) => ({ data }),
+    );
+    expect(calls[0].lazyLoadBatchSize).toBe(10);
+    expect(codes()).toEqual(['DS003']);
+    expect(warnings[0]).toContain(
+      'The response for the rows 0 to 9 has no "totalCount", so the grid takes 10, the number of rows in it, as the number of all the rows',
+    );
+    expect(warnings[0]).toContain('return { data: rows, totalCount: 1000 };');
+  });
+
+  test('an array, not { data, totalCount }', async () => {
+    await renderLazyGrid({ lazyLoad: { batchSize: 5 } }, (data) =>
+      data.slice(0, 5),
+    );
+    expect(codes()).toEqual(['DS003']);
+    expect(warnings[0]).toContain(
+      'The response for the rows 0 to 4 is an array',
+    );
+  });
+
+  test('not with a totalCount', async () => {
+    await renderLazyGrid({ lazyLoad: { batchSize: 10 } }, (data) => ({
+      data,
+      totalCount: 100,
+    }));
+    expect(warnings).toEqual([]);
+  });
+
+  test('not for a first batch with fewer rows than a batch: those are all of them', async () => {
+    await renderLazyGrid({ lazyLoad: { batchSize: 50 } }, (data) => ({
+      data,
+    }));
+    expect(warnings).toEqual([]);
+  });
+
+  test('not for array data, nor for a response with more rows than a batch', async () => {
+    // all the rows are there
+    await renderGrid({
+      data: rows([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
+      lazyLoad: { batchSize: 5 },
+    });
+    unmount?.();
+    // a function that doesn't load batches: another mistake
+    await renderLazyGrid({ lazyLoad: { batchSize: 5 } }, (data) => ({ data }));
+    unmount?.();
+    await renderLazyGrid({ lazyLoad: { batchSize: 5 } }, (data) => data);
+    expect(warnings).toEqual([]);
+  });
+
+  test('not without a batchSize, nor without lazyLoad', async () => {
+    await renderLazyGrid({ lazyLoad: true }, (data) => ({ data }));
+    unmount?.();
+    await renderLazyGrid({}, (data) => ({ data }));
+    expect(warnings).toEqual([]);
+  });
+
+  test('a later batch without totalCount, or a group level', () => {
+    const { checkLazyLoadTotalCount } =
+      require('./lazyLoadChecks') as typeof import('./lazyLoadChecks');
+    const check = (
+      params: Partial<Parameters<typeof checkLazyLoadTotalCount>[0]>,
+    ) =>
+      checkLazyLoadTotalCount({
+        dataSource: {},
+        isArray: false,
+        rowCount: 10,
+        start: 0,
+        batchSize: 10,
+        groupKeys: undefined,
+        debugId: undefined,
+        ...params,
+      });
+
+    // the last batch, with fewer rows: the grid takes their number as the total
+    check({ start: 20, rowCount: 4 });
+    check({ start: 0, rowCount: 3, groupKeys: ['Rome'] });
+    check({ start: 10, rowCount: 10, groupKeys: ['Paris'] });
+    check({ start: 10, rowCount: 11 });
+
+    expect(codes()).toEqual(['DS003', 'DS003']);
+    expect(warnings[0]).toContain(
+      'The response for the rows 20 to 29 has no "totalCount", so the grid takes 4, the number of rows in it, as the number of all the rows, and shows only 4 rows.',
+    );
+    expect(warnings[1]).toContain('the rows 10 to 19 of the group ["Paris"]');
+  });
+});
+
+describe('FILTER001: a filter that is ignored', () => {
+  const filter = (type: string, operator: string, value: unknown = 'x') => ({
+    field: 'name' as const,
+    filter: { type, operator, value },
+  });
+
+  test('an unknown filter type', async () => {
+    await renderGrid({
+      data: rows([1, 2]),
+      defaultFilterValue: [filter('text', 'includes')],
+    });
+    expect(codes()).toEqual(['FILTER001']);
+    expect(warnings[0]).toContain(
+      'has a filter for "name" with the type "text", which isn\'t one of the "filterTypes" ("string", "number"), so the filter is ignored.',
+    );
+  });
+
+  test('an operator that the filter type does not have', async () => {
+    await renderGrid({
+      data: rows([1, 2]),
+      defaultFilterValue: [
+        filter('string', 'contains'),
+        { id: 'age', filter: { type: 'number', operator: 'gt', value: 2 } },
+      ],
+    });
+    expect(codes()).toEqual(['FILTER001']);
+    expect(warnings[0]).toContain(
+      'with the operator "contains", which the filter type "string" doesn\'t have',
+    );
+    expect(warnings[0]).toContain(
+      'The operators of "string" are "includes", "eq", "startsWith", "endsWith".',
+    );
+  });
+
+  test('not for the filter types and operators of the DataSource, nor an empty filter', async () => {
+    await renderGrid({
+      data: rows([1, 2]),
+      filterTypes: {
+        text: {
+          emptyValues: [''],
+          defaultOperator: 'has',
+          operators: [{ name: 'has', fn: () => true }],
+        },
+      },
+      defaultFilterValue: [
+        filter('text', 'has'),
+        filter('string', 'includes'),
+        // an empty value: it filters nothing yet
+        filter('string', 'nope', ''),
+      ],
+    });
+    expect(warnings).toEqual([]);
+  });
+
+  test('on the server, an unknown filter type is not sent, an operator is', async () => {
+    const calls: any[] = [];
+    await renderGrid({
+      data: ((params: any) => {
+        calls.push(params);
+        return Promise.resolve(rows([1, 2]));
+      }) as any,
+      shouldReloadData: { filterValue: true },
+      defaultFilterValue: [filter('text', 'has'), filter('string', 'like')],
+    });
+    expect(codes()).toEqual(['FILTER001']);
+    expect(warnings[0]).toContain(
+      'with the type "text", which isn\'t one of the "filterTypes" ("string", "number"), so the filter is left out of the "filterValue" that the "data" function gets.',
+    );
+    expect(calls[0].filterValue).toEqual([filter('string', 'like')]);
+  });
+
+  test('not on the server when no other item is left: the data function gets them all', async () => {
+    const calls: any[] = [];
+    await renderGrid({
+      data: ((params: any) => {
+        calls.push(params);
+        return Promise.resolve(rows([1, 2]));
+      }) as any,
+      shouldReloadData: { filterValue: true },
+      defaultFilterValue: [filter('text', 'has')],
+    });
+    expect(warnings).toEqual([]);
+    expect(calls[0].filterValue).toEqual([filter('text', 'has')]);
+  });
+
+  test('not for a disabled filter', async () => {
+    await renderGrid({
+      data: rows([1, 2]),
+      defaultFilterValue: [
+        { ...filter('text', 'has'), disabled: true },
+        { ...filter('string', 'contains'), disabled: true },
+      ],
+    });
+    expect(warnings).toEqual([]);
+  });
+
+  test('not with a filterFunction, which handles the items itself', async () => {
+    let calls = 0;
+    await renderGrid({
+      data: rows([1, 2]),
+      filterFunction: ({ data, filterValue }) => {
+        calls++;
+        const item = filterValue.find(
+          (item) => item.filter.operator === 'contains',
+        );
+        return item ? data.name.includes(item.filter.value) : true;
+      },
+      defaultFilterValue: [filter('string', 'contains', 'row')],
+    });
+    expect(calls).toBe(2);
+    expect(warnings).toEqual([]);
+  });
+
+  test('not with a filterFunction that calls defaultFilterFunction for the items it does not handle', async () => {
+    const { defaultFilterFunction } = modules;
+    await renderGrid({
+      data: rows([1, 2]),
+      filterFunction: (param) => {
+        const item = param.filterValue.find(
+          (item) => item.filter.type === 'nameLength',
+        );
+        if (item && param.data.name.length !== item.filter.value) {
+          return false;
+        }
+        return defaultFilterFunction(param);
+      },
+      defaultFilterValue: [filter('nameLength', 'eq', 5)],
+    });
+    expect(warnings).toEqual([]);
+  });
+
+  test('not with shouldReloadData and defaultFilterFunction: the data function gets the items as they are', async () => {
+    const { defaultFilterFunction } = modules;
+    const calls: any[] = [];
+    await renderGrid({
+      data: ((params: any) => {
+        calls.push(params);
+        return Promise.resolve(rows([1, 2]));
+      }) as any,
+      shouldReloadData: { filterValue: true },
+      filterFunction: defaultFilterFunction,
+      defaultFilterValue: [filter('text', 'has'), filter('string', 'like')],
+    });
+    expect(warnings).toEqual([]);
+    expect(calls[0].filterValue).toEqual([
+      filter('text', 'has'),
+      filter('string', 'like'),
+    ]);
+  });
+
+  test('in a tree, with the built-in filtering, not with a treeFilterFunction', async () => {
+    const { TreeDataSource, TreeGrid } = modules;
+    const root = createRoot(getContainer());
+    unmount = () => act(() => root.unmount());
+    const render = (props: Record<string, unknown>) =>
+      act(async () => {
+        root.render(
+          <TreeDataSource<any>
+            primaryKey="id"
+            data={[{ id: 'a', name: 'a', children: [{ id: 1, name: 'b' }] }]}
+            {...props}
+          >
+            <TreeGrid<any> columns={{ name: { field: 'name' } }} />
+          </TreeDataSource>,
+        );
+      });
+
+    await render({
+      key: 'own',
+      defaultFilterValue: [filter('string', 'contains')],
+      treeFilterFunction: () => true,
+    });
+    expect(warnings).toEqual([]);
+
+    await render({
+      key: 'built-in',
+      defaultFilterValue: [filter('string', 'contains')],
+    });
+    expect(codes()).toEqual(['FILTER001']);
+    expect(warnings[0]).toContain('with the operator "contains"');
+  });
+});
+
+describe('API005: a data change for a lazy-loaded DataSource', () => {
+  const wait = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+  // batches of 10 rows, of 100: the rows after the first batch aren't loaded
+  const lazyData = (params: any) => {
+    const start = params.lazyLoadStartIndex ?? 0;
+    const all = rows(Array.from({ length: 100 }, (_, index) => index + 1));
+    return Promise.resolve({
+      data: all.slice(start, start + (params.lazyLoadBatchSize ?? 100)),
+      totalCount: all.length,
+    });
+  };
+
+  const names = (dataSourceApi: any) =>
+    dataSourceApi
+      .getRowInfoArray()
+      .slice(0, 3)
+      .map((rowInfo: any) => rowInfo.data?.name)
+      .join(',');
+
+  async function renderLazyGrid(props: Partial<DataSourceProps<Row>>) {
+    const { apis, onReady } = apiCatcher();
+    await renderGrid(props, { onReady });
+    await wait();
+    return apis.dataSourceApi;
+  }
+
+  test('once for each data source, naming the method, and no row is added or removed', async () => {
+    const dataSourceApi = await renderLazyGrid({
+      data: lazyData as any,
+      lazyLoad: { batchSize: 10 },
+    });
+    expect(names(dataSourceApi)).toBe('row 0,row 1,row 2');
+
+    await act(async () => {
+      await dataSourceApi.removeDataByPrimaryKey(2);
+      await dataSourceApi.insertData(
+        { id: 200, name: 'inserted' },
+        { position: 'before', primaryKey: 1 },
+      );
+    });
+    await wait();
+
+    // what the warning says
+    expect(names(dataSourceApi)).toBe('row 0,row 1,row 2');
+    expect(codes()).toEqual(['API005']);
+    expect(warnings[0]).toContain(
+      '"removeDataByPrimaryKey" was called for a lazy-loaded DataSource, so no row changed',
+    );
+    expect(warnings[0]).toContain(
+      'Only updateData and updateDataArray change rows',
+    );
+    expect(warnings[0]).toContain('give "refetchKey" a new value');
+  });
+
+  const row = { id: 300, name: 'new' };
+  // a test each: the warnings of a code stop after a few
+  test.each<[string, (dataSourceApi: any) => Promise<unknown>]>([
+    ['addData', (api) => api.addData(row)],
+    ['addDataArray', (api) => api.addDataArray([row])],
+    [
+      'insertData',
+      (api) => api.insertData(row, { position: 'before', primaryKey: 1 }),
+    ],
+    [
+      'insertDataArray',
+      (api) => api.insertDataArray([row], { position: 'after', primaryKey: 1 }),
+    ],
+    ['removeData', (api) => api.removeData({ id: 1 })],
+    ['removeDataArray', (api) => api.removeDataArray([{ id: 1 }])],
+    ['removeDataByPrimaryKey', (api) => api.removeDataByPrimaryKey(1)],
+    [
+      'removeDataArrayByPrimaryKeys',
+      (api) => api.removeDataArrayByPrimaryKeys([1]),
+    ],
+    ['replaceAllData', (api) => api.replaceAllData([row])],
+    ['clearAllData', (api) => api.clearAllData()],
+  ])(
+    'for %s, which adds, inserts, removes or replaces rows',
+    async (method, call) => {
+      const dataSourceApi = await renderLazyGrid({
+        data: lazyData as any,
+        lazyLoad: { batchSize: 10 },
+      });
+      await act(async () => {
+        try {
+          // addData and addDataArray can fail: the last row isn't loaded
+          await call(dataSourceApi);
+        } catch {}
+      });
+      await wait();
+
+      expect(codes()).toEqual(['API005']);
+      expect(warnings[0]).toContain(`"${method}" was called`);
+      expect(warnings[0]).toContain(
+        'the DataSource api does not add, insert or remove rows',
+      );
+      expect(names(dataSourceApi)).toBe('row 0,row 1,row 2');
+    },
+  );
+
+  test('not for updateData and updateDataArray, which change the loaded rows', async () => {
+    const dataSourceApi = await renderLazyGrid({
+      data: lazyData as any,
+      lazyLoad: { batchSize: 10 },
+    });
+
+    await act(async () => {
+      await dataSourceApi.updateData({ id: 1, name: 'changed' });
+      await dataSourceApi.updateDataArray([{ id: 3, name: 'changed too' }]);
+    });
+    await wait();
+
+    expect(names(dataSourceApi)).toBe('changed,row 1,changed too');
+    expect(warnings).toEqual([]);
+  });
+
+  test('in a tree, for updateData too', async () => {
+    const dataSourceApi = await renderLazyGrid({
+      data: lazyData as any,
+      lazyLoad: true,
+      nodesKey: 'children',
+    } as any);
+
+    await act(async () => {
+      await dataSourceApi.updateData({ id: 1, name: 'changed' });
+    });
+    await wait();
+
+    expect(names(dataSourceApi)).toBe('row 0,row 1,row 2');
+    expect(codes()).toEqual(['API005']);
+    expect(warnings[0]).toContain(
+      '"updateData" was called for a lazy-loaded tree, so no node changed',
+    );
+  });
+
+  test('before a method reads a row that is not loaded', async () => {
+    const dataSourceApi = await renderLazyGrid({
+      data: lazyData as any,
+      lazyLoad: { batchSize: 10 },
+    });
+
+    // addData reads the last row, which isn't loaded: it can fail, as it
+    // did before this check. The warning comes first.
+    await act(async () => {
+      try {
+        await dataSourceApi.addData({ id: 300, name: 'added' });
+      } catch {}
+    });
+
+    expect(codes()).toEqual(['API005']);
+    expect(warnings[0]).toContain('"addData" was called');
+  });
+
+  test('with an array as data', async () => {
+    const dataSourceApi = await renderLazyGrid({
+      data: rows([1, 2, 3]),
+      lazyLoad: { batchSize: 10 },
+    });
+    await act(async () => {
+      await dataSourceApi.replaceAllData(rows([4]));
+    });
+    await wait();
+
+    expect(names(dataSourceApi)).toBe('row 0,row 1,row 2');
+    expect(codes()).toEqual(['API005']);
+    expect(warnings[0]).toContain('"replaceAllData" was called');
+    expect(warnings[0]).toContain('Pass a new array as "data" instead.');
+  });
+
+  test('with lazyLoad without a batchSize', async () => {
+    const dataSourceApi = await renderLazyGrid({
+      data: lazyData as any,
+      lazyLoad: true,
+    });
+    await act(async () => {
+      await dataSourceApi.updateDataArray([{ id: 1, name: 'changed' }]);
+      await dataSourceApi.removeDataArray([{ id: 2 }]);
+    });
+    await wait();
+
+    expect(names(dataSourceApi)).toBe('changed,row 1,row 2');
+    expect(codes()).toEqual(['API005']);
+    expect(warnings[0]).toContain('"removeDataArray" was called');
+  });
+
+  test('not without lazyLoad', async () => {
+    const { apis, onReady } = apiCatcher();
+    await renderGrid({ data: rows([1, 2, 3]) }, { onReady });
+    await act(async () => {
+      await apis.dataSourceApi.updateData({ id: 1, name: 'changed' });
+      await apis.dataSourceApi.removeDataByPrimaryKey(2);
+      await apis.dataSourceApi.addData({ id: 4, name: 'added' });
+    });
+    await wait();
+    // the rows are named by their index: id 3 is "row 2"
+    expect(names(apis.dataSourceApi)).toBe('changed,row 2,added');
+    expect(warnings).toEqual([]);
+  });
+});

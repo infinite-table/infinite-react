@@ -65,6 +65,34 @@ export type DataSourceMutation<T> =
       metadata: any;
     };
 
+/**
+ * A change made with the DataSource api to data that is not a tree, as it was
+ * made: the indexer applies these in order, so a batch gives the same rows as
+ * the same calls committed one at a time (but for rows inserted next to a row
+ * removed in the batch: see Indexer.indexArrayWithChanges).
+ */
+export type DataSourceChange<T> =
+  | {
+      type: 'insert';
+      rows: T[];
+      // 'before' / 'after' the row with this primary key, or at the 'start' /
+      // 'end' of the rows there are when it is applied
+      position: 'before' | 'after' | 'start' | 'end';
+      primaryKey: any;
+    }
+  | {
+      type: 'update';
+      primaryKey: any;
+      data: Partial<T>;
+    }
+  | {
+      type: 'delete';
+      primaryKey: any;
+    }
+  | {
+      type: 'clear-all';
+    };
+
 const CLEAR_SYMBOL = Symbol('CLEAR');
 
 export type DataSourceMutationMap<PrimaryKeyType, DataType> = Map<
@@ -87,6 +115,9 @@ export class DataSourceCache<DataType, PrimaryKeyType = string> {
 
   private nodePathToData: DataSourceNodePathMutationMap<NodePath, DataType> =
     new DeepMap();
+
+  // the changes to data that is not a tree, in the order they were made
+  private changes: DataSourceChange<DataType>[] = [];
 
   constructor(options: { nodesKey: string | undefined }) {
     this.nodesKey = options.nodesKey;
@@ -112,6 +143,8 @@ export class DataSourceCache<DataType, PrimaryKeyType = string> {
     clone.nodePathToData = light
       ? cache.nodePathToData
       : DeepMap.clone(cache.nodePathToData);
+
+    clone.changes = light ? cache.changes : cache.changes.slice();
 
     return clone;
   }
@@ -290,6 +323,17 @@ export class DataSourceCache<DataType, PrimaryKeyType = string> {
     this.primaryKeyToData.set(pk, value);
   };
 
+  addChange = (change: DataSourceChange<DataType>) => {
+    if (change.type === 'clear-all') {
+      this.changes.length = 0;
+    }
+    this.changes.push(change);
+  };
+
+  getChanges = (): DataSourceChange<DataType>[] => {
+    return this.changes;
+  };
+
   shouldResetDataSource = () => {
     return this.primaryKeyToData.has(CLEAR_SYMBOL as any as PrimaryKeyType);
   };
@@ -298,6 +342,7 @@ export class DataSourceCache<DataType, PrimaryKeyType = string> {
     this.allFieldsAffected = false;
     this.affectedFields.clear();
     this.primaryKeyToData.clear();
+    this.changes.length = 0;
   };
 
   isEmpty = () => {

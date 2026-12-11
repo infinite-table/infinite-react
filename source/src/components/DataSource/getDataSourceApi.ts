@@ -15,6 +15,8 @@ import { TreeApi, TreeApiImpl } from './TreeApi';
 import { RowDisabledState } from './RowDisabledState';
 import { NodePath } from './TreeExpandState';
 import { DataSourceInsertParam } from './types';
+import { calledWithInsertData } from '../../devChecks/insertChecks';
+import { checkDataChangeWithLazyLoad } from '../../devChecks/lazyLoadChecks';
 
 const DEFAULT_NODE_PATH_WAIT_TIMEOUT = 1000;
 
@@ -64,6 +66,10 @@ type DataSourceOperation<T> =
       // the insert is being made - so before or after this primaryKey
       primaryKey: any;
       nodePath?: never;
+      // for an insert at the start or the end: the primary key is the first
+      // or last row when it was called, but the rows go at the start or the
+      // end of the rows there are when it is applied
+      edge?: 'start' | 'end';
       metadata: any;
     }
   | {
@@ -141,10 +147,221 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     return this.pendingPromise;
   }
 
+  /**
+   * What onDataMutations reports for the rows added in this batch. They are
+   * not in the data yet, so an update or a removal of one, made before the
+   * batch is committed, has no original data: the update is reported in the
+   * insert of the row, and a row removed is not reported as inserted. The
+   * rows inserted before or after a removed row, before or after it was
+   * removed, are reported in its place, in the order they have with the row
+   * there.
+   *
+   * The rows themselves come from the changes, which the indexer applies in
+   * the order they were made (see DataSourceCache.addChange).
+   */
+  private applyToRowsAddedInBatch(
+    operations: DataSourceOperation<T>[],
+  ): DataSourceOperation<T>[] {
+    if (
+      this.getState().isTree ||
+      !operations.some((operation) => operation.type === 'insert')
+    ) {
+      return operations;
+    }
+
+    type Insert = Extract<
+      DataSourceOperation<T>,
+      { type: 'insert'; nodePath?: never }
+    >;
+    type AddedRow = {
+      data: T;
+      metadata: any;
+      // the inserts made before or after it, once it was added
+      anchored: AddedInsert[] | null;
+      removed: boolean;
+    };
+    type AddedInsert = {
+      operation: Insert;
+      rows: AddedRow[];
+      // the row added in this batch it was inserted next to: when that row
+      // is removed, its rows take its place
+      anchor: AddedRow | undefined;
+    };
+
+    // the rows added so far in the batch, by primary key
+    const addedRows = new Map<any, AddedRow>();
+    // the rows added and then removed, by primary key (the last one removed)
+    const removedRows = new Map<any, AddedRow>();
+    const result: (DataSourceOperation<T> | AddedInsert)[] = [];
+    // after a replace-all, the rows in the data now are gone
+    let replacedAll = false;
+    // a row in the data is not one of the rows added
+    const addedRow = (primaryKey: any, rows = addedRows) => {
+      const row = rows.get(primaryKey);
+      return row && (replacedAll || !this.getDataByPrimaryKey(primaryKey))
+        ? row
+        : undefined;
+    };
+
+    for (const operation of operations) {
+      if (operation.type === 'replace-all') {
+        addedRows.clear();
+        removedRows.clear();
+        replacedAll = true;
+        result.push(operation);
+        continue;
+      }
+      if (operation.type === 'insert' && !operation.nodePath) {
+        // an insert at the start or the end is not next to a row: its primary
+        // key is the first or last row of the data when it was called
+        const anchor = operation.edge
+          ? undefined
+          : addedRow(operation.primaryKey) ??
+            addedRow(operation.primaryKey, removedRows);
+        const insert: AddedInsert = {
+          operation,
+          rows: operation.array.map((data) => ({
+            data,
+            metadata: operation.metadata,
+            anchored: null,
+            removed: false,
+          })),
+          anchor,
+        };
+        if (anchor) {
+          (anchor.anchored ??= []).push(insert);
+        }
+        insert.rows.forEach((row) => {
+          addedRows.set(this.toPrimaryKey(row.data), row);
+        });
+        result.push(insert);
+        continue;
+      }
+      if (
+        (operation.type !== 'update' && operation.type !== 'delete') ||
+        !operation.primaryKeys
+      ) {
+        result.push(operation);
+        continue;
+      }
+
+      const array: Partial<T>[] = [];
+      const primaryKeys: any[] = [];
+
+      operation.primaryKeys.forEach((primaryKey, index) => {
+        const added = addedRow(primaryKey);
+        if (!added) {
+          if (operation.type === 'update') {
+            array.push(operation.array[index]);
+          }
+          primaryKeys.push(primaryKey);
+          return;
+        }
+
+        if (operation.type === 'update') {
+          added.data = { ...added.data, ...operation.array[index] };
+          return;
+        }
+
+        added.removed = true;
+        addedRows.delete(primaryKey);
+        removedRows.set(primaryKey, added);
+      });
+
+      if (primaryKeys.length === operation.primaryKeys.length) {
+        result.push(operation);
+      } else if (primaryKeys.length) {
+        result.push(
+          operation.type === 'update'
+            ? { ...operation, array, primaryKeys }
+            : { ...operation, primaryKeys },
+        );
+      }
+    }
+
+    // the rows of an insert, a removed row replaced by the rows that take its
+    // place: as with the row there, the rows inserted before it, in the order
+    // of the calls, then the rows inserted after it, the last call first
+    const rowsOf = (insert: AddedInsert) => {
+      const rows: AddedRow[] = [];
+      const stack: AddedRow[] = [];
+      const pushRows = (insert: AddedInsert) => {
+        for (let i = insert.rows.length - 1; i >= 0; i--) {
+          stack.push(insert.rows[i]);
+        }
+      };
+      pushRows(insert);
+      while (stack.length) {
+        const row = stack.pop()!;
+        if (!row.removed) {
+          rows.push(row);
+          continue;
+        }
+        const anchored = row.anchored;
+        if (!anchored) {
+          continue;
+        }
+        // pushed in reverse, as the stack is read from the end
+        for (let i = 0; i < anchored.length; i++) {
+          if (anchored[i].operation.position === 'after') {
+            pushRows(anchored[i]);
+          }
+        }
+        for (let i = anchored.length - 1; i >= 0; i--) {
+          if (anchored[i].operation.position === 'before') {
+            pushRows(anchored[i]);
+          }
+        }
+      }
+      return rows;
+    };
+
+    const operationsToCommit: DataSourceOperation<T>[] = [];
+
+    result.forEach((item) => {
+      if (!('rows' in item)) {
+        operationsToCommit.push(item);
+        return;
+      }
+      if (item.anchor && item.anchor.removed) {
+        // its rows are in the place of that row
+        return;
+      }
+      // a new array, so the one given to the api is not changed. The rows
+      // that came from another insert keep its metadata: one insert for each
+      // run of rows with the same metadata, after the last row of the one
+      // before
+      let insert: Insert | null = null;
+      rowsOf(item).forEach((row) => {
+        if (!insert || insert.metadata !== row.metadata) {
+          insert = insert
+            ? {
+                ...item.operation,
+                array: [],
+                position: 'after',
+                primaryKey: this.toPrimaryKey(
+                  insert.array[insert.array.length - 1],
+                ),
+                metadata: row.metadata,
+              }
+            : { ...item.operation, array: [], metadata: row.metadata };
+          operationsToCommit.push(insert);
+        }
+        insert.array.push(row.data);
+      });
+    });
+
+    return operationsToCommit;
+  }
+
   private commitOperations(operations: DataSourceOperation<T>[]) {
     if (!operations.length) {
       return;
     }
+
+    const changes = operations;
+    // what onDataMutations reports
+    operations = this.applyToRowsAddedInBatch(operations);
 
     const currentCache = this.getState().cache;
 
@@ -253,6 +470,41 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           break;
       }
     });
+
+    if (!isTree) {
+      // the rows come from the changes, applied in the order they were made
+      changes.forEach((change) => {
+        switch (change.type) {
+          case 'replace-all':
+            cache.addChange({ type: 'clear-all' });
+            break;
+          case 'insert':
+            if (!change.nodePath) {
+              cache.addChange({
+                type: 'insert',
+                rows: change.array,
+                position: change.edge ?? change.position,
+                primaryKey: change.primaryKey,
+              });
+            }
+            break;
+          case 'update':
+            change.primaryKeys?.forEach((primaryKey, index) => {
+              cache.addChange({
+                type: 'update',
+                primaryKey,
+                data: change.array[index] as Partial<T>,
+              });
+            });
+            break;
+          case 'delete':
+            change.primaryKeys?.forEach((primaryKey) => {
+              cache.addChange({ type: 'delete', primaryKey });
+            });
+            break;
+        }
+      });
+    }
 
     // this.actions.originalLazyGroupDataChangeDetect = getChangeDetect();
     this.actions.cache = cache;
@@ -413,8 +665,15 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   };
 
   getDataByPrimaryKey = (id: any): T | null => {
-    const { indexer } = this.getState();
-    return indexer.getDataForPrimaryKey(id) ?? null;
+    const state = this.getState();
+    if (state.lazyLoad) {
+      // a row that is loaded, in its batch
+      const found = state.lazyRowIndex.find(id, state);
+      if (found) {
+        return found.data;
+      }
+    }
+    return state.indexer.getDataForPrimaryKey(id) ?? null;
   };
 
   isNodePathAvailable = (nodePath: NodePath): boolean => {
@@ -439,6 +698,10 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     return data;
   };
 
+  // Each method that changes the data and does nothing with lazyLoad checks
+  // first, before it reads any row, for API005. With lazyLoad, updateData and
+  // updateDataArray change the rows that are loaded, except in a tree.
+
   /**
    * Replaces all data in the DataSource with the provided data.
    * @param data - The new data to replace the existing data with.
@@ -448,6 +711,9 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
    * @returns A promise that resolves when the operation is complete.
    */
   replaceAllData = (data: T[], options?: DataSourceCRUDParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'replaceAllData');
+    }
     this.batchOperation({
       type: 'replace-all',
       array: data,
@@ -465,14 +731,23 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
    * @returns A promise that resolves when the operation is complete.
    */
   clearAllData = (options?: DataSourceCRUDParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'clearAllData');
+    }
     return this.replaceAllData([], options);
   };
 
   updateData = (data: Partial<T>, options?: DataSourceUpdateParam) => {
+    if (__DEV_CHECKS__ && this.getState().isTree) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'updateData');
+    }
     return this.updateDataArray([data], options);
   };
   updateDataArray = (data: Partial<T>[], options?: DataSourceCRUDParam) => {
     const isTree = this.getState().isTree;
+    if (__DEV_CHECKS__ && isTree) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'updateDataArray');
+    }
     let primaryKeys: any[] | undefined = !isTree
       ? data.map((d) => {
           return this.toPrimaryKey(d as T);
@@ -557,6 +832,13 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     nodePath: NodePath,
     options?: DataSourceUpdateParam,
   ) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(
+        this,
+        this.getState(),
+        'updateChildrenByNodePath',
+      );
+    }
     return this.withWaitForNode(
       nodePath,
       ({ error }) => {
@@ -598,6 +880,13 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     nodePath: NodePath,
     options?: DataSourceUpdateParam,
   ) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(
+        this,
+        this.getState(),
+        'updateDataByNodePath',
+      );
+    }
     if (!this.isNodePathAvailable(nodePath)) {
       return this.withWaitForNode(
         nodePath,
@@ -646,6 +935,13 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     ))[],
     options?: DataSourceUpdateParam,
   ) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(
+        this,
+        this.getState(),
+        'updateDataArrayByNodePath',
+      );
+    }
     if (
       options &&
       typeof options.waitForNode !== 'undefined' &&
@@ -712,6 +1008,13 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   };
 
   removeDataByPrimaryKey = (id: any, options?: DataSourceCRUDParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(
+        this,
+        this.getState(),
+        'removeDataByPrimaryKey',
+      );
+    }
     const isTree = this.getState().isTree;
     if (isTree) {
       return this.removeDataByNodePath(this.getNodePathById(id) || [], options);
@@ -732,10 +1035,20 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     nodePath: NodePath,
     options?: DataSourceCRUDParam,
   ) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(
+        this,
+        this.getState(),
+        'removeDataByNodePath',
+      );
+    }
     return this.batchDeleteNodePaths([nodePath], options);
   };
 
   removeData = (data: T, options?: DataSourceCRUDParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'removeData');
+    }
     const isTree = this.getState().isTree;
 
     if (isTree) {
@@ -750,6 +1063,13 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     ids: any[],
     options?: DataSourceCRUDParam,
   ) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(
+        this,
+        this.getState(),
+        'removeDataArrayByPrimaryKeys',
+      );
+    }
     const isTree = this.getState().isTree;
 
     if (isTree) {
@@ -794,6 +1114,9 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     return result;
   };
   removeDataArray = (data: T[], options?: DataSourceCRUDParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'removeDataArray');
+    }
     const isTree = this.getState().isTree;
 
     if (isTree) {
@@ -810,9 +1133,15 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   };
 
   addData = (data: T, options?: DataSourceCRUDParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'addData');
+    }
     return this.addDataArray([data], options);
   };
   addDataArray = (data: T[], options?: DataSourceCRUDParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'addDataArray');
+    }
     return this.insertDataArray(data, {
       ...options,
       position: 'end',
@@ -820,10 +1149,20 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   };
 
   insertData = (data: T, options: DataSourceInsertParam) => {
-    return this.insertDataArray([data], options);
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'insertData');
+    }
+    return this.insertDataArray(
+      // the development warning API006 names the method that was called
+      __DEV_CHECKS__ ? calledWithInsertData([data]) : [data],
+      options,
+    );
   };
 
   insertDataArray = (data: T[], options: DataSourceInsertParam) => {
+    if (__DEV_CHECKS__) {
+      checkDataChangeWithLazyLoad(this, this.getState(), 'insertDataArray');
+    }
     const isTree = this.getState().isTree;
 
     let position: 'before' | 'after' = 'before';
@@ -899,6 +1238,10 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
           metadata: options?.metadata,
           primaryKey,
           nodePath,
+          edge:
+            options.position === 'start' || options.position === 'end'
+              ? options.position
+              : undefined,
         });
 
     if (options?.flush) {

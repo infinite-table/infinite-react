@@ -28,6 +28,7 @@ import {
   lazyLoadRange,
   loadData,
   releaseFailedLazyBatches,
+  resetLazyData,
 } from './loadDataShared';
 
 export {
@@ -427,17 +428,10 @@ function useLazyLoadRange<T>(
           changes.refetchKey ||
           changes.cursorId
         ) {
-          // clear the cache of loaded batches
-          // as the changes in sorting/filtering/grouping/pivoting
-          // need to reload new data, but they won't if we don't clear the cache
-          getDataSourceState().lazyLoadCacheOfLoadedBatches.clear();
+          // forget the batches loaded so far (and drop the answers still
+          // on their way), so the new data is loaded
+          resetLazyData(getDataSourceState());
 
-          // it's crucial to also clear the originalLazyGroupData
-          // as otherwise, previously loaded data will be kept in memory
-          // eg - from another sort/group configuration
-          // see #make-sure-old-lazy-data-is-cleared
-          getDataSourceState().originalLazyGroupData.clear();
-          //
           loadRange(notifyRenderRangeChange.get(), {
             dismissLoadedRows: true,
           });
