@@ -24,7 +24,7 @@ The site's build copies it there (`www/scripts/generate-skills.mjs`), and fails 
   node skills/evals/examples.mjs <new folder> --package <folder with the tarballs>
   ```
 
-  The "Skill examples" workflow runs the second one on every push that changes `skills/` or `source/src/`.
+  The "Skill examples" workflow runs the second one on every push that changes `skills/` or the packages (`source/src/`, `source/build/`, `source/package.json`).
 
 - When a release changes something the skill says, change the skill in the same PR. Look for version numbers in it (`Up to 12.1.0`).
 
