@@ -555,6 +555,107 @@ describe('Vue DataSource lazy load: updateData', () => {
     expect(dataSourceApi().getDataByPrimaryKey(2)).toBe(null);
   });
 
+  test('a batch asked before a sort change and answered after the reload is dropped: it leaves no index entries, and updateData changes the row the grid shows', async () => {
+    type Call = {
+      params: any;
+      resolve: (value: any) => void;
+      answered?: boolean;
+    };
+    // the server answers when the test says so
+    const calls: Call[] = [];
+    const data = jest.fn(
+      (params: any) =>
+        new Promise((resolve) => {
+          calls.push({ params, resolve });
+        }),
+    );
+    const isDesc = (call: Call) =>
+      call.params.sortInfo?.dir === -1 || call.params.sortInfo?.[0]?.dir === -1;
+    const answer = (call: Call) => {
+      call.answered = true;
+      const start = call.params.lazyLoadStartIndex ?? 0;
+      const sorted = isDesc(call) ? [...ALL_ROWS].reverse() : ALL_ROWS;
+      call.resolve({
+        data: sorted.slice(start, start + 10).map((row) => ({ ...row })),
+        totalCount: ALL_ROWS.length,
+      });
+    };
+    const answerWaiting = async (filter: (call: Call) => boolean) => {
+      for (let round = 0; round < 5; round++) {
+        const waiting = calls.filter((call) => !call.answered && filter(call));
+        if (!waiting.length) {
+          break;
+        }
+        waiting.forEach(answer);
+        await flush(40);
+      }
+    };
+
+    await mount({ data, lazyLoad: { batchSize: 10 }, defaultSortInfo: [] });
+    await answerWaiting(() => true);
+    expect(nameAt(0)).toBe('person-0');
+
+    // a scroll asks for the batch at 50, unsorted
+    getDataSourceState().notifyRenderRangeChange({
+      renderStartIndex: 50,
+      renderEndIndex: 55,
+    });
+    await flush(80);
+    const lateCall = calls.find(
+      (call) =>
+        !call.answered &&
+        call.params.lazyLoadStartIndex === 50 &&
+        !isDesc(call),
+    )!;
+    expect(lateCall).toBeTruthy();
+
+    // the sort changes before it is answered: the batches load again, sorted
+    (globalThis as any).dataSourceActions.sortInfo = [{ field: 'id', dir: -1 }];
+    await flush(50);
+    await answerWaiting(isDesc);
+    const idsAt50 = () =>
+      getDataSourceState()
+        .dataArray.slice(50, 56)
+        .map((rowInfo: any) => rowInfo.data?.id);
+    expect(idsAt50()).toEqual([50, 49, 48, 47, 46, 45]);
+
+    // the answer for the old sort arrives: dropped
+    answer(lateCall);
+    await flush(80);
+    expect(idsAt50()).toEqual([50, 49, 48, 47, 46, 45]);
+
+    // no index entry for its rows (ids 51 to 60), nor for the rows loaded
+    // before the sort: one entry for each row loaded now. Read before any
+    // lookup, which would drop an entry that is out of date
+    const loaded = getDataSourceState()
+      .originalLazyGroupData.get([LAZY_ROOT_KEY_FOR_GROUPS])
+      .children.filter(Boolean);
+    expect(loaded.length).toBeGreaterThanOrEqual(10);
+    expect(getDataSourceState().lazyRowIndex.size).toBe(loaded.length);
+
+    await dataSourceApi().updateDataArray([
+      // at index 55 with the sort (and at 44 without it)
+      { id: 45, name: 'changed' },
+      // at index 54 in the dropped answer; with the sort, at 45: not loaded
+      { id: 55, name: 'not loaded' },
+    ]);
+    await flush(50);
+
+    expect(getDataSourceState().dataArray[55].data).toEqual({
+      id: 45,
+      name: 'changed',
+      city: 'Paris',
+    });
+    expect(nameAt(54)).toBe('person-45');
+    expect(
+      getDataSourceState().dataArray.filter(
+        (rowInfo: any) => rowInfo.data?.name === 'not loaded',
+      ),
+    ).toEqual([]);
+    expect(dataSourceApi().getDataByPrimaryKey(45).name).toBe('changed');
+    expect(dataSourceApi().getDataByPrimaryKey(55)).toBe(null);
+  });
+
   test('with grouping, a leaf row of a group that is loaded', async () => {
     const data = jest.fn((params: any) => {
       const groupKeys = params.groupKeys || [];
