@@ -777,6 +777,16 @@ describe('Vue DataSource', () => {
       ],
       ['p4', 'p7', 'p6', 'p8', 'p5'],
     ],
+    [
+      'a replace-all with the rows of the data and one more',
+      [(api) => api.replaceAllData([...people, person(4)])],
+      ['bob', 'alice', 'carol', 'p4'],
+    ],
+    [
+      'a replace-all with the last row of the data in the middle',
+      [(api) => api.replaceAllData([person(5), people[2], person(6)])],
+      ['p5', 'carol', 'p6'],
+    ],
     // in a batch, a row removed keeps its place until the batch is
     // committed: a row inserted next to it takes its place
     [
@@ -810,6 +820,22 @@ describe('Vue DataSource', () => {
       ['bob', 'alice', 'carol', 'p5'],
     ],
   ];
+
+  test('rows inserted into an empty grid next to one of them keep their order', async () => {
+    const harness = mountDataSource({ primaryKey: 'id', data: [] });
+    await flush();
+    const api = harness.getContext().dataSourceApi;
+
+    await api.insertDataArray([person(2), person(1), person(3)] as any, {
+      position: 'after',
+      primaryKey: 1,
+    });
+    await flush();
+
+    expect(harness.renderedNames()).toEqual(['p2', 'p1', 'p3']);
+
+    harness.unmount();
+  });
 
   test.each(changesInOneBatch)(
     'in one batch: %s',

@@ -560,6 +560,16 @@ const changesInOneBatch: [string, Change[], string[]][] = [
     ],
     ['p5', 'p4'],
   ],
+  [
+    'a replace-all with the rows of the data and one more',
+    [(api) => api.replaceAllData([...people, person(4)])],
+    ['bob', 'alice', 'carol', 'p4'],
+  ],
+  [
+    'a replace-all with the last row of the data in the middle',
+    [(api) => api.replaceAllData([person(5), people[2], person(6)])],
+    ['p5', 'carol', 'p6'],
+  ],
 ];
 
 // [what, the changes, the names shown after: in one batch, one at a time].
@@ -807,6 +817,22 @@ describe('React DataSource, changes in one batch', () => {
 
     expect(harness.renderedNames()).toEqual(['bob', 'p5', 'alice', 'carol']);
     expect(inserted).toEqual(['5 after 1']);
+
+    harness.unmount();
+  });
+
+  test('rows inserted into an empty grid next to one of them keep their order', async () => {
+    const harness = await renderDataSource([]);
+    const api = harness.getApi();
+
+    await harness.commit(() =>
+      api.insertDataArray([person(2), person(1), person(3)], {
+        position: 'after',
+        primaryKey: 1,
+      }),
+    );
+
+    expect(harness.renderedNames()).toEqual(['p2', 'p1', 'p3']);
 
     harness.unmount();
   });
