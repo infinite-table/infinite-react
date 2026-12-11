@@ -136,7 +136,7 @@ The export functions are named exports of the package, the same in React, Vue an
 - It must be pure: it can run more than once per cell.
 - CSV writes `value` only, and `getExportData` passes the cell through.
 - It runs after the column's own <PropLink name="columns.exportValueFormat">exportValueFormat</PropLink> and <PropLink name="columns.exportStyle">exportStyle</PropLink>: `params.cell` holds their result.
-- It isn't called for a [native PivotTable](/docs/learn/exporting/exporting-groups-and-pivots#the-other-options).
+- With a native PivotTable (<ExportLink name="pivotTable" />), it's called for the grid's own columns on [the Data sheet](/docs/learn/exporting/exporting-groups-and-pivots#the-data-sheet), and the table is checked against the values it returns. Only the `value` and the `numberFormat` are written there.
 
 </Prop>
 
