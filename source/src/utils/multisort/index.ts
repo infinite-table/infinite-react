@@ -160,10 +160,31 @@ function sortFromLastSort<T>(
   array: T[],
   lastSort: NonNullable<MultisortOptions<T>['lastSort']>,
 ): boolean {
-  const lastSortInfo = toPlainSortInfo(lastSort.sortInfo);
+  const flips = getSortDirFlips(sortInfo, toPlainSortInfo(lastSort.sortInfo));
 
+  return (
+    !!flips &&
+    flipSortDirs(lastSort.array, flips.compareFns, flips.flipped, array)
+  );
+}
+
+/**
+ * When `sortInfo` only differs from `lastSortInfo` in the direction of some
+ * of the sorts (the same fields, types and functions, in the same order): the
+ * comparators of the last sort and which of its levels change direction - what
+ * flipSortDirs needs to reuse the order of the last sort. Undefined otherwise.
+ */
+function getSortDirFlips<T>(
+  sortInfo: MultisortInfo<T>[],
+  lastSortInfo: MultisortInfo<T>[],
+):
+  | {
+      compareFns: ((first: T, second: T) => number)[];
+      flipped: boolean[];
+    }
+  | undefined {
   if (!sortInfo.length || sortInfo.length !== lastSortInfo.length) {
-    return false;
+    return undefined;
   }
 
   const flipped: boolean[] = [];
@@ -182,7 +203,7 @@ function sortFromLastSort<T>(
       last.fn !== current.fn ||
       getSortType(last) !== getSortType(current)
     ) {
-      return false;
+      return undefined;
     }
 
     flipped.push(lastDir !== dir);
@@ -194,11 +215,112 @@ function sortFromLastSort<T>(
     second: T,
   ) => number)[];
 
-  return flipSortDirs(lastSort.array, compareFns, flipped, array);
+  return { compareFns, flipped };
 }
 
 function getSortType<T>(info: MultisortInfo<T>) {
   return Array.isArray(info.type) ? info.type[0] : info.type;
+}
+
+/**
+ * A tree sorted on every level, as `sortTreeLevels` gives it: the sorted top
+ * level, and the sorted children of every parent node, by node.
+ */
+export type SortedTreeLevels<T> = {
+  array: T[];
+  children: Map<T, T[]>;
+};
+
+/**
+ * Sorts a tree on every level without changing it: the nodes, their children
+ * arrays and the order in those arrays stay as they are (the tree can be
+ * frozen). The order is in the arrays it returns - read the children of a
+ * parent node from `children` (see `getSortedTreeNodeChildren`).
+ */
+export function sortTreeLevels<T>(
+  sortInfo: MultisortInfoAllowMultipleFields<T>[],
+  array: T[],
+  options: {
+    isLeafNode: (item: T) => boolean;
+    getNodeChildren: (item: T) => null | T[];
+    marker?: PerfMarker;
+    /**
+     * The last sort of the same tree (the same nodes, with the same children
+     * arrays): the sort info it was done with and the sorted tree it gave.
+     *
+     * When `sortInfo` only differs from the sort info of the last sort in the
+     * direction of some of the sorts, the levels are not sorted again: the
+     * order of every level of the last sort is reused, as with the `lastSort`
+     * option of multisort. The result is the same as without this option.
+     */
+    lastSort?: {
+      sortInfo: MultisortInfoAllowMultipleFields<T>[];
+      tree: SortedTreeLevels<T>;
+    };
+  },
+): SortedTreeLevels<T> {
+  const { isLeafNode, getNodeChildren, marker, lastSort } = options;
+
+  if (marker) {
+    marker.start();
+  }
+
+  const plainSortInfo = toPlainSortInfo(sortInfo);
+  const sortFn = getMultisortFunction<T>(plainSortInfo);
+  const children = new Map<T, T[]>();
+
+  const flips = lastSort
+    ? getSortDirFlips(plainSortInfo, toPlainSortInfo(lastSort.sortInfo))
+    : undefined;
+  const lastChildren = flips ? lastSort!.tree.children : undefined;
+
+  const sortLevel = (level: T[], lastSorted: T[] | undefined): T[] => {
+    const sorted = level.slice();
+
+    if (
+      !flips ||
+      !lastSorted ||
+      !flipSortDirs(lastSorted, flips.compareFns, flips.flipped, sorted)
+    ) {
+      sorted.sort(sortFn);
+    }
+
+    for (let i = 0, len = sorted.length; i < len; i++) {
+      const item = sorted[i];
+      if (isLeafNode(item)) {
+        continue;
+      }
+      const nodeChildren = getNodeChildren(item);
+      if (Array.isArray(nodeChildren)) {
+        children.set(item, sortLevel(nodeChildren, lastChildren?.get(item)));
+      }
+    }
+
+    return sorted;
+  };
+
+  const result = {
+    array: sortLevel(array, flips ? lastSort!.tree.array : undefined),
+    children,
+  };
+
+  if (marker) {
+    marker.end();
+  }
+
+  return result;
+}
+
+/**
+ * The children of a node, in the order of the sort: `getNodeChildren` for the
+ * tree that `sortTreeLevels` sorted.
+ */
+export function getSortedTreeNodeChildren<T>(
+  sorted: SortedTreeLevels<T>,
+  getNodeChildren: (item: T) => null | T[],
+): (item: T) => null | T[] {
+  const { children } = sorted;
+  return (item: T) => children.get(item) ?? getNodeChildren(item);
 }
 
 export type NestedMultiSortOptions<T> = {
@@ -208,6 +330,15 @@ export type NestedMultiSortOptions<T> = {
   getNodeChildren?: (item: T) => null | T[];
   toKey: (item: T) => any;
   depthFirst?: boolean;
+  /**
+   * With `inplace: true`, every array of the tree is sorted in place. With
+   * `inplace: false` (the default), the top-level array is copied before it
+   * is sorted, and the children of every parent node are sorted in a copy
+   * that is assigned back onto the parent node (`node[nodesKey]`).
+   *
+   * The built-in sort of a `TreeDataSource` doesn't use this function: it
+   * sorts copies of the arrays, and changes nothing in the data.
+   */
   inplace?: boolean;
   marker?: PerfMarker;
 };

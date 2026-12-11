@@ -225,6 +225,7 @@ export function initSetupState<T>(
     postSortDataArray: undefined,
     postGroupDataArray: undefined,
     lastSortDataArray: undefined,
+    lastSortTree: undefined,
     lastSortParams: undefined,
     lastGroupDataArray: undefined,
 

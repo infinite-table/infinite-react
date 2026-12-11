@@ -16,7 +16,11 @@ import {
   enhancedTreeFlatten,
 } from '../../../utils/groupAndPivot';
 import { getPivotColumnsAndColumnGroups } from '../../../utils/groupAndPivot/getPivotColumnsAndColumnGroups';
-import { multisort, multisortNested } from '../../../utils/multisort';
+import {
+  getSortedTreeNodeChildren,
+  multisort,
+  sortTreeLevels,
+} from '../../../utils/multisort';
 import { rowSelectionStateConfigGetter } from '../../InfiniteTable/api/getRowSelectionApi';
 import { CellSelectionState } from '../CellSelectionState';
 import { DataSourceCache, DataSourceMutation } from '../DataSourceCache';
@@ -736,9 +740,20 @@ export function concludeReducer<T>(params: {
 
     if (shouldSortAgain) {
       const lastSortParams = state.lastSortParams;
+      const lastSortTree = state.lastSortTree;
       const unsortedDataArray = dataArray;
 
+      // when only sort directions changed (a column went from ascending
+      // to descending), the order of the last sort is reused
+      const lastSortOfSameRows =
+        lastSortParams &&
+        lastSortParams.dataArray === unsortedDataArray &&
+        lastSortParams.sortTypes === state.sortTypes
+          ? lastSortParams
+          : undefined;
+
       state.lastSortParams = undefined;
+      state.lastSortTree = undefined;
       let sortTimestamp = now;
       if (state.devToolsDetected) {
         sortTimestamp = Date.now();
@@ -756,24 +771,25 @@ export function concludeReducer<T>(params: {
         }
       } else {
         if (isTree) {
-          dataArray = multisortNested(sortInfo!, dataArray, {
+          // every level is sorted in a copy: the data, its children arrays
+          // and their order stay as given (the data can be frozen). The tree
+          // step below reads the children of a node from the sorted tree
+          const sortedTree = sortTreeLevels(sortInfo!, dataArray, {
             marker,
-            inplace: false,
             isLeafNode: isLeafNode!,
             getNodeChildren: getNodeChildren!,
-            toKey: toPrimaryKey,
-            nodesKey: nodesKey!,
+            lastSort:
+              lastSortOfSameRows && lastSortTree
+                ? { sortInfo: lastSortOfSameRows.sortInfo, tree: lastSortTree }
+                : undefined,
           });
+          dataArray = sortedTree.array;
+          state.lastSortTree = sortedTree;
         } else {
-          // when only sort directions changed (a column went from ascending
-          // to descending), the order of the last sort is reused
           const lastSort =
-            lastSortParams &&
-            lastSortParams.dataArray === unsortedDataArray &&
-            lastSortParams.sortTypes === state.sortTypes &&
-            state.lastSortDataArray
+            lastSortOfSameRows && state.lastSortDataArray
               ? {
-                  sortInfo: lastSortParams.sortInfo,
+                  sortInfo: lastSortOfSameRows.sortInfo,
                   array: state.lastSortDataArray,
                 }
               : undefined;
@@ -782,13 +798,13 @@ export function concludeReducer<T>(params: {
             marker,
             lastSort,
           });
-
-          state.lastSortParams = {
-            sortInfo: sortInfo!,
-            sortTypes: state.sortTypes,
-            dataArray: unsortedDataArray,
-          };
         }
+
+        state.lastSortParams = {
+          sortInfo: sortInfo!,
+          sortTypes: state.sortTypes,
+          dataArray: unsortedDataArray,
+        };
       }
 
       if (debugId) {
@@ -807,6 +823,8 @@ export function concludeReducer<T>(params: {
 
     state.lastSortDataArray = dataArray;
     state.sortedAt = now;
+  } else {
+    state.lastSortTree = undefined;
   }
   state.postSortDataArray = dataArray;
 
@@ -1053,7 +1071,10 @@ export function concludeReducer<T>(params: {
           ? getMarker(debugId).track.DataSource.label.Tree.start()
           : undefined,
         isLeafNode: isLeafNode!,
-        getNodeChildren: getNodeChildren!,
+        // with a local sort, the children in the order of the sort
+        getNodeChildren: state.lastSortTree
+          ? getSortedTreeNodeChildren(state.lastSortTree, getNodeChildren!)
+          : getNodeChildren!,
         toKey: toPrimaryKey,
         reducers: aggregationReducers,
       };
