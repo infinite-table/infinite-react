@@ -12,7 +12,9 @@
  *
  *   BATCH_FUZZ_SEEDS=20000 npx jest DataSourceBatchFuzz
  *
- * BATCH_FUZZ_FIRST_SEED sets the first one (1 by default).
+ * BATCH_FUZZ_FIRST_SEED sets the first one (1 by default). To replay one seed:
+ *
+ *   BATCH_FUZZ_FIRST_SEED=17 BATCH_FUZZ_SEEDS=1 npx jest DataSourceBatchFuzz
  *
  * The development warning API006, for an insert next to a row that is not
  * there, is counted too: once for each insert that `Rows` doesn't add. The
@@ -593,10 +595,6 @@ describe('DataSource api, random changes in one batch', () => {
         `${SEEDS} seeds from ${FIRST_SEED}: ${failures.length} differ; ${insertedNextToRemoved} have a row inserted next to a row removed in the batch; API006 one at a time: ${warnings[0]} in ${seedsWithWarnings[0]} seeds, in one batch: ${warnings[1]} in ${seedsWithWarnings[1]} seeds`,
       );
     }
-    // the fixed seeds have some
-    expect(warnings[0]).toBeGreaterThan(0);
-    expect(warnings[1]).toBeGreaterThan(0);
-
     if (failures.length) {
       const ids = (result: Result) =>
         json(result.rows.map((row: Person) => row.id));
@@ -621,5 +619,12 @@ describe('DataSource api, random changes in one batch', () => {
 
     expect(consoleWarn).not.toHaveBeenCalled();
     expect(consoleError).not.toHaveBeenCalled();
+
+    // the fixed seeds (from 1, at least 300 of them) have some inserts next
+    // to a row that is not there; a seed replayed alone may have none
+    if (FIRST_SEED === 1 && SEEDS >= 300) {
+      expect(warnings[0]).toBeGreaterThan(0);
+      expect(warnings[1]).toBeGreaterThan(0);
+    }
   }, 600_000);
 });
