@@ -1,0 +1,72 @@
+name: 'Export file checks'
+
+# Checks the .xlsx files the export writes with tools we didn't write: the
+# writer and export specs save every file they produce, with an expected.json
+# beside it, then Microsoft's Open XML SDK validator, openpyxl, calamine and
+# LibreOffice read them (see source/test/xlsx-check/README.md).
+#
+# Every release runs these checks before it publishes (release.yml). They are
+# not part of the CI of every push (ci.yml): this workflow runs them when the
+# checks themselves change, and by hand on any branch, e.g. for a change to
+# the export before it is released.
+on:
+  push:
+    paths:
+      - 'source/test/xlsx-check/**'
+      - '.github/actions/export-file-checks/**'
+      - '.github/workflows/export-file-checks.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  export-file-checks:
+    name: Export file checks
+    # Playwright 1.52 can't install browsers on ubuntu-26.04 (current ubuntu-latest)
+    runs-on: ubuntu-24.04
+    env:
+      NEXT_PUBLIC_BASE_URL: https://data.infinite-table.com
+      NEXT_PUBLIC_INFINITE_LICENSE_KEY: ${{ secrets.NEXT_PUBLIC_INFINITE_LICENSE_KEY }}
+
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/install-deps
+      - uses: ./.github/actions/playwright-chromium
+
+      # with EXPORT_FIXTURES_DIR set, the specs save the files they write
+      - name: Write the export fixtures of the unit tests
+        run: pnpm -C source exec jest src/utils/xlsx src/components/InfiniteTable/export --selectProjects react
+        env:
+          EXPORT_FIXTURES_DIR: ${{ runner.temp }}/export-fixtures
+
+      # the test apps only need the theme CSS files of the built packages
+      # (see the e2e-tests job of ci.yml)
+      - name: Build the theme CSS files
+        run: pnpm run build:themes
+
+      - name: Build the test apps
+        run: pnpm run examples-test:build
+
+      # the files exported from real grids, in the three frameworks
+      - name: Run the export specs of the test pages
+        run: pnpm -C examples run ci:test:export
+        env:
+          EXPORT_FIXTURES_DIR: ${{ runner.temp }}/export-fixtures
+
+      - name: Upload the export fixtures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: export-fixtures
+          path: ${{ runner.temp }}/export-fixtures
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: ./.github/actions/export-file-checks
+        with:
+          fixtures-dir: ${{ runner.temp }}/export-fixtures
