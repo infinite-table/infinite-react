@@ -115,7 +115,8 @@ class Tree {
   // batch drops those calls)
   private notAddedCommitted = 0;
   private notAddedInBatch = 0;
-  // the primary keys of the nodes of those inserts
+  // the nodes of those inserts, as given, and their primary keys
+  notAddedRows = new Set<Node>();
   notAddedIds = new Set<number>();
 
   constructor(data: Node[]) {
@@ -255,7 +256,10 @@ class Tree {
     } else if (rows.length) {
       // next to a node that is not there: not added
       this.notAddedInBatch++;
-      rows.forEach((row) => this.notAddedIds.add(row.id));
+      rows.forEach((row) => {
+        this.notAddedRows.add(row);
+        this.notAddedIds.add(row.id);
+      });
     }
   }
 
@@ -422,13 +426,15 @@ async function mountTree(data: Node[]) {
 
 /**
  * What is wrong with the inserts onTreeDataMutations reported, or null: a
- * node reported as inserted must be in the tree reported (but for one
- * inserted next to a node that is not there, `notAddedIds`), with the data it
- * has there, and no node above it reported as inserted too.
+ * node reported as inserted must be in the tree reported, with the data it
+ * has there, and no node above it reported as inserted too. But for one
+ * inserted next to a node that is not there: it is reported with the data
+ * given (`notAddedRows`), or, changed later in the batch, it is not in the
+ * tree (`notAddedIds`).
  */
 function checkReports(
   reports: Report[],
-  notAddedIds: Set<number>,
+  { notAddedRows, notAddedIds }: Tree,
   counts: { inserts: number },
 ): string | null {
   for (const { dataArray, treeMutations } of reports) {
@@ -447,14 +453,16 @@ function checkReports(
     for (const list of treeMutations.values()) {
       list.forEach((mutation) => {
         if (mutation.type === 'insert') {
-          inserted.push(mutation.data);
+          counts.inserts++;
+          if (!notAddedRows.has(mutation.data)) {
+            inserted.push(mutation.data);
+          }
         }
       });
     }
     const insertedIds = new Set(inserted.map((item) => item.id));
 
     for (const data of inserted) {
-      counts.inserts++;
       const there = nodes.get(data.id);
       if (!there) {
         if (notAddedIds.has(data.id)) {
@@ -972,7 +980,7 @@ async function runSeed(seed: number): Promise<SeedResult> {
   const counts = { inserts: 0 };
   const oneAtATimeReports = checkReports(
     oneAtATime.reports,
-    oneAtATimeTree.notAddedIds,
+    oneAtATimeTree,
     counts,
   );
   oneAtATime.unmount();
@@ -989,7 +997,7 @@ async function runSeed(seed: number): Promise<SeedResult> {
   };
   const inOneBatchReports = checkReports(
     inOneBatch.reports,
-    inOneBatchTree.notAddedIds,
+    inOneBatchTree,
     counts,
   );
   inOneBatch.unmount();

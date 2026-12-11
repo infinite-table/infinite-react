@@ -489,8 +489,13 @@ export function concludeReducer<T>(params: {
           nodesKey,
         },
       );
-      if (treeMutations && getNodeChildren) {
-        // the nodes inserted, with the data they have in the tree
+      if (
+        treeMutations &&
+        getNodeChildren &&
+        (state.onTreeDataMutations || state.onDataArrayChange)
+      ) {
+        // the nodes inserted, with the data they have in the tree: only for
+        // what is reported (as DataSourceApi applyToRowsAddedInBatch)
         treeMutations = state.indexer.reportTreeInserts(treeMutations, {
           toPrimaryKey,
           getNodeChildren,

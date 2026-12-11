@@ -1058,6 +1058,29 @@ describe('React TreeDataSource, onTreeDataMutations for changes in one batch', (
     harness.unmount();
   });
 
+  test('a node inserted next to a node that is not there is reported with the data given', async () => {
+    const harness = await renderTreeWithReports(tree());
+    const api = harness.getApi();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    // not added (API006): node 20 of the tree has its primary key
+    const given = { id: 20, name: 'given' };
+    await harness.commit(() =>
+      api.insertData(given, {
+        position: 'after',
+        nodePath: [99],
+        waitForNode: false,
+      }),
+    );
+
+    expect(harness.tree()).toEqual('1(10 11(110 111)) 2(20) 3');
+    // node 20 of the tree was reported
+    expect(harness.reported()).toEqual(['insert 20:given after 99']);
+
+    warn.mockRestore();
+    harness.unmount();
+  });
+
   test('single changes are reported as before', async () => {
     const harness = await renderTreeWithReports(tree());
     const api = harness.getApi();

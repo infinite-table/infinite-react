@@ -177,8 +177,14 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
     if (!operations.some((operation) => operation.type === 'insert')) {
       return operations;
     }
-    if (this.getState().isTree) {
-      return this.applyToNodesAddedInBatch(operations);
+    const state = this.getState();
+    if (state.isTree) {
+      // only what is reported needs it: onTreeDataMutations, and the info
+      // onDataArrayChange gets. Without them, the mutations are the calls
+      // as they were made
+      return state.onTreeDataMutations || state.onDataArrayChange
+        ? this.applyToNodesAddedInBatch(operations)
+        : operations;
     }
 
     type Insert = Extract<
@@ -391,6 +397,21 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   private applyToNodesAddedInBatch(
     operations: DataSourceOperation<T>[],
   ): DataSourceOperation<T>[] {
+    // one insert, with no change after it (a replace-all is always first):
+    // nothing to apply, as for addDataArray or replaceAllData on their own
+    let inserts = 0;
+    let changedAfterInsert = false;
+    for (let i = 0, len = operations.length; i < len; i++) {
+      if (operations[i].type === 'insert') {
+        inserts++;
+      } else if (inserts) {
+        changedAfterInsert = true;
+      }
+    }
+    if (inserts === 1 && !changedAfterInsert) {
+      return operations;
+    }
+
     type Insert = Extract<
       DataSourceOperation<T>,
       { type: 'insert'; nodePath: NodePath }

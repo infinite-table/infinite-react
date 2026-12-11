@@ -194,10 +194,11 @@ export class Indexer<DataType, PrimaryKeyType = string> {
    */
   declare onMissingInsertAnchor?: (change: InsertChange<DataType>) => void;
 
-  // the primary keys of the nodes the last changes to tree data did not add,
-  // as they were inserted next to a node that was not there
-  // (indexTreeWithChanges)
-  private treeRowsNotAdded: Set<any> | null = null;
+  // the nodes the last changes to tree data did not add, as they were
+  // inserted next to a node that was not there (indexTreeWithChanges): the
+  // data given, and its primary keys
+  private treeRowsNotAdded: Set<DataType> | null = null;
+  private treeKeysNotAdded: Set<any> | null = null;
 
   private remove = (primaryKey: PrimaryKeyType) => {
     this.primaryKeyToData.delete(primaryKey);
@@ -524,7 +525,9 @@ export class Indexer<DataType, PrimaryKeyType = string> {
     const getChildren = (data: DataType) =>
       options.getNodeChildren!(data) as DataType[] | null | undefined;
     const notAdded = new Set<any>();
-    this.treeRowsNotAdded = notAdded;
+    const rowsNotAdded = new Set<DataType>();
+    this.treeKeysNotAdded = notAdded;
+    this.treeRowsNotAdded = rowsNotAdded;
 
     // the primary keys the changes refer to, in a node path or as a primary
     // key: only these nodes need a ChangedNode
@@ -811,6 +814,7 @@ export class Indexer<DataType, PrimaryKeyType = string> {
               }
               for (let j = 0, rowsLen = change.rows.length; j < rowsLen; j++) {
                 notAdded.add(toPrimaryKey(change.rows[j]));
+                rowsNotAdded.add(change.rows[j]);
               }
               break;
             }
@@ -944,93 +948,151 @@ export class Indexer<DataType, PrimaryKeyType = string> {
       return treeMutations;
     }
 
-    // the node in the tree each insert is: the one with its primary key in
-    // the array it was inserted into, or else anywhere in the tree (it was
-    // inserted next to a node whose path wasn't known)
-    const nodeOf = new Map<DataSourceMutation<DataType>, DataType>();
-    const inserted = new Set<DataType>();
-    entries.forEach(([keys, list]) => {
-      list.forEach((mutation) => {
+    const rowsNotAdded = this.treeRowsNotAdded;
+    const keysNotAdded = this.treeKeysNotAdded;
+
+    // the node in the tree each insert is, in the order of the entries: none
+    // for the data of an insert next to a node that isn't there, or else the
+    // one with its primary key in the array it was inserted into, or else one
+    // anywhere in the tree (it was inserted next to a node whose path wasn't
+    // known, or a node above it got another primary key later in the batch).
+    // The path of the ones found in their array, below the top level
+    const nodes: (DataType | undefined)[] = [];
+    const pathOf = new Map<DataType, NodePath>();
+    let pathsNotKnown = false;
+    for (let i = 0, len = entries.length; i < len; i++) {
+      const [keys, list] = entries[i];
+      for (let j = 0, count = list.length; j < count; j++) {
+        const mutation = list[j];
         if (mutation.type !== 'insert') {
-          return;
+          continue;
+        }
+        if (rowsNotAdded && rowsNotAdded.has(mutation.data)) {
+          nodes.push(undefined);
+          continue;
         }
         const pk = toPrimaryKey(mutation.data);
-        const node =
-          this.nodePathsToData.get([...keys.slice(0, -1), pk]) ??
-          this.primaryKeyToData.get(pk);
+        const nodePath = keys.length ? keys.slice() : [pk];
+        nodePath[nodePath.length - 1] = pk;
+        let node = this.nodePathsToData.get(nodePath);
         if (node) {
-          nodeOf.set(mutation, node);
+          if (nodePath.length > 1) {
+            pathOf.set(node, nodePath);
+          }
+        } else {
+          node = this.primaryKeyToData.get(pk);
+          pathsNotKnown = pathsNotKnown || !!node;
+        }
+        nodes.push(node);
+      }
+    }
+
+    // the nodes inserted under another node inserted (none when they are all
+    // top-level nodes): a node above one whose path is known is looked up by
+    // its path, the others are looked for under the nodes inserted
+    const under = new Set<DataType>();
+    if (pathOf.size || pathsNotKnown) {
+      const inserted = new Set<DataType>();
+      nodes.forEach((node) => {
+        if (node) {
           inserted.add(node);
         }
       });
-    });
-
-    // the nodes inserted under another node inserted. A node already walked
-    // is not walked again: the nodes inserted under it are found already
-    const under = new Set<DataType>();
-    const walked = new Set<DataType>();
-    const stack: DataType[] = [];
-    inserted.forEach((node) => {
-      if (walked.has(node)) {
-        return;
-      }
-      walked.add(node);
-      stack.push(node);
-      while (stack.length) {
-        const children = getNodeChildren(stack.pop()!);
-        if (!Array.isArray(children)) {
-          continue;
-        }
-        for (let i = 0, len = children.length; i < len; i++) {
-          const child = children[i];
-          if (child == null) {
-            continue;
-          }
-          if (inserted.has(child)) {
-            under.add(child);
-          }
-          if (!walked.has(child)) {
-            walked.add(child);
-            stack.push(child);
+      pathOf.forEach((nodePath, node) => {
+        for (let i = 1, len = nodePath.length; i < len; i++) {
+          const above = this.nodePathsToData.get(nodePath.slice(0, i));
+          if (above !== undefined && inserted.has(above)) {
+            under.add(node);
+            break;
           }
         }
+      });
+      if (pathsNotKnown) {
+        // a node already walked is not walked again
+        const walked = new Set<DataType>();
+        const stack: DataType[] = [];
+        inserted.forEach((node) => {
+          if (walked.has(node)) {
+            return;
+          }
+          walked.add(node);
+          stack.push(node);
+          while (stack.length) {
+            const children = getNodeChildren(stack.pop()!);
+            if (!Array.isArray(children)) {
+              continue;
+            }
+            for (let i = 0, len = children.length; i < len; i++) {
+              const child = children[i];
+              if (child == null) {
+                continue;
+              }
+              if (inserted.has(child) && !pathOf.has(child)) {
+                under.add(child);
+              }
+              if (!walked.has(child)) {
+                walked.add(child);
+                stack.push(child);
+              }
+            }
+          }
+        });
       }
-    });
+    }
 
-    const notAdded = this.treeRowsNotAdded;
+    // what is reported for an insert: as it is, with the data of its node,
+    // or nothing (null)
+    const reported = (
+      mutation: Extract<DataSourceMutation<DataType>, { type: 'insert' }>,
+      node: DataType | undefined,
+    ): DataSourceMutation<DataType> | null => {
+      if (node) {
+        if (under.has(node)) {
+          return null;
+        }
+        return node === mutation.data ? mutation : { ...mutation, data: node };
+      }
+      // inserted next to a node that isn't there (with the data given, or
+      // with the changes made to it in the batch), or else not in the tree
+      return (rowsNotAdded && rowsNotAdded.has(mutation.data)) ||
+        (keysNotAdded && keysNotAdded.has(toPrimaryKey(mutation.data)))
+        ? mutation
+        : null;
+    };
+
+    // most of the time, the nodes inserted are reported as they are: the
+    // mutations are made again only when one of them is not
+    let index = 0;
+    const changed = entries.some(([, list]) =>
+      list.some(
+        (mutation) =>
+          mutation.type === 'insert' &&
+          reported(mutation, nodes[index++]) !== mutation,
+      ),
+    );
+    if (!changed) {
+      return treeMutations;
+    }
+
+    index = 0;
     const result = new DeepMap<any, DataSourceMutation<DataType>[]>();
-    let changed = false;
-
     entries.forEach(([keys, list]) => {
       const mutations: DataSourceMutation<DataType>[] = [];
       list.forEach((mutation) => {
-        if (mutation.type !== 'insert') {
-          mutations.push(mutation);
-          return;
+        const item =
+          mutation.type === 'insert'
+            ? reported(mutation, nodes[index++])
+            : mutation;
+        if (item) {
+          mutations.push(item);
         }
-        const node = nodeOf.get(mutation);
-        if (node && !under.has(node)) {
-          if (node === mutation.data) {
-            mutations.push(mutation);
-          } else {
-            changed = true;
-            mutations.push({ ...mutation, data: node });
-          }
-          return;
-        }
-        if (!node && notAdded && notAdded.has(toPrimaryKey(mutation.data))) {
-          // inserted next to a node that isn't there
-          mutations.push(mutation);
-          return;
-        }
-        changed = true;
       });
       if (mutations.length) {
         result.set(keys as any, mutations);
       }
     });
 
-    return changed ? result : treeMutations;
+    return result;
   };
 
   indexArray = (
