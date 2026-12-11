@@ -43,4 +43,29 @@ export default test.describe.parallel('api.replaceAllData', () => {
     rowCount = await rowModel.getRenderedRowCount();
     expect(rowCount).toBe(1);
   });
+
+  test('keeps the order of the rows when they include the last row', async ({
+    page,
+    apiModel,
+    rowModel,
+  }) => {
+    await page.waitForInfinite();
+
+    expect(await rowModel.getRenderedRowCount()).toBe(3);
+
+    // BMW (id 2) is the last row: the rows used to show Audi, Porsche,
+    // Volvo, BMW
+    await apiModel.evaluateDataSource((api) => {
+      return api.replaceAllData([
+        { id: 0, name: 'Audi', price: 40000 },
+        { id: 1, name: 'Volvo', price: 30000 },
+        { id: 2, name: 'BMW', price: 25000 },
+        { id: 10, name: 'Porsche', price: 60000 },
+      ]);
+    });
+
+    await expect
+      .poll(() => rowModel.getTextForColumnCells({ colId: 'name' }))
+      .toEqual(['Audi', 'Volvo', 'BMW', 'Porsche']);
+  });
 });

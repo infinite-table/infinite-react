@@ -21,6 +21,7 @@ import { rowSelectionStateConfigGetter } from '../../InfiniteTable/api/getRowSel
 import { CellSelectionState } from '../CellSelectionState';
 import { DataSourceCache, DataSourceMutation } from '../DataSourceCache';
 import { getCacheAffectedParts } from '../getDataSourceApi';
+import { applyUpdatesToLazyRows } from '../LazyRowIndex';
 import { RowSelectionState } from '../RowSelectionState';
 import type {
   DataSourceState,
@@ -55,6 +56,8 @@ import {
   matchesActiveFilters,
 } from '../defaultFilterFunction';
 import { devWarning } from '../../../devChecks/devWarning';
+import { warnAboutMissingInsertAnchor } from '../../../devChecks/insertChecks';
+import { checkFilterValue } from '../../../devChecks/filterChecks';
 import { now as getNow } from '../../../utils/now';
 
 export { cleanupEmptyFilterValues };
@@ -301,6 +304,12 @@ export function filterDataArray<T>(params: FilterDataSourceParams<T>) {
     details: [{ name: 'Count before', value: dataArray.length }],
   });
 
+  if (__DEV_CHECKS__ && !filterFunction && !treeFilterFunction) {
+    // FILTER001: only the built-in filtering skips these items. A filter
+    // function of the user gets them all, and can handle them itself
+    checkFilterValue(filterValue, filterTypes, 'browser');
+  }
+
   const isTree = !!nodesKey && !!getNodeChildren && !!isLeafNode;
   const defaultCallsBefore = __DEV_CHECKS__
     ? getDefaultFilterFunctionCalls()
@@ -468,10 +477,21 @@ export function concludeReducer<T>(params: {
   if (shouldIndex) {
     state.indexer.clear();
 
-    // why only when not lazyLoad?
-    if (!state.lazyLoad) {
+    // with lazyLoad, the rows are in their batches (originalLazyGroupData),
+    // and only updates are applied, to the rows that are loaded
+    if (state.lazyLoad) {
+      if (cache && !cache.isEmpty()) {
+        mutations = applyUpdatesToLazyRows(state, cache);
+      }
+    } else {
       mutations = cache?.getMutations();
       treeMutations = cache?.getTreeMutations();
+      if (__DEV_CHECKS__) {
+        const indexer = state.indexer;
+        indexer.onMissingInsertAnchor = (change) =>
+          // the indexer lives as long as the DataSource
+          warnAboutMissingInsertAnchor(indexer, change, debugId);
+      }
       state.originalDataArray = state.indexer.indexArray(
         state.originalDataArray,
         {

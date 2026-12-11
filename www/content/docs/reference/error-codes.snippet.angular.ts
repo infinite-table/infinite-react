@@ -4,7 +4,10 @@
 import { Component } from '@angular/core';
 
 import { DataSource, InfiniteTable } from '@infinite-table/infinite-angular';
-import type { InfiniteTablePropColumns } from '@infinite-table/infinite-angular';
+import type {
+  DataSourcePropFilterValue,
+  InfiniteTablePropColumns,
+} from '@infinite-table/infinite-angular';
 
 //#region css-import
 // in angular.json, add the file to the `styles` of the build options
@@ -53,6 +56,30 @@ declare const columns: InfiniteTablePropColumns<Developer>;
 
     <infinite-data-source [primaryKey]="getOrderKey" [data]="orders" />
 
+    <!-- #region removed-props -->
+    <!-- removed in version 10, so it is ignored -->
+    <infinite-data-source primaryKey="id" [data]="data" sortMode="remote" />
+    <!-- #endregion -->
+
+    <!-- #region should-reload-data -->
+    <infinite-data-source
+      primaryKey="id"
+      [data]="data"
+      [shouldReloadData]="{ sortInfo: true }"
+    />
+    <!-- #endregion -->
+
+    <infinite-data-source
+      primaryKey="id"
+      [data]="developers"
+      [defaultFilterValue]="filterValue"
+    />
+    <infinite-data-source
+      primaryKey="id"
+      [data]="developers"
+      [defaultFilterValue]="goodFilterValue"
+    />
+
     <!-- #region props-in-the-right-place -->
     <infinite-data-source
       primaryKey="id"
@@ -82,6 +109,29 @@ export class ErrorCodesSnippets {
   };
 
   // <infinite-data-source primaryKey="id" [data]="data" />
+  //#endregion
+
+  //#region unknown-filter-operator
+  protected readonly filterValue: DataSourcePropFilterValue<Developer> = [
+    {
+      field: 'firstName',
+      // "string" has no "contains" operator: the filter is ignored
+      filter: { type: 'string', operator: 'contains', value: 'Jo' },
+    },
+  ];
+  //#endregion
+
+  //#region known-filter-operator
+  protected readonly goodFilterValue: DataSourcePropFilterValue<Developer> = [
+    {
+      field: 'firstName',
+      filter: { type: 'string', operator: 'includes', value: 'Jo' },
+    },
+    {
+      field: 'salary',
+      filter: { type: 'number', operator: 'gt', value: 50000 },
+    },
+  ];
   //#endregion
 
   //#region composite-primary-key

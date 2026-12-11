@@ -21,6 +21,8 @@ import { getChangeDetect } from './getChangeDetect';
 import { DeepMap } from '../../../utils/DeepMap';
 import { raf } from '../../../utils/raf';
 import { devWarning } from '../../../devChecks/devWarning';
+import { checkLazyLoadTotalCount } from '../../../devChecks/lazyLoadChecks';
+import { checkFilterValue } from '../../../devChecks/filterChecks';
 
 /**
  * Framework-neutral data-loading logic, extracted from useLoadData.ts (which
@@ -137,6 +139,15 @@ export function buildDataSourceDataParams<T>(
       },
     );
     if (newFilterValue && newFilterValue.length) {
+      if (__DEV_CHECKS__ && componentState.filterMode !== 'local') {
+        // FILTER001: the items with an unknown type were left out. When none
+        // is left, the `data` function gets the filterValue as it is
+        checkFilterValue(
+          dataSourceParams.filterValue,
+          componentState.filterTypes,
+          'server',
+        );
+      }
       dataSourceParams.filterValue = newFilterValue;
     }
   }
@@ -168,13 +179,205 @@ export function buildDataSourceDataParams<T>(
   return dataSourceParams;
 }
 
+/**
+ * Starts a new generation of lazily loaded data: the batches and group
+ * levels loaded so far are forgotten, and the answers still on their way are
+ * dropped when they arrive. Called when the sort, filter, group or pivot
+ * change.
+ */
+export function resetLazyData<T>(componentState: DataSourceState<T>) {
+  // clear the cache of loaded batches, as the changes in
+  // sorting/filtering/grouping/pivoting need to reload new data,
+  // but they won't if we don't clear the cache
+  componentState.lazyLoadCacheOfLoadedBatches.clear();
+
+  // it's crucial to also clear the originalLazyGroupData
+  // as otherwise, previously loaded data will be kept in memory
+  // eg - from another sort/group configuration
+  // see #make-sure-old-lazy-data-is-cleared
+  componentState.originalLazyGroupData.clear();
+
+  // the rows that updateData finds go with them (LazyRowIndex.ts). An answer
+  // dropped from now on fills nothing: it is dropped before its rows are read
+  componentState.lazyRowIndex.clear();
+
+  const requests = componentState.dataLoadRequests;
+  requests.generation++;
+  requests.lazy.clear();
+}
+
+/**
+ * Drops the children of a lazily loaded group that is collapsed and not
+ * cached: its rows, their entries in the index of the loaded rows
+ * (LazyRowIndex.ts), and the requests for its batches, so an answer still on
+ * its way is dropped when it arrives (see #stale-answers) - the group it was
+ * for is gone. The groups inside it are kept, as `DeepMap.delete` keeps them.
+ */
+export function dropLazyGroup<T>(
+  componentState: DataSourceState<T>,
+  groupKeys: any[],
+) {
+  const dataKeys = [LAZY_ROOT_KEY_FOR_GROUPS, ...groupKeys];
+  componentState.originalLazyGroupData.delete(dataKeys);
+  componentState.lazyRowIndex.deleteGroup(dataKeys);
+
+  // the batches of the group are [...groupKeys, lazyLoadStartIndex]
+  const lazyRequests = componentState.dataLoadRequests.lazy;
+  lazyRequests.getKeysStartingWith(groupKeys).forEach((keys) => {
+    if (keys.length === groupKeys.length + 1) {
+      lazyRequests.delete(keys);
+    }
+  });
+}
+
+type DataLoadRequests = DataSourceState<any>['dataLoadRequests'];
+type DataLoadRequest = NonNullable<DataLoadRequests['loading']>;
+type DataLoadSlotParams = DataLoadRequest['slot']['params'];
+
+/**
+ * Whether the params of the request are still the latest for its rows (the
+ * request may still be older than an answer used since - see loadData)
+ */
+function isSlotCurrent(requests: DataLoadRequests, request: DataLoadRequest) {
+  return (
+    request.generation === requests.generation &&
+    (request.key
+      ? requests.lazy.get(request.key) === request.slot
+      : requests.top === request.slot)
+  );
+}
+
+/**
+ * The params of `data` calls that don't change the answer, or are compared
+ * on their own
+ */
+const SAME_PARAMS_SKIP_KEYS: Record<string, true> = {
+  originalDataArray: true,
+  changes: true,
+  append: true,
+  masterRowInfo: true,
+};
+
+const MAX_SAME_VALUE_DEPTH = 8;
+
+/**
+ * Compares the values of two params structurally: arrays, plain objects and
+ * dates by their contents. Functions (eg the `valueGetter` of a `groupBy`
+ * item, or an aggregation reducer) are not compared - an inline one is new
+ * on every render, while it gives the same answer.
+ */
+function sameParamValue(a: unknown, b: unknown, depth: number): boolean {
+  if (a === b || (a !== a && b !== b)) {
+    return true;
+  }
+  if (typeof a === 'function' && typeof b === 'function') {
+    return true;
+  }
+  if (
+    !a ||
+    !b ||
+    typeof a !== 'object' ||
+    typeof b !== 'object' ||
+    depth > MAX_SAME_VALUE_DEPTH
+  ) {
+    return false;
+  }
+  if (a instanceof Date || b instanceof Date) {
+    return (
+      a instanceof Date && b instanceof Date && a.getTime() === b.getTime()
+    );
+  }
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
+      return false;
+    }
+    for (let i = 0; i < a.length; i++) {
+      if (!sameParamValue(a[i], b[i], depth + 1)) {
+        return false;
+      }
+    }
+    return true;
+  }
+  const proto = Object.getPrototypeOf(a);
+  if (
+    proto !== Object.getPrototypeOf(b) ||
+    (proto !== Object.prototype && proto !== null)
+  ) {
+    // not a plain object: only the same one is equal
+    return false;
+  }
+  const keysA = Object.keys(a);
+  if (keysA.length !== Object.keys(b).length) {
+    return false;
+  }
+  for (const k of keysA) {
+    if (
+      !Object.prototype.hasOwnProperty.call(b, k) ||
+      !sameParamValue((a as any)[k], (b as any)[k], depth + 1)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Whether two calls of the `data` function ask for the same data: the same
+ * sort, filter, group, pivot, refetch key, cursor, batch... - see
+ * sameParamValue. The `data` function itself is not compared.
+ *
+ * Without lazyLoad, the rows are grouped in the browser, so `groupRowsState`
+ * doesn't change the answer (and it changes with the `data` function - see
+ * collapseGroupRowsOnDataFunctionChange).
+ */
+function sameDataParams<T>(
+  a: Partial<DataSourceDataParams<T>>,
+  b: Partial<DataSourceDataParams<T>>,
+  options: { lazyLoad: boolean },
+): boolean {
+  if (a.masterRowInfo?.id !== b.masterRowInfo?.id) {
+    return false;
+  }
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of keys) {
+    if (
+      SAME_PARAMS_SKIP_KEYS[k] ||
+      (k === 'groupRowsState' && !options.lazyLoad)
+    ) {
+      continue;
+    }
+    const key = k as keyof DataSourceDataParams<T>;
+    if (!sameParamValue(a[key], b[key], 0)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function loadData<T>(
   data: DataSourceData<T>,
   componentState: DataSourceState<T>,
   actions: ComponentStateGeneratedActions<DataSourceState<T>>,
   overrides?: Partial<DataSourceDataParams<T>>,
   masterContext?: DataSourceMasterDetailContextValue<any> | undefined,
+  options?: {
+    /**
+     * The generation of the data the call was planned for (lazyLoadRange
+     * waits a frame before each batch): when the data was reset since, the
+     * call is not made.
+     */
+    generation?: number;
+  },
 ) {
+  const requests = componentState.dataLoadRequests;
+
+  if (
+    options?.generation !== undefined &&
+    options.generation !== requests.generation
+  ) {
+    return Promise.resolve<any>(true);
+  }
+
   const dataParams = buildDataSourceDataParams(
     componentState,
     overrides,
@@ -231,6 +434,46 @@ export function loadData<T>(
     actions.originalLazyGroupDataChangeDetect = getChangeDetect();
   }
 
+  // #stale-answers: an answer is only used while its params are the latest.
+  // The requests with the same params share a slot: without lazyLoad, one
+  // for the loads that replace the rows (an append, for livePagination, adds
+  // to the rows of the current slot); with lazyLoad, one for each batch and
+  // group level. A request with other params starts a new slot, and the
+  // answers of the older one are dropped. In a slot, an answer is used
+  // unless a newer one was used already - so a new `data` function with the
+  // same params (eg an inline one) still shows the answers as they arrive.
+  // With lazyLoad, all slots are dropped when the lazy data is reset (see
+  // resetLazyData).
+  const requestId = ++requests.lastId;
+  const generation = requests.generation;
+  const key = componentState.lazyLoad
+    ? [...(dataParams.groupKeys || []), dataParams.lazyLoadStartIndex ?? 0]
+    : null;
+  // the request replaces the rows of its batch or level (not an append)
+  const replaces = !!key || !append;
+
+  let slot = key ? requests.lazy.get(key) : requests.top;
+  if (
+    !slot ||
+    (replaces && !sameDataParams(slot.params, dataParams, { lazyLoad: !!key }))
+  ) {
+    // without the rows, which the slot would keep in memory
+    const params = { ...dataParams } as DataLoadSlotParams;
+    delete params.originalDataArray;
+    delete params.changes;
+    slot = { params, usedId: 0 };
+    if (key) {
+      requests.lazy.set(key, slot);
+    } else {
+      requests.top = slot;
+    }
+  }
+  const request: DataLoadRequest = { id: requestId, generation, key, slot };
+
+  const isCurrentRequest = () =>
+    isSlotCurrent(requests, request) &&
+    (!replaces || requestId > request.slot.usedId);
+
   if (typeof data === 'function') {
     try {
       data = data(dataParams);
@@ -251,10 +494,37 @@ export function loadData<T>(
     (!componentState.lazyLoad || (!append && !dataParams.groupKeys?.length));
 
   if (togglesLoading) {
+    requests.loading = request;
     actions.loading = true;
   }
 
+  // the latest request that turned loading on turns it off, whether its
+  // answer is used or dropped. An answer that is used also ends the loading
+  // of a request with the same params (same slot), as the rows for them are
+  // shown, or of one whose params are no longer the latest (its answer will
+  // be dropped)
+  const endLoading = (answerUsed: boolean) => {
+    const loadingRequest = requests.loading;
+    if (
+      loadingRequest &&
+      (loadingRequest.id === requestId ||
+        (answerUsed &&
+          ((replaces && loadingRequest.slot === request.slot) ||
+            !isSlotCurrent(requests, loadingRequest))))
+    ) {
+      requests.loading = null;
+      // if on the same raf as the actions.loading = true above
+      // this could fail if #samevaluecheckfailswhennotflushed is present
+      actions.loading = false;
+    }
+  };
+
   const onError = (error: unknown) => {
+    if (!isCurrentRequest()) {
+      // nobody waits for this answer anymore
+      endLoading(false);
+      return;
+    }
     // the previous rows are kept; a failed batch or group level is requested
     // again the next time it is needed
     if (__DEV_CHECKS__) {
@@ -307,13 +577,16 @@ export function loadData<T>(
       }
     }
 
-    if (togglesLoading) {
-      actions.loading = false;
-    }
+    endLoading(false);
   };
 
   return Promise.resolve(data)
     .then((dataParam) => {
+      if (!isCurrentRequest()) {
+        // the params changed since the request: a newer one gives the rows
+        endLoading(false);
+        return;
+      }
       // dataParam can either be an array or an object with a `data` array property
       let dataArray: T[] | LazyGroupDataItem<T>[] = [] as T[];
       let skipAssign = false;
@@ -350,6 +623,15 @@ export function loadData<T>(
 
           const lazyGroupData = componentState.originalLazyGroupData;
 
+          // the level with the data rows: the top level without grouping,
+          // the last level of the groups with it. A pivot without groups has
+          // only group rows. A lazy tree has none indexed: updates don't
+          // change its nodes (API005)
+          const { lazyRowIndex, toPrimaryKey, groupBy, pivotBy, isTree } =
+            componentState;
+          const rowsLevel =
+            isTree || (pivotBy && !groupBy.length) ? -1 : groupBy.length;
+
           function resolveRemoteData(
             keys: any[],
             remoteData: DataSourceRemoteData<T>,
@@ -375,6 +657,9 @@ export function loadData<T>(
               keys: KeyType[];
               dataset: DataSourceRemoteData<T>;
             }[] = [];
+
+            // so updateData finds the loaded rows (LazyRowIndex.ts)
+            const rowsOfLevel = keys.length === rowsLevel;
 
             if (dataParams.lazyLoadBatchSize && !parentKeys) {
               const existingGroupRowInfo = lazyGroupData.get(theKey);
@@ -412,6 +697,10 @@ export function loadData<T>(
                 }
                 currentGroupRowInfo.children[i] = it;
 
+                if (rowsOfLevel) {
+                  lazyRowIndex.set(toPrimaryKey(it as any as T), theKey, i);
+                }
+
                 if (it.dataset) {
                   childDatasets.push({
                     keys: it.keys,
@@ -439,6 +728,19 @@ export function loadData<T>(
               // }
 
               lazyGroupData.set(theKey, newGroupRowInfo);
+
+              if (rowsOfLevel) {
+                const rows = newGroupRowInfo.children;
+                for (let i = 0, len = rows.length; i < len; i++) {
+                  if (rows[i] != null) {
+                    lazyRowIndex.set(
+                      toPrimaryKey(rows[i] as any as T),
+                      theKey,
+                      i,
+                    );
+                  }
+                }
+              }
             }
 
             let skipTriggerChangeAsAlreadyOriginalArrayWasUpdated = false;
@@ -467,23 +769,76 @@ export function loadData<T>(
           }
 
           skipAssign = true;
+          if (
+            __DEV_CHECKS__ &&
+            dataParams.lazyLoadBatchSize &&
+            remoteData.totalCount == null &&
+            typeof componentState.data === 'function'
+          ) {
+            checkLazyLoadTotalCount({
+              dataSource: componentState.idToIndexMap,
+              isArray: false,
+              rowCount: dataArray.length,
+              start: dataParams.lazyLoadStartIndex ?? 0,
+              batchSize: dataParams.lazyLoadBatchSize,
+              groupKeys: dataParams.groupKeys,
+              debugId: componentState.debugId,
+            });
+          }
           resolveRemoteData(dataParams.groupKeys || [], remoteData);
         }
       } else {
         dataArray = dataParam as T[];
+        if (
+          __DEV_CHECKS__ &&
+          componentState.lazyLoad &&
+          dataParams.lazyLoadBatchSize &&
+          typeof componentState.data === 'function' &&
+          Array.isArray(dataArray)
+        ) {
+          checkLazyLoadTotalCount({
+            dataSource: componentState.idToIndexMap,
+            isArray: true,
+            rowCount: dataArray.length,
+            start: dataParams.lazyLoadStartIndex ?? 0,
+            batchSize: dataParams.lazyLoadBatchSize,
+            groupKeys: dataParams.groupKeys,
+            debugId: componentState.debugId,
+          });
+        }
       }
 
       if (!skipAssign) {
         actions.originalDataArray = append
           ? componentState.originalDataArray.concat(dataArray as any as T[])
           : (dataArray as any as T[]);
+
+        if (
+          componentState.lazyLoad &&
+          !componentState.isTree &&
+          Array.isArray(dataArray)
+        ) {
+          // the `data` function returned an array (or `data` is one): the
+          // rows are in originalDataArray, so updateData finds them there.
+          // Not in a tree (see rowsLevel above)
+          const { lazyRowIndex, toPrimaryKey } = componentState;
+          const offset = append ? componentState.originalDataArray.length : 0;
+          if (!append) {
+            lazyRowIndex.clear();
+          }
+          for (let i = 0, len = dataArray.length; i < len; i++) {
+            const row = dataArray[i] as any as T;
+            if (row != null) {
+              lazyRowIndex.set(toPrimaryKey(row), null, offset + i);
+            }
+          }
+        }
       }
 
-      if (togglesLoading) {
-        // if on the same raf as the actions.loading = true above
-        // this could fail if #samevaluecheckfailswhennotflushed is present
-        actions.loading = false;
+      if (replaces) {
+        request.slot.usedId = requestId;
       }
+      endLoading(true);
     })
     .catch(onError);
 }
@@ -777,6 +1132,10 @@ export function lazyLoadRange<T>(
 
   const initialPromise: Promise<any> = Promise.resolve(true);
 
+  // the calls wait a frame each: those still waiting when the lazy data is
+  // reset (eg the sort changed) are not made - see loadData
+  const generation = componentState.dataLoadRequests.generation;
+
   const allFnCalls: FnCall[] = [];
   perGroupFnCalls.topDownValues().forEach((record) => {
     allFnCalls.push(...Object.values(record));
@@ -799,6 +1158,8 @@ export function lazyLoadRange<T>(
 
     // TODO make this whole function testable, so we can properly test multiple calls are not issued for the same batch (in the same group)
     // TODO should replace raf with setTimeout
-    return promise.then(() => getRafPromise()).then(() => loadData(...args));
+    return promise
+      .then(() => getRafPromise())
+      .then(() => loadData(...args, undefined, { generation }));
   }, initialPromise);
 }

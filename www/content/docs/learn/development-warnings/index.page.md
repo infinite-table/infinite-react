@@ -25,6 +25,7 @@ A warning is written once for each grid, data source, column or prop it is about
 - [`CSS001`](/docs/reference/error-codes#CSS001): the CSS file of the grid isn't loaded. Without it the grid renders all its rows, which can block the page.
 - [`LAYOUT001`](/docs/reference/error-codes#LAYOUT001): the grid has no height, so most of its rows don't fit.
 - [`DS002`](/docs/reference/error-codes#DS002): two rows have the same primary key, or the rows have none.
+- [`DS003`](/docs/reference/error-codes#DS003): with lazy loading in batches, a response of the `data` function has no `totalCount`, so the grid shows only the first batch.
 - [`PROP001`](/docs/reference/error-codes#PROP001): a prop of `<DataSource />` is on `<InfiniteTable />`, or the other way around.
 
 ### The data
@@ -33,8 +34,9 @@ A warning is written once for each grid, data source, column or prop it is about
 - [`DS010`](/docs/reference/error-codes#DS010): the `data` function isn't called again when sorting or filtering changes. Not printed by default.
 - [`DS011`](/docs/reference/error-codes#DS011): a filter function replaces the column filters.
 - [`DS012`](/docs/reference/error-codes#DS012): a `treeFilterFunction` changed the children of a node.
-- [`DS013`](/docs/reference/error-codes#DS013): the `data` function failed. Logged with `console.error`, every time.
+- [`DS013`](/docs/reference/error-codes#DS013): the `data` function failed. Logged with `console.error`, every time, unless the call is no longer needed.
 - [`SORT001`](/docs/reference/error-codes#SORT001): the sort type isn't known.
+- [`FILTER001`](/docs/reference/error-codes#FILTER001): a filter of the `filterValue` has a filter type or an operator that the DataSource doesn't have, so it is ignored.
 
 ### The columns
 
@@ -49,6 +51,7 @@ A warning is written once for each grid, data source, column or prop it is about
 
 - [`PROP002`](/docs/reference/error-codes#PROP002): a change of a controlled prop was dropped, because nothing listens to it.
 - [`PROP003`](/docs/reference/error-codes#PROP003): a prop and its default are both passed.
+- [`PROP004`](/docs/reference/error-codes#PROP004): a prop that was removed in version 10 is passed: `sortMode`, `filterMode` or `groupMode`.
 
 ### Editing and the api
 
@@ -57,6 +60,8 @@ A warning is written once for each grid, data source, column or prop it is about
 - [`API002`](/docs/reference/error-codes#API002): `getSelectedPrimaryKeys` was called for a lazy-loaded DataSource.
 - [`API003`](/docs/reference/error-codes#API003): a method of the row detail api did nothing: the grid has no row detail state.
 - [`API004`](/docs/reference/error-codes#API004): a method of the keyboard navigation api for rows was called while the grid navigates cells.
+- [`API005`](/docs/reference/error-codes#API005): a method that adds or removes rows, like `addData` or `removeData`, was called for a lazy-loaded DataSource, so no row changed. In a tree, any method that changes the data warns too.
+- [`API006`](/docs/reference/error-codes#API006): `insertData` or `insertDataArray` named a `primaryKey` that no row has, so the row wasn't added.
 
 </FrameworkContent>
 
@@ -67,6 +72,7 @@ A warning is written once for each grid, data source, column or prop it is about
 - [`CSS001`](/docs/reference/error-codes#CSS001): the CSS file of the grid isn't loaded. Without it the grid renders all its rows, which can block the page.
 - [`LAYOUT001`](/docs/reference/error-codes#LAYOUT001): the grid has no height, so most of its rows don't fit.
 - [`DS002`](/docs/reference/error-codes#DS002): two rows have the same primary key, or the rows have none.
+- [`DS003`](/docs/reference/error-codes#DS003): with lazy loading in batches, a response of the `data` function has no `totalCount`, so the grid shows only the first batch.
 
 ### The data
 
@@ -74,8 +80,9 @@ A warning is written once for each grid, data source, column or prop it is about
 - [`DS010`](/docs/reference/error-codes#DS010): the `data` function isn't called again when sorting or filtering changes. Not printed by default.
 - [`DS011`](/docs/reference/error-codes#DS011): a filter function replaces the column filters.
 - [`DS012`](/docs/reference/error-codes#DS012): a `treeFilterFunction` changed the children of a node.
-- [`DS013`](/docs/reference/error-codes#DS013): the `data` function failed. Logged with `console.error`, every time.
+- [`DS013`](/docs/reference/error-codes#DS013): the `data` function failed. Logged with `console.error`, every time, unless the call is no longer needed.
 - [`SORT001`](/docs/reference/error-codes#SORT001): the sort type isn't known.
+- [`FILTER001`](/docs/reference/error-codes#FILTER001): a filter of the `filterValue` has a filter type or an operator that the DataSource doesn't have, so it is ignored.
 
 ### The columns
 
@@ -88,6 +95,7 @@ A warning is written once for each grid, data source, column or prop it is about
 ### Props
 
 - [`PROP003`](/docs/reference/error-codes#PROP003): a prop and its default are both passed.
+- [`PROP004`](/docs/reference/error-codes#PROP004): a prop that was removed in version 10 is passed: `sortMode`, `filterMode` or `groupMode`.
 
 ### Editing and the api
 
@@ -96,6 +104,8 @@ A warning is written once for each grid, data source, column or prop it is about
 - [`API002`](/docs/reference/error-codes#API002): `getSelectedPrimaryKeys` was called for a lazy-loaded DataSource.
 - [`API003`](/docs/reference/error-codes#API003): a method of the row detail api did nothing: the grid has no row detail state.
 - [`API004`](/docs/reference/error-codes#API004): a method of the keyboard navigation api for rows was called while the grid navigates cells.
+- [`API005`](/docs/reference/error-codes#API005): a method that adds or removes rows, like `addData` or `removeData`, was called for a lazy-loaded DataSource, so no row changed. In a tree, any method that changes the data warns too.
+- [`API006`](/docs/reference/error-codes#API006): `insertData` or `insertDataArray` named a `primaryKey` that no row has, so the row wasn't added.
 
 </FrameworkContent>
 

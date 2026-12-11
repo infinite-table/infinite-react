@@ -106,6 +106,8 @@ For setting the enable/disable state for a row by its primary key, see the <DApi
 
 > Replaces all data in the DataSource with the provided data.
 
+Not supported with <DPropLink name="lazyLoad" />: in development, [`API005`](/docs/reference/error-codes#API005) says so.
+
 Clears the current data array in the `<DataSource />` and replaces it with the provided data.
 
 When calling this, if there are pending data mutations, they will be discarded.
@@ -118,6 +120,8 @@ See related <DApiLink name="clearAllData" /> method.
 
 > Clears all data in the DataSource.
 
+Not supported with <DPropLink name="lazyLoad" />: in development, [`API005`](/docs/reference/error-codes#API005) says so.
+
 See related <DApiLink name="replaceAllData" /> method.
 
 </Prop>
@@ -125,6 +129,8 @@ See related <DApiLink name="replaceAllData" /> method.
 <Prop name="addData" type="(data: DATA_TYPE) => Promise">
 
 > Adds the specified data at the end of the data source.
+
+Not supported with <DPropLink name="lazyLoad" />: in development, [`API005`](/docs/reference/error-codes#API005) says so.
 
 The given data param should be of type `DATA_TYPE` (the TypeScript generic data type that the `DataSource` was bound to).
 
@@ -156,6 +162,8 @@ For inserting data at a specific position, see the <DApiLink name="insertData" /
 <Prop name="addDataArray" type="(data: DATA_TYPE[]) => Promise">
 
 > Adds an array of data at the end of the data source
+
+Not supported with <DPropLink name="lazyLoad" />: in development, [`API005`](/docs/reference/error-codes#API005) says so.
 
 See related <DApiLink name="addData" /> method.
 
@@ -273,10 +281,12 @@ The row info array represents the current state of the DataSource. This array ma
 
 > Inserts the given data at the specified position relative to the given primary key.
 
+Not supported with <DPropLink name="lazyLoad" />: in development, [`API005`](/docs/reference/error-codes#API005) says so.
+
 The `position` can be one of the following:
 
 - `start` | `end` - inserts the data at the beginning or end of the data source. In this case, no `primaryKey` is needed.
-- `before` | `after` - inserts the data before or after the data item that has the specified primary key. **In thise case, the `primaryKey` is required.**
+- `before` | `after` - inserts the data before or after the data item that has the specified primary key. **In this case, the `primaryKey` is required.** When the grid has rows but none of them has that primary key, the data isn't added, and development builds warn with [`API006`](/docs/reference/error-codes#API006).
 
 We're intentionally not encouraging inserting at a specified `index`, as the index of rows in the visible viewport can change as the user sorts, filters or groups the data.
 
@@ -299,10 +309,12 @@ Click any row in the table to make it the current active row, and then use the s
 
 > Inserts an array of data at the specified position (and relative to the given primary key or node path).
 
+Not supported with <DPropLink name="lazyLoad" />: in development, [`API005`](/docs/reference/error-codes#API005) says so.
+
 Just like the <DApiLink name="insertData" /> method, the `position` can be one of the following:
 
 - `start` | `end` - inserts the data at the beginning or end of the data source. In this case, no `primaryKey` is needed. If `nodePath` is provided, `"start"` means insert the data at the start of the children array of that node; `"end"` means insert the data at the end of the children array of that node.
-- `before` | `after` - inserts the data before or after the data item that has the specified primary key / node path. **In thise case, the `primaryKey` or the `nodePath` is required.**
+- `before` | `after` - inserts the data before or after the data item that has the specified primary key / node path. **In this case, the `primaryKey` or the `nodePath` is required.** When the grid has rows but none of them has that primary key, the data isn't added, and development builds warn with [`API006`](/docs/reference/error-codes#API006).
 
 All the data items passed to this method will be inserted (in the order in the array) at the specified position.
 
@@ -418,6 +430,8 @@ If the primary keys in your `<TreeDataSource />` are unique globally (not just w
 
 > Updates the data item to match the given data object. For updating tree nodes by path, see the <DApiLink name="updateDataByNodePath" /> method.
 
+With <DPropLink name="lazyLoad" />, it changes the rows that are loaded, and leaves out the ones that are not loaded yet: see [Changing the data](/docs/learn/working-with-data/lazy-loading#changing-the-data).
+
 <Note>
 
 The data object must have a primary key that matches the primary key of the data item that you want to update. Besides the primary key, it can contain any number of properties that you want to update.
@@ -461,6 +475,8 @@ The update rate could be much higher, but we're keeping it at current levels to 
 
 > Updates an array of data items to match the given data objects.
 
+With <DPropLink name="lazyLoad" />, it changes the rows that are loaded, and leaves out the ones that are not loaded yet: see [Changing the data](/docs/learn/working-with-data/lazy-loading#changing-the-data).
+
 See related <DApiLink name="updateData" /> method.
 
 <DPropLink name="onDataMutations" /> allows you to listen to data mutations.
@@ -489,6 +505,8 @@ The <DPropLink name="onReady" /> output of the `DataSource` emits a `DataSourceA
 
 > Removes the data item that matches the given data object.
 
+Not supported with <DPropLink name="lazyLoad" />: in development, [`API005`](/docs/reference/error-codes#API005) says so.
+
 The data object must at least have a primary key that matches the primary key of the data item that you want to remove. All the other properties are ignored.
 
 For removing an array of data, see the <DApiLink name="removeDataArray" /> method.
@@ -512,6 +530,8 @@ This is the array loaded by the `DataSource`, before any filtering, sorting or g
 
 > Removes the data items that match the given data objects.
 
+Not supported with <DPropLink name="lazyLoad" />: in development, [`API005`](/docs/reference/error-codes#API005) says so.
+
 The data objects must at least have a primary key that matches the primary key of the data item that you want to remove. All the other properties are ignored.
 
 For removing only one item, see the <DApiLink name="removeData" /> method.
@@ -527,6 +547,8 @@ If you have an array of primary keys, you can call <DApiLink name="removeDataArr
 
 > Removes the data items with the specified primary keys.
 
+Not supported with <DPropLink name="lazyLoad" />: in development, [`API005`](/docs/reference/error-codes#API005) says so.
+
 For removing only one data item, see the <DApiLink name="removeDataByPrimaryKey" /> method.
 
 If you have a data object, you can call <DApiLink name="removeData" /> instead.
@@ -539,6 +561,8 @@ If you have an array of data objects, you can call <DApiLink name="removeDataArr
 <Prop name="removeDataByPrimaryKey" type="(primaryKey: string | number) => Promise">
 
 > Removes the data item with the specified primary key.
+
+Not supported with <DPropLink name="lazyLoad" />: in development, [`API005`](/docs/reference/error-codes#API005) says so.
 
 For removing an array of data, see the <DApiLink name="removeDataArrayByPrimaryKeys" /> method.
 
