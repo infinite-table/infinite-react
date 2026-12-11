@@ -114,6 +114,33 @@ jobs:
 
       - name: Running Playwright Tests
         run: pnpm run ci:test:run
+        env:
+          # the export specs save the files they download here, for the
+          # export file checks below
+          EXPORT_FIXTURES_DIR: ${{ runner.temp }}/export-fixtures
+
+      # The export file checks: every .xlsx file the specs write or export,
+      # read by Microsoft's Open XML SDK validator, openpyxl, calamine and
+      # LibreOffice (source/test/xlsx-check/README.md). They run here, before
+      # anything is published, and not on every push (ci.yml);
+      # export-file-checks.yml runs them by hand on any branch.
+      - name: Write the export fixtures of the unit tests
+        run: pnpm -C source exec jest src/utils/xlsx src/components/InfiniteTable/export --selectProjects react
+        env:
+          EXPORT_FIXTURES_DIR: ${{ runner.temp }}/export-fixtures
+
+      - name: Upload the export fixtures
+        uses: actions/upload-artifact@v7
+        with:
+          name: export-fixtures
+          path: ${{ runner.temp }}/export-fixtures
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Export file checks
+        uses: ./.github/actions/export-file-checks
+        with:
+          fixtures-dir: ${{ runner.temp }}/export-fixtures
 
       - name: Save browser binaries for Playwright
         id: playwright-save
