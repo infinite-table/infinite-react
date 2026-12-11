@@ -100,7 +100,7 @@ The inverse prop, <DPropLink name="isNodeCollapsed" /> is also available. Only o
 
 <Note>
 
-If this prop is specified, <DPropLink name="treeSelectionState" /> is ignored.
+If this prop is specified, <DPropLink name="treeSelection" /> is ignored.
 
 </Note>
 
@@ -114,7 +114,7 @@ The inverse prop, <DPropLink name="isNodeExpanded" /> is also available. Only on
 
 <Note>
 
-If this prop is specified, <DPropLink name="treeSelectionState" /> is ignored.
+If this prop is specified, <DPropLink name="treeSelection" /> is ignored.
 
 </Note>
 
@@ -463,7 +463,7 @@ You can control the visibility of the column filters by using the <PropLink name
 
 > Describes the selected row(s) in the `DataSource`
 
-See more docs in the controlled version of this prop, <PropLink name="rowSelection" />
+See more docs in the controlled version of this prop, <DPropLink name="rowSelection" />
 
 For single selection, the prop will be of type: `number | string | null`. Use `null` for empty selection in single selection mode.
 
@@ -844,7 +844,7 @@ So if you have `expandedRows` set to `true` and then `collapsedRows` set to `[['
 Each item in the array can have the following properties:
 
 - field - `keyof DATA_TYPE`
-- column - config object for the group <PropLink name="column">column</PropLink> - see <DPropLink name="groupBy.column" />.
+- column - config object for the group column - see <DPropLink name="groupBy.column" />.
 
 <Note>
 

@@ -142,7 +142,7 @@ If the component has <DPropLink name="sortInfo" code={false}>sorting</DPropLink>
 
 </Note>
 
-This method batches data updates and waits for a request animation frame until it persists the data to the `DataSource`. This means you can execute multiple calls to `addData` (or <DPropLink name="updateData"/>, <DPropLink name="removeData"/>, <DPropLink name="insertData"/>) in the same frame and they will be batched and persisted together.
+This method batches data updates and waits for a request animation frame until it persists the data to the `DataSource`. This means you can execute multiple calls to `addData` (or <DApiLink name="updateData"/>, <DApiLink name="removeData"/>, <DApiLink name="insertData"/>) in the same frame and they will be batched and persisted together.
 
 The return value is a `Promise` that resolves when the data has been added. When multiple `addData` (and friends) calls are executed in the same frame, the result of those calls is a reference to the same promise.
 
@@ -386,7 +386,7 @@ If no `timeout` is specified, it will default to `1000`ms.
 
 <Note>
 
-If the primary keys in your `<TreeDataSource />` are unique globally (not just within the same node), you can still use the <DPropLink name="updateData" /> method.
+If the primary keys in your `<TreeDataSource />` are unique globally (not just within the same node), you can still use the <DApiLink name="updateData" /> method.
 
 </Note>
 
@@ -413,7 +413,7 @@ When `waitForNode` is used, if the node does not exist yet, it will wait for the
 
 <Note>
 
-If the primary keys in your `<TreeDataSource />` are unique globally (not just within the same node), you can still use the <DPropLink name="removeDataByPrimaryKey" /> method.
+If the primary keys in your `<TreeDataSource />` are unique globally (not just within the same node), you can still use the <DApiLink name="removeDataByPrimaryKey" /> method.
 
 </Note>
 

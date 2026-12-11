@@ -447,7 +447,7 @@ All columns are configured to not be editable, except the `salary` column.
 This property is overriden by (in this order) the following props:
 
 - <PropLink name="columnTypes.defaultSortable" />
-- <PropLink name="column.defaultSortable" />
+- <PropLink name="columns.defaultSortable" />
 - <PropLink name="sortable" />
 
 When specified, <PropLink name="sortable" /> overrides all other properties and is the only source of truth for whether something is sortable or not.
@@ -459,7 +459,7 @@ This property does not apply for group columns, since for sorting, group columns
 In some cases, you can have group columns that group by fields that are not bound to actual columns, so for determining sorting for group columns, use one of the following props:
 
 - <PropLink name="columnTypes.defaultSortable" />
-- <PropLink name="column.defaultSortable" />
+- <PropLink name="columns.defaultSortable" />
 - <PropLink name="sortable" />
 
 </Note>
@@ -474,7 +474,7 @@ This property overrides all the following props:
 
 - <PropLink name="columnDefaultSortable" /> (this is the base value, overriden by all other props in this list, in this order)
 - <PropLink name="columnTypes.defaultSortable" />
-- <PropLink name="column.defaultSortable" />
+- <PropLink name="columns.defaultSortable" />
 
 The <PropLink name="sortable" /> prop is designed to be used for highly advanced scenarios, where you need to have ultimate control over which columns are sortable and which are not - in this case, you will want to declare <PropLink name="sortable" /> as a function, which returns `true/false` for every column.
 
@@ -929,7 +929,7 @@ Your own class names, styles and content go around it:
 
 <Note>
 
-For header ellipsis, see related <PropLink name="headerCssEllipsis" />.
+For header ellipsis, see related <PropLink name="columns.headerCssEllipsis" />.
 
 </Note>
 
@@ -1327,7 +1327,7 @@ If this property is not specified, the value of <PropLink name="columns.cssEllip
 
 <Note>
 
-For normal cell ellipsis, see related <PropLink name="cssEllipsis" />.
+For normal cell ellipsis, see related <PropLink name="columns.cssEllipsis" />.
 
 </Note>
 
@@ -1676,7 +1676,7 @@ Try editing the `salary` column. In the editor you can write whatever, but the c
 
 > Specifies the sorting behavior for the current column. Overrides the global <PropLink name="sortable" /> prop.
 
-Use this column property in order to explicitly make the column sortable or not sortable. If not specified, the sortable prop from the column type (<PropLink name="columnTypes.sortable" />) will be used. If that is not specified either, the global <PropLink name="sortable" /> prop will be used.
+Use this column property in order to explicitly make the column sortable or not sortable. If not specified, the sortable prop from the column type (<PropLink name="columnTypes.defaultSortable" />) will be used. If that is not specified either, the global <PropLink name="sortable" /> prop will be used.
 
 </Prop>
 
@@ -1975,20 +1975,20 @@ The following properties are currently supported for defining a column type:
 - `components` - See <PropLink name="columns.components" />
 - `cssEllipsis` - See <PropLink name="columns.cssEllipsis" />
 - `defaultEditable` - See <PropLink name="columns.defaultEditable" />
-- `defaultFlex` - default flex value (uncontrolled) for the column(s) this column type will be applied to. See <PropLink name="column.defaultFlex" />
-- `defaultWidth` - default width (uncontrolled) for the column(s) this column type will be applied to. See <PropLink name="column.defaultWidth" />
+- `defaultFlex` - default flex value (uncontrolled) for the column(s) this column type will be applied to. See <PropLink name="columns.defaultFlex" />
+- `defaultWidth` - default width (uncontrolled) for the column(s) this column type will be applied to. See <PropLink name="columns.defaultWidth" />
 - `getValueToEdit` - See <PropLink name="columns.getValueToEdit" />
 - `getValueToPersist` - See <PropLink name="columns.getValueToPersist" />
 - `headerAlign` - See <PropLink name="columns.headerAlign" />
 - `headerCssEllipsis` - See <PropLink name="columns.headerCssEllipsis" />
 - `headerStyle` - See <PropLink name="columns.headerStyle" />
 - `header` - See <PropLink name="columns.header" />
-- `maxWidth` - minimum width for the column(s) this column type will be applied to. See <PropLink name="column.maxWidth" />
-- `minWidth` - minimum width for the column(s) this column type will be applied to. See <PropLink name="column.minWidth" />
+- `maxWidth` - minimum width for the column(s) this column type will be applied to. See <PropLink name="columns.maxWidth" />
+- `minWidth` - minimum width for the column(s) this column type will be applied to. See <PropLink name="columns.minWidth" />
 - `renderMenuIcon` - See <PropLink name="columns.renderMenuIcon" />
 - `renderSortIcon` - See <PropLink name="columns.renderSortIcon" />
 - `renderValue` - See <PropLink name="columns.renderValue" />
-- `render` - render function for the column(s) this column type will be applied to. See <PropLink name="column.render" />
+- `render` - render function for the column(s) this column type will be applied to. See <PropLink name="columns.render" />
 - `shouldAcceptEdit` - See <PropLink name="columns.shouldAcceptEdit" />
 - `sortable` - See <PropLink name="columns.defaultSortable" />
 - `style` - See <PropLink name="columns.style" />
