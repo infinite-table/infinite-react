@@ -494,41 +494,36 @@ function InfiniteTableColumnCellFn<T>(props: InfiniteTableColumnCellProps<T>) {
 
       if (rowInfo.isTreeNode) {
         const { isParentNode } = rowInfo;
-        let fn: Function | boolean | undefined = undefined;
 
         const renderForNodeOrLeaf = isParentNode
           ? renderFunctions.renderTreeIconForParentNode
           : renderFunctions.renderTreeIconForLeafNode;
 
-        fn =
+        const { renderTreeIcon } = renderFunctions;
+
+        // the renderer for this kind of node first; then renderTreeIcon: a
+        // function for every node, `true` for the default icon on parents
+        const fn: Function | undefined =
           renderForNodeOrLeaf ||
-          // for parents, fallback to the renderTreeIcon as well
-          typeof renderFunctions.renderTreeIcon === 'function'
-            ? renderFunctions.renderTreeIcon
-            : isParentNode && renderFunctions.renderTreeIcon === true
-            ? defaultRenderTreeIcon
-            : undefined;
+          (typeof renderTreeIcon === 'function'
+            ? renderTreeIcon
+            : isParentNode && renderTreeIcon === true
+            ? (defaultRenderTreeIcon as Function)
+            : undefined);
 
-        if (fn === true) {
-          fn = defaultRenderTreeIcon;
-        } else if (fn) {
-          // make selectionCheckBox available in the render bag
-          // when we have column.renderSelectionCheckBox defined as a function
-          // as people might want to use the default value
-          // and enhance it
-
+        if (fn) {
+          // the default icon is in the render bag, as people might want to
+          // use it in a custom renderer and enhance it
           renderParam.renderBag.treeIcon = (
             <RenderCellHookComponent
               render={defaultRenderTreeIcon as Function}
               renderParam={renderParam}
             />
           );
-        }
 
-        if (fn) {
           renderParam.renderBag.treeIcon = (
             <RenderCellHookComponent
-              render={fn as Function}
+              render={fn}
               renderParam={{
                 ...renderParam,
                 renderBag: { ...renderParam.renderBag },
