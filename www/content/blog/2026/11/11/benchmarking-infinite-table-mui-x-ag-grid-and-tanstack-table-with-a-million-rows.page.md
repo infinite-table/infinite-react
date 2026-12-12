@@ -6,7 +6,7 @@ author: radu
 tags: performance, benchmark, mui-x-data-grid, ag-grid, tanstack-table
 ---
 
-With release [10.1.4](/docs/releases#10-1-4) we improved Infinite Table rendering to make it possible to render huge amounts of data in your favorite React DataGrid. Previously, we were capped at about 400k records, but now you can go much higher, so we wanted to test 1 million records and see if performance stays sharp with this many records. So we put it to work and compared it against three other React DataGrids: [MUI X Data Grid](https://mui.com/x/react-data-grid/), [AG Grid](https://www.ag-grid.com/react-data-grid) and [TanStack Table](https://tanstack.com/table).
+With release <ReleaseLink version="10.1.4" /> we improved Infinite Table rendering to make it possible to render huge amounts of data in your favorite React DataGrid. Previously, we were capped at about 400k records, but now you can go much higher, so we wanted to test 1 million records and see if performance stays sharp with this many records. So we put it to work and compared it against three other React DataGrids: [MUI X Data Grid](https://mui.com/x/react-data-grid/), [AG Grid](https://www.ag-grid.com/react-data-grid) and [TanStack Table](https://tanstack.com/table).
 
 We build Infinite Table, so you should read any benchmark we publish with healthy suspicion. That's exactly why we made this one open: the code, the raw numbers, and the exact commands are in the [datagrid-performance-comparison](https://github.com/infinite-table/datagrid-performance-comparison) repository, and you can [run the whole thing on your own machine](#run-it-yourself).
 

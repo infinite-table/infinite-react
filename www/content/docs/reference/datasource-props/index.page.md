@@ -1221,7 +1221,7 @@ A `sortFunction` is called with the top-level array only, and with no informatio
 
 > Information for sorting the data. This is a controlled prop.
 
-Also see related <DataSourcePropLink name="defaultSortInfo" /> (uncontrolled version), <DataSourcePropLink name="shouldReloadData.sortInfo" />, <PropLink name="sortable" /> and <PropLink name="columns.sortable" />.
+Also see related <DataSourcePropLink name="defaultSortInfo" /> (uncontrolled version), <DataSourcePropLink name="shouldReloadData.sortInfo" />, <PropLink name="sortable" /> and <PropLink name="columns.defaultSortable" />.
 
 Sorting can be single (only one field/column can be sorted at a time) or multiple (multiple fields/columns can be sorted at the same time). Therefore, this property an be an array of objects or a single object (or null) - the shape of the objects (of type `DataSourceSingleSortInfo<T>`)is the following.
 
@@ -1236,7 +1236,7 @@ If no `sortInfo` is provided, by default, when clicking a sortable column, singl
 
 <Note>
 
-For configuring if a column is sortable or not, see <PropLink name="columns.sortable" /> and <PropLink name="sortable" />. By default, all columns are sortable.
+For configuring if a column is sortable or not, see <PropLink name="columns.defaultSortable" /> and <PropLink name="sortable" />. By default, all columns are sortable.
 
 </Note>
 

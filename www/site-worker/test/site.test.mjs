@@ -34,6 +34,8 @@ const PAGES = {
   'versions.json': '{}',
   'docs.html': 'react docs',
   'docs/intro.html': 'react intro',
+  // a release has its page, with a version in its name
+  'docs/releases/12.1.1.html': 'a release',
   'docs/only-react.html': 'only react',
   'docs/moved.html': 'the stub of a moved page',
   'vue/docs/intro.html': 'vue intro',
@@ -45,6 +47,7 @@ const PAGES = {
   'picture.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
   'llms.md': '# the index',
   'docs/intro.md': '# intro',
+  'docs/releases/12.1.1.md': '# a release',
   'docs/new.md': '# a page of this major only',
   _redirects: `
 # a comment
@@ -221,6 +224,15 @@ test('pages are served without .html, and checked for changes', async () => {
 
   const slash = await get('/docs/intro/');
   assert.equal(slash.headers.get('location'), '/docs/intro');
+
+  // a page whose name has dots in it, as a release's has
+  const release = await get('/docs/releases/12.1.1');
+  assert.equal(release.status, 200);
+  assert.equal(await release.text(), 'a release');
+  assert.equal(
+    (await get('/docs/releases/12.1.1/')).headers.get('location'),
+    '/docs/releases/12.1.1',
+  );
 });
 
 test('the test address and the previews are kept out of search engines', async () => {
@@ -297,6 +309,7 @@ test('the Markdown of a page is at its address + .md', async () => {
   for (const [url, text] of [
     ['/llms.md', '# the index'],
     ['/docs/intro.md', '# intro'],
+    ['/docs/releases/12.1.1.md', '# a release'],
   ]) {
     const response = await get(url);
     assert.equal(response.status, 200, url);
