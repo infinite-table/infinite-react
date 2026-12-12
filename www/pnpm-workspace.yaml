@@ -34,3 +34,8 @@ allowBuilds:
   core-js: false
   es5-ext: false
   husky: false
+
+# pnpm holds back versions published less than a day ago. The docs kit is
+# ours: the site takes a new version as soon as it is published.
+minimumReleaseAgeExclude:
+  - '@thedatagrid/*'

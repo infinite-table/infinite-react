@@ -1,4 +1,4 @@
-import { removeFromLast } from '@www/utils/removeFromLast';
+import { withoutPageExtension } from '@www/utils/removeFromLast';
 import { RouteItem } from 'components/Layout/useRouteMeta';
 import { usePathname } from 'next/navigation';
 import * as React from 'react';
@@ -122,7 +122,7 @@ export function SidebarRouteTree({
         .map((route) => {
           const { path, title, routes, transient, badge, frameworkFallback } =
             route;
-          const pagePath = path && removeFromLast(path, '.');
+          const pagePath = path && withoutPageExtension(path);
 
           const selected = slug === pagePath && !transient;
 

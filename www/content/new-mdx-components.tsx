@@ -34,6 +34,7 @@ import { Note } from '../src/components/Note';
 import { CSEmbed } from '../src/components/CSEmbed';
 import {
   ApiLink,
+  ErrorCodeLink,
   HookLink,
   DApiLink,
   DataSourcePropLink,
@@ -78,6 +79,10 @@ import { docsFramework } from '../src/utils/docsFrameworksRegistry';
 import { agentDocsIndexPath, agentPrompt } from '../src/utils/agentPrompt';
 import { AgentSetup } from '../src/components/MDX/AgentSetup';
 import { DocsFeature, DocsFeatures } from '../src/components/MDX/DocsFeatures';
+import { ReleaseSummary } from '../src/components/MDX/ReleaseSummary';
+import { siteReleases } from '../src/content';
+import { DOCS_REFERENCE_LINKS } from '../src/utils/docsReferenceLinks';
+import { releaseHref, RELEASES_PATH } from '../src/utils/docsReleases';
 // import { Note } from '@www/components/Note';
 
 type IgnoreChildrenCmpProps = { className?: string; children: React.ReactNode };
@@ -205,6 +210,14 @@ export function useMDXComponents(
     );
   };
 
+  // a release page: its date and what it has
+  const release = siteReleases.releases.find(
+    (one) => one.path === fileInfo.routePath.replace(/(.)\/$/, '$1'),
+  );
+  const pageRelease = release
+    ? { date: release.date ?? undefined, counts: release.counts }
+    : {};
+
   const components: MDXComponents = {
     // <Demo>, <DemoTitle>, <DemoDescription> (see renderMarkdownPage)
     ...createDemoComponents({
@@ -315,41 +328,77 @@ export function useMDXComponents(
 
     DPropLink: referenceLink(
       DataSourcePropLink,
-      '/docs/reference/datasource-props',
+      DOCS_REFERENCE_LINKS.DPropLink.page,
       propName('DataSource'),
     ),
     DataSourcePropLink: referenceLink(
       DataSourcePropLink,
-      '/docs/reference/datasource-props',
+      DOCS_REFERENCE_LINKS.DataSourcePropLink.page,
       propName('DataSource'),
     ),
-    DApiLink: referenceLink(DApiLink, '/docs/reference/datasource-api'),
-    TreeApiLink: referenceLink(TreeApiLink, '/docs/reference/tree-api'),
-    ApiLink: referenceLink(ApiLink, '/docs/reference/api'),
-    HookLink: referenceLink(HookLink, '/docs/reference/hooks', (name) =>
-      docsHookName(framework, name),
+    DApiLink: referenceLink(DApiLink, DOCS_REFERENCE_LINKS.DApiLink.page),
+    TreeApiLink: referenceLink(
+      TreeApiLink,
+      DOCS_REFERENCE_LINKS.TreeApiLink.page,
+    ),
+    ApiLink: referenceLink(ApiLink, DOCS_REFERENCE_LINKS.ApiLink.page),
+    HookLink: referenceLink(
+      HookLink,
+      DOCS_REFERENCE_LINKS.HookLink.page,
+      (name) => docsHookName(framework, name),
     ),
     PropLink: referenceLink(
       PropLink,
-      '/docs/reference/infinite-table-props',
+      DOCS_REFERENCE_LINKS.PropLink.page,
       propName('InfiniteTable'),
     ),
     Prop: FrameworkProp,
-    TypeLink: referenceLink(TypeLink, '/docs/reference/type-definitions'),
-    ExportLink: referenceLink(ExportLink, '/docs/reference/export-functions'),
+    TypeLink: referenceLink(TypeLink, DOCS_REFERENCE_LINKS.TypeLink.page),
+    ExportLink: referenceLink(ExportLink, DOCS_REFERENCE_LINKS.ExportLink.page),
     PropTable,
+    // <ErrorCodeLink code="API006" />
+    ErrorCodeLink: referenceLink(
+      ({ code, name, ...props }: { code?: string; name?: string }) => (
+        <ErrorCodeLink {...props} code={(code ?? name)!} />
+      ),
+      DOCS_REFERENCE_LINKS.ErrorCodeLink.page,
+    ),
+    // <ReleaseLink version="10.2.1" />: the release's page, or its section
+    // of the index for a release without one
+    ReleaseLink: (props: { version: string; children?: React.ReactNode }) => (
+      <DocsLink
+        href={
+          linkFor(
+            releaseHref(props.version, siteReleases) ?? RELEASES_PATH,
+          ) as any
+        }
+      >
+        {(props.children ?? props.version) as string}
+      </DocsLink>
+    ),
+    // the summary of a release, on its page (the date and the counts are the
+    // page's) and on the index (they are attributes: see docsReleases.ts)
+    ReleaseSummary: ({
+      frameworkFallback: _frameworkFallback,
+      ...props
+    }: React.ComponentProps<typeof ReleaseSummary> & {
+      frameworkFallback?: string;
+    }) => <ReleaseSummary {...pageRelease} {...props} />,
     KeyNavApiLink: referenceLink(
       KeyNavApiLink,
-      '/docs/reference/keyboard-navigation-api',
+      DOCS_REFERENCE_LINKS.KeyNavApiLink.page,
     ),
-    ColumnApiLink: referenceLink(ColumnApiLink, '/docs/reference/column-api'),
+    ColumnApiLink: referenceLink(
+      ColumnApiLink,
+      DOCS_REFERENCE_LINKS.ColumnApiLink.page,
+    ),
     CellApiLink: referenceLink(
       CellApiLink,
-      '/docs/reference/cell-selection-api',
+      DOCS_REFERENCE_LINKS.CellApiLink.page,
     ),
     RowDetailApiLink: referenceLink(
       RowDetailApiLink,
-      '/docs/reference/row-detail-api',
+      DOCS_REFERENCE_LINKS.RowDetailApiLink.page,
     ),
 
     LearnLink,

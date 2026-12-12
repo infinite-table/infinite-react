@@ -1,4 +1,4 @@
-import { removeFromLast } from '@www/utils/removeFromLast';
+import { withoutPageExtension } from '@www/utils/removeFromLast';
 
 import NextLink from 'next/link';
 import * as React from 'react';
@@ -34,7 +34,7 @@ export const DocsPageFooter = React.memo<DocsPageFooterProps>(
                 <FooterLink
                   type="Previous"
                   title={prevRoute.title}
-                  href={removeFromLast(prevRoute.path, '.')}
+                  href={withoutPageExtension(prevRoute.path)}
                 />
               ) : (
                 <div />
@@ -44,7 +44,7 @@ export const DocsPageFooter = React.memo<DocsPageFooterProps>(
                 <FooterLink
                   type="Next"
                   title={nextRoute.title}
-                  href={removeFromLast(nextRoute.path, '.')}
+                  href={withoutPageExtension(nextRoute.path)}
                 />
               ) : (
                 <div />

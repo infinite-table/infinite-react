@@ -59,7 +59,7 @@ This example shows initial sorting by `salary` in ascending order. Click the hea
 
 By default, columns in the InfiniteTable DataGrid are sortable.
 
-If you want to disable column sorting for all columns, use <PropLink name="columnDefaultSortable">columnDefaultSortable=false</PropLink> and then you can turn it back on per-column, by setting <PropLink name="columns.sortable">column.defaultSortable=true</PropLink>.
+If you want to disable column sorting for all columns, use <PropLink name="columnDefaultSortable">columnDefaultSortable=false</PropLink> and then you can turn it back on per-column, by setting <PropLink name="columns.defaultSortable">column.defaultSortable=true</PropLink>.
 
 </Note>
 

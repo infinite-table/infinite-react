@@ -1672,7 +1672,7 @@ Try editing the `salary` column. In the editor you can write whatever, but the c
 
 </Prop>
 
-<Prop name="columns.sortable" type="boolean">
+<Prop name="columns.defaultSortable" type="boolean">
 
 > Specifies the sorting behavior for the current column. Overrides the global <PropLink name="sortable" /> prop.
 
@@ -1990,7 +1990,7 @@ The following properties are currently supported for defining a column type:
 - `renderValue` - See <PropLink name="columns.renderValue" />
 - `render` - render function for the column(s) this column type will be applied to. See <PropLink name="column.render" />
 - `shouldAcceptEdit` - See <PropLink name="columns.shouldAcceptEdit" />
-- `sortable` - See <PropLink name="columns.sortable" />
+- `sortable` - See <PropLink name="columns.defaultSortable" />
 - `style` - See <PropLink name="columns.style" />
 - `valueFormat` - See <PropLink name="columns.valueFormat" />
 - `valueGetter` - See <PropLink name="columns.valueGetter" />
@@ -2136,7 +2136,7 @@ This example starts with cell `[2,0]` already active.
 
 > Specifies the sorting behavior for columns of this type.
 
-Overrides the global <PropLink name="sortable" /> prop, but is overriden by the column's own <PropLink name="columns.sortable">sortable</PropLink> property.
+Overrides the global <PropLink name="sortable" /> prop, but is overriden by the column's own <PropLink name="columns.defaultSortable" /> property.
 
 </Prop>
 
