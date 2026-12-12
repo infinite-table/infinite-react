@@ -10,7 +10,7 @@ In this article, we'll show you how easy it is to configure the default sorting 
 
 ## Using the `defaultSort` prop on the DataSource
 
-Sorting is configured on the DataGrid `<DataSource />` component. For this, you use the <PropLink name="defaultSortInfo" /> prop, as either an object, for sorting by a single column, or an array of objects, for sorting by multiple columns.
+Sorting is configured on the DataGrid `<DataSource />` component. For this, you use the <DPropLink name="defaultSortInfo" /> prop, as either an object, for sorting by a single column, or an array of objects, for sorting by multiple columns.
 
 ```tsx file="how-to-configure-default-sorting.snippet.tsx" region="specifying-a-default-sort-order" title="Specifying a default sort order"
 ```
@@ -27,7 +27,7 @@ For sorting to work properly for numeric columns, don't forget to specify `type:
 
 <Note>
 
-When the <PropLink name="defaultSortInfo" /> is an array, the DataGrid will know you want to allow sorting by multiple columns.
+When the <DPropLink name="defaultSortInfo" /> is an array, the DataGrid will know you want to allow sorting by multiple columns.
 
 See our page on [multiple sorting](/docs/learn/sorting/multiple-sorting) for more details.
 
@@ -35,9 +35,9 @@ See our page on [multiple sorting](/docs/learn/sorting/multiple-sorting) for mor
 
 ## Local vs remote sorting
 
-The above example uses local sorting. If you don't explicitly specify a that changes in the <PropLink name="sortInfo" /> should trigger a reload (via the <PropLink name="shouldReloadData.sortInfo" /> prop), the sorting will be done locally, in the browser.
+The above example uses local sorting. If you don't explicitly specify a that changes in the <DPropLink name="sortInfo" /> should trigger a reload (via the <DPropLink name="shouldReloadData.sortInfo" /> prop), the sorting will be done locally, in the browser.
 
-However, you can also have remote sorting - for this scenario, make sure you use <PropLink name="shouldReloadData.sortInfo">shouldReloadData.sortInfo=true</PropLink>.
+However, you can also have remote sorting - for this scenario, make sure you use <DPropLink name="shouldReloadData.sortInfo">shouldReloadData.sortInfo=true</DPropLink>.
 
 <Note>
 
@@ -54,7 +54,7 @@ In this case, it's your responsability to send the `sortInfo` to your backend us
 
 When the user changes the sorting in the React DataGrid UI, the DataSource <DPropLink name="data" /> function is called for you, with the new sort information.
 
-However, you might want to respond in other ways - for this, you can use <DPropLink name="onSortInfoChange "/> callback prop.
+However, you might want to respond in other ways - for this, you can use <DPropLink name="onSortInfoChange"/> callback prop.
 
 <Note>
 

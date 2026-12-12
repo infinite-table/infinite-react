@@ -27,13 +27,13 @@ for explicit no sorting.
 
 <FrameworkContent not="angular">
 
-When you use controlled sorting via <DataSourcePropLink name="sortInfo" />, make sure you also listen to <DataSourcePropLink name="onSortInfoChange" /> for changes, to get notifications when sorting is changed by the user. Also, for controlled sorting, it's your responsibility to sort the data - read bellow in the [controlled and uncontrolled section](#controlled-and-uncontrolled-sorting).
+When you use controlled sorting via <DataSourcePropLink name="sortInfo" />, make sure you also listen to <DataSourcePropLink name="onSortInfoChange" /> for changes, to get notifications when sorting is changed by the user. Also, for controlled sorting, it's your responsibility to sort the data - read bellow in the [controlled and uncontrolled section](#uncontrolled-sorting).
 
 </FrameworkContent>
 
 <FrameworkContent framework="angular">
 
-When you use controlled sorting via <DataSourcePropLink name="sortInfo" />, bind it two-way to a signal - it's a model, so the grid writes the sorting the user chooses back to your signal. To react to the change, use the <DataSourcePropLink name="onSortInfoChange" /> output. Also, for controlled sorting, it's your responsibility to sort the data - read bellow in the [controlled and uncontrolled section](#controlled-and-uncontrolled-sorting).
+When you use controlled sorting via <DataSourcePropLink name="sortInfo" />, bind it two-way to a signal - it's a model, so the grid writes the sorting the user chooses back to your signal. To react to the change, use the <DataSourcePropLink name="onSortInfoChange" /> output. Also, for controlled sorting, it's your responsibility to sort the data - read bellow in the [controlled and uncontrolled section](#uncontrolled-sorting).
 
 </FrameworkContent>
 
@@ -186,7 +186,7 @@ There are 3 `dataType` values that can be used:
 
 Each dataType has its own sorting function and its own filtering operators & functions.
 
-Sorting works in combination with the <PropLink name="sortTypes" /> property, which is an object with keys being sort types and values being functions that compare two values of the same type.
+Sorting works in combination with the <DPropLink name="sortTypes" /> property, which is an object with keys being sort types and values being functions that compare two values of the same type.
 
 ```ts file="single-sorting.snippet.tsx" region="default-sort-types"
 ```
@@ -195,7 +195,7 @@ Those are the three sort types supported by default.
 
 <Note>
 
-The functions specified in the <PropLink name="sortTypes" /> object need to always sort data in ascending order.
+The functions specified in the <DPropLink name="sortTypes" /> object need to always sort data in ascending order.
 
 </Note>
 

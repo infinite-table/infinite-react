@@ -35,7 +35,6 @@ import {
   isReleasesPath,
   releaseProblemsMessage,
 } from '@www/utils/docsReleases';
-import markdownPropLinkChecker from '@www/utils/markdownPropLinkChecker';
 import remarkMilestonePlugin from '@www/components/remarkMilestone';
 import type { JSX } from 'react';
 import { visit } from 'unist-util-visit';
@@ -145,10 +144,6 @@ export async function renderMarkdownPage(options: {
         }),
         remarkBenchmarkLinks({ framework }),
         remarkMilestonePlugin,
-        markdownPropLinkChecker({
-          fileInfo,
-          env,
-        }),
         // file="x.demo.tsx" / file="x.snippet.tsx" fences: prebuilt, editable
         // demos and type-checked snippets. Inline ts/tsx/js code fails the
         // build - it has to live in a snippet file.

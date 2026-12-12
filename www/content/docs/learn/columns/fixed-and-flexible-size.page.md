@@ -135,7 +135,7 @@ You might find <PropLink name="viewportReservedWidth" /> useful for advanced con
 
 <Note>
 
-When he user is performing a column resize (via drag & drop), <PropLink name="onViewportReservedWidth" /> is called when the resize is finished (not the case for resizing with the **SHIFT** key pressed, when adjacent columns share the space between them).
+When he user is performing a column resize (via drag & drop), <PropLink name="onViewportReservedWidthChange" /> is called when the resize is finished (not the case for resizing with the **SHIFT** key pressed, when adjacent columns share the space between them).
 
 </Note>
 
@@ -161,7 +161,7 @@ By default, all columns are resizable since <PropLink name="resizableColumns" />
 
 When initially rendered, columns are displayed with their <PropLink name="columns.defaultWidth" /> (you can also use <PropLink name="columnDefaultWidth" />) or <PropLink name="columns.defaultFlex" />. Flexible columns take up available space taking into account their flex value, as detailed above.
 
-When the user is resizing columns (or column groups), the effect is seen in real-time, so it's very easy to adjust the columns to desired widths. After the user drops the resize handle to the desired position, <PropLink name="onColumnSizingChange" /> is being called, to allow the developer to react to column sizing changes. Also <PropLink name="onViewportReservedWidth" /> is called as well when the resize is finished (not the case for resizing with the **SHIFT** key pressed, when adjacent columns share the space between them).
+When the user is resizing columns (or column groups), the effect is seen in real-time, so it's very easy to adjust the columns to desired widths. After the user drops the resize handle to the desired position, <PropLink name="onColumnSizingChange" /> is being called, to allow the developer to react to column sizing changes. Also <PropLink name="onViewportReservedWidthChange" /> is called as well when the resize is finished (not the case for resizing with the **SHIFT** key pressed, when adjacent columns share the space between them).
 
 <Note>
 
@@ -197,7 +197,7 @@ When resizing, the user needs to drag the resize handle to adjust the columns to
 
 By default when resizing a specific column, the following columns are pushed to the right (when making the column wider) or moved to the left (when making the column narrower).
 
-For sharing space between resizable columns when resizing, the user needs to **hold the SHIFT key** when grabbing the resize handle. When the handle is dropped and the resize confirmed, <PropLink name="onColumnSizingChange" /> is called, but <PropLink name="onViewportReservedWidth" /> is not called for this scenario, since the reserved width is preserved.
+For sharing space between resizable columns when resizing, the user needs to **hold the SHIFT key** when grabbing the resize handle. When the handle is dropped and the resize confirmed, <PropLink name="onColumnSizingChange" /> is called, but <PropLink name="onViewportReservedWidthChange" /> is not called for this scenario, since the reserved width is preserved.
 
 ### Resizing column groups
 

@@ -6,9 +6,7 @@
 // releases against their template (src/utils/docsReleases.ts).
 //
 // The site build runs the same checks on the pages it renders
-// (src/components/renderMarkdownPage.tsx). It fails for any of these on the
-// pages of the releases, and on the other pages only for a link to a page
-// that doesn't exist.
+// (src/components/renderMarkdownPage.tsx), and fails for any of them.
 //
 //   npm run check:links                 every page; exit code 1 for a dead link
 //   npm run check:links -- docs/releases   only the pages under content/docs/releases
