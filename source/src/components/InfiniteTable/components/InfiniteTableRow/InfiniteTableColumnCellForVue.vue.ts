@@ -510,14 +510,15 @@ export const InfiniteTableColumnCell = defineComponent({
             ? renderFunctions.renderTreeIconForParentNode
             : renderFunctions.renderTreeIconForLeafNode;
 
+          // the renderer for this kind of node first; then renderTreeIcon: a
+          // function for every node, `true` for the default icon on parents
           fn =
             renderForNodeOrLeaf ||
-            // for parents, fallback to the renderTreeIcon as well
-            typeof renderFunctions.renderTreeIcon === 'function'
+            (typeof renderFunctions.renderTreeIcon === 'function'
               ? renderFunctions.renderTreeIcon
               : isParentNode && renderFunctions.renderTreeIcon === true
               ? defaultRenderTreeIcon
-              : undefined;
+              : undefined);
 
           if (fn === true) {
             fn = defaultRenderTreeIcon;
