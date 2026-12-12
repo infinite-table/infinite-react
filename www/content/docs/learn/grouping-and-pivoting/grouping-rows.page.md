@@ -64,7 +64,7 @@ The generated group column(s) - can be one for all groups or one for each group 
 
 Additionally, there are other ways to override those inherited configurations, in order to configure the group columns:
 
-- use <PropLink name="groupBy.column" /> to specify how each grouping column should look for the respective field (in case of <PropLink name="groupRenderStrategy">groupRenderStrateg="multi-column"</PropLink>)
+- use <DPropLink name="groupBy.column" /> to specify how each grouping column should look for the respective field (in case of <PropLink name="groupRenderStrategy">groupRenderStrateg="multi-column"</PropLink>)
 - use <PropLink name="groupColumn" /> prop
   - can be used as an object - ideal for when you have simple requirements and when <PropLink name="groupRenderStrategy">groupRenderStrateg="single-column"</PropLink>
   - as a function that returns a column configuration - can be used like this in either single or multiple group render strategy
@@ -129,7 +129,7 @@ In addition to simple objects with the shape described above, the <DPropLink nam
 
 <Note>
 
-The <DPropLink name="onGroupRowsStateChange" /> callback gives you an instance of <DPropLink name="GroupRowsState" /> back as the single argument. If you're using plain objects, just do `groupRowsState.getState()` and you'll get the corresponding plain object for the current expand/collapse state.
+The <DPropLink name="onGroupRowsStateChange" /> callback gives you an instance of <TypeLink name="GroupRowsState" /> back as the single argument. If you're using plain objects, just do `groupRowsState.getState()` and you'll get the corresponding plain object for the current expand/collapse state.
 
 <TypeLink name="GroupRowsState" /> give you some additional helper methods, which you can read about <TypeLink name="GroupRowsState">here</TypeLink>
 </Note>
@@ -235,7 +235,7 @@ This makes the column display the value of the `field` in non-group/normal rows,
 
 ### Use `groupColumn` to customize rendering
 
-The <PropLink name="groupColumn" /> will inherit its own rendering and styling from the columns that are bound to the fields used in <DataSourcePropLink name="groupBy.field" />. However, you can override any of those properties so you have full control over the rendering process.
+The <PropLink name="groupColumn" /> will inherit its own rendering and styling from the columns that are bound to the fields used in <DataSourcePropLink name="groupBy" />. However, you can override any of those properties so you have full control over the rendering process.
 
 ```tsx file="grouping-rows.snippet.tsx" region="use-groupcolumn-to-customize-rendering" neutral
 ```

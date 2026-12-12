@@ -146,7 +146,7 @@ The following properties are available on this object:
 
 > Describes the collapse/expand state for group rows, when [grouping is used](/docs/learn/grouping-and-pivoting/grouping-rows). 
 
-This is a class, and instances of it can be used as a value for the <PropLink name="groupRowsState" />/<PropLink name="defaultGroupRowsState" /> props.
+This is a class, and instances of it can be used as a value for the <DPropLink name="groupRowsState" />/<DPropLink name="defaultGroupRowsState" /> props.
 
 It's the sole argument available in the <DPropLink name="onGroupRowsStateChange" /> callback.
 
@@ -164,7 +164,7 @@ It gives you the following additional utility methods:
  - `toggleGroupRow(keys: any[][])`
 
 
-To create an instance, pass a plain object that describes the <PropLink name="groupRowsState" />/<PropLink name="defaultGroupRowsState" /> value:
+To create an instance, pass a plain object that describes the <DPropLink name="groupRowsState" />/<DPropLink name="defaultGroupRowsState" /> value:
 
 
 ```tsx file="index.snippet.tsx" region="grouprowsstate"
@@ -203,7 +203,7 @@ Another important property in this type is the `column`. It will be used to conf
 
 > Represents runtime information passed to rendering and styling functions called when rendering the column headers
 
-This object is passed to <PropLink name="headerClassName" />, <PropLink name="headerStyle" />, <PropLink name="header" /> and <PropLink name="renderHeader" /> functions.
+This object is passed to <PropLink name="columns.headerClassName" />, <PropLink name="columns.headerStyle" />, <PropLink name="columns.header" /> and <PropLink name="columns.renderHeader" /> functions.
 
 It is an object with the following properties:
 
@@ -288,7 +288,7 @@ These are the type properties:
 - `dir`: `1 | -1` - 1 means ascending sort order; -1 means descending sort order.
 - `field?`: `keyof DATA_TYPE` - the field to sort by.
 - `id?`: `string` - an id for the sort info. When a column is not bound to a `field`, use the column id as the `id` property of the sort info, if you need to specify a default sort order by that column. Note that columns have a <PropLink name="columns.valueGetter">valueGetter</PropLink>, which will be used when doing local sorting and the column is not bound to an exact field.
-- `type?`: `string` - the sort type to apply. See <DPropLink name="sortType" /> for more details. For example, you can use `"string"` or `"number"` or `"date"`
+- `type?`: `string` - the sort type to apply. See <PropLink name="columns.sortType" /> for more details. For example, you can use `"string"` or `"number"` or `"date"`
 
 </Prop>
 
@@ -307,6 +307,26 @@ Valid types for this prop are:
 <Prop name="DataSourcePropGroupBy" generic>
 
 > The type of the <DPropLink name="groupBy" /> prop. Basically this type is an array of <TypeLink name="DataSourceGroupBy" />.
+
+</Prop>
+
+<Prop name="DataSourceApi" generic>
+
+> The API of the `<DataSource />` component - for reading the data and the rows, and for changing the data.
+
+You get a reference to it from the <DPropLink name="onReady" /> callback of the `DataSource`, from the <PropLink name="onReady" /> callback of the `InfiniteTable` (as `dataSourceApi`, next to the [InfiniteTable API](/docs/reference/api)), and in the params of many callbacks and render functions.
+
+See the [DataSource API reference](/docs/reference/datasource-api) for its methods.
+
+</Prop>
+
+<Prop name="InfiniteTableColumn" generic>
+
+> A column definition - the type of the values in the <PropLink name="columns" /> prop.
+
+See the `columns.*` entries of the [InfiniteTable props](/docs/reference/infinite-table-props) for its properties - for example <PropLink name="columns.field" />, <PropLink name="columns.header" /> and <PropLink name="columns.valueGetter" />.
+
+At runtime, the grid works with <TypeLink name="InfiniteTableComputedColumn" code={false}>computed columns</TypeLink>, which add computed information to the definition.
 
 </Prop>
 

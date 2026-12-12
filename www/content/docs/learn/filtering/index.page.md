@@ -28,7 +28,7 @@ If you don't need to specify some initial filters, but want the column filter ba
 
 Specifying any of those props will make the column filter bar visible.
 
-Whenever filters change, <DPropLink name="onFilterChange" /> will be called with the new filter value - note however, it might not be called immediately, due to the <DPropLink name="filterDelay" /> prop.
+Whenever filters change, <DPropLink name="onFilterValueChange" /> will be called with the new filter value - note however, it might not be called immediately, due to the <DPropLink name="filterDelay" /> prop.
 
 </Note>
 

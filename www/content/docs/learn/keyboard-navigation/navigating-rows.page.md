@@ -185,7 +185,7 @@ There are other CSS variables as well, that give you fined-tuned control over bo
 - `--infinite-active-row-background` - the background color. If this is specified, it takes precedence over `--infinite-active-cell-background`
 - `--infinite-active-row-border` - border configuration (eg:`2px solid magenta`). If you use this, it will not be propagated to the background color.
 
-For more details on the CSS variables, see the [CSS Variables documentation](../theming/css-variables##active-row-background).
+For more details on the CSS variables, see the [CSS Variables documentation](../theming/css-variables#active-row-background).
 
 <DemoDescription>
 

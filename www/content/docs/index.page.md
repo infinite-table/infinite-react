@@ -163,7 +163,7 @@ In an Angular application, it's a global stylesheet - add it to the `styles` of 
 </FrameworkContent>
 
 <HeroCards>
-<YouWillLearnCard title="Theming with CSS Variables" path="/docs/learn/theming#css-variables">
+<YouWillLearnCard title="Theming with CSS Variables" path="/docs/learn/theming/css-variables">
 
 Read how to use themes and **CSS variables** to customize every aspect of Infinite Table
 
