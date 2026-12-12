@@ -410,6 +410,32 @@ By default, pivot columns inherit the configuration of the initial column bound 
 
 </Prop>
 
+<Prop name="cellSelection" type="{defaultSelection, selectedCells|deselectedCells}|[rowId, colId]|null">
+
+> Describes the selected cell(s) in the `DataSource`. This is a controlled prop - see <DPropLink name="defaultCellSelection" /> for the uncontrolled version.
+
+Cell selection is enabled by <DPropLink name="selectionMode" code={false}>selectionMode="multi-cell"</DPropLink> (or `"single-cell"`). A cell is identified by a `[rowId, colId]` pair - `rowId` is the <DPropLink name="primaryKey" code={false}>primary key</DPropLink> of the row and `colId` is the id of the column in the <PropLink name="columns" /> prop.
+
+For multiple cell selection, the value is an object with the following shape:
+
+- `defaultSelection` - `boolean` - whether cells are selected by default.
+- `selectedCells` - `[rowId, colId][]` - the cells that are selected, when `defaultSelection` is `false`.
+- `deselectedCells` - `[rowId, colId][]` - the cells that are not selected, when `defaultSelection` is `true`.
+
+```tsx file="/docs/learn/selection/cell-selection.snippet.tsx" region="just-a-few-specified-cells-are-selected" title="Just a few specified cells are selected" neutral
+```
+
+Both arrays accept `'*'` as a wildcard, for a whole row or a whole column - see [Using wildcards for selection](/docs/learn/selection/cell-selection#using-wildcards-for-selection).
+
+For single cell selection, the value is the `[rowId, colId]` pair of the selected cell, or `null` when no cell is selected.
+
+When the user changes the selection, the <DPropLink name="onCellSelectionChange" /> callback is called with the new value - update the controlled prop from there.
+
+```tsx file="/docs/learn/selection/controlled-cell-selection-example.demo.tsx" height="large" title="Controlled cell selection"
+```
+
+</Prop>
+
 <Prop name="data" type="DATA_TYPE[]|Promise<DATA_TYPE[]|(params:DataSourceDataParams) => DATA_TYPE[]|Promise<DATA_TYPE[]>">
 
 > Specifies the data the component is bound to.
@@ -436,6 +462,17 @@ It's important to note you can re-fetch data by changing the reference you pass 
 </Note>
 
 ```tsx file="/docs/learn/working-with-data/refetch-example.demo.tsx" title="Re-fetching data"
+```
+
+</Prop>
+
+<Prop name="defaultCellSelection" type="{defaultSelection, selectedCells|deselectedCells}|[rowId, colId]|null">
+
+> Describes the cell(s) that are selected initially. This is an uncontrolled prop - the `DataSource` manages the selection from then on.
+
+The value has the same shape as the controlled <DPropLink name="cellSelection" /> - see there for the details. The <DPropLink name="onCellSelectionChange" /> callback is called when the selection changes.
+
+```tsx file="/docs/learn/selection/cell-selection-default-selection-example.demo.tsx" title="Multiple cell selection with a default selection value"
 ```
 
 </Prop>
@@ -777,6 +814,16 @@ You can control the visibility of the column filters by using the <PropLink name
 
 </Prop>
 
+<Prop name="loading" type="boolean">
+
+> Whether the `DataSource` is loading data. When `true`, the `<InfiniteTable />` component shows a load mask, with the <PropLink name="loadingText" /> message.
+
+When <DPropLink name="data" /> is a `Promise`, or a function that returns one, the `DataSource` turns `loading` on while it waits for the data and off when the data arrives. Pass `loading` to control the value yourself - for example when you fetch the data outside of the `DataSource`.
+
+The uncontrolled version of this prop is `defaultLoading`, and `onLoadingChange(loading: boolean)` is called when the value changes.
+
+</Prop>
+
 <Prop name="groupRowsState" type="{collapsedRows:true|[][], expandedRows:true|[][]}">
 
 > Controls the expand/collapse state of group rows, when <DPropLink name="groupBy" /> is used
@@ -878,6 +925,42 @@ For more details on the type of the items in this array prop, see <TypeLink name
 
 </Prop>
  
+<Prop name="pivotBy.column" type="Partial<InfiniteTableColumn<T>>|({column}) => Partial<InfiniteTableColumn<T>>">
+
+> Configures the pivot columns generated for this pivot field.
+
+The value is applied to all the columns in the column group generated for the `field` of this <DPropLink name="pivotBy" /> item. Use it when only one pivot level should be customized.
+
+```tsx file="/docs/learn/grouping-and-pivoting/pivoting/customizing-pivot-columns.snippet.tsx" region="per-pivot-field-pivotby-column" neutral
+```
+
+As a function, it's called with the generated column, so you can vary the configuration per pivot value - for example, with `column.pivotGroupKey`:
+
+```tsx file="/docs/learn/grouping-and-pivoting/pivoting/customizing-pivot-columns.snippet.tsx" region="pivot-by-column-function" neutral
+```
+
+<Note>
+
+There are two more places to configure generated pivot columns: <PropLink name="pivotColumn" /> for every pivot column and <DPropLink name="aggregationReducers.pivotColumn" /> for the columns of one aggregation. See [customizing pivot columns](/docs/learn/grouping-and-pivoting/pivoting/customizing-pivot-columns).
+
+</Note>
+
+</Prop>
+
+<Prop name="pivotBy.columnGroup" type="InfiniteTableColumnGroup|({columnGroup}) => InfiniteTableColumnGroup">
+
+> Configures the column groups generated for this pivot field.
+
+Each value of the pivot `field` generates a column group. Use this to change the `header` or the `style` of those groups - as an object, for all of them, or as a function, called with the generated column group, for each of them.
+
+```tsx file="/docs/learn/grouping-and-pivoting/pivoting/customizing-pivot-columns.snippet.tsx" region="pivot-by-column-group-function" title="Naming the column groups of a pivot field" neutral
+```
+
+```tsx file="/docs/learn/grouping-and-pivoting/pivoting/remote-pivoting-example.demo.tsx" title="Server-side pivoting with customized column groups"
+```
+
+</Prop>
+
 <Prop name="groupBy.column" type="Partial<InfiniteTableColumn<T>>">
 
 > An object that configures how the column for the current group should look like

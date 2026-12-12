@@ -22,7 +22,7 @@ import {
   DOCS_REFERENCE_LINKS,
   isDocsSearchAnchor,
 } from './docsLinkCheck';
-import { isReleasesPath, RELEASES_PATH } from './docsReleases';
+import { RELEASES_PATH } from './docsReleases';
 import type { MarkdownFileInfo } from './MarkdownFileInfo';
 
 let resolver: ReturnType<typeof createDocsLinkResolver> | undefined;
@@ -51,15 +51,11 @@ function docsLinkResolver() {
 /**
  * The remark plugin that checks the links of a page: the page and the
  * `#anchor` of a markdown link, the entry of a typed link
- * (`<PropLink name="x" />`).
- *
- * The pages of the releases fail the build for any of them. The other pages
- * fail it only for a link to a page that doesn't exist, as before this
- * check: `npm run check:links` lists what else they have.
+ * (`<PropLink name="x" />`). A dead link fails the build;
+ * `npm run check:links` lists them all without building.
  */
 export function docsLinkCheck(fileInfo: MarkdownFileInfo) {
   const pagePath = fileInfo.routePath.replace(/(.)\/$/, '$1');
-  const strict = isReleasesPath(pagePath);
   const file = `content${fileInfo.folderPath}${fileInfo.fileName}`;
 
   return remarkCheckLinks({
@@ -70,14 +66,8 @@ export function docsLinkCheck(fileInfo: MarkdownFileInfo) {
     jsxAttributes: DOCS_LINK_ATTRIBUTES,
     ignoreAnchor: isDocsSearchAnchor,
     onProblems: (problems: LinkProblem[]) => {
-      const failing = strict
-        ? problems
-        : problems.filter((problem) => problem.kind === 'page');
-      if (!failing.length) {
-        return;
-      }
       throw new DeadLinksError(
-        withFileLines(failing, fileInfo, pagePath),
+        withFileLines(problems, fileInfo, pagePath),
         file,
       );
     },

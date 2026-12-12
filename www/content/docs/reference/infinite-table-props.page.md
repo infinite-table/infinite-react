@@ -440,6 +440,18 @@ All columns are configured to not be editable, except the `salary` column.
 
 </Prop>
 
+<Prop name="columnDefaultFilterable" type="boolean" defaultValue={true}>
+
+> Whether columns are filterable by default. Set it to `false` to make columns not filterable, unless they say otherwise.
+
+Column filters are shown when the `DataSource` has a <DPropLink name="filterValue" /> or a <DPropLink name="defaultFilterValue" /> (see <PropLink name="showColumnFilters" />).
+
+This prop is overridden by <PropLink name="columns.defaultFilterable" />, for a column, and by the `defaultFilterable` of a <PropLink name="columnTypes">column type</PropLink>.
+
+See [filtering](/docs/learn/filtering) for more details.
+
+</Prop>
+
 <Prop name="columnDefaultSortable" type="boolean" defaultValue={true}>
 
 > Specifies whether columns are sortable by default.
@@ -575,6 +587,21 @@ Using <PropLink name="columnOrder" /> in combination with <PropLink name="column
 
 </Prop>
 
+<Prop name="columnPinning" type="Record<string, 'start'|'end'|true>">
+
+> Controls which columns are pinned, and to which side. This is a controlled prop - for the uncontrolled version use `defaultColumnPinning`.
+
+The keys are column ids. A column pinned to `'start'` (or `true`) stays at the start of the grid, and a column pinned to `'end'` at the end, while the other columns scroll horizontally. Columns that are not in the object are not pinned.
+
+```ts file="infinite-table-props.snippet.tsx" region="columnpinning" neutral
+```
+
+The user can change the pinning by dragging a column to the pinned area. The grid then calls `onColumnPinningChange(columnPinning)` - with the controlled prop, update the value from there.
+
+To pin a column from code, use `api.setPinningForColumn(columnId, 'start' | 'end' | false)`.
+
+</Prop>
+
 <Prop name="columns" type="Record<string, InfiniteTableColumn<DATA_TYPE>>">
 
 > Describes the columns available in the component.
@@ -696,6 +723,26 @@ This example renders a custom tree icon and uses the `toggleCurrentTreeNode` fun
 ```tsx file="tree-icon-custom-example-with-toggle.demo.tsx" title="Rendering a custom tree icon for both parent and leaf nodes"
 ```
 
+
+</Prop>
+
+<Prop name="columns.renderTreeIconForParentNode" type="(cellContext) => Renderable">
+
+> Renders the tree icon of the parent nodes in the column. Takes precedence over <PropLink name="columns.renderTreeIcon" /> for parent nodes.
+
+The `cellContext` param contains all the information about the current cell, including the `toggleCurrentTreeNode` function, to expand or collapse the node.
+
+See related <PropLink name="columns.renderTreeIconForLeafNode" />.
+
+</Prop>
+
+<Prop name="columns.renderTreeIconForLeafNode" type="(cellContext) => Renderable">
+
+> Renders an icon for the leaf nodes in the tree column. Takes precedence over <PropLink name="columns.renderTreeIcon" /> for leaf nodes.
+
+By default, leaf nodes have no tree icon. The `cellContext` param contains all the information about the current cell.
+
+See related <PropLink name="columns.renderTreeIconForParentNode" />.
 
 </Prop>
 
@@ -840,6 +887,22 @@ Try editing the `salary` column - it has a custom editor
 
 </Prop>
 
+<Prop name="columns.components.FilterOperatorSwitch">
+
+> A component to use for the filter operator switch - the button at the start of the column filter, that opens a menu with the operators of the filter.
+
+A component that renders nothing - `() => null` - hides the operator switch.
+
+The `components.FilterOperatorSwitch` of the filter type (see <DPropLink name="filterTypes" />) takes precedence over this one.
+
+<FrameworkContent framework="react">
+
+Inside the component, the <HookLink name="useInfiniteColumnFilterEditor" /> hook gives access to the column, the operator and the filter value.
+
+</FrameworkContent>
+
+</Prop>
+
 <Prop name="columns.components.HeaderCell">
 
 > Specifies a custom component to use for column headers
@@ -910,6 +973,17 @@ Your own class names, styles and content go around it:
 
 
 ```tsx file="column-components-example.demo.tsx" title="Custom components"
+```
+
+</Prop>
+
+<Prop name="columns.columnGroup" type="string">
+
+> The id of the column group the column belongs to. The group is defined in <PropLink name="columnGroups" />.
+
+Column groups can be nested - see <PropLink name="columnGroups.columnGroup" />.
+
+```tsx file="/docs/learn/columns/column-grouping.snippet.tsx" region="defining-columns-with-groups" title="Columns and nested column groups" neutral
 ```
 
 </Prop>
@@ -1003,6 +1077,14 @@ Only the `salary` column is editable.
 
 </Prop>
 
+<Prop name="columns.defaultFilterable" type="boolean">
+
+> Whether the column is filterable. Overrides <PropLink name="columnDefaultFilterable" /> and the `defaultFilterable` of the column type.
+
+See [filtering](/docs/learn/filtering) for more details.
+
+</Prop>
+
 <Prop name="columns.defaultFlex" type="number" >
 
 > Specifies a default flex for the column
@@ -1013,6 +1095,39 @@ If you want more control on sizing, use controlled <PropLink name="columnSizing"
 </Note>
 
 See related <PropLink name="columns.defaultWidth" />
+
+</Prop>
+
+<Prop name="columnGroups" type="Record<string, {header, columnGroup, style}>">
+
+> Defines the column groups of the grid. The keys are the ids of the groups, and the values describe the groups.
+
+A column goes into a group with its <PropLink name="columns.columnGroup">columnGroup</PropLink> property, and a group goes into a parent group with <PropLink name="columnGroups.columnGroup" />. There's no limit to the nesting.
+
+```tsx file="/docs/learn/columns/column-grouping.snippet.tsx" region="defining-column-groups" title="Defining column groups" neutral
+```
+
+A column group can have the following properties:
+
+- `header` - what the group header shows: a value, or a function called with `{ columnGroup, horizontalLayoutPageIndex }`.
+- `columnGroup` - the id of the parent group - see <PropLink name="columnGroups.columnGroup" />.
+- `style` - a style object, or a function called with the same object as `header`, for the group header.
+
+See related <PropLink name="defaultColumnGroups" /> and <PropLink name="columnGroupVisibility" />.
+
+```tsx file="/docs/learn/columns/column-groups-example.demo.tsx" title="Column groups"
+```
+
+</Prop>
+
+<Prop name="columnGroups.columnGroup" type="string">
+
+> The id of the parent column group. Use it to nest a column group inside another one.
+
+Columns use the same name, <PropLink name="columns.columnGroup" />, to go into a group.
+
+```tsx file="/docs/learn/columns/column-grouping.snippet.tsx" region="defining-columns-with-groups" title="Columns and nested column groups" neutral
+```
 
 </Prop>
 
@@ -1359,6 +1474,16 @@ For configuring the column header height, see the <PropLink name="columnHeaderHe
 
 </Prop>
 
+<Prop name="columns.id" type="string">
+
+> The id of the column.
+
+For the columns in the <PropLink name="columns" /> prop, the id is the key of the column in the object. The column id is how other props refer to a column - for example <PropLink name="columnOrder" />, <PropLink name="columnSizing" /> and <PropLink name="columnPinning" /> - and it's the `id` of the computed column (see <TypeLink name="InfiniteTableComputedColumn" />).
+
+Generated group columns take their id from the `id` of the <PropLink name="groupColumn" /> or of the <DPropLink name="groupBy.column" />. Without one, the id is `"group-by-${field}"` for each group column, or `"group-by"` for the single group column.
+
+</Prop>
+
 <Prop name="columns.maxWidth" type="number">
 
 > Configures the maximum width for the column.
@@ -1459,6 +1584,19 @@ To understand how the rendering pipeline works, head over to the page on [Column
 
 </Prop>
 
+<Prop name="columns.renderHeaderSelectionCheckBox" type="boolean|(headerContext) => Renderable">
+
+> Renders the selection checkbox in the column header, when multiple row selection is used.
+
+Specify `true` to render the default checkbox, or a function to render a custom one. The function is called with the same object as the other functions in the [column header rendering pipeline](/docs/learn/columns/column-headers#column-header-rendering-pipeline).
+
+When it's not specified, the column header uses <PropLink name="columns.renderSelectionCheckBox" />, just like the rows.
+
+```tsx file="/docs/learn/columns/column-header-selection-checkbox-example.demo.tsx" title="Custom header checkbox selection for columns"
+```
+
+</Prop>
+
 <Prop name="columns.renderMenuIcon" type="boolean|(cellContext)=> ReactNode">
 
 > Allows customization of the context menu icon.
@@ -1509,6 +1647,22 @@ This example shows how you can use the default selection checkbox and decorate i
 </DemoDescription>
 
 ```tsx file="column-renderSelectionCheckBox-example.demo.tsx" title="Column with custom renderSelectionCheckBox"
+```
+
+</Prop>
+
+<Prop name="columns.renderSortIcon" type="(headerContext) => Renderable">
+
+> Customizes the sort icon of the column header.
+
+The function is called with the same object as the other functions in the [column header rendering pipeline](/docs/learn/columns/column-headers#column-header-rendering-pipeline), so it knows the sort state of the column - for example `columnSortInfo`.
+
+```tsx file="/docs/learn/columns/column-headers.snippet.tsx" region="customizing-the-column-sort-icon" title="Customizing the column sort icon" neutral
+```
+
+The result is passed to <PropLink name="columns.renderHeader" /> as `renderBag.sortIcon`.
+
+```tsx file="/docs/learn/columns/column-sort-icon-example.demo.tsx" title="Custom sort icon"
 ```
 
 </Prop>
@@ -2029,6 +2183,14 @@ See related <PropLink name="columnTypes.defaultWidth" />, <PropLink name="column
 
 </Prop>
 
+<Prop name="columnTypes.defaultHiddenWhenGroupedBy" type="'*'| true | keyof DATA_TYPE | { [keyof DATA_TYPE]: true }">
+
+> Controls when the columns of this type are hidden, while the rows are grouped.
+
+Takes the same values as <PropLink name="columns.defaultHiddenWhenGroupedBy" />, which overrides it for a column.
+
+</Prop>
+
 <Prop name="columnTypes.defaultSortable" type="boolean" >
 
 > Specifies whether columns of this type are sortable.
@@ -2036,6 +2198,14 @@ See related <PropLink name="columnTypes.defaultWidth" />, <PropLink name="column
 This prop overrides the component-level <PropLink name="columnDefaultSortable" />.
 
 This prop is overriden by <PropLink name="columns.defaultSortable" /> and <PropLink name="sortable" />.
+
+</Prop>
+
+<Prop name="columnTypes.header" type="Renderable|(headerContext) => Renderable">
+
+> The header of the columns of this type. Overridden by the column's own <PropLink name="columns.header" />.
+
+Takes the same values as <PropLink name="columns.header" />.
 
 </Prop>
 
@@ -2114,6 +2284,27 @@ See related <PropLink name="columnTypes.maxWidth" /> and <PropLink name="columns
 
 </Prop>
 
+<Prop name="columnVisibility" type="Record<string, false>">
+
+> Controls which columns are hidden. This is a controlled prop - for the uncontrolled version use `defaultColumnVisibility`.
+
+The keys are column ids, and a column is hidden when its value is `false`. Columns that are not in the object are visible.
+
+```ts file="infinite-table-props.snippet.tsx" region="columnvisibility" neutral
+```
+
+When the visibility changes from the grid - for example from the column menu - `onColumnVisibilityChange(columnVisibility)` is called. With the controlled prop, update the value from there.
+
+To change the visibility from code, use `api.setVisibilityForColumn(columnId, visible)` or `api.setColumnVisibility(columnVisibility)`.
+
+<Note>
+
+A column that's not in <PropLink name="columnOrder" /> isn't shown, whatever its visibility. A column that's in the column order is shown unless `columnVisibility` hides it.
+
+</Note>
+
+</Prop>
+
 <Prop name="defaultActiveCellIndex" type="[number,number]">
 
 > Specifies the active cell for keyboard navigation. This is an uncontrolled prop. See the [Keyboard Navigation](/docs/learn/keyboard-navigation/navigating-cells) page for more details.
@@ -2132,14 +2323,6 @@ This example starts with cell `[2,0]` already active.
 
 </Prop>
 
-<Prop name="columnsTypes.sortable" type="boolean">
-
-> Specifies the sorting behavior for columns of this type.
-
-Overrides the global <PropLink name="sortable" /> prop, but is overriden by the column's own <PropLink name="columns.defaultSortable" /> property.
-
-</Prop>
-
 <Prop name="defaultActiveRowIndex" type="number">
 
 > Specifies the active row for keyboard navigation. This is an uncontrolled prop. See the [Keyboard Navigation](/docs/learn/keyboard-navigation/navigating-rows) page for more details.
@@ -2155,6 +2338,12 @@ This example starts with row at index `2` already active.
 
 ```tsx file="/docs/learn/keyboard-navigation/navigating-rows-uncontrolled-example.demo.tsx" title="Uncontrolled keyboard navigation for rows"
 ```
+
+</Prop>
+
+<Prop name="defaultColumnGroups" type="Record<string, {header, columnGroup, style}>">
+
+> Uncontrolled version of <PropLink name="columnGroups" />.
 
 </Prop>
 
@@ -2732,6 +2921,26 @@ See related <PropLink name="onEditRejected" /> callback prop.
 
 </Prop>
 
+<Prop name="onEditCancelled" type="({ value, initialValue, column, rowInfo, ... }) => void">
+
+> Callback prop called when an edit is cancelled - the user pressed `Escape` in the cell editor.
+
+Has the same signature as <PropLink name="onEditAccepted" />.
+
+</Prop>
+
+<Prop name="onEditPersistError" type="({ value, initialValue, column, rowInfo, error, ... }) => void">
+
+> Callback prop called when persisting an edit fails.
+
+An edit fails to persist when <PropLink name="persistEdit" /> returns an `Error`, or a `Promise` that rejects or resolves to an `Error`.
+
+Has the same signature as <PropLink name="onEditAccepted" />, plus an `error` property with the error.
+
+See related <PropLink name="onEditPersistSuccess" />.
+
+</Prop>
+
 <Prop name="onEditPersistSuccess" type="({value, initialValue, column, rowInfo, ...})=>void">
 
 > Callback prop called when an edit is persisted successfully
@@ -2868,6 +3077,14 @@ If you want to scroll to the top of the table, you can use the <PropLink name="s
 
 </Prop>
 
+<Prop name="onScrollToTop" type="()=>void">
+
+> Triggered when the user has scrolled to the top of the component. Also see <PropLink name="onScrollToBottom" /> and <PropLink name="onScrollStop" />.
+
+Like <PropLink name="onScrollToBottom" />, it's called when the scrolling stops (see <PropLink name="scrollStopDelay" />).
+
+</Prop>
+
 <Prop name="onViewportReservedWidthChange" type="(reserved: number) => void">
 
 > Callback to be notified of changes to <PropLink name="viewportReservedWidth" />
@@ -2911,6 +3128,31 @@ This function can be synchronous or asynchronous. For synchronous persisting, re
 For asynchronous persisting, you have to return a `Promise`. If the persisting fails, resolve the promise with an `Error` object or reject the promise. If the persisting succeeded, resolve the promise with any non-error value.
 
 </Note>
+
+</Prop>
+
+<Prop name="pivotColumn" type="Partial<InfiniteTableColumn<T>>|({column, groupBy, pivotBy}) => InfiniteTableColumn<T>">
+
+> Configures every column generated for pivoting - the value columns and the total columns.
+
+The object has the same shape as a column in <PropLink name="columns" />, and it overrides the properties a pivot column inherits.
+
+```tsx file="/docs/learn/grouping-and-pivoting/pivoting/customizing-pivot-columns.snippet.tsx" region="global-the-pivotcolumn-prop" title="Configuring every pivot column"
+```
+
+As a function, it's called with the generated column (and the current `groupBy` and `pivotBy`), and returns the column configuration:
+
+```tsx file="/docs/learn/grouping-and-pivoting/pivoting/customizing-pivot-columns.snippet.tsx" region="pivot-column-function" title="A pivot column function"
+```
+
+<Note>
+
+The configuration for the columns of one pivot field goes in <DPropLink name="pivotBy.column" />, and for the columns of one aggregation, in <DPropLink name="aggregationReducers.pivotColumn" />. `pivotColumn` is applied last. See [customizing pivot columns](/docs/learn/grouping-and-pivoting/pivoting/customizing-pivot-columns).
+
+</Note>
+
+```tsx file="/docs/learn/grouping-and-pivoting/pivoting/pivoting-customize-column-example.demo.tsx" title="Pivoting with customized pivot column"
+```
 
 </Prop>
 
@@ -3053,6 +3295,19 @@ In the example below, we applied `bg-orange-800!` (notice the Tailwind important
 The `rowClassName` prop can be either a string or a function that returns a string.
 
 When used as a function, it's called with a param of type <TypeLink name="InfiniteTableStylingFnParams" />, just like the <PropLink name="rowStyle" /> function.
+
+</Prop>
+
+<Prop name="rowProps" type="HTMLProps|(params:InfiniteTableStylingFnParams) => HTMLProps">
+
+> Extra DOM properties for the row elements - an object, or a function that returns one for each row.
+
+The function is called with the same object as <PropLink name="rowStyle" /> and <PropLink name="rowClassName" /> - see <TypeLink name="InfiniteTableStylingFnParams" />.
+
+```ts file="infinite-table-props.snippet.tsx" region="rowprops" neutral
+```
+
+For styling the rows, use <PropLink name="rowStyle" /> and <PropLink name="rowClassName" /> instead.
 
 </Prop>
 

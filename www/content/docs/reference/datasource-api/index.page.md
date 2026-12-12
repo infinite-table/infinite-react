@@ -173,15 +173,6 @@ For adding at the beginning of the data source, see the <DApiLink name="insertDa
 
 </Prop>
 
-<Prop name="getDataByNodePath" type="(nodePath: NodePath) => DATA_TYPE | null">
-
-> Retrieves the data object for the specified node path.
-
-```tsx file="tree-getDataByNodePath-example.demo.tsx" title="Retrieving data by node path"
-```
-
-</Prop>
-
 <Prop name="getDataByPrimaryKey" type="(primaryKey: string | number) => DATA_TYPE | null">
 
 > Retrieves the data object for the specified primary key.
@@ -219,6 +210,18 @@ The index needs to be of an existing row, after all filtering is applied. If you
 
 </Prop>
 
+
+<Prop name="getDataByIndex" type="(index: number) => DATA_TYPE | null">
+
+> Retrieves the data object of the row at the specified index. If there's no row at that index, returns `null`. See related <DApiLink name="getRowInfoByIndex" />.
+
+<Note>
+
+The index is the index of the row in the grid, after filtering, sorting and grouping are applied - the same as `rowInfo.indexInAll`.
+
+</Note>
+
+</Prop>
 
 <Prop name="getDataByNodePath" type="(nodePath: any[]) => DATA_TYPE | null">
 

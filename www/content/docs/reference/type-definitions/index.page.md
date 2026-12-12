@@ -310,6 +310,26 @@ Valid types for this prop are:
 
 </Prop>
 
+<Prop name="DataSourceApi" generic>
+
+> The API of the `<DataSource />` component - for reading the data and the rows, and for changing the data.
+
+You get a reference to it from the <DPropLink name="onReady" /> callback of the `DataSource`, from the <PropLink name="onReady" /> callback of the `InfiniteTable` (as `dataSourceApi`, next to the [InfiniteTable API](/docs/reference/api)), and in the params of many callbacks and render functions.
+
+See the [DataSource API reference](/docs/reference/datasource-api) for its methods.
+
+</Prop>
+
+<Prop name="InfiniteTableColumn" generic>
+
+> A column definition - the type of the values in the <PropLink name="columns" /> prop.
+
+See the `columns.*` entries of the [InfiniteTable props](/docs/reference/infinite-table-props) for its properties - for example <PropLink name="columns.field" />, <PropLink name="columns.header" /> and <PropLink name="columns.valueGetter" />.
+
+At runtime, the grid works with <TypeLink name="InfiniteTableComputedColumn" code={false}>computed columns</TypeLink>, which add computed information to the definition.
+
+</Prop>
+
 <Prop name="InfiniteTableComputedColumn" generic>
 
 > This represents an enhanced column definition for a column. A computed column is basically a column with more information computed at runtime, based on everything Infinite Table can aggregate about it.
