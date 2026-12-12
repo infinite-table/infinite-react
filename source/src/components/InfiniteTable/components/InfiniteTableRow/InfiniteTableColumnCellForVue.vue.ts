@@ -504,33 +504,31 @@ export const InfiniteTableColumnCell = defineComponent({
 
         if (rowInfo.isTreeNode) {
           const { isParentNode } = rowInfo;
-          let fn: Function | boolean | undefined = undefined;
 
           const renderForNodeOrLeaf = isParentNode
             ? renderFunctions.renderTreeIconForParentNode
             : renderFunctions.renderTreeIconForLeafNode;
 
+          const { renderTreeIcon } = renderFunctions;
+
           // the renderer for this kind of node first; then renderTreeIcon: a
           // function for every node, `true` for the default icon on parents
-          fn =
+          const fn: Function | undefined =
             renderForNodeOrLeaf ||
-            (typeof renderFunctions.renderTreeIcon === 'function'
-              ? renderFunctions.renderTreeIcon
-              : isParentNode && renderFunctions.renderTreeIcon === true
+            (typeof renderTreeIcon === 'function'
+              ? renderTreeIcon
+              : isParentNode && renderTreeIcon === true
               ? defaultRenderTreeIcon
               : undefined);
 
-          if (fn === true) {
-            fn = defaultRenderTreeIcon;
-          } else if (fn) {
+          if (fn) {
+            // the default icon is in the render bag, for a custom renderer
             renderParam.renderBag.treeIcon = renderCellHook(
               defaultRenderTreeIcon as Function,
               renderParam,
             ) as any;
-          }
 
-          if (fn) {
-            renderParam.renderBag.treeIcon = renderCellHook(fn as Function, {
+            renderParam.renderBag.treeIcon = renderCellHook(fn, {
               ...renderParam,
               renderBag: { ...renderParam.renderBag },
             }) as any;
