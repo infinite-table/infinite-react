@@ -142,7 +142,7 @@ If the component has <DPropLink name="sortInfo" code={false}>sorting</DPropLink>
 
 </Note>
 
-This method batches data updates and waits for a request animation frame until it persists the data to the `DataSource`. This means you can execute multiple calls to `addData` (or <DPropLink name="updateData"/>, <DPropLink name="removeData"/>, <DPropLink name="insertData"/>) in the same frame and they will be batched and persisted together.
+This method batches data updates and waits for a request animation frame until it persists the data to the `DataSource`. This means you can execute multiple calls to `addData` (or <DApiLink name="updateData"/>, <DApiLink name="removeData"/>, <DApiLink name="insertData"/>) in the same frame and they will be batched and persisted together.
 
 The return value is a `Promise` that resolves when the data has been added. When multiple `addData` (and friends) calls are executed in the same frame, the result of those calls is a reference to the same promise.
 
@@ -170,15 +170,6 @@ See related <DApiLink name="addData" /> method.
 For adding at the beginning of the data source, see the <DApiLink name="insertDataArray" /> method.
 
 <DPropLink name="onDataMutations" /> allows you to listen to data mutations.
-
-</Prop>
-
-<Prop name="getDataByNodePath" type="(nodePath: NodePath) => DATA_TYPE | null">
-
-> Retrieves the data object for the specified node path.
-
-```tsx file="tree-getDataByNodePath-example.demo.tsx" title="Retrieving data by node path"
-```
 
 </Prop>
 
@@ -219,6 +210,18 @@ The index needs to be of an existing row, after all filtering is applied. If you
 
 </Prop>
 
+
+<Prop name="getDataByIndex" type="(index: number) => DATA_TYPE | null">
+
+> Retrieves the data object of the row at the specified index. If there's no row at that index, returns `null`. See related <DApiLink name="getRowInfoByIndex" />.
+
+<Note>
+
+The index is the index of the row in the grid, after filtering, sorting and grouping are applied - the same as `rowInfo.indexInAll`.
+
+</Note>
+
+</Prop>
 
 <Prop name="getDataByNodePath" type="(nodePath: any[]) => DATA_TYPE | null">
 
@@ -386,7 +389,7 @@ If no `timeout` is specified, it will default to `1000`ms.
 
 <Note>
 
-If the primary keys in your `<TreeDataSource />` are unique globally (not just within the same node), you can still use the <DPropLink name="updateData" /> method.
+If the primary keys in your `<TreeDataSource />` are unique globally (not just within the same node), you can still use the <DApiLink name="updateData" /> method.
 
 </Note>
 
@@ -413,7 +416,7 @@ When `waitForNode` is used, if the node does not exist yet, it will wait for the
 
 <Note>
 
-If the primary keys in your `<TreeDataSource />` are unique globally (not just within the same node), you can still use the <DPropLink name="removeDataByPrimaryKey" /> method.
+If the primary keys in your `<TreeDataSource />` are unique globally (not just within the same node), you can still use the <DApiLink name="removeDataByPrimaryKey" /> method.
 
 </Note>
 

@@ -17,7 +17,7 @@ See the [Infinite Table Row Detail API page](/docs/reference/row-detail-api) for
 
 > Clears the sorting for the current column.
 
-See related <PropLink name="setSort" /> prop.
+See related <ColumnApiLink name="setSort" /> prop.
 
 Calling this will trigger <DPropLink name="onSortInfoChange" />
 
@@ -27,7 +27,7 @@ Calling this will trigger <DPropLink name="onSortInfoChange" />
 
 > Hides the column context menu, if visible.
 
-For showing the menu, see <PropLink name="showContextMenu"/>. To toggle the menu, see <PropLink name="toggleContextMenu"/>.
+For showing the menu, see <ColumnApiLink name="showContextMenu"/>. To toggle the menu, see <ColumnApiLink name="toggleContextMenu"/>.
 
 </Prop>
 
@@ -35,7 +35,7 @@ For showing the menu, see <PropLink name="showContextMenu"/>. To toggle the menu
 
 > Sets the sort direction for the current column.
 
-To clear the sort, pass `null` as the argument. See related <PropLink name="clearSort"/>
+To clear the sort, pass `null` as the argument. See related <ColumnApiLink name="clearSort"/>
 
 Calling this will trigger <DPropLink name="onSortInfoChange" />.
 
@@ -59,7 +59,7 @@ The `options` is optional and can have the `multiSortBehavior` property, which c
 
 </Note>
 
-See related <ColumnApiLink name="setSort" /> and <ColumnApiLink name="getSortingForColumn" />.
+See related <ColumnApiLink name="setSort" /> and <ApiLink name="getSortingForColumn" />.
 
 </Prop>
 
@@ -87,7 +87,7 @@ The return value is:
 - `-1` for descending
 - `null` for no sorting.
 
-See related <ColumnApiLink name="toggleSortingForColumn" /> and <ColumnApiLink name="setSortingForColumn" />.
+See related <ApiLink name="toggleSortingForColumn" /> and <ApiLink name="setSortingForColumn" />.
 
 </Prop>
 
@@ -111,7 +111,7 @@ See related <PropLink name="columnDefaultSortable" />, <PropLink name="columns.d
 
 > Shows the column context menu, if not already visible.
 
-For hiding the menu, see <PropLink name="hideContextMenu"/>. To toggle the menu, see <PropLink name="toggleContextMenu"/>.
+For hiding the menu, see <ColumnApiLink name="hideContextMenu"/>. To toggle the menu, see <ColumnApiLink name="toggleContextMenu"/>.
 
 </Prop>
 
@@ -119,7 +119,7 @@ For hiding the menu, see <PropLink name="hideContextMenu"/>. To toggle the menu,
 
 > Toggles the column context menu.
 
-For showing the menu, see <PropLink name="showContextMenu"/>. For hiding the menu, see <PropLink name="hideContextMenu"/>.
+For showing the menu, see <ColumnApiLink name="showContextMenu"/>. For hiding the menu, see <ColumnApiLink name="hideContextMenu"/>.
 
 <DemoDescription>
 

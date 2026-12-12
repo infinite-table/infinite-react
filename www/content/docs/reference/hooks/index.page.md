@@ -63,7 +63,7 @@ Any component nested inside the `<DataSource />` can access the underlying data.
 
 <Prop name="useInfiniteColumnCell" returnTypeLink="InfiniteColumnEditorContextType">
 
-> Use it inside the <PropLink name="columns.render" /> or <PropLink name="column.components.ColumnCell" /> (or <PropLink name="columns.renderValue" code={false}>other</PropLink> rendering functions) to retrieve information about the cell that is being rendered.
+> Use it inside the <PropLink name="columns.render" /> or <PropLink name="columns.components.ColumnCell" /> (or <PropLink name="columns.renderValue" code={false}>other</PropLink> rendering functions) to retrieve information about the cell that is being rendered.
 
 ```ts file="index.snippet.tsx" region="useinfinitecolumncell"
 ```
@@ -139,7 +139,7 @@ The checkbox has indeterminate state, which will match all values in the data so
 
 <Prop name="useInfiniteHeaderCell" >
 
-> Used inside <PropLink name="columns.header" /> or <PropLink name="column.components.HeaderCell" />
+> Used inside <PropLink name="columns.header" /> or <PropLink name="columns.components.HeaderCell" />
 
 ```ts file="index.snippet.tsx" region="useinfiniteheadercell"
 ```

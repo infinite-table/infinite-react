@@ -42,7 +42,7 @@ All the render props exposed for the rendering pipeline of the column header are
 
 </Note>
 
-Having the <PropLink name="column.header" code={false}>column header</PropLink> as a function and having access to the state of the column and of the table allows you to create very dynamic column headers that accurately reflect column state.
+Having the <PropLink name="columns.header" code={false}>column header</PropLink> as a function and having access to the state of the column and of the table allows you to create very dynamic column headers that accurately reflect column state.
 
 ## Column Header Rendering Pipeline
 

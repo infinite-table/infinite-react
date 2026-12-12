@@ -81,6 +81,22 @@ export function pivotByColumnFunction() {
   return pivotBy;
 }
 
+export function pivotByColumnGroupFunction() {
+  //#region pivot-by-column-group-function
+  const pivotBy: DataSourcePivotBy<Developer>[] = [
+    { field: 'country' },
+    {
+      field: 'canDesign',
+      columnGroup: ({ columnGroup }) => ({
+        ...columnGroup,
+        header: columnGroup.pivotGroupKey === 'yes' ? 'Designer' : 'Non-designer',
+      }),
+    },
+  ];
+  //#endregion
+  return pivotBy;
+}
+
 export function aggregationPivotColumn() {
   //#region per-aggregation-aggregationreducers-pivotcolumn
   const aggregationReducers: DataSourceProps<Developer>['aggregationReducers'] = {

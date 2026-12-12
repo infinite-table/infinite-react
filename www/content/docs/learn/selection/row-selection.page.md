@@ -26,7 +26,7 @@ Row selection is defined on the `DataSource` component, so that's where you spec
 
 <Note>
 
-You can explicitly specify the <DPropLink name="selectionMode" /> as `"single-row"` or `"multi-row"` (or `false`) but it will generally be derived from the value of your <DPropLink name="rowSelection" />/<PropLink name="defaultRowSelection" /> prop.
+You can explicitly specify the <DPropLink name="selectionMode" /> as `"single-row"` or `"multi-row"` (or `false`) but it will generally be derived from the value of your <DPropLink name="rowSelection" />/<DPropLink name="defaultRowSelection" /> prop.
 
 </Note>
 
@@ -64,13 +64,13 @@ Both `cell` and `row` <PropLink name="keyboardNavigation" /> are available and y
 
 <FrameworkContent not="angular">
 
-Row selection can be used as a <DPropLink name="rowSelection" code={false}>controlled</DPropLink> or <PropLink name="defaultRowSelection" code={false}>uncontrolled</PropLink> property. For the controlled version, make sure you also define your <DPropLink name="onRowSelectionChange" /> callback prop to update the selection.
+Row selection can be used as a <DPropLink name="rowSelection" code={false}>controlled</DPropLink> or <DPropLink name="defaultRowSelection" code={false}>uncontrolled</DPropLink> property. For the controlled version, make sure you also define your <DPropLink name="onRowSelectionChange" /> callback prop to update the selection.
 
 </FrameworkContent>
 
 <FrameworkContent framework="angular">
 
-Row selection can be used as a <DPropLink name="rowSelection" code={false}>controlled</DPropLink> or <PropLink name="defaultRowSelection" code={false}>uncontrolled</PropLink> property. The controlled <DPropLink name="rowSelection" /> is a model: bind it two-way to a signal, and the grid writes the selection the user makes back to your signal. To react to the change, use the <DPropLink name="onRowSelectionChange" /> output.
+Row selection can be used as a <DPropLink name="rowSelection" code={false}>controlled</DPropLink> or <DPropLink name="defaultRowSelection" code={false}>uncontrolled</DPropLink> property. The controlled <DPropLink name="rowSelection" /> is a model: bind it two-way to a signal, and the grid writes the selection the user makes back to your signal. To react to the change, use the <DPropLink name="onRowSelectionChange" /> output.
 
 </FrameworkContent>
 

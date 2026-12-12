@@ -58,7 +58,7 @@ In addition, the `filterDelay` property is set to `0` for instant feedback.
 
 <Note>
 
-If you still want filtering to be enabled with the default functionality of using the <DPropLink name="filterValue" /> (or uncontrolled <DPropLink name="defaultFilterValue" />), but want to hide the column filter editors, you can set the <DPropLink name="showColumnFilters">showColumnFilters</DPropLink> property to `false`.
+If you still want filtering to be enabled with the default functionality of using the <DPropLink name="filterValue" /> (or uncontrolled <DPropLink name="defaultFilterValue" />), but want to hide the column filter editors, you can set the <PropLink name="showColumnFilters">showColumnFilters</PropLink> property to `false`.
 
 </Note>
 

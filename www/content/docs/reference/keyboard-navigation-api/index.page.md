@@ -60,7 +60,7 @@ If you are using controlled <PropLink name="activeCellIndex" /> make sure you up
 
 <Note>
 
-If you are using controlled <PropLink name="activeRow" />, make sure you update the values by using the <PropLink name="onActiveRowIndexChange" /> callback prop.
+If you are using controlled <PropLink name="activeRowIndex" />, make sure you update the values by using the <PropLink name="onActiveRowIndexChange" /> callback prop.
 
 </Note>
 

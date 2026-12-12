@@ -3,8 +3,11 @@
 import * as React from 'react';
 import { useMemo, useCallback, useRef } from 'react';
 import {
+  InfiniteTablePropColumnPinning,
+  InfiniteTablePropColumnVisibility,
   InfiniteTablePropColumns,
   InfiniteTablePropGetCellContextMenuItems,
+  InfiniteTableProps,
   InfiniteTablePropRowStyle,
   InfiniteTableRowInfo,
   TableRenderRange,
@@ -281,6 +284,28 @@ const rowStyle: InfiniteTablePropRowStyle<Employee> = ({
 };
 //#endregion
 
+//#region columnvisibility
+// the city and the country columns are hidden, the others are visible
+const columnVisibility: InfiniteTablePropColumnVisibility = {
+  city: false,
+  country: false,
+};
+//#endregion
+
+//#region columnpinning
+const columnPinning: InfiniteTablePropColumnPinning = {
+  id: 'start',
+  firstName: 'start',
+  city: 'end',
+};
+//#endregion
+
+//#region rowprops
+const rowProps: InfiniteTableProps<Developer>['rowProps'] = ({ rowInfo }) => ({
+  title: `Row ${rowInfo.indexInAll + 1}`,
+});
+//#endregion
+
 export {
   CustomComponent,
   ExampleCellComponent,
@@ -289,4 +314,7 @@ export {
   keyboardShortcuts,
   App,
   rowStyle,
+  columnVisibility,
+  columnPinning,
+  rowProps,
 };

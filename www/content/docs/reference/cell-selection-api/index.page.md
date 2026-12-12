@@ -66,6 +66,12 @@ This allows you to retrieve the values from the selected cells, by using a mappi
 
 </Prop>
 
+<Prop name="deselectColumn" type="(colId: string)=> void">
+
+> Deselects all cells in the specified column. See related <CellApiLink name="selectColumn" />.
+
+</Prop>
+
 <Prop name="selectCell" type="({ rowIndex/rowId, colIndex/colId, clear?: boolean}) => void">
 
 > Selects the specified cell.
