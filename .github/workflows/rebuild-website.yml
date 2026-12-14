@@ -58,7 +58,6 @@ jobs:
       # the site of an older major: the build and the deploy (www/scripts/docs-version.cjs)
       DOCS_ARCHIVED_MAJOR: ${{ needs.docs-version.outputs.archived-major }}
       NEXT_PUBLIC_BASE_URL: https://data.infinite-table.com
-      GITHUB_PAT: ${{ secrets.DEPLOY_GITHUB_TOKEN }}
       READ_GITHUB_ISSUES_TOKEN: ${{ secrets.READ_GITHUB_ISSUES_TOKEN }}
       NEXT_PUBLIC_INFINITE_LICENSE_KEY: ${{ secrets.NEXT_PUBLIC_INFINITE_LICENSE_KEY }}
       NEXT_PUBLIC_INFINITE_ALLOW_CANARY_IN_DOCS: ${{ secrets.NEXT_PUBLIC_INFINITE_ALLOW_CANARY_IN_DOCS }}
