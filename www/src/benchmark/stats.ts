@@ -207,8 +207,12 @@ export function createBenchmarkStats<
   function summarize(size: string, scenario: string): MetricSummary<G>[] {
     const result = benchmark.sizes[size].results[scenario];
     return result.metrics.map((metric) => {
+      // a grid that can't do one of the steps of a scenario (its samples
+      // don't have the metric) has no value for it
       const samples = (grid: G) =>
-        (result.samples[grid] ?? []).map((s) => s[metric.key]);
+        (result.samples[grid] ?? [])
+          .map((s) => s[metric.key])
+          .filter((v) => v !== undefined);
       const values: MetricSummary<G>['values'] = {};
       for (const grid of grids) {
         const v = samples(grid.id);
@@ -256,6 +260,13 @@ export function createBenchmarkStats<
     return found;
   }
 
+  /** false for a metric that was added after the run */
+  function hasMetric(size: string, scenario: string, key: string) {
+    return !!benchmark.sizes[size]?.results[scenario]?.metrics.some(
+      (m) => m.key === key,
+    );
+  }
+
   /** the grids that have samples in a scenario */
   function gridsOf(size: string, scenario: string) {
     const { samples } = benchmark.sizes[size].results[scenario];
@@ -279,6 +290,7 @@ export function createBenchmarkStats<
     otherGrids,
     summarize,
     metric,
+    hasMetric,
     gridsOf,
     memoryKey,
     /** every set of versions measured so far, oldest first */
