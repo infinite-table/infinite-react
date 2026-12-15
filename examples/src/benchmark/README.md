@@ -58,6 +58,9 @@ report handle any of the four grids.
     (aria-live regions ignored). We don't use js-framework-benchmark's "last
     rAF/timer" rule, because grids schedule debounce timers that do no visible
     work.
+- **Sorting** (`sort-string`, `sort-number`): three clicks on a column header -
+  ascending (cold), descending, and back to unsorted. The third one is
+  measured to the frame with every visible row back in the order of the data.
 - **Scrolling uses real input**: `Input.synthesizeScrollGesture` (Chrome's
   input pipeline, threaded scrolling), the same gesture for both grids.
   - frame outcomes from the compositor's `PipelineReporter` trace events:

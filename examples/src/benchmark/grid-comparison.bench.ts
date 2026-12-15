@@ -490,27 +490,36 @@ const mountScenario: Scenario = {
   },
 };
 
+/** the three clicks of the sort scenarios, in order */
+const SORT_CLICKS = [
+  { name: 'asc', dir: 1 },
+  { name: 'desc', dir: -1 },
+  { name: 'unsort', dir: 0 },
+] as const;
+
 function sortScenario(field: 'code' | 'salary', kind: string): Scenario {
   return {
     id: `sort-${kind}`,
     description:
-      `Click the "${field}" column header (${kind} column, unique-ish values) - first click sorts ascending (cold), second click descending. ` +
-      'Measured from pointerdown to the end of the first frame committed with all visible rows sorted (and each row consistent: its cells belong to the same data row).',
+      `Click the "${field}" column header (${kind} column, unique-ish values) three times - the first click sorts ascending (cold), the second one descending, and the third one removes the sort. ` +
+      'Measured from pointerdown to the end of the first frame committed with all visible rows sorted - or, for the third click, back in the order of the data (and each row consistent: its cells belong to the same data row).',
     metrics: [
       ms('ascVisibleMs', 'Ascending: click to sorted rows painted'),
       ms('ascSettledMs', 'Ascending: click to settled'),
       ms('descVisibleMs', 'Descending: click to sorted rows painted'),
       ms('descSettledMs', 'Descending: click to settled'),
+      ms('unsortVisibleMs', 'Unsort: click to unsorted rows painted'),
+      ms('unsortSettledMs', 'Unsort: click to settled'),
       ms('ascScriptMs', 'Ascending: main thread scripting'),
       ms('descScriptMs', 'Descending: main thread scripting'),
+      ms('unsortScriptMs', 'Unsort: main thread scripting'),
     ],
     async run(ctx) {
       const { page, cdp } = ctx;
       await mountAndSettle(ctx);
       const res: Record<string, number> = {};
 
-      for (const dir of [1, -1] as const) {
-        const name = dir === 1 ? 'asc' : 'desc';
+      for (const { name, dir } of SORT_CLICKS) {
         const label = `sort-${name}`;
         const expected = await page.evaluate(
           ([field, dir]) =>

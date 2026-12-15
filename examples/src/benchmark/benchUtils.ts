@@ -719,8 +719,12 @@ function compare(
  */
 export function summarize(result: ScenarioResult) {
   return result.metrics.map((metric) => {
+    // a grid that can't do one of the steps of a scenario (its samples don't
+    // have the metric) has no stats for it, like one without samples
     const values = (grid: GridName) =>
-      (result.samples[grid] ?? []).map((s) => s[metric.key]);
+      (result.samples[grid] ?? [])
+        .map((s) => s[metric.key])
+        .filter((v) => v !== undefined);
     const grids: Partial<Record<GridName, GridStats>> = {};
     for (const grid of GRID_NAMES) {
       const v = values(grid);
