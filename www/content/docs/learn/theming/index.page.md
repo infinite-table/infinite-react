@@ -83,39 +83,6 @@ Splitting each theme into a dedicated CSS file helps reduce the bundle size for 
 
 </Note>
 
-## Applying a theme
-
-The following themes are currently available:
-
- - `default` - applied by default, no special configuration needed. It's included in the root CSS you need to import from `@infinite-table/infinite-react/index.css`
- - `balsam`
- - `minimalist`
- - `ocean`
- - `terminal`
- - `sheet`
- - `paper`
- - `shadcn` - for this theme to correctly show up, make sure the shadcn CSS vars are available on page - see [shadcn theming](https://ui.shadcn.com/docs/theming) for details
-
-
-To apply a theme (except the default one), you have to set the className `"infinite-theme-name--THEME_NAME"` to any parent element of the `<InfiniteTable />` component (or even on the component itself).
-
-You will want to apply the theme name and theme mode classNames to the same element, so you'll end up with a className like `"infinite-theme-name--minimalist infinite-theme-mode--dark"`.
-
-```tsx file="index.snippet.tsx" region="applying-the-minimalist-theme-with-dark-mode" title="Applying the minimalist theme with dark mode explicitly"
-```
-
-
-
-<DemoDescription>
-
-Example configured with `minimalist` theme and `dark` mode by default.
-
-</DemoDescription>
-
-```tsx file="theme-switching-minimalist-theme-default-example.demo.tsx" title="Theme switching demo - defaults to minimalist theme in dark mode"
-```
-
-
 ## Theme mode - light or dark
 
 Without an explicit mode className, `<InfiniteTable />` automatically adapts to light or dark mode using CSS [`light-dark()`](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/light-dark) and [`color-scheme`](https://developer.mozilla.org/en-US/docs/Web/CSS/color-scheme) — following your site's `color-scheme`, common host dark/light selectors, or the user's OS [preferred color scheme](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme).
@@ -184,6 +151,38 @@ If you need to support older browsers without `light-dark()`, or prefer separate
 .infinite-theme-mode--dark {
   --infinite-background: #111317;
 }
+```
+
+## Applying a theme
+
+The following themes are currently available:
+
+ - `default` - applied by default, no special configuration needed. It's included in the root CSS you need to import from `@infinite-table/infinite-react/index.css`
+ - `balsam`
+ - `minimalist`
+ - `ocean`
+ - `terminal`
+ - `sheet`
+ - `paper`
+ - `shadcn` - for this theme to correctly show up, make sure the shadcn CSS vars are available on page - see [shadcn theming](https://ui.shadcn.com/docs/theming) for details
+
+
+To apply a theme (except the default one), you have to set the className `"infinite-theme-name--THEME_NAME"` to any parent element of the `<InfiniteTable />` component (or even on the component itself).
+
+Named themes automatically inherit light or dark mode from your site's `color-scheme` or the OS preference, so a mode className is optional. If you want to force light or dark mode explicitly, put both classNames on the same element — for example, `"infinite-theme-name--minimalist infinite-theme-mode--dark"`.
+
+```tsx file="index.snippet.tsx" region="applying-the-minimalist-theme-with-dark-mode" title="Applying the minimalist theme with dark mode explicitly"
+```
+
+
+
+<DemoDescription>
+
+Example configured with `minimalist` theme and `dark` mode by default.
+
+</DemoDescription>
+
+```tsx file="theme-switching-minimalist-theme-default-example.demo.tsx" title="Theme switching demo - defaults to minimalist theme in dark mode"
 ```
 
 ## Density
