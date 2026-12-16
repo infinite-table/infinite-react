@@ -1,28 +1,91 @@
 import { globalStyle } from '@vanilla-extract/css';
 
+import {
+  combineLightDarkVars,
+  HOST_DARK_SELECTORS,
+  HOST_LIGHT_SELECTORS,
+  SUPPORTS_LIGHT_DARK,
+  SUPPORTS_NOT_LIGHT_DARK,
+} from './combineLightDarkVars';
 import { LightVars as LightTheme } from './vars-default-light.css';
 import { DarkVars as DarkTheme } from './vars-default-dark.css';
 import { defineTheme } from './defineTheme.css';
 import { getThemeModeCls } from './getThemeGlobalSelectors';
 
+const lightModeCls = getThemeModeCls('light');
+const darkModeCls = getThemeModeCls('dark');
+
+const adaptiveDefaultVars = combineLightDarkVars(
+  LightTheme as Record<string, string | number>,
+  DarkTheme as Record<string, string | number>,
+);
+
+// Base light tokens on `:root` (inside `@layer infinite-table`).
 globalStyle(':root', {
   //@ts-ignore
   vars: LightTheme,
-  '@media': {
-    '(prefers-color-scheme: dark)': {
-      vars: DarkTheme,
+});
+
+// Modern browsers: declare `color-scheme: light dark` at (0, 0, 0) specificity
+// inside `@layer infinite-table` so any host `color-scheme` wins automatically,
+// and use `light-dark()` tokens so the grid follows OS preference, host
+// `color-scheme`, or scoped containers with zero extra classes or JS.
+globalStyle(':where(:root)', {
+  '@supports': {
+    [SUPPORTS_LIGHT_DARK]: {
+      colorScheme: 'light dark',
     },
   },
 });
 
-// make sure if the light mode is set, it gets applied, even if the theme is not set
-globalStyle(`.${getThemeModeCls('light')}, .${getThemeModeCls('light')}:root`, {
+globalStyle(':root', {
+  '@supports': {
+    [SUPPORTS_LIGHT_DARK]: {
+      vars: adaptiveDefaultVars,
+    },
+  },
+});
+
+// Older browsers (without `light-dark()`): fall back to OS
+// `prefers-color-scheme: dark` and common host dark selectors on `:root`.
+globalStyle(
+  `:root:where(:not(.${lightModeCls}, ${HOST_LIGHT_SELECTORS.join(', ')}))`,
+  {
+    '@supports': {
+      [SUPPORTS_NOT_LIGHT_DARK]: {
+        '@media': {
+          '(prefers-color-scheme: dark)': {
+            colorScheme: 'dark',
+            vars: DarkTheme,
+          },
+        },
+      },
+    },
+  },
+);
+
+globalStyle(
+  `:root:where(:is(${HOST_DARK_SELECTORS.join(', ')}):not(.${lightModeCls}))`,
+  {
+    '@supports': {
+      [SUPPORTS_NOT_LIGHT_DARK]: {
+        colorScheme: 'dark',
+        vars: DarkTheme,
+      },
+    },
+  },
+);
+
+// Explicit mode classes: concrete light/dark values always win over `:root`
+// in both modern and older browsers, even if no theme name class is set.
+globalStyle(`.${lightModeCls}, .${lightModeCls}:root`, {
+  colorScheme: 'light',
   //@ts-ignore
   vars: LightTheme,
 });
 
-// make sure if the dark mode is set, it gets applied, even if the theme is not set
-globalStyle(`.${getThemeModeCls('dark')}, .${getThemeModeCls('dark')}:root`, {
+globalStyle(`.${darkModeCls}, .${darkModeCls}:root`, {
+  colorScheme: 'dark',
   vars: DarkTheme,
 });
 
@@ -34,4 +97,36 @@ defineTheme('default', {
   darkStyles: {
     vars: DarkTheme,
   },
+});
+
+// Fallback for host switchers that toggle a common selector on `<html>` without
+// setting `color-scheme`. Hoisted outside `@layer infinite-table` by
+// `tsup-vanilla-extract-config.ts`: specificity (0, 1, 0) beats bare element
+// rules like `html { color-scheme: dark }` while yielding to explicit host
+// rules (e.g. `html.dark`) and Infinite Table's explicit mode classes below.
+globalStyle(`:where(:root):is(${HOST_DARK_SELECTORS.join(', ')})`, {
+  '@supports': {
+    [SUPPORTS_LIGHT_DARK]: {
+      colorScheme: 'dark',
+    },
+  },
+});
+
+globalStyle(`:where(:root):is(${HOST_LIGHT_SELECTORS.join(', ')})`, {
+  '@supports': {
+    [SUPPORTS_LIGHT_DARK]: {
+      colorScheme: 'light',
+    },
+  },
+});
+
+// Unlayered `color-scheme` so explicit `infinite-theme-mode--*` classes beat a
+// host site's unlayered `color-scheme` (hoisted outside `@layer infinite-table`
+// by `tsup-vanilla-extract-config.ts`).
+globalStyle(`html:root.${lightModeCls}, .${lightModeCls}`, {
+  colorScheme: 'light',
+});
+
+globalStyle(`html:root.${darkModeCls}, .${darkModeCls}`, {
+  colorScheme: 'dark',
 });

@@ -7,7 +7,8 @@ export const DarkVars = {
   [ThemeVars.iconSize]: '24px',
   [ThemeVars.background]: '#101419',
   [ThemeVars.color.success]: '#008700',
-  [ThemeVars.components.Cell.border]: '1px solid #2a323d',
+  [ThemeVars.components.Cell
+    .border]: `${ThemeVars.components.Cell.borderWidth} solid #2a323d`,
   [ThemeVars.components.Header.color]: '#c3c3c3',
   [ThemeVars.components.HeaderCell.background]: '#1b2129',
   [ThemeVars.components.HeaderCell.hoverBackground]: '#222932',
@@ -23,7 +24,6 @@ export const DarkVars = {
   [ThemeVars.components.Row.oddDisabledBackground]: '#2d2e30',
 
   [ThemeVars.components.Cell.color]: '#c3c3c3',
-  [ThemeVars.components.Menu.shadowColor]: `rgba(0,0,0,0.25)`,
   [ThemeVars.components.Menu.shadowColor]: `rgba(255,255,255,0.25)`,
   [ThemeVars.components.HeaderCell
     .filterEditorBorder]: `${ThemeVars.components.Cell.borderWidth} solid #646464`,

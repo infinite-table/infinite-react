@@ -118,20 +118,39 @@ Example configured with `minimalist` theme and `dark` mode by default.
 
 ## Theme mode - light or dark
 
-At runtime, the `light` or `dark` mode is applied based on the user OS settings for the [preferred color scheme](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme).
+Without an explicit mode className, `<InfiniteTable />` automatically adapts to light or dark mode using CSS [`light-dark()`](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/light-dark) and [`color-scheme`](https://developer.mozilla.org/en-US/docs/Web/CSS/color-scheme) — following your site's `color-scheme`, common host dark/light selectors, or the user's OS [preferred color scheme](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme).
 
-To explicitly apply the light mode, apply the className `"infinite-theme-mode--light"` to any parent element of the `<InfiniteTable />` component.
+### Using your site's existing theme switcher
 
-To explicitly apply the dark mode, apply the className `"infinite-theme-mode--dark"` to any parent element of the `<InfiniteTable />` component.
+Leave off `infinite-theme-mode--light` / `infinite-theme-mode--dark` and `<InfiniteTable />` automatically follows your site's switcher without changing its JavaScript or document classes:
+
+- **Sites that set CSS `color-scheme`** (Tailwind + `next-themes`, shadcn, Radix, MUI, Bootstrap, Docusaurus, VitePress, DaisyUI, etc.): works out of the box — any `color-scheme: light` or `color-scheme: dark` on `<html>` (or on a container around the grid) switches the grid immediately, for both the `default` theme and named themes.
+- **Sites that toggle a common selector without `color-scheme`**: `.dark` / `.light`, `[data-theme='dark'|'light']`, `[data-bs-theme='dark'|'light']`, and `[data-color-mode='dark'|'light']` on `<html>` are recognised automatically as a fallback.
+- **Custom selectors without `color-scheme`**: add one line of CSS on your existing selector — no JS changes needed:
+
+```css title="Syncing a custom host dark selector"
+.my-app-dark {
+  color-scheme: dark;
+}
+```
+
+- **Older browsers** (before Chrome 123 / Safari 17.5 / Firefox 120, without `light-dark()`): automatically falls back to `@media (prefers-color-scheme: dark)` and the common host selectors above, and explicit `infinite-theme-mode--light` / `infinite-theme-mode--dark` classes work everywhere.
+
+### Forcing light or dark mode
+
+To explicitly force light mode (overriding OS or host dark mode), apply the className `"infinite-theme-mode--light"` to `<html>` or any parent element of the `<InfiniteTable />` component.
+
+To explicitly force dark mode (overriding OS or host light mode), apply the className `"infinite-theme-mode--dark"` to `<html>` or any parent element of the `<InfiniteTable />` component.
+
+Both classes also set CSS `color-scheme` (`light` / `dark`), so native inputs and scrollbars match automatically.
 
 ```tsx file="index.snippet.tsx" region="explicitly-applying-light-mode-via-container" title="Explicitly applying light mode via container className"
 ```
 
-If instead you specify a `infinite-theme-mode--dark` CSS className, the dark mode will be applied
+If instead you specify a `infinite-theme-mode--dark` CSS className, the dark mode will be applied:
 
 ```tsx file="index.snippet.tsx" region="explicitly-applying-dark-theme-via-container" title="Explicitly applying dark theme via container className"
 ```
-
 
 <DemoDescription>
 
@@ -142,11 +161,30 @@ Example configured with `default` theme and `light` mode by default.
 ```tsx file="theme-switching-example.demo.tsx" title="Theme switching demo - defaults to light theme"
 ```
 
-<Note>
+### Customizing colors for both modes
 
-If you don't explicitly have a `infinite-theme-mode--light` or `infinite-theme-mode--dark` ancestor, `InfiniteTable` will use the browser/OS preference (via `@media (prefers-color-scheme: ...)`) to apply the dark or light theme.
+When overriding `--infinite-*` CSS variables, you can use CSS `light-dark()` in a single `:root` block so your overrides follow your site's `color-scheme`, OS preference, and forced modes together:
 
-</Note>
+```css title="Overriding variables for both modes with light-dark()"
+:root {
+  --infinite-accent-color: #6e56cf;
+  --infinite-background: light-dark(#ffffff, #111317);
+  --infinite-cell-border-color: light-dark(#e0e1e6, #2a2f3a);
+}
+```
+
+If you need to support older browsers without `light-dark()`, or prefer separate blocks, override `:root, .infinite-theme-mode--light` for light and `.infinite-theme-mode--dark` for dark:
+
+```css title="Separate light and dark overrides"
+:root,
+.infinite-theme-mode--light {
+  --infinite-background: #ffffff;
+}
+
+.infinite-theme-mode--dark {
+  --infinite-background: #111317;
+}
+```
 
 ## Density
 

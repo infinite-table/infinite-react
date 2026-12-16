@@ -32,7 +32,7 @@ const HeaderCellVars = {
   [ThemeVars.components.HeaderCell.filterEditorBackground]:
     ThemeVars.components.Row.background,
   [ThemeVars.components.HeaderCell
-    .filterEditorBorder]: `${ThemeVars.components.Cell.border}`,
+    .filterEditorBorder]: `${ThemeVars.components.Cell.borderWidth} solid ${ThemeVars.components.Cell.borderColor}`,
   [ThemeVars.components.HeaderCell.filterEditorFocusBorderColor]:
     ThemeVars.color.accent,
 
