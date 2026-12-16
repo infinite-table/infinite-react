@@ -47,7 +47,11 @@ globalStyle(':root', {
 });
 
 // Older browsers (without `light-dark()`): fall back to OS
-// `prefers-color-scheme: dark` and common host dark selectors on `:root`.
+// `prefers-color-scheme: dark`, common host dark selectors on `:root`, and
+// concrete light/dark variables on explicit `infinite-theme-mode--*` classes.
+// In modern browsers, explicit mode classes only switch `color-scheme` (below),
+// so `light-dark()` tokens keep working for scoped `color-scheme` containers
+// and `:root` `light-dark()` user overrides.
 globalStyle(
   `:root:where(:not(.${lightModeCls}, ${HOST_LIGHT_SELECTORS.join(', ')}))`,
   {
@@ -76,17 +80,23 @@ globalStyle(
   },
 );
 
-// Explicit mode classes: concrete light/dark values always win over `:root`
-// in both modern and older browsers, even if no theme name class is set.
 globalStyle(`.${lightModeCls}, .${lightModeCls}:root`, {
-  colorScheme: 'light',
-  //@ts-ignore
-  vars: LightTheme,
+  '@supports': {
+    [SUPPORTS_NOT_LIGHT_DARK]: {
+      colorScheme: 'light',
+      //@ts-ignore
+      vars: LightTheme,
+    },
+  },
 });
 
 globalStyle(`.${darkModeCls}, .${darkModeCls}:root`, {
-  colorScheme: 'dark',
-  vars: DarkTheme,
+  '@supports': {
+    [SUPPORTS_NOT_LIGHT_DARK]: {
+      colorScheme: 'dark',
+      vars: DarkTheme,
+    },
+  },
 });
 
 defineTheme('default', {

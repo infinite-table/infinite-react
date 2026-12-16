@@ -108,19 +108,32 @@ export function defineTheme(
         [SUPPORTS_NOT_LIGHT_DARK]: darkRule,
       },
     });
-  }
 
-  // Explicit mode classes: concrete light/dark values beat adaptive `:root`
-  // and `.infinite-theme-name--*` in both modern and older browsers.
-  globalStyle(getThemeGlobalSelector(themeName, 'light'), {
-    colorScheme: 'light',
-    ...styles.lightStyles,
-  });
+    // Explicit mode classes for older browsers without `light-dark()`.
+    // In modern browsers, `.infinite-theme-mode--light` / `--dark` flip
+    // `color-scheme`, which automatically resolves the `light-dark()` tokens
+    // above and keeps nested `color-scheme` containers working.
+    globalStyle(getThemeGlobalSelector(themeName, 'light'), {
+      '@supports': {
+        [SUPPORTS_NOT_LIGHT_DARK]: {
+          colorScheme: 'light',
+          ...styles.lightStyles,
+        },
+      },
+    });
 
-  if (styles.darkStyles) {
     globalStyle(getThemeGlobalSelector(themeName, 'dark'), {
-      colorScheme: 'dark',
-      ...styles.darkStyles,
+      '@supports': {
+        [SUPPORTS_NOT_LIGHT_DARK]: {
+          colorScheme: 'dark',
+          ...styles.darkStyles,
+        },
+      },
+    });
+  } else {
+    globalStyle(getThemeGlobalSelector(themeName, 'light'), {
+      colorScheme: 'light',
+      ...styles.lightStyles,
     });
   }
 }

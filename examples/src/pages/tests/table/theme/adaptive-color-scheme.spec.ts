@@ -186,11 +186,12 @@ export default test.describe('Adaptive color-scheme theming', () => {
     expect(await readSection(page, 'default')).toEqual({
       background: DEFAULT_LIGHT_BG,
       colorScheme: 'light',
-      themeMode: 'light',
+      themeMode: 'auto',
     });
     expect((await readSection(page, 'ocean')).background).toBe(OCEAN_DARK_BG);
 
-    // Explicit `infinite-theme-mode--light` on `<html>` overrides `html.dark`.
+    // Explicit `infinite-theme-mode--light` on `<html>` overrides `html.dark`,
+    // while a scoped `color-scheme: dark` container still renders dark.
     await page.evaluate(() => {
       document
         .querySelector('[data-name="default"]')!
@@ -200,12 +201,38 @@ export default test.describe('Adaptive color-scheme theming', () => {
     expect(await readSection(page, 'default')).toEqual({
       background: DEFAULT_LIGHT_BG,
       colorScheme: 'light',
-      themeMode: 'light',
+      themeMode: 'auto',
     });
     expect(await readSection(page, 'ocean')).toEqual({
       background: OCEAN_LIGHT_BG,
       colorScheme: 'light',
-      themeMode: 'light',
+      themeMode: 'auto',
     });
+    expect(await readSection(page, 'scoped-dark')).toEqual({
+      background: DEFAULT_DARK_BG,
+      colorScheme: 'dark',
+      themeMode: 'auto',
+    });
+  });
+
+  test('user :root light-dark() overrides work inside explicit infinite-theme-mode--dark', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.waitForInfinite();
+
+    await page.evaluate(() => {
+      const style = document.createElement('style');
+      style.textContent =
+        ':root { --infinite-background: light-dark(rgb(250, 250, 250), rgb(17, 19, 23)); }';
+      document.head.appendChild(style);
+      document
+        .querySelector('[data-name="default"]')!
+        .classList.add('infinite-theme-mode--dark');
+    });
+
+    expect((await readSection(page, 'default')).background).toBe(
+      'rgb(17, 19, 23)',
+    );
   });
 });
