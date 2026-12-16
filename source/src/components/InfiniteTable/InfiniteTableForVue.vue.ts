@@ -56,7 +56,11 @@ import { ThemeVars } from './vars.css';
 import { CSSNumericVariableWatch } from '../CSSNumericVariableWatch/CSSNumericVariableWatchForVue.vue';
 import { useGetMasterDetailContextForVue } from '../DataSource/DataSourceMasterDetailContextForVue.vue';
 import { InfiniteTableLicenseFooter } from './components/InfiniteTableLicenseFooter/InfiniteTableLicenseFooterForVue.vue';
-import { getLicenseStatus } from './hooks/useLicense/getLicenseStatus';
+import {
+  getLicenseCheck,
+  logHostMismatchError,
+  matchesLicenseHostSelector,
+} from './hooks/useLicense/getLicenseStatus';
 
 import { rafFn } from './utils/rafFn';
 import { checkMisplacedProps } from '../../devChecks/misplacedProps';
@@ -325,11 +329,15 @@ const InfiniteTableComponent = defineComponent({
     const isDetail = !!useGetMasterDetailContextForVue()();
     // the license key can also be set globally - InfiniteTable.licenseKey = '...'
     // (same as in React)
-    const licenseStatus = computed(() =>
-      getLicenseStatus(
+    const licenseCheck = computed(() =>
+      getLicenseCheck(
         (props as Record<string, any>).licenseKey ?? getGlobalLicenseKey(),
         { isDetail },
       ),
+    );
+    const licenseHostMismatch = ref(false);
+    const licenseStatus = computed(() =>
+      licenseHostMismatch.value ? 'invalid' : licenseCheck.value.status,
     );
 
     if (!dataSourceContext) {
@@ -729,7 +737,27 @@ const InfiniteTableComponent = defineComponent({
       }
     };
 
+    const checkLicenseHost = () => {
+      const check = licenseCheck.value;
+      if (check.status !== 'valid' || !check.hostSelector) {
+        licenseHostMismatch.value = false;
+        return;
+      }
+      const el = state.value.domRef.current;
+      if (!el) {
+        return;
+      }
+      const ok = matchesLicenseHostSelector(el, check.hostSelector);
+      if (!ok) {
+        logHostMismatchError();
+      }
+      licenseHostMismatch.value = !ok;
+    };
+
+    watch(licenseCheck, checkLicenseHost);
+
     onMounted(() => {
+      checkLicenseHost();
       if (scrollerElement) {
         actions.bodySize = {
           width: scrollerElement.clientWidth,

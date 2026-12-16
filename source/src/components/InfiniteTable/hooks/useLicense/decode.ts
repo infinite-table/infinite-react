@@ -1,5 +1,32 @@
 import { crc32_compute_string } from './crc32';
+import { decodeBase64Url, utf8ToBytes, verifyEd25519 } from './ed25519';
 import { LicenseDetails } from './LicenseDetails';
+
+/** Infinite Table Ed25519 public key (32 bytes, base64url). */
+export const INFINITE_PUBLIC_KEY =
+  'srgnQaQjpBjBgn0TiblqntwigUbicyyF7tD9VLIsn30';
+
+/**
+ * Legacy v1 CRC32 keys remain accepted for existing licenses whose EndDate is
+ * on or before 2027-05-01. Keys with later EndDates must use signed V=2 keys.
+ */
+export const V1_MAX_END_DATE = '2027-05-01';
+
+function isValidIsoDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const parsed = Date.parse(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(parsed)) {
+    return false;
+  }
+  return new Date(parsed).toISOString().startsWith(value);
+}
+
+function parseMajorVersion(version: string): number | null {
+  const match = /^(\d+)/.exec((version ?? '').trim());
+  return match ? Number(match[1]) : null;
+}
 
 export const fieldsToLicenseDetails = (
   fields: { name: string; value: string }[],
@@ -9,11 +36,23 @@ export const fieldsToLicenseDetails = (
     return acc;
   }, new Map<string, string>());
 
+  const endStr = fieldsMap.get('EndDate') ?? '';
+  if (!isValidIsoDate(endStr) || endStr > V1_MAX_END_DATE) {
+    throw 'Invalid license';
+  }
+
+  const startStr = fieldsMap.get('StartDate') ?? '';
+  const start = new Date(startStr);
+  const end = new Date(endStr);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    throw 'Invalid license';
+  }
+
   const details: LicenseDetails = {
     distribution: fieldsMap.get('Type') === 'distribution',
     count: fieldsMap.get('DevCount') ? Number(fieldsMap.get('DevCount')) : 0,
-    start: new Date(fieldsMap.get('StartDate')!),
-    end: new Date(fieldsMap.get('EndDate')!),
+    start,
+    end,
     owner: fieldsMap.get('Owner')!,
     type: fieldsMap.get('Type')!,
     timestamp: fieldsMap.get('TS') ? Number(fieldsMap.get('TS')) : 0,
@@ -55,24 +94,25 @@ export const logLicenseError = (
   fn('*'.repeat(max));
 };
 
+export type LicenseCheckResult = {
+  status: 'valid' | 'invalid' | 'expired';
+  details?: LicenseDetails;
+};
+
 /**
- * - `valid` - the license key is valid
- * - `invalid` - the license key cannot be decoded (missing, wrong or tampered with)
- * - `expired` - the license key is genuine, but it expired before this version was published
- *
- * Logs to the console when the license is not valid: the free usage note
- * with `console.info` when there is no key, the details with `console.error`
- * otherwise.
+ * Checks a license key (readable signed V=2 or legacy v1) and returns both its
+ * status and decoded details (when genuine).
  */
-export const checkLicense = (
+export const checkLicenseDetailed = (
   licenseKey: string = '',
   packageInfo: { publishedAt: number; version: string },
   fn?: (...args: string[]) => void,
-): 'valid' | 'invalid' | 'expired' => {
+  options?: { publicKey?: string },
+): LicenseCheckResult => {
   let details: LicenseDetails;
 
   try {
-    details = decode(licenseKey);
+    details = decode(licenseKey, options?.publicKey);
   } catch (ex) {
     if (!licenseKey) {
       // no key at all is the free usage (the "Powered by" footer shows):
@@ -84,7 +124,7 @@ export const checkLicense = (
         freeUsageNoteLogged = true;
         console.info(FREE_USAGE_MESSAGE);
       }
-      return 'invalid';
+      return { status: 'invalid' };
     }
     logLicenseError(
       [
@@ -94,7 +134,23 @@ export const checkLicense = (
       ],
       fn,
     );
-    return 'invalid';
+    return { status: 'invalid' };
+  }
+
+  if (details.major !== undefined) {
+    const pkgMajor = parseMajorVersion(packageInfo.version);
+    if (pkgMajor !== null && pkgMajor > details.major) {
+      logLicenseError(
+        [
+          `Your Infinite Table license covers versions up to major ${details.major}.x.`,
+          `You are using version "${packageInfo.version}" of Infinite Table.`,
+          `Please visit infinite-table.com to renew your license.`,
+          `Thank you for playing fair!`,
+        ],
+        fn,
+      );
+      return { status: 'expired', details };
+    }
   }
 
   const currentVersionReleaseDate = new Date(packageInfo.publishedAt);
@@ -115,19 +171,154 @@ Your Infinite Table license has expired on ${licenseEndDate.toDateString()}.
       fn,
     );
 
-    return 'expired';
+    return { status: 'expired', details };
   }
 
-  return 'valid';
+  return { status: 'valid', details };
 };
+
+/**
+ * - `valid` - the license key is valid
+ * - `invalid` - the license key cannot be decoded (missing, wrong or tampered with)
+ * - `expired` - the license key is genuine, but it expired before this version was published
+ *
+ * Logs to the console when the license is not valid: the free usage note
+ * with `console.info` when there is no key, the details with `console.error`
+ * otherwise.
+ */
+export const checkLicense = (
+  licenseKey: string = '',
+  packageInfo: { publishedAt: number; version: string },
+  fn?: (...args: string[]) => void,
+  options?: { publicKey?: string },
+): 'valid' | 'invalid' | 'expired' =>
+  checkLicenseDetailed(licenseKey, packageInfo, fn, options).status;
 
 export const isValidLicense = (
   licenseKey: string = '',
   packageInfo: { publishedAt: number; version: string },
   fn?: (...args: string[]) => void,
-) => checkLicense(licenseKey, packageInfo, fn) === 'valid';
+  options?: { publicKey?: string },
+) => checkLicense(licenseKey, packageInfo, fn, options) === 'valid';
 
-export const decode = (licenseKey: string): LicenseDetails => {
+/**
+ * Verifies and decodes a human-readable v2 Ed25519-signed license key:
+ *   V=2|Product=infinite|Owner=...|Type=...|StartDate=YYYY-MM-DD|EndDate=YYYY-MM-DD|Created=YYYY-MM-DD|S=<base64url sig>
+ */
+function decodeV2(
+  licenseKey: string,
+  publicKeyBase64Url: string = INFINITE_PUBLIC_KEY,
+): LicenseDetails {
+  const sigMarker = '|S=';
+  const sigIdx = licenseKey.lastIndexOf(sigMarker);
+  if (sigIdx === -1) {
+    throw 'Invalid license';
+  }
+
+  const body = licenseKey.slice(0, sigIdx);
+  const encodedSig = licenseKey.slice(sigIdx + sigMarker.length);
+  if (!body || !encodedSig || encodedSig.includes('|')) {
+    throw 'Invalid license';
+  }
+
+  let signature: Uint8Array;
+  let publicKey: Uint8Array;
+  try {
+    signature = decodeBase64Url(encodedSig);
+    publicKey = decodeBase64Url(publicKeyBase64Url);
+  } catch {
+    throw 'Invalid license';
+  }
+
+  if (!verifyEd25519(signature, utf8ToBytes(body), publicKey)) {
+    throw 'Invalid license';
+  }
+
+  const fields = new Map<string, string>();
+  for (const part of body.split('|')) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) {
+      throw 'Invalid license';
+    }
+    const name = part.slice(0, eq);
+    const rawVal = part.slice(eq + 1);
+    if (fields.has(name) || name === 'S') {
+      throw 'Invalid license';
+    }
+    try {
+      fields.set(name, decodeURIComponent(rawVal));
+    } catch {
+      throw 'Invalid license';
+    }
+  }
+
+  if (fields.get('V') !== '2' || fields.get('Product') !== 'infinite') {
+    throw 'Invalid license';
+  }
+
+  const owner = fields.get('Owner')?.trim();
+  const type = fields.get('Type')?.trim();
+  const startStr = fields.get('StartDate');
+  const endStr = fields.get('EndDate');
+  const createdStr = fields.get('Created');
+
+  if (
+    !owner ||
+    !type ||
+    !isValidIsoDate(startStr) ||
+    !isValidIsoDate(endStr) ||
+    endStr < startStr ||
+    !isValidIsoDate(createdStr)
+  ) {
+    throw 'Invalid license';
+  }
+
+  const seatsRaw = fields.get('Seats');
+  let count = 0;
+  if (seatsRaw !== undefined) {
+    const parsedSeats = Number(seatsRaw);
+    if (!Number.isInteger(parsedSeats) || parsedSeats < 1) {
+      throw 'Invalid license';
+    }
+    count = parsedSeats;
+  }
+
+  const majorRaw = fields.get('Major');
+  let major: number | undefined;
+  if (majorRaw !== undefined) {
+    const parsedMajor = Number(majorRaw);
+    if (!Number.isInteger(parsedMajor) || parsedMajor < 1) {
+      throw 'Invalid license';
+    }
+    major = parsedMajor;
+  }
+
+  const hostSelector = fields.get('Host')?.trim() || undefined;
+  const trialField = fields.get('Trial');
+  if (
+    trialField !== undefined &&
+    trialField !== 'true' &&
+    trialField !== 'false'
+  ) {
+    throw 'Invalid license';
+  }
+
+  return {
+    distribution: type === 'distribution',
+    count,
+    start: new Date(startStr),
+    end: new Date(endStr),
+    owner,
+    type,
+    timestamp: new Date(createdStr).getTime(),
+    trial: trialField === 'true' || type === 'trial',
+    ref: fields.get('Ref') ?? '',
+    hostSelector,
+    major,
+  };
+}
+
+function decodeV1(licenseKey: string): LicenseDetails {
   let crc: string = '';
   let fields = licenseKey.split('|').map((part) => {
     // split at the first `=` only - values can contain `=`
@@ -153,9 +344,12 @@ export const decode = (licenseKey: string): LicenseDetails => {
   const crcParts = crc.split(',').reverse();
 
   const overallCrc = crcParts.pop();
+  if (crcParts.length !== fields.length - 1) {
+    throw 'Invalid license';
+  }
   crcParts.forEach((fieldCrc, index) => {
     const field = fields[index];
-    if (crc32_compute_string(field.value) !== fieldCrc) {
+    if (!field || crc32_compute_string(field.value) !== fieldCrc) {
       throw 'Invalid license';
     }
   });
@@ -182,4 +376,18 @@ export const decode = (licenseKey: string): LicenseDetails => {
   });
 
   return fieldsToLicenseDetails(fields);
+}
+
+export const decode = (
+  licenseKey: string,
+  publicKeyBase64Url: string = INFINITE_PUBLIC_KEY,
+): LicenseDetails => {
+  const trimmed = (licenseKey ?? '').trim();
+  if (!trimmed) {
+    throw 'Invalid license';
+  }
+  if (trimmed.startsWith('V=2|')) {
+    return decodeV2(trimmed, publicKeyBase64Url);
+  }
+  return decodeV1(trimmed);
 };
