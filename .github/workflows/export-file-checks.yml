@@ -5,16 +5,17 @@ name: 'Export file checks'
 # beside it, then Microsoft's Open XML SDK validator, openpyxl, calamine and
 # LibreOffice read them (see source/test/xlsx-check/README.md).
 #
-# Every release runs these checks before it publishes (release.yml). They are
-# not part of the CI of every push (ci.yml): this workflow runs them when the
-# checks themselves change, and by hand on any branch, e.g. for a change to
-# the export before it is released.
+# Every release calls this workflow before it publishes (release.yml), in
+# parallel with the other test jobs. It is not part of the CI of every push
+# (ci.yml): it also runs when the checks themselves change, and by hand on
+# any branch, e.g. for a change to the export before it is released.
 on:
   push:
     paths:
       - 'source/test/xlsx-check/**'
       - '.github/actions/export-file-checks/**'
       - '.github/workflows/export-file-checks.yml'
+  workflow_call:
   workflow_dispatch:
 
 concurrency:

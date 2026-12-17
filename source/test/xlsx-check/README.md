@@ -165,11 +165,12 @@ of the run. They are the steps of one action,
 `.github/actions/export-file-checks`: the validator, the readers, then the
 two LibreOffice checks below, on a folder of fixtures.
 
-- `release.yml`: every release runs them before it publishes anything. Its
-  Playwright run saves its fixtures, a jest run adds the others, and they are
-  uploaded as the `export-fixtures` artifact (downloadable from the run's
-  page). When LibreOffice can't be installed (an unreachable Ubuntu mirror)
-  its two checks are skipped with a warning, and the release goes on.
+- `release.yml`: every release calls `export-file-checks.yml` before it
+  publishes anything, in parallel with the other test jobs. It runs the jest
+  export fixtures and the Playwright export specs, uploads `export-fixtures` as
+  an artifact (downloadable from the run's page), and when LibreOffice can't be
+  installed (an unreachable Ubuntu mirror) its two checks are skipped with a
+  warning, and the release goes on.
 - `export-file-checks.yml`: the same, on any branch. It runs by hand
   (`gh workflow run export-file-checks.yml --ref <branch>`, e.g. for a change
   to the export before it is released) and on a push that changes this folder

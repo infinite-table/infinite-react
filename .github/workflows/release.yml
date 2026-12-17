@@ -21,9 +21,93 @@ concurrency:
   group: ${{ github.workflow }}-${{ contains(github.event.head_commit.message, 'release version') && 'release' || github.run_id }}
   cancel-in-progress: true
 jobs:
-  release:
+  unit-tests:
     if: ${{ contains(github.event.head_commit.message, 'release version') }}
+    name: Unit tests
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/will-release-check
+      - uses: ./.github/actions/install-deps
+
+      - name: Run the unit tests
+        run: pnpm run ci:test:unit
+
+      - name: Check Angular inputs
+        run: pnpm run source-check:angular-inputs
+
+  e2e-tests:
+    if: ${{ contains(github.event.head_commit.message, 'release version') }}
+    name: Playwright (${{ matrix.framework }})
     # Playwright 1.52 can't install browsers on ubuntu-26.04 (current ubuntu-latest)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      NEXT_PUBLIC_BASE_URL: https://data.infinite-table.com
+      NEXT_PUBLIC_INFINITE_LICENSE_KEY: ${{ secrets.INFINITE_SIGNED_LICENSE_KEY }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - framework: react
+            build: build
+          - framework: vue
+            build: build:vue
+          - framework: angular
+            build: build:angular
+
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/install-deps
+      - uses: ./.github/actions/playwright-chromium
+
+      - name: Build the theme CSS files
+        run: pnpm run build:themes
+
+      - name: Build the ${{ matrix.framework }} test app
+        run: pnpm -C examples run ${{ matrix.build }}
+
+      - name: Run the Playwright tests
+        run: pnpm -C examples run ci:test:${{ matrix.framework }}
+
+  perf-tests:
+    if: ${{ contains(github.event.head_commit.message, 'release version') }}
+    name: Performance tests
+    # Playwright 1.52 can't install browsers on ubuntu-26.04 (current ubuntu-latest)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      NEXT_PUBLIC_BASE_URL: https://data.infinite-table.com
+      NEXT_PUBLIC_INFINITE_LICENSE_KEY: ${{ secrets.INFINITE_SIGNED_LICENSE_KEY }}
+
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/install-deps
+      - uses: ./.github/actions/playwright-chromium
+
+      - name: Build the theme CSS files
+        run: pnpm run build:themes
+
+      - name: Build the test apps
+        run: pnpm run examples-test:build
+
+      - name: Run the performance tests
+        run: pnpm -C examples run ci:test:perf
+
+  export-file-checks:
+    if: ${{ contains(github.event.head_commit.message, 'release version') }}
+    uses: ./.github/workflows/export-file-checks.yml
+    secrets: inherit
+
+  release:
+    name: Build and publish
+    needs: [unit-tests, e2e-tests, perf-tests, export-file-checks]
+    if: ${{ contains(github.event.head_commit.message, 'release version') }}
     runs-on: ubuntu-24.04
     # The built-in token pushes the version commit and, on a major, makes the
     # branch of the archived docs and starts its website build (actions: write).
@@ -39,25 +123,9 @@ jobs:
       version: ${{ steps.released.outputs.version }}
       tag: ${{ steps.released.outputs.tag }}
 
-    strategy:
-      matrix:
-        node-version: [24.x]
-
     steps:
       - uses: actions/checkout@v5
-      # pnpm, in the version of the root package.json's "packageManager"
-      - uses: pnpm/action-setup@v6
-        with:
-          cache: true
-          cache_dependency_path: |
-            pnpm-lock.yaml
-            source/pnpm-lock.yaml
-            examples/pnpm-lock.yaml
-            www/pnpm-lock.yaml
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v5
-        with:
-          node-version: ${{ matrix.node-version }}
+      - uses: ./.github/actions/install-deps
 
       # dependencies are installed with pnpm; the packages are still published
       # with npm (source/build/publish-packages.mjs: source/dist, dist-vue and
@@ -76,89 +144,6 @@ jobs:
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "SHIP IT"
-
-      # the root's postinstall installs every folder (scripts/install-all.mjs),
-      # each from its own pnpm-lock.yaml
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Get installed Playwright version
-        id: playwright-version
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-        working-directory: examples
-
-      - name: Restore cached browser binaries for Playwright
-        id: playwright-restore
-        uses: actions/cache/restore@v5
-        with:
-          path: '~/.cache/ms-playwright'
-          key: '${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}'
-
-      - name: Install Playwright browsers
-        # this will not download anything if the previous step found a cached browser binary
-        run: pnpm exec playwright install chromium
-        working-directory: examples
-        env:
-          CI: true
-
-      - name: Install Playwright system dependencies
-        # Chromium's apt packages. On the runner image its libraries are already installed and only
-        # fonts are missing, and the tests do not compare screenshots, so an unreachable Ubuntu
-        # mirror (a DNS outage failed two release runs) must not fail the job
-        continue-on-error: true
-        run: pnpm exec playwright install-deps chromium
-        working-directory: examples
-        env:
-          CI: true
-
-      - name: Build component # in the www folder, some CSS files are used from the source/dist folder
-        run: pnpm run build
-
-      - name: Build test app
-        run: pnpm run ci:test:build
-        env:
-          NEXT_PUBLIC_INFINITE_LICENSE_KEY: ${{ secrets.INFINITE_SIGNED_LICENSE_KEY }}
-
-      - name: Running Playwright Tests
-        run: pnpm run ci:test:run
-        env:
-          # the export specs save the files they download here, for the
-          # export file checks below
-          EXPORT_FIXTURES_DIR: ${{ runner.temp }}/export-fixtures
-
-      # The export file checks: every .xlsx file the specs write or export,
-      # read by Microsoft's Open XML SDK validator, openpyxl, calamine and
-      # LibreOffice (source/test/xlsx-check/README.md). They run here, before
-      # anything is published, and not on every push (ci.yml);
-      # export-file-checks.yml runs them by hand on any branch.
-      - name: Write the export fixtures of the unit tests
-        run: pnpm -C source exec jest src/utils/xlsx src/components/InfiniteTable/export --selectProjects react
-        env:
-          EXPORT_FIXTURES_DIR: ${{ runner.temp }}/export-fixtures
-
-      - name: Upload the export fixtures
-        uses: actions/upload-artifact@v7
-        with:
-          name: export-fixtures
-          path: ${{ runner.temp }}/export-fixtures
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Export file checks
-        uses: ./.github/actions/export-file-checks
-        with:
-          fixtures-dir: ${{ runner.temp }}/export-fixtures
-
-      - name: Save browser binaries for Playwright
-        id: playwright-save
-        uses: actions/cache/save@v5
-        with:
-          path: '~/.cache/ms-playwright'
-          key: '${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}'
-
-      # - name: Linting
-      #   run: npm run lint
-      #   working-directory: source
 
       - name: Update TOC in markdown files
         run: pnpm run doctoc
@@ -204,11 +189,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/archive-docs-major.mjs --previous --create --deploy
-
-      # - name: Send version to slack
-      #   uses: "./.github/actions/send-version-to-slack"
-      #   with:
-      #     slack_webhook_notify: ${{ secrets.SLACK_WEBHOOK_NOTIFY }}
 
   # Posts "📦 Infinite Table <version> published to npm" to the team Basecamp Campfire once
   # the packages are installable. It runs beside the website rebuild, and a failure here never
