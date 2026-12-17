@@ -33,7 +33,7 @@
   "bugs": {
     "url": "https://github.com/infinite-table/infinite-react/issues"
   },
-  "version": "12.1.1",
+  "version": "12.2.0",
   "main": "index.js",
   "module": "index.mjs",
   "typings": "index.d.ts",
