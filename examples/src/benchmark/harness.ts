@@ -33,6 +33,9 @@ import {
 
 export type BenchGridName = 'mui' | 'ag-grid' | 'tanstack' | 'infinite';
 
+/** ascending, descending, or 0: not sorted - the rows in the order of the data */
+export type BenchSortDir = 1 | -1 | 0;
+
 export type BenchRect = {
   left: number;
   top: number;
@@ -409,6 +412,22 @@ function createBench(
     return true;
   };
 
+  /**
+   * the rows are back in the order of the data: every visible row shows the
+   * data row with the same index
+   */
+  const isUnsorted = (field: keyof BenchRow) => {
+    for (let r = 0; r <= LAST_ROW; r++) {
+      if (
+        !isRowCorrect(r, r) ||
+        !isCellCorrect(r, field, String(truth[r][field]))
+      ) {
+        return false;
+      }
+    }
+    return true;
+  };
+
   // --- views and updates (see updates.ts) --------------------------------
 
   /** rows in the viewport, which the checks look at */
@@ -568,10 +587,14 @@ function createBench(
     /**
      * The value expected in the first row after sorting `field` - computed
      * with a linear scan (min/max, first occurrence wins, like a stable sort)
-     * so it's cheap and independent of either grid's comparator.
+     * so it's cheap and independent of either grid's comparator. With `dir` 0
+     * (unsorted), the value of the first row of the data.
      */
-    getExpectedFirstValue(field: keyof BenchRow, dir: 1 | -1) {
+    getExpectedFirstValue(field: keyof BenchRow, dir: BenchSortDir) {
       let best = truth[0][field];
+      if (dir === 0) {
+        return String(best);
+      }
       for (let i = 1; i < truth.length; i++) {
         const value = truth[i][field];
         if (dir === 1 ? value < best : value > best) {
@@ -585,12 +608,13 @@ function createBench(
      * Arms the input-latency measurement: on the next pointerdown (capture
      * phase, before any grid handler) `bench:start:<label>` is marked, then
      * we wait until all visible rows are sorted by `field`, starting with
-     * `first`.
+     * `first` - or, with `dir` 0, until they are back in the order of the
+     * data.
      */
     armInteraction(
       label: string,
       field: keyof BenchRow,
-      dir: 1 | -1,
+      dir: BenchSortDir,
       first: string,
     ) {
       const result = new Promise<{
@@ -601,10 +625,9 @@ function createBench(
           window.removeEventListener('pointerdown', onPointerDown, true);
           performance.mark(`bench:start:${label}`);
           const startAt = event.timeStamp;
-          waitForDOM(label, () => isSorted(field, dir, first)).then(
-            (res) => resolve({ startAt, ...res }),
-            reject,
-          );
+          waitForDOM(label, () =>
+            dir === 0 ? isUnsorted(field) : isSorted(field, dir, first),
+          ).then((res) => resolve({ startAt, ...res }), reject);
         };
         window.addEventListener('pointerdown', onPointerDown, true);
       });

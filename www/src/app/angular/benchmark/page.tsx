@@ -26,6 +26,14 @@ export default function AngularBenchmarkPage() {
       runPath={ANGULAR_BENCHMARK_RUN_PATH}
       repo={ANGULAR_BENCHMARK_REPO}
       node="Node.js 22.22.3 or newer (we used 24), what Angular 22's CLI asks for"
+      unsortNote={
+        <>
+          PrimeNG Table has no bar for the third click: its headers have no
+          unsorted state, and the clicks go on reversing the order. Its
+          documentation gets there with <code>customSort</code>, where the page
+          sorts the rows instead of the table.
+        </>
+      }
       gridNotes={[
         {
           title: 'PrimeNG Table: the virtual scroller mode',

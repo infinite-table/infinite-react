@@ -63,6 +63,8 @@ export type FrameworkBenchmarkConfig = {
    * the ones whose sorting is not their own.
    */
   sortChartExclude?: { ids: string[]; note: React.ReactNode };
+  /** Shown under the sort charts when the run measured the third click. */
+  unsortNote?: React.ReactNode;
   /** What is set for each grid and why, as cards (from the repository's README). */
   gridNotes: { title: string; body: React.ReactNode }[];
   /** Setup, framework-specific items (after the data / sizes ones). */
@@ -361,47 +363,70 @@ function ScenarioTable({ run, scenario }: { run: Run; scenario: string }) {
  * other grid that was measured (the confidence interval says so for each).
  */
 function headlines(run: Run, sortExclude: string[]) {
-  const items = [
-    { label: 'mount time', scenario: 'mount', key: 'visibleMs' },
-    { label: 'memory', scenario: 'mount', key: run.memoryKey },
+  const items: {
+    label: string;
+    /** [scenario, metric]: with more than one, "ahead" is in all of them */
+    metrics: [string, string][];
+    exclude?: string[];
+  }[] = [
+    { label: 'mount time', metrics: [['mount', 'visibleMs']] },
+    { label: 'memory', metrics: [['mount', run.memoryKey]] },
     {
       label: 'sorting a string column',
-      scenario: 'sort-string',
-      key: 'ascVisibleMs',
+      metrics: [['sort-string', 'ascVisibleMs']],
       exclude: sortExclude,
     },
     {
       label: 'sorting a number column',
-      scenario: 'sort-number',
-      key: 'ascVisibleMs',
+      metrics: [['sort-number', 'ascVisibleMs']],
+      exclude: sortExclude,
+    },
+    {
+      label: 'reversing a sort',
+      metrics: [
+        ['sort-string', 'descVisibleMs'],
+        ['sort-number', 'descVisibleMs'],
+      ],
+      exclude: sortExclude,
+    },
+    {
+      label: 'removing a sort',
+      metrics: [
+        ['sort-string', 'unsortVisibleMs'],
+        ['sort-number', 'unsortVisibleMs'],
+      ],
       exclude: sortExclude,
     },
     {
       label: 'jumping to far-away rows',
-      scenario: 'scroll-jump',
-      key: 'visibleMs',
+      metrics: [['scroll-jump', 'visibleMs']],
     },
     {
       label: 'frames fully presented while scrolling',
-      scenario: 'scroll-vertical',
-      key: 'presentedAllPct',
+      metrics: [['scroll-vertical', 'presentedAllPct']],
     },
     {
       label: 'keeping up with a high-frequency feed',
-      scenario: 'updates-high',
-      key: 'lagMs',
+      metrics: [['updates-high', 'lagMs']],
     },
-  ].filter((item) => hasScenario(run, item.scenario));
-  return items.map((item) => {
-    const m = run.metric(SIZE, item.scenario, item.key);
-    const compared = run.otherGrids.filter(
-      (grid) => m.vs[grid.id] && !(item.exclude ?? []).includes(grid.id),
+  ];
+  const measured = items.filter((item) =>
+    item.metrics.every(([scenario, key]) => run.hasMetric(SIZE, scenario, key)),
+  );
+  return measured.map((item) => {
+    const all = item.metrics.map(([scenario, key]) =>
+      run.metric(SIZE, scenario, key),
     );
-    const ahead = compared.every(
-      (grid) => m.vs[grid.id]!.winner === 'infinite',
+    const compared = run.otherGrids.filter(
+      (grid) =>
+        all.every((m) => m.vs[grid.id]) &&
+        !(item.exclude ?? []).includes(grid.id),
+    );
+    const ahead = compared.every((grid) =>
+      all.every((m) => m.vs[grid.id]!.winner === 'infinite'),
     );
     const behind = compared
-      .filter((grid) => m.vs[grid.id]!.winner === grid.id)
+      .filter((grid) => all.some((m) => m.vs[grid.id]!.winner === grid.id))
       .map((grid) => grid.short);
     return { label: item.label, ahead, behind };
   });
@@ -461,9 +486,58 @@ export function FrameworkBenchmarkPage(props: FrameworkBenchmarkConfig) {
       .join(separator);
   const median = `median of ${env.runs} runs`;
 
+  // the third click of the sort scenarios: not in the runs from before the
+  // benchmark had it
+  const hasUnsort = run.hasMetric(SIZE, 'sort-string', 'unsortVisibleMs');
+  const sortRows = [
+    { scenario: 'sort-string', label: 'String column' },
+    { scenario: 'sort-number', label: 'Number column' },
+  ].flatMap(({ scenario, label: column }) => [
+    row(`${column}, ascending`, scenario, 'ascVisibleMs', sortExclude),
+    row(`${column}, descending`, scenario, 'descVisibleMs', sortExclude),
+    ...(hasUnsort
+      ? [
+          row(
+            `${column}, back to unsorted`,
+            scenario,
+            'unsortVisibleMs',
+            sortExclude,
+          ),
+        ]
+      : []),
+  ]);
+
+  // the three clicks, each for the string column and then the number column:
+  // a row of the history grid per click, where it has two columns
+  const sortHistory = [
+    { key: 'ascVisibleMs', label: 'ascending' },
+    { key: 'descVisibleMs', label: 'descending' },
+    { key: 'unsortVisibleMs', label: 'back to unsorted' },
+  ].flatMap((click) =>
+    [
+      { scenario: 'sort-string', label: 'Sort a string column' },
+      { scenario: 'sort-number', label: 'Sort a number column' },
+    ].map((column) => {
+      const id = `${SIZE}/${column.scenario}/${click.key}`;
+      const first = run.history.findIndex((entry) => entry.metrics[id]);
+      return {
+        id,
+        title: `${column.label}: ${click.label}`,
+        points: historyPoints(run, [id], sortExclude),
+        // a metric that the older runs don't have
+        since:
+          first > 0
+            ? new Date(run.history[first].date).toLocaleDateString('en-US', {
+                ...UTC_DATE,
+                month: 'long',
+                day: 'numeric',
+              })
+            : null,
+      };
+    }),
+  );
   const history = {
     mount: historyPoints(run, [`${SIZE}/mount/visibleMs`]),
-    sort: historyPoints(run, [`${SIZE}/sort-string/ascVisibleMs`], sortExclude),
     memory: historyPoints(run, [
       `${SIZE}/mount/memoryMB`,
       `${SIZE}/mount/heapMB`,
@@ -665,6 +739,9 @@ export function FrameworkBenchmarkPage(props: FrameworkBenchmarkConfig) {
         <p>
           Click a column header, from <code>pointerdown</code> to the first
           frame with every visible row sorted: ascending first, then descending.
+          {hasUnsort
+            ? ' The third click removes the sort, until every visible row is back in the order of the data.'
+            : null}{' '}
           The string column is lowercase a-z text, sorted in an{' '}
           <code>en-US</code> browser.
         </p>
@@ -673,34 +750,10 @@ export function FrameworkBenchmarkPage(props: FrameworkBenchmarkConfig) {
           subtitle={median}
           unit="ms"
           series={sortSeries}
-          rows={[
-            row(
-              'String column, ascending',
-              'sort-string',
-              'ascVisibleMs',
-              sortExclude,
-            ),
-            row(
-              'String column, descending',
-              'sort-string',
-              'descVisibleMs',
-              sortExclude,
-            ),
-            row(
-              'Number column, ascending',
-              'sort-number',
-              'ascVisibleMs',
-              sortExclude,
-            ),
-            row(
-              'Number column, descending',
-              'sort-number',
-              'descVisibleMs',
-              sortExclude,
-            ),
-          ]}
+          rows={sortRows}
         />
         {props.sortChartExclude ? <p>{props.sortChartExclude.note}</p> : null}
+        {hasUnsort && props.unsortNote ? <p>{props.unsortNote}</p> : null}
         <ScenarioTable run={run} scenario="sort-string" />
         <ScenarioTable run={run} scenario="sort-number" />
 
@@ -867,15 +920,6 @@ export function FrameworkBenchmarkPage(props: FrameworkBenchmarkConfig) {
               series={allSeries}
               points={history.mount}
             />
-            {hasHistory(history.sort) ? (
-              <BenchmarkHistoryChart
-                title="Sort a string column, ascending"
-                subtitle="1,000,000 rows, median of each run"
-                unit="ms"
-                series={sortSeries}
-                points={history.sort}
-              />
-            ) : null}
             {hasHistory(history.memory) ? (
               <BenchmarkHistoryChart
                 title="Memory retained by the grid"
@@ -885,6 +929,22 @@ export function FrameworkBenchmarkPage(props: FrameworkBenchmarkConfig) {
                 points={history.memory}
               />
             ) : null}
+            {sortHistory
+              .filter((chart) => hasHistory(chart.points))
+              .map((chart) => (
+                <BenchmarkHistoryChart
+                  key={chart.id}
+                  title={chart.title}
+                  subtitle={
+                    chart.since
+                      ? `1,000,000 rows, measured since ${chart.since}`
+                      : '1,000,000 rows, median of each run'
+                  }
+                  unit="ms"
+                  series={sortSeries}
+                  points={chart.points}
+                />
+              ))}
             {hasHistory(history.feed) ? (
               <BenchmarkHistoryChart
                 title="Live feed, sorted: lag at the end"
