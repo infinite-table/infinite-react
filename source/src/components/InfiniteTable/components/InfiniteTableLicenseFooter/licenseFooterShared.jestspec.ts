@@ -117,6 +117,47 @@ describe('the mode of the license footer', () => {
     setPrefersDark(false);
     expect(getLicenseFooterMode(footer)).toBe('light');
   });
+
+  it('in adaptive mode (auto), probes light-dark() when supported', () => {
+    const { footer } = renderFooter();
+    themeModeVar = 'auto';
+    let probedColor = 'rgb(0, 0, 0)';
+
+    const originalCSS = (window as any).CSS;
+    (window as any).CSS = {
+      supports: (prop: string, value: string) =>
+        prop === 'color' && value === 'light-dark(white, black)',
+    };
+    jest
+      .spyOn(window, 'getComputedStyle')
+      .mockImplementation((element: Element) => {
+        const style = realGetComputedStyle(element);
+        return {
+          ...style,
+          color: element.tagName === 'SPAN' ? probedColor : style.color,
+          getPropertyValue: (name: string) =>
+            name === '--infinite-theme-mode'
+              ? themeModeVar
+              : style.getPropertyValue(name),
+        } as CSSStyleDeclaration;
+      });
+
+    try {
+      expect(getLicenseFooterMode(footer)).toBe('dark');
+
+      probedColor = 'rgb(255, 255, 255)';
+      expect(getLicenseFooterMode(footer)).toBe('light');
+
+      // probe element is cleaned up
+      expect(footer.querySelector('span')).toBeNull();
+    } finally {
+      if (originalCSS === undefined) {
+        delete (window as any).CSS;
+      } else {
+        (window as any).CSS = originalCSS;
+      }
+    }
+  });
 });
 
 describe('the styles of the license footer', () => {

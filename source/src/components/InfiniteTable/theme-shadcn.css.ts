@@ -30,6 +30,7 @@ const shadcnStyles = {
 // for `prefers-color-scheme: dark`.
 defineTheme('shadcn', {
   lightStyles: {
+    colorScheme: 'light',
     vars: ShadcnLightVars,
     ...shadcnStyles,
   },
@@ -46,6 +47,7 @@ globalStyle(
     getThemeGlobalSelector('shadcn', 'dark'),
   ].join(', '),
   {
+    colorScheme: 'dark',
     vars: ShadcnDarkVars,
   },
 );

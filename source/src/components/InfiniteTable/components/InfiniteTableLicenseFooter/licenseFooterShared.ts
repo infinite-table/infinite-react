@@ -60,10 +60,47 @@ const DARK_CLS = getThemeModeCls('dark');
 const LIGHT_CLS = getThemeModeCls('light');
 
 /**
+ * Probe the effective light/dark color-scheme under `node` using CSS
+ * `light-dark()`. Returns `null` when the environment does not support
+ * `light-dark()` (older browsers, jsdom).
+ */
+function probeColorSchemeMode(node: HTMLElement): LicenseFooterMode | null {
+  const doc = node.ownerDocument;
+  const view = doc?.defaultView;
+  const css = view?.CSS ?? (typeof CSS !== 'undefined' ? CSS : undefined);
+  if (
+    !doc ||
+    typeof view?.getComputedStyle !== 'function' ||
+    typeof css?.supports !== 'function' ||
+    !css.supports('color', 'light-dark(white, black)')
+  ) {
+    return null;
+  }
+
+  const probe = doc.createElement('span');
+  probe.style.display = 'none';
+  probe.style.color = 'light-dark(rgb(255, 255, 255), rgb(0, 0, 0))';
+  node.appendChild(probe);
+  try {
+    const resolved = view.getComputedStyle(probe).color;
+    if (resolved === 'rgb(0, 0, 0)') {
+      return 'dark';
+    }
+    if (resolved === 'rgb(255, 255, 255)') {
+      return 'light';
+    }
+    return null;
+  } finally {
+    probe.remove();
+  }
+}
+
+/**
  * The mode of the grid the footer is in: the one its theme resolved to
- * (each theme sets `--infinite-theme-mode` to `light` or `dark`, from the
- * `infinite-theme-mode--*` classes, the OS setting, or, for shadcn, the
- * `dark` class). Without the CSS of a theme: the nearest element with an
+ * (explicit themes set `--infinite-theme-mode` to `light` or `dark`; adaptive
+ * `light-dark()` themes set it to `auto` and resolve against `color-scheme`,
+ * following the OS setting, host `color-scheme`, or common host selectors).
+ * Without the CSS of a theme: the nearest element with an
  * `infinite-theme-mode--dark` or `infinite-theme-mode--light` class,
  * otherwise `prefers-color-scheme`.
  */
@@ -76,6 +113,13 @@ export function getLicenseFooterMode(node: HTMLElement): LicenseFooterMode {
       : '';
   if (themeMode === 'dark' || themeMode === 'light') {
     return themeMode;
+  }
+
+  if (themeMode === 'auto') {
+    const probed = probeColorSchemeMode(node);
+    if (probed) {
+      return probed;
+    }
   }
 
   const modeElement = node.closest(`.${DARK_CLS}, .${LIGHT_CLS}`);
