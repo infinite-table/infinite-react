@@ -158,7 +158,10 @@ async function emailLicense(request: Request, env: Env) {
   return text(`All good: ${JSON.stringify(details)}`);
 }
 
-const FUNCTIONS: Record<string, (request: Request, env: Env) => Promise<Response>> = {
+const FUNCTIONS: Record<
+  string,
+  (request: Request, env: Env) => Promise<Response>
+> = {
   'on-paddle-subscription': onPaddleSubscription,
   'email-license': emailLicense,
 };

@@ -1,8 +1,9 @@
 /*
  * Makes a signed license key, and saves it to Airtable.
  *
- *   V=2|Product=infinite|Owner=Acme%20Corp|Type=universal|Seats=3|
- *   StartDate=2027-01-15|EndDate=2028-01-15|Created=2027-01-15|S=<signature>
+ *   Product=infinite|Owner=Acme%20Corp|Type=universal|Seats=3|
+ *   StartDate=2027-01-15|EndDate=2028-01-15|Created=2027-01-15|KeyFormat=2|
+ *   S=<signature>
  *
  * The signature (Ed25519, base64url) covers everything before `|S=`. The grid
  * checks it with the public key:
@@ -178,7 +179,6 @@ export async function makeLicense(request: LicenseRequest, env: LicenseEnv) {
   const endDate = request.endDate || aYearAfter(startDate);
 
   const fields = [
-    ['V', '2'],
     ['Product', 'infinite'],
     ['Owner', owner],
     ['Type', TYPE],
@@ -187,6 +187,8 @@ export async function makeLicense(request: LicenseRequest, env: LicenseEnv) {
     ['EndDate', endDate],
     ['Created', today()],
     ...(ref ? [['Ref', ref]] : []),
+    // the format of the key, not a version of the grid: the last signed field
+    ['KeyFormat', '2'],
   ];
   const key = await sign(
     // encoded, so a value can have `=` and `|`

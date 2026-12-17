@@ -1,19 +1,15 @@
 import { generateKeyPairSync, type KeyObject, sign } from 'node:crypto';
 
-import { crc32_compute_string } from './crc32';
 import {
   checkLicense,
   checkLicenseDetailed,
-  decode,
   FREE_USAGE_MESSAGE,
-  V1_MAX_END_DATE,
 } from './decode';
 import { verifyEd25519 } from './ed25519';
 import { matchesLicenseHostSelector } from './getLicenseStatus';
 
-// a genuine v1 license key, which expired on 2026-11-04 - its Ref field is
-// base64, so it contains `=` (padding)
-const EXPIRED_LICENSE_KEY =
+// a genuine license key of the format before 12.2.0, which ended on 2026-11-04
+const OLD_FORMAT_LICENSE_KEY =
   'AppName=ExpiredTest-Universal|Owner=ExpiredTest|StartDate=2026-01-01|EndDate=2026-11-04|Ref=AdaptableLicense-InfiniteTable:T3duZXI9RXhwaXJlZFRlc3R8U3RhcnREYXRlPTIwMjYtMDEtMDF8RW5kRGF0ZT0yMDI2LTExLTA0fERldkNvdW50PTF8VHlwZT11bml2ZXJzYWx8UmVmPUFkYXB0YWJsZUluZmluaXRlfFRTPTE3OTQ5MjQ5NzYyNDl8Qz0zMDU1Njc2NDAzLDMwOTkwMzUxOTksMzE5MzQ4ODQ4MiwyNzYzNTg1MjQ5LDIyMTIyOTQ1ODMsMjA3OTU4MzEwLDEwOTc4NTM5NzcsNzYxNjgwMA==|TS=1794924973187|C=3060863176,3324160607,2998443810,207958310,1097853977,7616800,2092722889';
 
 const noop = () => {};
@@ -25,32 +21,18 @@ function makeTestKeyPair() {
   return { privateKey, publicKeyBase64Url: rawPub };
 }
 
-function signV2Key(
+function signKey(
   fields: Array<[string, string]>,
   privateKey: KeyObject,
+  keyFormat = '2',
 ): string {
-  const body = fields
+  const body = [...fields, ['KeyFormat', keyFormat]]
     .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
     .join('|');
   const sig = sign(null, new TextEncoder().encode(body), privateKey).toString(
     'base64url',
   );
   return `${body}|S=${sig}`;
-}
-
-function makeV1Key(endDate: string, owner = 'LegacyCustomer'): string {
-  const fields = [
-    { name: 'Owner', value: owner },
-    { name: 'StartDate', value: '2026-01-01' },
-    { name: 'EndDate', value: endDate },
-    { name: 'DevCount', value: '3' },
-    { name: 'Type', value: 'universal' },
-    { name: 'TS', value: '1767225600000' },
-  ];
-  const body = fields.map((f) => `${f.name}=${f.value}`).join('|');
-  const crcs = fields.map((f) => crc32_compute_string(f.value));
-  crcs.push(crc32_compute_string(body));
-  return `${body}|C=${crcs.reverse().join(',')}`;
 }
 
 function hexToBytes(hex: string): Uint8Array {
@@ -76,91 +58,51 @@ describe('license decode', () => {
     });
   });
 
-  describe('legacy v1 keys and their cutoff', () => {
-    it('decodes a key whose field values contain "="', () => {
-      const details = decode(EXPIRED_LICENSE_KEY);
-
-      expect(details.owner).toBe('ExpiredTest');
-      expect(details.end.toISOString()).toBe('2026-11-04T00:00:00.000Z');
-      expect(details.ref.endsWith('==')).toBe(true);
-    });
-
-    it('reports a genuine key that ended before the version was published as expired', () => {
-      expect(
-        checkLicense(
-          EXPIRED_LICENSE_KEY,
-          { publishedAt: Date.UTC(2026, 10, 17), version: '12.1.0' },
-          noop,
-        ),
-      ).toBe('expired');
-    });
-
-    it('reports the same key as valid for a version published before it ended', () => {
-      expect(
-        checkLicense(
-          EXPIRED_LICENSE_KEY,
-          { publishedAt: Date.UTC(2026, 5, 1), version: '12.1.0' },
-          noop,
-        ),
-      ).toBe('valid');
-    });
-
-    it('accepts a genuine v1 key that ends on the cutoff date', () => {
-      const key = makeV1Key(V1_MAX_END_DATE);
-      expect(
-        checkLicense(
-          key,
-          { publishedAt: Date.UTC(2027, 3, 15), version: '12.2.0' },
-          noop,
-        ),
-      ).toBe('valid');
-    });
-
-    it('accepts a one-year v1 key sold before signed keys replaced them', () => {
-      expect(
-        checkLicense(
-          makeV1Key('2027-12-17'),
-          { publishedAt: Date.UTC(2027, 0, 15), version: '12.2.0' },
-          noop,
-        ),
-      ).toBe('valid');
-    });
-
-    it('rejects a v1 key that ends after the cutoff date', () => {
-      const key = makeV1Key('2028-04-01');
-      expect(
-        checkLicense(
-          key,
-          { publishedAt: Date.UTC(2026, 11, 16), version: '12.2.0' },
-          noop,
-        ),
-      ).toBe('invalid');
-    });
-
-    it('reports a tampered v1 key as invalid', () => {
-      expect(
-        checkLicense(
-          EXPIRED_LICENSE_KEY.replace(
-            'EndDate=2026-11-04',
-            'EndDate=2027-04-01',
-          ),
-          { publishedAt: Date.UTC(2026, 10, 17), version: '12.1.0' },
-          noop,
-        ),
-      ).toBe('invalid');
-      expect(
-        checkLicense('<INVALID>', { publishedAt: 0, version: '12.1.0' }, noop),
-      ).toBe('invalid');
-    });
+  it('does not accept keys of the format before 12.2.0', () => {
+    expect(
+      checkLicense(
+        OLD_FORMAT_LICENSE_KEY,
+        // published while the key was valid
+        { publishedAt: Date.UTC(2026, 5, 1), version: '12.2.0' },
+        noop,
+      ),
+    ).toBe('invalid');
   });
 
-  describe('readable signed V=2 keys (valid, close to expiry, expired in/out of scope, invalid, OEM, "=" and "|")', () => {
+  it('asks for an update when the key has another format', () => {
+    const { privateKey, publicKeyBase64Url } = makeTestKeyPair();
+    const key = signKey(
+      [
+        ['Product', 'infinite'],
+        ['Owner', 'Acme'],
+      ],
+      privateKey,
+      '3',
+    );
+    const lines: string[] = [];
+    expect(
+      checkLicense(
+        key,
+        { publishedAt: 0, version: '12.2.0' },
+        (line) => lines.push(line),
+        { publicKey: publicKeyBase64Url },
+      ),
+    ).toBe('invalid');
+    expect(lines.join('\n')).toContain('Please update Infinite Table');
+  });
+
+  it('reports text that is not a key as invalid', () => {
+    expect(
+      checkLicense('<INVALID>', { publishedAt: 0, version: '12.2.0' }, noop),
+    ).toBe('invalid');
+  });
+
+  describe('signed keys (valid, close to expiry, expired in/out of scope, invalid, OEM, "=" and "|")', () => {
     const { privateKey, publicKeyBase64Url } = makeTestKeyPair();
 
-    it('validates readable V=2 keys covering the current version (far future and close to expiry)', () => {
-      const farFuture = signV2Key(
+    it('validates keys covering the current version (far future and close to expiry)', () => {
+      const farFuture = signKey(
         [
-          ['V', '2'],
           ['Product', 'infinite'],
           ['Owner', 'Acme Corp'],
           ['Type', 'universal'],
@@ -172,7 +114,7 @@ describe('license decode', () => {
         privateKey,
       );
       expect(farFuture).toContain(
-        'V=2|Product=infinite|Owner=Acme%20Corp|Type=universal|Seats=5|StartDate=2026-12-16|EndDate=2028-12-16|Created=2026-12-16|S=',
+        'Product=infinite|Owner=Acme%20Corp|Type=universal|Seats=5|StartDate=2026-12-16|EndDate=2028-12-16|Created=2026-12-16|S=',
       );
       expect(
         checkLicense(
@@ -184,9 +126,8 @@ describe('license decode', () => {
       ).toBe('valid');
 
       // Close to expiry (ends 3 days after version release)
-      const closeToExpiry = signV2Key(
+      const closeToExpiry = signKey(
         [
-          ['V', '2'],
           ['Product', 'infinite'],
           ['Owner', 'Acme Corp'],
           ['Type', 'universal'],
@@ -208,9 +149,8 @@ describe('license decode', () => {
     });
 
     it('roundtrips "=" and "|" safely inside owner, ref, and hostSelector', () => {
-      const key = signV2Key(
+      const key = signKey(
         [
-          ['V', '2'],
           ['Product', 'infinite'],
           ['Owner', 'A=B | C=D Ltd'],
           ['Type', 'oem'],
@@ -235,10 +175,9 @@ describe('license decode', () => {
       expect(detailed.details?.ref).toBe('id=1|S=fake|pad==');
     });
 
-    it('distinguishes expired V=2 keys that give access vs do not give access to the current version', () => {
-      const keyEndedOct2026 = signV2Key(
+    it('distinguishes expired keys that give access vs do not give access to the current version', () => {
+      const keyEndedOct2026 = signKey(
         [
-          ['V', '2'],
           ['Product', 'infinite'],
           ['Owner', 'Acme Corp'],
           ['Type', 'universal'],
@@ -271,10 +210,9 @@ describe('license decode', () => {
       ).toBe('expired');
     });
 
-    it('rejects tampered V=2 keys, wrong signing keys, and other products', () => {
-      const genuine = signV2Key(
+    it('rejects tampered keys, wrong signing keys, and other products', () => {
+      const genuine = signKey(
         [
-          ['V', '2'],
           ['Product', 'infinite'],
           ['Owner', 'Acme Corp'],
           ['Type', 'universal'],
@@ -318,9 +256,8 @@ describe('license decode', () => {
       ).toBe('invalid');
 
       // Different product
-      const otherProduct = signV2Key(
+      const otherProduct = signKey(
         [
-          ['V', '2'],
           ['Product', 'other'],
           ['Owner', 'Acme'],
           ['Type', 'universal'],
@@ -341,9 +278,8 @@ describe('license decode', () => {
     });
 
     it('supports signed OEM keys with hostSelector and major version constraints', () => {
-      const oemKey = signV2Key(
+      const oemKey = signKey(
         [
-          ['V', '2'],
           ['Product', 'infinite'],
           ['Owner', 'Host Platform OEM'],
           ['Type', 'oem'],

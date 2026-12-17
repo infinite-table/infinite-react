@@ -23,9 +23,9 @@ const escapeHtml = (text: string) =>
   text.replace(
     /[&<>"']/g,
     (c) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[
         c
-      ]!,
+      ]!),
   );
 
 const developers = (count: number) =>
@@ -44,13 +44,20 @@ function longDate(date: string) {
       });
 }
 
-export function licenseEmail({ owner, count, key, endDate }: LicenseEmailDetails) {
+export function licenseEmail({
+  owner,
+  count,
+  key,
+  endDate,
+}: LicenseEmailDetails) {
   const until = longDate(endDate);
   const subject = 'Your Infinite Table license key';
 
   const text = `Hello,
 
-Thank you for choosing Infinite Table! Here is your license key, for ${owner}, for ${developers(count)}, valid until ${until}:
+Thank you for choosing Infinite Table! Here is your license key, for ${owner}, for ${developers(
+    count,
+  )}, valid until ${until}:
 
 ${key}
 
@@ -62,7 +69,7 @@ React and Vue: give it to every grid.
 Angular: once, in your application config.
   provideInfiniteTable({ licenseKey: 'your-license-key' })
 
-One key covers the React, Vue and Angular packages, for your whole team. It works with Infinite Table ${MIN_VERSION} and every later version released until ${until}. Those versions keep working without the license footer after that date, too. If you use an earlier version and can't upgrade, reply to this email and we'll send you a key for it.
+One key covers the React, Vue and Angular packages, for your whole team. It works with Infinite Table ${MIN_VERSION} and every later version released until ${until}. Those versions keep working without the license footer after that date, too.
 
 More about licensing: ${DOCS}
 
@@ -73,7 +80,9 @@ https://infinite-table.com
 `;
 
   const code = (content: string) =>
-    `<pre style="margin:8px 0 16px;padding:12px 14px;background:#f4f4f6;border-radius:6px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;color:#111">${escapeHtml(content)}</pre>`;
+    `<pre style="margin:8px 0 16px;padding:12px 14px;background:#f4f4f6;border-radius:6px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;color:#111">${escapeHtml(
+      content,
+    )}</pre>`;
 
   const html = `<!doctype html>
 <html lang="en">
@@ -81,14 +90,18 @@ https://infinite-table.com
 <body style="margin:0;padding:0;background:#ffffff">
 <div style="max-width:600px;margin:0 auto;padding:24px 16px;font:15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1a1a1a">
 <p style="margin:0 0 16px">Hello,</p>
-<p style="margin:0 0 16px">Thank you for choosing Infinite Table! Here is your license key, for <strong>${escapeHtml(owner)}</strong>, for ${developers(count)}, valid until <strong>${until}</strong>:</p>
+<p style="margin:0 0 16px">Thank you for choosing Infinite Table! Here is your license key, for <strong>${escapeHtml(
+    owner,
+  )}</strong>, for ${developers(
+    count,
+  )}, valid until <strong>${until}</strong>:</p>
 ${code(key)}
 <h2 style="margin:24px 0 8px;font-size:17px">How to use it</h2>
 <p style="margin:0">React and Vue: give it to every grid.</p>
 ${code('<InfiniteTable licenseKey="your-license-key" ... />')}
 <p style="margin:0">Angular: once, in your application config.</p>
 ${code("provideInfiniteTable({ licenseKey: 'your-license-key' })")}
-<p style="margin:0 0 16px">One key covers the React, Vue and Angular packages, for your whole team. It works with Infinite Table ${MIN_VERSION} and every later version released until ${until}. Those versions keep working without the license footer after that date, too. If you use an earlier version and can't upgrade, reply to this email and we'll send you a key for it.</p>
+<p style="margin:0 0 16px">One key covers the React, Vue and Angular packages, for your whole team. It works with Infinite Table ${MIN_VERSION} and every later version released until ${until}. Those versions keep working without the license footer after that date, too.</p>
 <p style="margin:0 0 16px"><a href="${DOCS}" style="color:#5b4bdb">More about licensing</a></p>
 <p style="margin:0 0 16px">Questions? Reply to this email, or write to <a href="mailto:${SUPPORT}" style="color:#5b4bdb">${SUPPORT}</a>.</p>
 <p style="margin:0">The Infinite Table team<br><a href="https://infinite-table.com" style="color:#5b4bdb">infinite-table.com</a></p>

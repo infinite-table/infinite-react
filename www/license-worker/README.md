@@ -24,9 +24,8 @@ the public key that the grid has, so a wrong signing key makes no license
 instead of one that doesn't work.
 
 **Deploy this version only after 12.2.0 is on npm.** Until then no released
-version accepts the keys it makes. Deploy it by 2027-03-31: the keys sold before
-it are in the previous format, for a year, and the grid accepts those until
-2028-03-31 (`V1_MAX_END_DATE` in `useLicense/decode.ts`).
+version accepts the keys it makes. From 12.2.0 on, the grid accepts no other
+keys: the ones made before are not valid any more.
 
 ## Install, test, deploy
 
