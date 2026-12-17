@@ -114,7 +114,7 @@ describe('license decode', () => {
         privateKey,
       );
       expect(farFuture).toContain(
-        'Product=infinite|Owner=Acme%20Corp|Type=universal|Seats=5|StartDate=2026-12-16|EndDate=2028-12-16|Created=2026-12-16|S=',
+        'Product=infinite|Owner=Acme%20Corp|Type=universal|Seats=5|StartDate=2026-12-16|EndDate=2028-12-16|Created=2026-12-16|KeyFormat=2|S=',
       );
       expect(
         checkLicense(
