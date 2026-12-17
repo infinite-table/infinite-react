@@ -140,7 +140,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       NEXT_PUBLIC_BASE_URL: https://data.infinite-table.com
-      NEXT_PUBLIC_INFINITE_LICENSE_KEY: ${{ secrets.NEXT_PUBLIC_INFINITE_LICENSE_KEY }}
+      NEXT_PUBLIC_INFINITE_LICENSE_KEY: ${{ secrets.INFINITE_SIGNED_LICENSE_KEY }}
     strategy:
       # a failure in one framework doesn't stop the others
       fail-fast: false
@@ -181,7 +181,7 @@ jobs:
       contents: write # Needed to push performance baseline updates
     env:
       NEXT_PUBLIC_BASE_URL: https://data.infinite-table.com
-      NEXT_PUBLIC_INFINITE_LICENSE_KEY: ${{ secrets.NEXT_PUBLIC_INFINITE_LICENSE_KEY }}
+      NEXT_PUBLIC_INFINITE_LICENSE_KEY: ${{ secrets.INFINITE_SIGNED_LICENSE_KEY }}
 
     steps:
       - uses: actions/checkout@v5

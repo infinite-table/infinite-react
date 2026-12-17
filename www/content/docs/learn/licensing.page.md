@@ -67,6 +67,24 @@ A grid's own `[licenseKey]` input wins over it.
 
 </FrameworkContent>
 
+### The license key
+
+A license key is text that you can read, followed by a signature (`S`). It starts with `Product=infinite` and looks like this:
+
+```txt
+Product=infinite|Owner=Acme%20Corp|Type=universal|Seats=3|StartDate=2027-01-15|EndDate=2028-01-15|Created=2027-01-15|KeyFormat=2|S=...
+```
+
+Use the whole key as you received it: after any change, the signature doesn't match and the key is invalid. The grid checks the key on its own, without a network request.
+
+`EndDate` is compared with the date when your version of Infinite Table was published, not with today's date. So the versions published until then keep working with the key after it ends, and you renew it to use newer ones.
+
+### Keys from before 12.2.0
+
+Infinite Table 12.2.0 and later accept only signed keys, the ones with `KeyFormat` and `S` in them. Versions 12.1.1 and earlier accept only the keys from before. So update Infinite Table and change the key at the same time.
+
+If you have a license with a key from before 12.2.0, write to [admin@infinite-table.com](mailto:admin@infinite-table.com) for a new key.
+
 ## Coding agents
 
 When a coding agent adds Infinite Table to an app, these are the terms it works with:

@@ -117,7 +117,7 @@ jobs:
       - name: Build test app
         run: pnpm run ci:test:build
         env:
-          NEXT_PUBLIC_INFINITE_LICENSE_KEY: ${{ secrets.NEXT_PUBLIC_INFINITE_LICENSE_KEY }}
+          NEXT_PUBLIC_INFINITE_LICENSE_KEY: ${{ secrets.INFINITE_SIGNED_LICENSE_KEY }}
 
       - name: Running Playwright Tests
         run: pnpm run ci:test:run

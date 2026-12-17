@@ -198,7 +198,7 @@ export const InfiniteTableComponent = React.memo(
       return brain.onVerticalRenderRangeChange(onChange);
     }, [brain, scrollStopDelay]);
 
-    const licenseStatus = useLicense(licenseKey);
+    const licenseStatus = useLicense(licenseKey, domRef);
 
     const {
       // remove autoFocus and tabIndex from the domProps

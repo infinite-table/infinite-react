@@ -1,42 +1,50 @@
 /*
- * Makes a license key with the private license package, which also saves it
- * to Airtable. The package is a command line tool: it takes its options as
- * arguments, and reads AIRTABLE_API_KEY from process.env.
+ * Makes a signed license key, and saves it to the list of licenses.
+ *
+ *   Product=infinite|Owner=Acme%20Corp|Type=universal|Seats=3|
+ *   StartDate=2027-01-15|EndDate=2028-01-15|Created=2027-01-15|KeyFormat=2|
+ *   S=<signature>
+ *
+ * The signature (Ed25519, base64url) covers everything before `|S=`. The grid
+ * checks it with the public key:
+ * source/src/components/InfiniteTable/hooks/useLicense/decode.ts
+ *
+ * Only Web Crypto, so this runs in Node as it is.
  */
 
 export type LicenseRequest = {
   owner: string;
   count: number;
   ref?: string;
-  /** yyyy-mm-dd; the package's defaults: today, and a year later */
+  /** who the key is for; only the list of licenses has it */
+  email?: string;
+  /** what asked for the license, for the list of licenses */
+  source: string;
+  /** yyyy-mm-dd; today by default */
   startDate?: string;
+  /** yyyy-mm-dd; a year after the start by default */
   endDate?: string;
 };
 
-type Generator = (args: string[]) => Promise<string>;
+/** The Worker that has the list of licenses: a service binding. */
+export type LicenseStore = {
+  /** Throws when the key isn't genuine, or can't be saved. */
+  save(license: {
+    licenseKey: string;
+    email?: string;
+    source: string;
+  }): Promise<void>;
+};
 
-let generator: Promise<Generator> | undefined;
+export type LicenseEnv = {
+  LICENSE_STORE?: LicenseStore;
+  /** the Ed25519 private key: its 32 bytes, base64url */
+  SIGNING_KEY_INFINITE?: string;
+  /** the public key that the grid has (a var in wrangler.jsonc) */
+  LICENSE_PUBLIC_KEY?: string;
+};
 
-/**
- * The package, loaded on the first license. It logs every key it makes, and
- * keeps the console.log it finds when it loads, so it loads with one that
- * drops everything.
- */
-function loadGenerator() {
-  generator ??= (async () => {
-    const log = console.log;
-    console.log = () => {};
-    try {
-      const { getInfiniteTableLicense } = await import(
-        '@adaptabletools/infinite-license/bin/infinite-init'
-      );
-      return getInfiniteTableLicense as Generator;
-    } finally {
-      console.log = log;
-    }
-  })();
-  return generator;
-}
+const TYPE = 'universal';
 
 /** yyyy-mm-dd, of a day that exists */
 const isDate = (date: unknown) =>
@@ -45,9 +53,18 @@ const isDate = (date: unknown) =>
   !isNaN(Date.parse(date)) &&
   new Date(date).toISOString().startsWith(date);
 
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** The same day a year later; 28 February after a 29 February. */
+export function aYearAfter(date: string) {
+  const [year, month, day] = date.split('-');
+  return `${Number(year) + 1}-${month}-${
+    month === '02' && day === '29' ? '28' : day
+  }`;
+}
+
 /**
- * Throws when the request can't make a license. The package itself would
- * call process.exit() instead.
+ * Throws when the request can't make a license.
  */
 export function checkLicenseRequest(request: LicenseRequest) {
   const { owner, count, startDate, endDate } = request;
@@ -62,38 +79,114 @@ export function checkLicenseRequest(request: LicenseRequest) {
       throw new Error(`not a date: ${date}`);
     }
   }
-  if (endDate && endDate <= (startDate || new Date().toISOString())) {
+  if (endDate && endDate <= (startDate || today())) {
     throw new Error(`the license would end before it starts: ${endDate}`);
   }
 }
 
-/** A new license key, saved to Airtable. */
-export async function makeLicense(request: LicenseRequest) {
-  checkLicenseRequest(request);
-  if (!process.env.AIRTABLE_API_KEY) {
-    throw new Error('AIRTABLE_API_KEY is not set');
-  }
-  const { owner, count, ref, endDate } = request;
-  // The package's default is the day it loaded, which a Worker can outlive.
-  // The end date's default is a year after the start.
-  const startDate = request.startDate || new Date().toISOString().slice(0, 10);
-  const generate = await loadGenerator();
+// what comes before the 32 bytes of an Ed25519 private key in PKCS #8
+const PKCS8_PREFIX = [
+  0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04,
+  0x22, 0x04, 0x20,
+];
 
-  const key = await generate(
-    [
-      // no questions, no clipboard
-      '-f',
-      `-o=${owner.trim()}`,
-      '-y=universal',
-      `--count=${Number(count)}`,
-      ref ? `-r=${ref}` : '',
-      `-s=${startDate}`,
-      endDate ? `-e=${endDate}` : '',
-    ].filter(Boolean),
-  );
-  if (!key) {
-    throw new Error('the license package made no key');
+function fromBase64Url(text: string) {
+  const binary = atob(text.trim().replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+
+const toBase64Url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+/** The bytes of a key setting; the error never has its value. */
+function keyFrom(
+  env: LicenseEnv,
+  name: 'SIGNING_KEY_INFINITE' | 'LICENSE_PUBLIC_KEY',
+) {
+  const value = env[name];
+  if (!value) {
+    throw new Error(`${name} is not set`);
   }
+  let bytes: Uint8Array | undefined;
+  try {
+    bytes = fromBase64Url(value);
+  } catch {
+    // not base64url
+  }
+  if (bytes?.length !== 32) {
+    throw new Error(`${name} is not a key of 32 bytes`);
+  }
+  return bytes;
+}
+
+/**
+ * Signs the license. Throws when the grid wouldn't accept the key, because
+ * the private key here is not the one of the grid's public key.
+ */
+async function sign(body: string, env: LicenseEnv) {
+  const data = new TextEncoder().encode(body);
+  const privateKey = await crypto.subtle.importKey(
+    'pkcs8',
+    Uint8Array.from([...PKCS8_PREFIX, ...keyFrom(env, 'SIGNING_KEY_INFINITE')]),
+    'Ed25519',
+    false,
+    ['sign'],
+  );
+  const signature = await crypto.subtle.sign('Ed25519', privateKey, data);
+
+  const publicKey = await crypto.subtle.importKey(
+    'raw',
+    keyFrom(env, 'LICENSE_PUBLIC_KEY'),
+    'Ed25519',
+    false,
+    ['verify'],
+  );
+  if (!(await crypto.subtle.verify('Ed25519', publicKey, signature, data))) {
+    throw new Error("SIGNING_KEY_INFINITE doesn't match LICENSE_PUBLIC_KEY");
+  }
+  return `${body}|S=${toBase64Url(new Uint8Array(signature))}`;
+}
+
+/** A new license key, saved to the list of licenses. */
+export async function makeLicense(request: LicenseRequest, env: LicenseEnv) {
+  checkLicenseRequest(request);
+  if (!env.LICENSE_STORE) {
+    throw new Error('LICENSE_STORE is not bound');
+  }
+  const owner = request.owner.trim();
+  const count = Number(request.count);
+  const ref = request.ref ? String(request.ref).trim() : '';
+  const startDate = request.startDate || today();
+  const endDate = request.endDate || aYearAfter(startDate);
+
+  const fields = [
+    ['Product', 'infinite'],
+    ['Owner', owner],
+    ['Type', TYPE],
+    ['Seats', String(count)],
+    ['StartDate', startDate],
+    ['EndDate', endDate],
+    ['Created', today()],
+    ...(ref ? [['Ref', ref]] : []),
+    // the format of the key, not a version of the grid: the last signed field
+    ['KeyFormat', '2'],
+  ];
+  const key = await sign(
+    // encoded, so a value can have `=` and `|`
+    fields
+      .map(([name, value]) => `${name}=${encodeURIComponent(value)}`)
+      .join('|'),
+    env,
+  );
+
+  await env.LICENSE_STORE.save({
+    licenseKey: key,
+    email: request.email || undefined,
+    source: request.source,
+  });
   return key;
 }
 

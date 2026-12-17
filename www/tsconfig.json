@@ -6,7 +6,7 @@
 
   "compilerOptions": {
     "plugins": [{ "name": "next" }],
-    "target": "es6",
+    "target": "es2020",
     "allowJs": true,
     "jsx": "preserve",
     "rootDir": "..",

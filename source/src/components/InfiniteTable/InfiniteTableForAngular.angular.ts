@@ -74,7 +74,12 @@ import { MultiRowSelector } from './utils/MultiRowSelector';
 import { MultiCellSelector } from './utils/MultiCellSelector';
 import { internalProps, rootClassName } from './internalProps';
 import { ThemeVars } from './vars.css';
-import { getLicenseStatus } from './hooks/useLicense/getLicenseStatus';
+import {
+  getLicenseCheck,
+  type LicenseStatus,
+  logHostMismatchError,
+  matchesLicenseHostSelector,
+} from './hooks/useLicense/getLicenseStatus';
 import { rafFn } from './utils/rafFn';
 import {
   InfiniteCls,
@@ -449,7 +454,7 @@ export class InfiniteTable<T = any>
     activeCellIndex: [number, number] | null;
     activeCellRowHeight: number | ((rowIndex: number) => number);
   }>;
-  protected licenseStatus!: Signal<ReturnType<typeof getLicenseStatus>>;
+  protected licenseStatus!: Signal<LicenseStatus>;
 
   ngOnInit() {
     if (!this.dataSource) {
@@ -1068,11 +1073,38 @@ export class InfiniteTable<T = any>
       return !!domProps.autoFocus;
     });
 
-    const licenseStatus = computed(() =>
-      getLicenseStatus(
+    const licenseCheck = computed(() =>
+      getLicenseCheck(
         this.licenseKey() ?? this.config.licenseKey ?? InfiniteTable.licenseKey,
         { isDetail },
       ),
+    );
+    const licenseHostMismatch = signal(false);
+    const checkLicenseHost = () => {
+      const check = licenseCheck();
+      if (check.status !== 'valid' || !check.hostSelector) {
+        licenseHostMismatch.set(false);
+        return;
+      }
+      const ok = matchesLicenseHostSelector(this.host, check.hostSelector);
+      if (!ok) {
+        logHostMismatchError();
+      }
+      licenseHostMismatch.set(!ok);
+    };
+    afterNextRender(() => checkLicenseHost(), { injector: this.injector });
+    effect(
+      () => {
+        licenseCheck();
+        if (typeof document !== 'undefined' && this.host?.isConnected) {
+          untracked(() => checkLicenseHost());
+        }
+      },
+      { injector: this.injector },
+    );
+
+    const licenseStatus = computed<LicenseStatus>(() =>
+      licenseHostMismatch() ? 'invalid' : licenseCheck().status,
     );
     // the license footer (React/Vue: <InfiniteTableLicenseFooter /> when not valid)
     this.licenseStatus = licenseStatus;
