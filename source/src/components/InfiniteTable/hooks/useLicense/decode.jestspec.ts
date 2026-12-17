@@ -76,7 +76,7 @@ describe('license decode', () => {
     });
   });
 
-  describe('legacy v1 keys and 2027-05-01 cutoff', () => {
+  describe('legacy v1 keys and their cutoff', () => {
     it('decodes a key whose field values contain "="', () => {
       const details = decode(EXPIRED_LICENSE_KEY);
 
@@ -105,7 +105,7 @@ describe('license decode', () => {
       ).toBe('valid');
     });
 
-    it('accepts a genuine v1 key on the 2027-05-01 cutoff date', () => {
+    it('accepts a genuine v1 key that ends on the cutoff date', () => {
       const key = makeV1Key(V1_MAX_END_DATE);
       expect(
         checkLicense(
@@ -116,8 +116,18 @@ describe('license decode', () => {
       ).toBe('valid');
     });
 
-    it('rejects a v1 key whose EndDate is after 2027-05-01', () => {
-      const key = makeV1Key('2027-05-02');
+    it('accepts a one-year v1 key sold before signed keys replaced them', () => {
+      expect(
+        checkLicense(
+          makeV1Key('2027-12-17'),
+          { publishedAt: Date.UTC(2027, 0, 15), version: '12.2.0' },
+          noop,
+        ),
+      ).toBe('valid');
+    });
+
+    it('rejects a v1 key that ends after the cutoff date', () => {
+      const key = makeV1Key('2028-04-01');
       expect(
         checkLicense(
           key,

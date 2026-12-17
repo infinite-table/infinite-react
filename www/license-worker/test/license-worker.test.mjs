@@ -1,8 +1,9 @@
 // The Worker on `wrangler dev --local`, with a server that stands in for
-// Airtable and Resend. Needs the private license package (npm ci).
+// Airtable and Resend. The keys it makes are checked with the grid's own code.
+// Needs wrangler (npm ci).
 
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -12,6 +13,9 @@ import path from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { build } from 'esbuild';
+
+import { aYearAfter, makeLicense } from '../src/license.ts';
 import { phpSerialize } from '../src/paddle-signature.ts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -22,6 +26,17 @@ const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', {
   privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
 });
 const SECRET = 'the-shared-secret';
+
+/** An Ed25519 key pair, as the settings have it: 32 bytes each, base64url */
+function signingKeys() {
+  const pair = crypto.generateKeyPairSync('ed25519');
+  const { d, x } = pair.privateKey.export({ format: 'jwk' });
+  return { private: d, public: x };
+}
+const signing = signingKeys();
+
+/** The grid's license check (useLicense/decode.ts) */
+let grid;
 
 let folder;
 let services;
@@ -46,6 +61,20 @@ async function freePort() {
 
 before(async () => {
   folder = fs.mkdtempSync(path.join(os.tmpdir(), 'license-worker-'));
+  const outfile = path.join(folder, 'grid-license.mjs');
+  await build({
+    entryPoints: [
+      path.join(
+        root,
+        '../../source/src/components/InfiniteTable/hooks/useLicense/decode.ts',
+      ),
+    ],
+    bundle: true,
+    format: 'esm',
+    outfile,
+  });
+  grid = await import(outfile);
+
   services = http.createServer(async (request, response) => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
@@ -64,8 +93,8 @@ before(async () => {
         status !== 200
           ? { statusCode: status, name: 'error', message: 'refused' }
           : service === 'airtable'
-            ? { records: [{ id: 'rec1' }] }
-            : { id: `email-${calls.length}` },
+          ? { records: [{ id: 'rec1' }] }
+          : { id: `email-${calls.length}` },
       ),
     );
   });
@@ -79,6 +108,8 @@ before(async () => {
     RESEND_API_KEY: 'test-resend-key',
     RESEND_ENDPOINT: servicesUrl,
     NEXT_PUBLIC_SECURITY_CHECK: SECRET,
+    SIGNING_KEY_INFINITE: signing.private,
+    LICENSE_PUBLIC_KEY: signing.public,
     PADDLE_PUBLIC_KEY: publicKey
       .replace(/-----[A-Z ]+-----/g, '')
       .replace(/\s/g, ''),
@@ -99,7 +130,7 @@ before(async () => {
   worker.stdout.on('data', (data) => (output += data));
   worker.stderr.on('data', (data) => (output += data));
 
-  for (const end = Date.now() + 60_000; ;) {
+  for (const end = Date.now() + 60_000; ; ) {
     const up = await fetch(`${base}/none`).then(
       (response) => response.status === 404,
       () => false,
@@ -151,23 +182,8 @@ const PAYMENT = {
   subscription_id: '1234567',
 };
 
-/** The license package's own check of a key: its fields, or a throw. */
-function decode(key) {
-  const output = execFileSync(
-    process.execPath,
-    [
-      path.join(
-        root,
-        'node_modules/@adaptabletools/infinite-license/bin/decode-cli.js',
-      ),
-      '-k',
-      key,
-    ],
-    { encoding: 'utf8' },
-  );
-  assert.doesNotMatch(output, /invalid/i);
-  return output;
-}
+/** What the grid reads in a key; throws when it doesn't accept it. */
+const decode = (key) => grid.decode(key, signing.public);
 
 test('a payment: a license, saved and sent', async () => {
   const response = await paddle(PAYMENT);
@@ -187,11 +203,17 @@ test('a payment: a license, saved and sent', async () => {
   // a year from today
   const today = new Date().toISOString().slice(0, 10);
   assert.equal(fields['Start Date'], today);
-  assert.equal(
-    fields['End Date'],
-    `${Number(today.slice(0, 4)) + 1}${today.slice(4)}`,
-  );
-  assert.match(decode(fields.LicenseKey), /owner: 'Zoë & Co'/);
+  assert.equal(fields['End Date'], aYearAfter(today));
+  assert.equal(fields.Type, 'universal');
+  assert.equal(fields.Trial, false);
+  const license = decode(fields.LicenseKey);
+  assert.equal(license.owner, 'Zoë & Co');
+  assert.equal(license.count, 3);
+  assert.equal(license.type, 'universal');
+  assert.equal(license.start.toISOString().slice(0, 10), today);
+  assert.equal(license.end.toISOString().slice(0, 10), fields['End Date']);
+  // who it is for and until when can be read in the key itself
+  assert.ok(fields.LicenseKey.includes(`|EndDate=${fields['End Date']}|`));
 
   assert.equal(resend.service, 'resend');
   assert.equal(resend.url, '/emails');
@@ -230,9 +252,12 @@ test('only what Paddle signed makes a license', async () => {
   const unsigned = await paddle(PAYMENT, { sign: false });
   assert.equal(unsigned.status, 403);
 
-  const forged = await paddle({ ...PAYMENT, p_signature: 'bm9wZQ==' }, {
-    sign: false,
-  });
+  const forged = await paddle(
+    { ...PAYMENT, p_signature: 'bm9wZQ==' },
+    {
+      sign: false,
+    },
+  );
   assert.equal(forged.status, 403);
 
   const multipart = new FormData();
@@ -339,6 +364,7 @@ test('email-license saves a license, and sends it when there is an email', async
     ['airtable'],
   );
   const { fields } = calls[0].body.records[0];
+  assert.equal(decode(fields.LicenseKey).ref, 'invoice 42');
   assert.equal(fields.Ref, 'invoice 42');
   assert.equal(fields['Start Date'], '2026-01-01');
   assert.equal(fields['End Date'], '2027-01-01');
@@ -366,8 +392,59 @@ test('email-license saves a license, and sends it when there is an email', async
   );
   const email = calls[1].body;
   assert.deepEqual(email.to, ['someone@example.com']);
-  assert.match(email.text, /for Some Company, for 5 developers, valid until 1 January 2027:/);
+  assert.match(
+    email.text,
+    /for Some Company, for 5 developers, valid until 1 January 2027:/,
+  );
   assert.ok(email.text.includes(calls[0].body.records[0].fields.LicenseKey));
+});
+
+test('"=" and "|" in the owner and the ref stay part of them', async () => {
+  const owner = 'A|EndDate=2099-01-01 = B';
+  await emailLicense({
+    action: 'save',
+    secret: SECRET,
+    owner,
+    count: 2,
+    ref: 'x=1|S=y',
+    startDate: '2027-01-01',
+  });
+  const { fields } = calls[0].body.records[0];
+  const license = decode(fields.LicenseKey);
+  assert.equal(license.owner, owner);
+  assert.equal(license.ref, 'x=1|S=y');
+  // a year after the start date
+  assert.equal(license.end.toISOString().slice(0, 10), '2028-01-01');
+  assert.equal(fields['End Date'], '2028-01-01');
+});
+
+test('a year after', () => {
+  assert.equal(aYearAfter('2026-12-17'), '2027-12-17');
+  assert.equal(aYearAfter('2028-02-29'), '2029-02-28');
+});
+
+test('no license without the right signing key', async () => {
+  const request = { owner: 'X', count: 1 };
+  const env = {
+    AIRTABLE_API_KEY: 'test-airtable-key',
+    AIRTABLE_ENDPOINT: 'http://127.0.0.1:1',
+    SIGNING_KEY_INFINITE: signing.private,
+    LICENSE_PUBLIC_KEY: signing.public,
+  };
+  for (const [wrong, error] of [
+    [{ SIGNING_KEY_INFINITE: undefined }, /SIGNING_KEY_INFINITE is not set/],
+    [{ SIGNING_KEY_INFINITE: 'c2hvcnQ' }, /is not a key of 32 bytes/],
+    [{ SIGNING_KEY_INFINITE: '<not a key>' }, /is not a key of 32 bytes/],
+    [{ SIGNING_KEY_INFINITE: signingKeys().private }, /doesn't match/],
+  ]) {
+    await assert.rejects(makeLicense(request, { ...env, ...wrong }), error);
+  }
+});
+
+test("the deployed public key is the grid's", () => {
+  const config = fs.readFileSync(path.join(root, 'wrangler.jsonc'), 'utf8');
+  const [, configured] = /"LICENSE_PUBLIC_KEY": "([^"]+)"/.exec(config);
+  assert.equal(configured, grid.INFINITE_PUBLIC_KEY);
 });
 
 test('email-license refuses what would make a broken license', async () => {

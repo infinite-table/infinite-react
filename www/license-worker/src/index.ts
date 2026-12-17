@@ -12,10 +12,9 @@
 
 import { sendLicense, type EmailEnv } from './send-license';
 import { isSignedByPaddle, type Fields } from './paddle-signature';
-import { licenseEndDate, makeLicense } from './license';
+import { licenseEndDate, makeLicense, type LicenseEnv } from './license';
 
-interface Env extends EmailEnv {
-  AIRTABLE_API_KEY?: string;
+interface Env extends EmailEnv, LicenseEnv {
   /** the secret that email-license needs (the name it had on Netlify) */
   NEXT_PUBLIC_SECURITY_CHECK?: string;
   /** Paddle's public key: the PEM, or only its base64 */
@@ -84,7 +83,7 @@ async function onPaddleSubscription(request: Request, env: Env) {
   // Netlify: it would send the payment again, and make a second license.
   let key: string;
   try {
-    key = await makeLicense({ owner, count });
+    key = await makeLicense({ owner, count }, env);
   } catch (error) {
     console.error('no license for', { subscription_id, owner }, error);
     return text(`License generation error: ${error}`);
@@ -130,7 +129,7 @@ async function emailLicense(request: Request, env: Env) {
 
   let key: string;
   try {
-    key = await makeLicense({ owner, count, ref, startDate, endDate });
+    key = await makeLicense({ owner, count, ref, startDate, endDate }, env);
   } catch (error) {
     console.error('email-license: no license for', { owner }, error);
     return text(`License generation error: ${error}`);

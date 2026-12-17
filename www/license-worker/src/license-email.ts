@@ -15,6 +15,8 @@ export type LicenseEmailDetails = {
 };
 
 const DOCS = 'https://infinite-table.com/docs/learn/licensing';
+/** the first version that accepts signed keys (src/license.ts) */
+const MIN_VERSION = '12.2.0';
 const SUPPORT = 'admin@infinite-table.com';
 
 const escapeHtml = (text: string) =>
@@ -60,7 +62,7 @@ React and Vue: give it to every grid.
 Angular: once, in your application config.
   provideInfiniteTable({ licenseKey: 'your-license-key' })
 
-One key covers the React, Vue and Angular packages, for your whole team. It works with every version of Infinite Table released until ${until}. Those versions keep working without the license footer after that date, too.
+One key covers the React, Vue and Angular packages, for your whole team. It works with Infinite Table ${MIN_VERSION} and every later version released until ${until}. Those versions keep working without the license footer after that date, too. If you use an earlier version and can't upgrade, reply to this email and we'll send you a key for it.
 
 More about licensing: ${DOCS}
 
@@ -86,7 +88,7 @@ ${code(key)}
 ${code('<InfiniteTable licenseKey="your-license-key" ... />')}
 <p style="margin:0">Angular: once, in your application config.</p>
 ${code("provideInfiniteTable({ licenseKey: 'your-license-key' })")}
-<p style="margin:0 0 16px">One key covers the React, Vue and Angular packages, for your whole team. It works with every version of Infinite Table released until ${until}. Those versions keep working without the license footer after that date, too.</p>
+<p style="margin:0 0 16px">One key covers the React, Vue and Angular packages, for your whole team. It works with Infinite Table ${MIN_VERSION} and every later version released until ${until}. Those versions keep working without the license footer after that date, too. If you use an earlier version and can't upgrade, reply to this email and we'll send you a key for it.</p>
 <p style="margin:0 0 16px"><a href="${DOCS}" style="color:#5b4bdb">More about licensing</a></p>
 <p style="margin:0 0 16px">Questions? Reply to this email, or write to <a href="mailto:${SUPPORT}" style="color:#5b4bdb">${SUPPORT}</a>.</p>
 <p style="margin:0">The Infinite Table team<br><a href="https://infinite-table.com" style="color:#5b4bdb">infinite-table.com</a></p>

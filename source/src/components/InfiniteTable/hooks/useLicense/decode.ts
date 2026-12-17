@@ -7,10 +7,12 @@ export const INFINITE_PUBLIC_KEY =
   'srgnQaQjpBjBgn0TiblqntwigUbicyyF7tD9VLIsn30';
 
 /**
- * Legacy v1 CRC32 keys remain accepted for existing licenses whose EndDate is
- * on or before 2027-05-01. Keys with later EndDates must use signed V=2 keys.
+ * Keys in the previous format (v1) are accepted when their EndDate is not
+ * after this date. It has to cover every v1 key that was sold: they last a
+ * year, so www/license-worker has to make signed keys from 2027-03-31 at the
+ * latest.
  */
-export const V1_MAX_END_DATE = '2027-05-01';
+export const V1_MAX_END_DATE = '2028-03-31';
 
 function isValidIsoDate(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
