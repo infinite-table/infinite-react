@@ -1,5 +1,5 @@
 /*
- * Makes a signed license key, and saves it to Airtable.
+ * Makes a signed license key, and saves it to the list of licenses.
  *
  *   Product=infinite|Owner=Acme%20Corp|Type=universal|Seats=3|
  *   StartDate=2027-01-15|EndDate=2028-01-15|Created=2027-01-15|KeyFormat=2|
@@ -16,24 +16,33 @@ export type LicenseRequest = {
   owner: string;
   count: number;
   ref?: string;
+  /** who the key is for; only the list of licenses has it */
+  email?: string;
+  /** what asked for the license, for the list of licenses */
+  source: string;
   /** yyyy-mm-dd; today by default */
   startDate?: string;
   /** yyyy-mm-dd; a year after the start by default */
   endDate?: string;
 };
 
+/** The Worker that has the list of licenses: a service binding. */
+export type LicenseStore = {
+  /** Throws when the key isn't genuine, or can't be saved. */
+  save(license: {
+    licenseKey: string;
+    email?: string;
+    source: string;
+  }): Promise<void>;
+};
+
 export type LicenseEnv = {
-  AIRTABLE_API_KEY?: string;
-  /** for the tests */
-  AIRTABLE_ENDPOINT?: string;
+  LICENSE_STORE?: LicenseStore;
   /** the Ed25519 private key: its 32 bytes, base64url */
   SIGNING_KEY_INFINITE?: string;
   /** the public key that the grid has (a var in wrangler.jsonc) */
   LICENSE_PUBLIC_KEY?: string;
 };
-
-const AIRTABLE_BASE = 'appp4TrjQnvby1iGP';
-const AIRTABLE_TABLE = 'Infinite License Keys';
 
 const TYPE = 'universal';
 
@@ -141,36 +150,11 @@ async function sign(body: string, env: LicenseEnv) {
   return `${body}|S=${toBase64Url(new Uint8Array(signature))}`;
 }
 
-async function saveToAirtable(
-  fields: Record<string, unknown>,
-  env: LicenseEnv,
-) {
-  const endpoint = env.AIRTABLE_ENDPOINT || 'https://api.airtable.com';
-  const response = await fetch(
-    `${endpoint}/v0/${AIRTABLE_BASE}/${encodeURIComponent(AIRTABLE_TABLE)}`,
-    {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${env.AIRTABLE_API_KEY}`,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({ records: [{ fields }] }),
-    },
-  );
-  if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as {
-      error?: { type?: string } | string;
-    };
-    const type = typeof body.error === 'string' ? body.error : body.error?.type;
-    throw new Error(`Airtable refused the record: ${type || response.status}`);
-  }
-}
-
-/** A new license key, saved to Airtable. */
+/** A new license key, saved to the list of licenses. */
 export async function makeLicense(request: LicenseRequest, env: LicenseEnv) {
   checkLicenseRequest(request);
-  if (!env.AIRTABLE_API_KEY) {
-    throw new Error('AIRTABLE_API_KEY is not set');
+  if (!env.LICENSE_STORE) {
+    throw new Error('LICENSE_STORE is not bound');
   }
   const owner = request.owner.trim();
   const count = Number(request.count);
@@ -198,19 +182,11 @@ export async function makeLicense(request: LicenseRequest, env: LicenseEnv) {
     env,
   );
 
-  await saveToAirtable(
-    {
-      Owner: owner,
-      'Start Date': startDate,
-      'End Date': endDate,
-      LicenseKey: key,
-      'Dev count': count,
-      Type: TYPE,
-      Trial: false,
-      Ref: ref,
-    },
-    env,
-  );
+  await env.LICENSE_STORE.save({
+    licenseKey: key,
+    email: request.email || undefined,
+    source: request.source,
+  });
   return key;
 }
 

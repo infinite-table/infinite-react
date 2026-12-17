@@ -1,5 +1,5 @@
 // The Worker on `wrangler dev --local`, with a server that stands in for
-// Airtable and Resend. The keys it makes are checked with the grid's own code.
+// Resend, and a Worker in place of the license store. The keys it makes are checked with the grid's own code.
 // Needs wrangler (npm ci).
 
 import assert from 'node:assert/strict';
@@ -42,7 +42,7 @@ let folder;
 let services;
 let worker;
 let base;
-/** What Airtable and Resend got */
+/** What the license store and Resend got */
 let calls = [];
 /** What they answer: a status per service */
 let answers = {};
@@ -78,7 +78,7 @@ before(async () => {
   services = http.createServer(async (request, response) => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
-    const service = request.url.startsWith('/v0/') ? 'airtable' : 'resend';
+    const service = request.url === '/store' ? 'store' : 'resend';
     calls.push({
       service,
       url: request.url,
@@ -92,19 +92,41 @@ before(async () => {
       JSON.stringify(
         status !== 200
           ? { statusCode: status, name: 'error', message: 'refused' }
-          : service === 'airtable'
-          ? { records: [{ id: 'rec1' }] }
           : { id: `email-${calls.length}` },
       ),
     );
   });
   const servicesUrl = `http://127.0.0.1:${await listen(services)}`;
 
+  // in place of the license store: it passes on what it gets
+  const store = path.join(folder, 'store');
+  fs.mkdirSync(store);
+  fs.writeFileSync(
+    path.join(store, 'index.js'),
+    `import { WorkerEntrypoint } from 'cloudflare:workers';
+    export default class extends WorkerEntrypoint {
+      async save(license) {
+        const response = await fetch('${servicesUrl}/store', {
+          method: 'POST',
+          body: JSON.stringify(license),
+        });
+        if (!response.ok) throw new Error('not saved');
+      }
+    }`,
+  );
+  const storeConfig = path.join(store, 'wrangler.json');
+  fs.writeFileSync(
+    storeConfig,
+    JSON.stringify({
+      name: 'license-store',
+      main: 'index.js',
+      compatibility_date: '2026-11-27',
+    }),
+  );
+
   const port = await freePort();
   base = `http://127.0.0.1:${port}/.netlify/functions`;
   const vars = {
-    AIRTABLE_API_KEY: 'test-airtable-key',
-    AIRTABLE_ENDPOINT: servicesUrl,
     RESEND_API_KEY: 'test-resend-key',
     RESEND_ENDPOINT: servicesUrl,
     NEXT_PUBLIC_SECURITY_CHECK: SECRET,
@@ -118,6 +140,8 @@ before(async () => {
     path.join(root, 'node_modules/.bin/wrangler'),
     [
       ...['dev', '--local', '--ip', '127.0.0.1', '--port', String(port)],
+      ...['--config', path.join(root, 'wrangler.jsonc')],
+      ...['--config', storeConfig],
       ...['--persist-to', path.join(folder, 'state')],
       ...Object.entries(vars).flatMap(([name, value]) => [
         '--var',
@@ -191,29 +215,25 @@ test('a payment: a license, saved and sent', async () => {
   assert.equal(response.headers.get('access-control-allow-origin'), '*');
   assert.equal((await response.json()).subscription_id, '1234567');
 
-  const [airtable, resend] = calls;
+  const [store, resend] = calls;
   assert.equal(calls.length, 2);
 
-  assert.equal(airtable.service, 'airtable');
-  assert.equal(airtable.authorization, 'Bearer test-airtable-key');
-  assert.match(airtable.url, /^\/v0\/app\w+\/Infinite%20License%20Keys$/);
-  const { fields } = airtable.body.records[0];
-  assert.equal(fields.Owner, 'Zoë & Co');
-  assert.equal(fields['Dev count'], 3);
+  assert.equal(store.service, 'store');
+  const { licenseKey, email: savedEmail, source } = store.body;
+  assert.equal(savedEmail, 'buyer@example.com');
+  assert.equal(source, 'Paddle');
   // a year from today
   const today = new Date().toISOString().slice(0, 10);
-  assert.equal(fields['Start Date'], today);
-  assert.equal(fields['End Date'], aYearAfter(today));
-  assert.equal(fields.Type, 'universal');
-  assert.equal(fields.Trial, false);
-  const license = decode(fields.LicenseKey);
+  const endDate = aYearAfter(today);
+  const license = decode(licenseKey);
   assert.equal(license.owner, 'Zoë & Co');
   assert.equal(license.count, 3);
   assert.equal(license.type, 'universal');
   assert.equal(license.start.toISOString().slice(0, 10), today);
-  assert.equal(license.end.toISOString().slice(0, 10), fields['End Date']);
+  assert.equal(license.end.toISOString().slice(0, 10), endDate);
+  assert.equal(license.ref, 'paddle-1234567');
   // who it is for and until when can be read in the key itself
-  assert.ok(fields.LicenseKey.includes(`|EndDate=${fields['End Date']}|`));
+  assert.ok(licenseKey.includes(`|EndDate=${endDate}|`));
 
   assert.equal(resend.service, 'resend');
   assert.equal(resend.url, '/emails');
@@ -225,14 +245,14 @@ test('a payment: a license, saved and sent', async () => {
   assert.equal(email.from, 'Infinite Table <licenses@mail.infinite-table.com>');
   assert.equal(email.reply_to, 'admin@infinite-table.com');
   assert.equal(email.subject, 'Your Infinite Table license key');
-  const escaped = fields.LicenseKey.replace(/&/g, '&amp;');
+  const escaped = licenseKey.replace(/&/g, '&amp;');
   for (const [body, key] of [
-    [email.text, fields.LicenseKey],
+    [email.text, licenseKey],
     [email.html, escaped],
   ]) {
     assert.ok(body.includes(key), 'the key');
     assert.match(body, /3 developers/);
-    assert.ok(body.includes(longDate(fields['End Date'])), 'the end date');
+    assert.ok(body.includes(longDate(endDate)), 'the end date');
   }
   assert.match(email.text, /for Zoë & Co,/);
   // the owner is escaped in the HTML
@@ -293,14 +313,14 @@ test('other alerts are answered, and make nothing', async () => {
   assert.deepEqual(calls, []);
 });
 
-test('nothing is sent when Airtable refuses the license', async () => {
-  answers.airtable = 401;
+test('a license that is not saved is not sent', async () => {
+  answers.store = 500;
   const response = await paddle(PAYMENT);
   assert.equal(response.status, 200);
   assert.match(await response.text(), /^License generation error: /);
   assert.deepEqual(
     calls.map((call) => call.service),
-    ['airtable'],
+    ['store'],
   );
 });
 
@@ -358,17 +378,17 @@ test('email-license saves a license, and sends it when there is an email', async
     endDate: '2027-01-01',
   };
   const saved = await emailLicense({ ...license, action: 'save' });
-  assert.equal(await saved.text(), 'License key was saved to airtable!');
+  assert.equal(await saved.text(), 'License key was saved!');
   assert.deepEqual(
     calls.map((call) => call.service),
-    ['airtable'],
+    ['store'],
   );
-  const { fields } = calls[0].body.records[0];
-  assert.equal(decode(fields.LicenseKey).ref, 'invoice 42');
-  assert.equal(fields.Ref, 'invoice 42');
-  assert.equal(fields['Start Date'], '2026-01-01');
-  assert.equal(fields['End Date'], '2027-01-01');
-  assert.equal(fields['Dev count'], 5);
+  assert.equal(calls[0].body.source, 'email-license');
+  const made = decode(calls[0].body.licenseKey);
+  assert.equal(made.ref, 'invoice 42');
+  assert.equal(made.start.toISOString().slice(0, 10), '2026-01-01');
+  assert.equal(made.end.toISOString().slice(0, 10), '2027-01-01');
+  assert.equal(made.count, 5);
 
   calls = [];
   const sent = await emailLicense({
@@ -388,7 +408,7 @@ test('email-license saves a license, and sends it when there is an email', async
   );
   assert.deepEqual(
     calls.map((call) => call.service),
-    ['airtable', 'resend'],
+    ['store', 'resend'],
   );
   const email = calls[1].body;
   assert.deepEqual(email.to, ['someone@example.com']);
@@ -396,7 +416,7 @@ test('email-license saves a license, and sends it when there is an email', async
     email.text,
     /for Some Company, for 5 developers, valid until 1 January 2027:/,
   );
-  assert.ok(email.text.includes(calls[0].body.records[0].fields.LicenseKey));
+  assert.ok(email.text.includes(calls[0].body.licenseKey));
 });
 
 test('"=" and "|" in the owner and the ref stay part of them', async () => {
@@ -409,13 +429,11 @@ test('"=" and "|" in the owner and the ref stay part of them', async () => {
     ref: 'x=1|S=y',
     startDate: '2027-01-01',
   });
-  const { fields } = calls[0].body.records[0];
-  const license = decode(fields.LicenseKey);
+  const license = decode(calls[0].body.licenseKey);
   assert.equal(license.owner, owner);
   assert.equal(license.ref, 'x=1|S=y');
   // a year after the start date
   assert.equal(license.end.toISOString().slice(0, 10), '2028-01-01');
-  assert.equal(fields['End Date'], '2028-01-01');
 });
 
 test('a year after', () => {
@@ -424,10 +442,11 @@ test('a year after', () => {
 });
 
 test('no license without the right signing key', async () => {
-  const request = { owner: 'X', count: 1 };
+  const request = { owner: 'X', count: 1, source: 'test' };
   const env = {
-    AIRTABLE_API_KEY: 'test-airtable-key',
-    AIRTABLE_ENDPOINT: 'http://127.0.0.1:1',
+    LICENSE_STORE: {
+      save: () => assert.fail('a wrong key was saved'),
+    },
     SIGNING_KEY_INFINITE: signing.private,
     LICENSE_PUBLIC_KEY: signing.public,
   };

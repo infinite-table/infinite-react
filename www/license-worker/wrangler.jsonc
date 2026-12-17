@@ -14,6 +14,9 @@
   // no address of its own: only the site's Worker can call it
   "workers_dev": false,
   "preview_urls": false,
+  // Every license is saved through this Worker of the same account, which is
+  // not in this repo: it has to be deployed before this one
+  "services": [{ "binding": "LICENSE_STORE", "service": "license-store" }],
   // LICENSE_PUBLIC_KEY is the grid's INFINITE_PUBLIC_KEY (useLicense/decode.ts):
   // no license goes out that the grid wouldn't accept. A test compares them.
   //
@@ -24,6 +27,6 @@
     "LICENSE_EMAIL_FROM": "Infinite Table <licenses@mail.infinite-table.com>",
     "LICENSE_EMAIL_REPLY_TO": "admin@infinite-table.com"
   }
-  // Secrets (wrangler secret put): AIRTABLE_API_KEY, NEXT_PUBLIC_SECURITY_CHECK,
+  // Secrets (wrangler secret put): NEXT_PUBLIC_SECURITY_CHECK,
   // PADDLE_PUBLIC_KEY, RESEND_API_KEY, SIGNING_KEY_INFINITE
 }

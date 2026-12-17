@@ -4,7 +4,6 @@ export type LicenseDetails = {
   owner: string;
   distribution: boolean;
   trial: boolean;
-  skipAirtable?: boolean;
   type: string;
   count?: number;
   timestamp?: number;

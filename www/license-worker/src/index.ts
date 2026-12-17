@@ -2,7 +2,7 @@
  * Infinite Table licenses, at the paths the functions had on Netlify:
  *
  * - /.netlify/functions/on-paddle-subscription: Paddle's webhook. A payment
- *   makes a license, saves it to Airtable and sends it to the buyer.
+ *   makes a license, saves it and sends it to the buyer.
  * - /.netlify/functions/email-license: a license made by hand, saved and,
  *   with an email address, sent. Needs the shared secret.
  *
@@ -83,7 +83,17 @@ async function onPaddleSubscription(request: Request, env: Env) {
   // Netlify: it would send the payment again, and make a second license.
   let key: string;
   try {
-    key = await makeLicense({ owner, count }, env);
+    key = await makeLicense(
+      {
+        owner,
+        count,
+        // also tells apart two payments of the same owner on the same day
+        ref: subscription_id ? `paddle-${subscription_id}` : undefined,
+        email,
+        source: 'Paddle',
+      },
+      env,
+    );
   } catch (error) {
     console.error('no license for', { subscription_id, owner }, error);
     return text(`License generation error: ${error}`);
@@ -129,7 +139,10 @@ async function emailLicense(request: Request, env: Env) {
 
   let key: string;
   try {
-    key = await makeLicense({ owner, count, ref, startDate, endDate }, env);
+    key = await makeLicense(
+      { owner, count, ref, email, startDate, endDate, source: 'email-license' },
+      env,
+    );
   } catch (error) {
     console.error('email-license: no license for', { owner }, error);
     return text(`License generation error: ${error}`);
@@ -137,7 +150,7 @@ async function emailLicense(request: Request, env: Env) {
 
   if (action === 'save' || !email) {
     console.log('email-license: saved', { owner, count });
-    return text('License key was saved to airtable!');
+    return text('License key was saved!');
   }
 
   const details = { owner, count, email, ref, date: licenseEndDate(key) };
