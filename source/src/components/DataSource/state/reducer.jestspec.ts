@@ -1386,6 +1386,64 @@ describe('DataSource reducer pipeline - unsort caching and lazy idToIndexMap', (
     expect(harness.getState().rowInfoReducerResults).toEqual({ count: 4 });
   });
 
+  test('rowInfoReducers get the group rows and the data rows', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+      groupBy: [{ field: 'country' }],
+      rowInfoReducers: {
+        rows: {
+          initialValue: () => [],
+          reducer: (acc: any[], rowInfo: any) => [
+            ...acc,
+            rowInfo.isGroupRow ? rowInfo.value : rowInfo.id,
+          ],
+          done: (acc: any[]) => acc.join(),
+        },
+      },
+    });
+    harness.setData(developers);
+    expect(harness.getState().rowInfoReducerResults).toEqual({
+      rows: 'USA,1,3,France,2,4',
+    });
+  });
+
+  test('a row that is not there has its index for an id', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: [],
+    });
+    harness.setData([developers[2], null as any, developers[3]]);
+    expect(harness.getState().dataArray.map((ri: any) => ri.id)).toEqual([
+      3, 1, 4,
+    ]);
+  });
+
+  test('the production build warns about duplicate keys when there is a debugId', () => {
+    const g = globalThis as any;
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    g.__DEV_CHECKS__ = false;
+    try {
+      const messages = (debugId?: string) => {
+        warn.mockClear();
+        const harness = createDataSourceHarness<Developer>({
+          primaryKey: 'id',
+          data: [],
+          debugId,
+        });
+        harness.setData([...developers, developers[1]]);
+        return warn.mock.calls.map(([message]) => message);
+      };
+      expect(messages('grid')).toEqual([
+        'Duplicate id found in data source: 2',
+      ]);
+      expect(messages()).toEqual([]);
+    } finally {
+      g.__DEV_CHECKS__ = true;
+      warn.mockRestore();
+    }
+  });
+
   test('changing rowSelection while sorted invalidates the unsorted cache', () => {
     const harness = createDataSourceHarness<Developer>({
       primaryKey: 'id',
@@ -1477,6 +1535,92 @@ describe('DataSource reducer pipeline - unsort caching and lazy idToIndexMap', (
     expect(unsortedAfter).not.toBe(unsortedBefore);
     expect(unsortedAfter[0].isCellSelected('name')).toBe(true);
     expect(unsortedAfter[1].isCellSelected('name')).toBe(false);
+  });
+
+  test('changing selectionMode while sorted invalidates the unsorted cache', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+      selectionMode: 'multi-row',
+      defaultRowSelection: { selectedRows: [2], defaultSelection: false },
+    });
+
+    harness.setData(developers);
+    const selected = () =>
+      harness.getState().dataArray.map((ri: any) => ri.rowSelected);
+    expect(selected()).toEqual([false, true, false, false]);
+
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    harness.setProps({ selectionMode: false });
+    harness.dispatch({ payload: { updatedProps: null, mappedState: null } });
+    // Alice is the first one, and nothing is selected any more
+    expect(selected()).toEqual([false, false, false, false]);
+    harness.setStateValue('sortInfo', null);
+    expect(selected()).toEqual([false, false, false, false]);
+  });
+
+  test('changing the filter while sorted invalidates the unsorted cache', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+    });
+    harness.setData(developers);
+    const ids = () => harness.getState().dataArray.map((ri: any) => ri.id);
+
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    harness.setStateValue('filterValue', [
+      {
+        field: 'country',
+        filter: { type: 'string', operator: 'eq', value: 'France' },
+      },
+    ]);
+    expect(ids()).toEqual([2, 4]);
+    harness.setStateValue('sortInfo', null);
+    expect(ids()).toEqual([2, 4]);
+    harness.setStateValue('filterValue', []);
+    expect(ids()).toEqual([1, 2, 3, 4]);
+  });
+
+  test('changing primaryKey while sorted invalidates the unsorted cache', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+    });
+    harness.setData(developers);
+    const ids = () => harness.getState().dataArray.map((ri: any) => ri.id);
+
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    harness.setStateValue('primaryKey', 'name');
+    expect(ids()).toEqual(['Alice', 'Bob', 'Dana', 'Carl']);
+    harness.setStateValue('sortInfo', null);
+    expect(ids()).toEqual(['Bob', 'Alice', 'Carl', 'Dana']);
+  });
+
+  test('grouping while sorted, then removing both, gives rows without groups', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+    });
+    harness.setData(developers);
+
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    harness.setStateValue('groupBy', [{ field: 'country' }]);
+    expect(harness.getState().dataArray[0].isGroupRow).toBe(true);
+    // the rows of the data order are not kept in memory for a grouped view
+    expect(harness.getState().lastFlatUnsortedRowInfoCache).toBe(undefined);
+
+    harness.setStateValue('sortInfo', null);
+    harness.setStateValue('groupBy', []);
+    expect(
+      harness
+        .getState()
+        .dataArray.map((ri: any) => [ri.id, ri.dataSourceHasGrouping]),
+    ).toEqual([
+      [1, false],
+      [2, false],
+      [3, false],
+      [4, false],
+    ]);
   });
 
   test('changing data while sorted invalidates the unsorted cache', () => {

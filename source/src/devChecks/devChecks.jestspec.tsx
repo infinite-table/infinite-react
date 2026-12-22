@@ -63,13 +63,14 @@ async function renderGrid(
 ) {
   const { DataSource, InfiniteTable } = modules;
   const root = createRoot(getContainer());
-  const props = {
+  let props = {
     primaryKey: 'id',
     data: [],
     ...dataSourceProps,
   } as DataSourceProps<Row>;
-  const render = () =>
+  const render = (newProps?: Partial<DataSourceProps<Row>>) =>
     act(async () => {
+      props = { ...props, ...newProps } as DataSourceProps<Row>;
       root.render(
         <DataSource<Row> {...props}>
           <InfiniteTable<Row>
@@ -126,6 +127,77 @@ describe('DS002: duplicate primary keys', () => {
     expect(codes()).toEqual(['DS002']);
     expect(warnings[0]).toContain('the primary key of the rows is undefined');
     expect(warnings[0]).toContain('"ID"');
+  });
+
+  test('when the rows get another primary key', async () => {
+    const data = rows([1, 2, 3]).map((row) => ({ ...row, name: 'same' }));
+    const { rerender } = await renderGrid({ data });
+    expect(warnings).toEqual([]);
+
+    await rerender({ primaryKey: 'name' });
+    expect(codes()).toEqual(['DS002']);
+    expect(warnings[0]).toContain('"same" (the value of "name")');
+  });
+
+  test('when a row is added with the key of another one, not when rows are updated', async () => {
+    const { DataSource } = modules;
+    let api: any;
+    const root = createRoot(getContainer());
+    unmount = () => act(() => root.unmount());
+    await act(async () => {
+      root.render(
+        <DataSource<Row>
+          primaryKey="id"
+          data={rows([1, 2, 3])}
+          onReady={(dataSourceApi) => {
+            api = dataSourceApi;
+          }}
+        >
+          {() => null}
+        </DataSource>,
+      );
+    });
+    await act(async () => {
+      await api.updateDataArray([
+        { id: 1, name: 'same' },
+        { id: 2, name: 'same' },
+      ]);
+    });
+    expect(warnings).toEqual([]);
+
+    await act(async () => {
+      await api.addData({ id: 2, name: 'added' });
+    });
+    expect(codes()).toEqual(['DS002']);
+  });
+
+  test.each([
+    ['flat', undefined],
+    ['grouped', [{ field: 'city' }]],
+  ])('in the rows of a batch loaded lazily - %s', async (_, groupBy: any) => {
+    await renderGrid({
+      lazyLoad: true,
+      groupBy,
+      defaultGroupRowsState: { expandedRows: true, collapsedRows: [] },
+      data: () => {
+        const batch = { data: rows([1, 2, 2]), totalCount: 3 };
+        return Promise.resolve(
+          groupBy
+            ? {
+                data: [
+                  { keys: ['Rome'], data: { city: 'Rome' }, dataset: batch },
+                ],
+                totalCount: 1,
+              }
+            : batch,
+        );
+      },
+    } as any);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+    expect(codes()).toEqual(['DS002']);
+    expect(warnings[0]).toContain('two rows have the same primary key, 2');
   });
 
   test('a group row can have the id of a data row', async () => {
