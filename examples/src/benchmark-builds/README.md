@@ -54,6 +54,10 @@ gated metric got more than 10% worse:
 - on a pull request that gets the label `benchmark`, against its base
 - by hand, for any two refs: `gh workflow run benchmark-check.yml --ref <branch> -f base=master`
 
+A gated metric that could not be measured in both builds fails it too. What
+counts as a regression is in `compareBuilds.ts`, and has its own tests, as has
+the choice of the base: `examples/src/pages/tests/benchmark-check`.
+
 It is not part of the release, which does not wait for it. A change made for
 performance should show in it: put the numbers of its report in the pull
 request.

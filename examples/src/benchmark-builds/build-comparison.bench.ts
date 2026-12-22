@@ -22,8 +22,6 @@ import {
   MetricDef,
   Trace,
   TraceEvent,
-  bootstrapDiffCI,
-  bootstrapRatioCI,
   collectGarbage,
   getFrameStats,
   getMainThreadStats,
@@ -41,6 +39,14 @@ import {
 import { BENCH_ROW_HEIGHT, BENCH_SIZES, BenchSize } from '../benchmark/data';
 import type { Bench } from '../benchmark/harness';
 import type { BenchView } from '../benchmark/updates';
+import {
+  BuildMetric,
+  Comparison,
+  Samples,
+  compareMetric,
+  findRegressions,
+  fmt,
+} from './compareBuilds';
 
 declare global {
   interface Window {
@@ -119,6 +125,12 @@ const FAIL_ON_REGRESSION = process.env.BENCH_FAIL_ON_REGRESSION
 if (FAIL_ON_REGRESSION != null && !(FAIL_ON_REGRESSION > 0)) {
   throw new Error('BENCH_FAIL_ON_REGRESSION needs a percentage, e.g. 10');
 }
+
+const COMPARISON: Comparison = {
+  baseline: BASELINE.id,
+  candidate: CANDIDATE.id,
+  failOnRegression: FAIL_ON_REGRESSION,
+};
 
 const RUN_ID =
   process.env.BENCH_RUN_ID || new Date().toISOString().replace(/[:.]/g, '-');
@@ -454,13 +466,6 @@ function getCostStats(trace: Trace, fromMark: string, toMark: string) {
 // ---------------------------------------------------------------------------
 // scenarios
 // ---------------------------------------------------------------------------
-
-/**
- * `gate`: the metric can fail the run (BENCH_FAIL_ON_REGRESSION), when it also
- * got worse by at least this much, in its unit: a few ms are not a regression
- * anybody sees, whatever the percentage
- */
-type BuildMetric = MetricDef & { gate?: number };
 
 type Scenario = {
   id: string;
@@ -904,76 +909,13 @@ const SCENARIOS: Scenario[] = [
 // report
 // ---------------------------------------------------------------------------
 
-type Samples = Record<string, Record<string, number>[]>;
-
-function fmt(value: number, unit: string) {
-  if (!Number.isFinite(value)) {
-    return '-';
-  }
-  const digits = Math.abs(value) >= 100 || unit === '' ? 0 : 1;
-  return `${value.toFixed(digits)}${unit && unit !== '' ? ` ${unit}` : ''}`;
-}
-
-/**
- * candidate vs baseline, for one metric: the ratio of medians and its 95%
- * bootstrap interval - or, when the baseline median is 0 (0% dropped
- * frames...), the difference of medians and its interval
- */
-function compareMetric(metric: BuildMetric, samples: Samples) {
-  const a = samples[BASELINE.id].map((s) => s[metric.key]);
-  const b = samples[CANDIDATE.id].map((s) => s[metric.key]);
-  const ma = median(a.filter(Number.isFinite));
-  const mb = median(b.filter(Number.isFinite));
-  const useRatio = ma !== 0 && Number.isFinite(ma);
-  const [lo, hi] = useRatio ? bootstrapRatioCI(a, b) : bootstrapDiffCI(a, b);
-  const neutral = useRatio ? 1 : 0;
-  const significant = lo > neutral || hi < neutral;
-  const candidateHigher = lo > neutral;
-  const candidateBetter =
-    significant && (metric.better === 'lower') !== candidateHigher;
-  // a metric that has to be higher got worse when the ratio went down
-  const lowerIsBetter = metric.better === 'lower';
-  const limit = (FAIL_ON_REGRESSION ?? 0) / 100;
-  const worseRatio = lowerIsBetter ? mb / ma : ma / mb;
-  const worseRatioLow = lowerIsBetter ? lo : 1 / hi;
-  const regressed =
-    metric.gate != null &&
-    FAIL_ON_REGRESSION != null &&
-    useRatio &&
-    Math.abs(mb - ma) >= metric.gate &&
-    // the medians are over the limit, and even the end of the interval that
-    // is best for the candidate is well past "no change"
-    worseRatio > 1 + limit &&
-    worseRatioLow > 1 + limit / 2;
-  return {
-    a,
-    b,
-    ma,
-    mb,
-    regressed,
-    change: useRatio
-      ? `×${(mb / ma).toFixed(2)} [${lo.toFixed(2)}, ${hi.toFixed(2)}]`
-      : `${fmt(mb - ma, metric.unit)} [${fmt(lo, metric.unit)}, ${fmt(
-          hi,
-          metric.unit,
-        )}]`,
-    verdict: regressed
-      ? '**REGRESSION**'
-      : !significant
-      ? 'no significant difference'
-      : candidateBetter
-      ? `**${CANDIDATE.id} better**`
-      : `**${BASELINE.id} better**`,
-  };
-}
-
 function scenarioTable(scenario: Scenario, samples: Samples) {
   const lines = [
     `| metric | ${BASELINE.id} (baseline) | ${CANDIDATE.id} | ${CANDIDATE.id} vs ${BASELINE.id} (95% CI) | |`,
     '|---|---:|---:|---:|---|',
   ];
   for (const metric of scenario.metrics) {
-    const c = compareMetric(metric, samples);
+    const c = compareMetric(metric, samples, COMPARISON);
     lines.push(
       `| ${metric.label} | ${fmt(c.ma, metric.unit)} ± ${fmt(
         stddev(c.a),
@@ -984,26 +926,6 @@ function scenarioTable(scenario: Scenario, samples: Samples) {
     );
   }
   return lines.join('\n');
-}
-
-/** the gated metrics that got worse by more than BENCH_FAIL_ON_REGRESSION % */
-function findRegressions(results: Stored['results']) {
-  return SCENARIOS.flatMap((scenario) => {
-    const result = results[scenario.id];
-    return result
-      ? scenario.metrics.flatMap((metric) => {
-          const c = compareMetric(metric, result.samples);
-          return c.regressed
-            ? [
-                `${scenario.id} - ${metric.label}: ${fmt(
-                  c.ma,
-                  metric.unit,
-                )} → ${fmt(c.mb, metric.unit)}, ${c.change}`,
-              ]
-            : [];
-        })
-      : [];
-  });
 }
 
 type Stored = {
@@ -1042,7 +964,7 @@ function writeStored(update: (stored: Stored) => void) {
       'named better only when the interval excludes no change.',
   ];
   if (FAIL_ON_REGRESSION != null) {
-    const regressions = findRegressions(stored.results);
+    const regressions = findRegressions(SCENARIOS, stored.results, COMPARISON);
     report.push(
       '',
       `## Regressions over ${FAIL_ON_REGRESSION}%`,
@@ -1240,6 +1162,6 @@ test.describe(`${CANDIDATE.id} vs ${BASELINE.id} (${SIZE} rows)`, () => {
     expect(Object.keys(results).length, 'scenarios measured').toBeGreaterThan(
       0,
     );
-    expect(findRegressions(results)).toEqual([]);
+    expect(findRegressions(SCENARIOS, results, COMPARISON)).toEqual([]);
   });
 });
