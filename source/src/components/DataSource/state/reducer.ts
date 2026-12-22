@@ -509,7 +509,28 @@ export function concludeReducer<T>(params: {
   let mutations: Map<string, DataSourceMutation<T>[]> | undefined;
   let treeMutations: DeepMap<any, DataSourceMutation<T>[]> | undefined;
   const shouldIndex = originalDataArrayChanged;
-  if (shouldIndex) {
+
+  // live updates: when the changes only update rows, the rows that did not
+  // change keep their place in the index, and (below) their rowInfo objects
+  const dataArrayBeforeUpdates = state.originalDataArray;
+  const rowUpdates =
+    shouldIndex &&
+    cache &&
+    !cache.isEmpty() &&
+    !isTree &&
+    !state.lazyLoad &&
+    !refetchKeyChanged
+      ? state.indexer.updateIndexedArray(state.originalDataArray, {
+          cache,
+          primaryKey: state.primaryKey,
+          toPrimaryKey,
+        })
+      : null;
+
+  if (rowUpdates) {
+    mutations = cache?.getMutations();
+    state.originalDataArray = rowUpdates.array;
+  } else if (shouldIndex) {
     state.indexer.clear();
 
     // with lazyLoad, the rows are in their batches (originalLazyGroupData),
@@ -537,6 +558,12 @@ export function concludeReducer<T>(params: {
           nodesKey,
         },
       );
+      if (!isTree) {
+        state.indexer.setIndexedArray(
+          state.originalDataArray,
+          state.primaryKey,
+        );
+      }
       if (
         treeMutations &&
         getNodeChildren &&
@@ -935,9 +962,14 @@ export function concludeReducer<T>(params: {
   }
 
   const rowInfoReducers = state.rowInfoReducers;
-  const primaryKeyChanged = haveDepsChanged(previousState, state, [
-    'primaryKey',
-  ]);
+  // a function is often written inline, so another one is not another key: the
+  // rows would be built again each time the parent component renders
+  const primaryKeyChanged =
+    previousState.primaryKey !== state.primaryKey &&
+    !(
+      typeof previousState.primaryKey === 'function' &&
+      typeof state.primaryKey === 'function'
+    );
   const selectionModeChanged = haveDepsChanged(previousState, state, [
     'selectionMode',
   ]);
@@ -1243,6 +1275,8 @@ export function concludeReducer<T>(params: {
     state.pivotColumnGroups = undefined;
     state.groupRowsIndexesInDataArray = undefined;
 
+    const lastFlatCache = state.lastFlatUnsortedRowInfoCache;
+
     if (
       originalDataArrayChanged ||
       filterDepsChanged ||
@@ -1274,7 +1308,53 @@ export function concludeReducer<T>(params: {
           ? state.lastFlatUnsortedRowInfoCache
           : undefined;
 
-      if (cachedUnsorted) {
+      // only some rows were updated, and all the rows are shown in the order
+      // of the data: the other rows keep their rowInfo. The functions of the
+      // user (isRowSelected, isRowDisabled, rowInfoReducers) are still called
+      // for every row, as they can depend on more than the row
+      const rowInfosBeforeUpdates =
+        rowUpdates &&
+        lastFlatCache &&
+        lastFlatCache.dataArray === dataArrayBeforeUpdates &&
+        dataArray === rowUpdates.array &&
+        !filterDepsChanged &&
+        !selectionDepsChanged &&
+        !selectionModeChanged &&
+        !rowDisabledStateDepsChanged &&
+        !rowInfoReducersChanged &&
+        !primaryKeyChanged &&
+        !rowInfoReducers &&
+        !state.isRowSelected &&
+        !state.isRowDisabled
+          ? lastFlatCache.rowInfoDataArray
+          : undefined;
+
+      if (rowUpdates && rowInfosBeforeUpdates) {
+        const { updatedIndexes } = rowUpdates;
+        rowInfoDataArray = rowInfosBeforeUpdates.slice();
+        for (let i = 0, len = updatedIndexes.length; i < len; i++) {
+          const index = updatedIndexes[i];
+          const data = dataArray[index];
+          rowInfoDataArray[index] = toRowInfo(
+            data,
+            toPrimaryKey(data),
+            index,
+            isRowSelected,
+            undefined,
+            cellSelectionState,
+          );
+        }
+        if (state.idToIndexMapSyncedWithRef.current === rowInfosBeforeUpdates) {
+          // every row has the index it had
+          state.idToIndexMapSyncedWithRef.current = rowInfoDataArray;
+        }
+        state.rowInfoReducerResults = undefined;
+        state.lastFlatUnsortedRowInfoCache = {
+          dataArray,
+          rowInfoDataArray,
+          rowInfoReducerResults: undefined,
+        };
+      } else if (cachedUnsorted) {
         rowInfoDataArray = cachedUnsorted.rowInfoDataArray;
         state.rowInfoReducerResults = cachedUnsorted.rowInfoReducerResults;
       } else {
@@ -1386,7 +1466,8 @@ export function concludeReducer<T>(params: {
   if (
     !isTree &&
     rowInfoDataArray.length > 0 &&
-    (originalDataArrayChanged ||
+    // updates that keep the primary keys can't add a duplicate
+    ((originalDataArrayChanged && !rowUpdates) ||
       primaryKeyChanged ||
       (shouldGroup && shouldGroupAgain))
   ) {
