@@ -413,6 +413,13 @@ export interface DataSourceSetupState<T> {
   totalLeafNodesCount: number;
   destroyedRef: MutableRef<boolean>;
   idToIndexMap: Map<any, number>;
+  /**
+   * The `dataArray` reference that `idToIndexMap` was last populated from.
+   * `idToIndexMap` is populated lazily on first lookup (see `getIdToIndexMap`),
+   * so sorting, unsorting and filtering don't spend time rebuilding a Map of
+   * every row when nothing looks up rows by primary key.
+   */
+  idToIndexMapSyncedWithRef: MutableRef<InfiniteTableRowInfo<T>[] | null>;
   idToPathMap: Map<any, NodePath>;
   pathToIndexMap: DeepMap<any, number>;
   detailDataSourcesStateToRestore: Map<
@@ -479,6 +486,17 @@ export interface DataSourceSetupState<T> {
   };
   lastGroupDataArray?: InfiniteTableRowInfo<T>[];
   lastTreeDataArray?: InfiniteTableRowInfo<T>[];
+  /**
+   * Cached flat (non-grouped, non-tree) unsorted `rowInfo` array for
+   * `postFilterDataArray`, together with its `rowInfoReducerResults`.
+   * Reused when a sort is cleared so unsorting back to the data order does
+   * not allocate a `rowInfo` object per row.
+   */
+  lastFlatUnsortedRowInfoCache?: {
+    dataArray: T[];
+    rowInfoDataArray: InfiniteTableRowInfo<T>[];
+    rowInfoReducerResults: Record<string, any> | undefined;
+  };
   dataArray: InfiniteTableRowInfo<T>[];
   groupDeepMap?: DeepMap<GroupKeyType, DeepMapGroupValueType<T, any>>;
   treeDeepMap?: DeepMap<TreeKeyType, DeepMapTreeValueType<T, any>>;

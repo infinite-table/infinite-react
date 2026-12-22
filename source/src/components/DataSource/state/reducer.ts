@@ -60,6 +60,10 @@ import {
   matchesActiveFilters,
 } from '../defaultFilterFunction';
 import { devWarning } from '../../../devChecks/devWarning';
+import {
+  checkDuplicateKey,
+  startDuplicateKeyCheck,
+} from '../../../devChecks/duplicateKeys';
 import { warnAboutMissingInsertAnchor } from '../../../devChecks/insertChecks';
 import { checkFilterValue } from '../../../devChecks/filterChecks';
 import { now as getNow } from '../../../utils/now';
@@ -278,6 +282,33 @@ type FilterDataSourceParams<T> = {
 };
 
 const EMPTY_FILTER_VALUE: any[] = [];
+const EMPTY_REDUCER_KEYS: any[] = [];
+
+/**
+ * Returns `state.idToIndexMap`, populating it lazily from `state.dataArray`
+ * when the current `dataArray` has not been indexed yet.
+ */
+export function getIdToIndexMap<T>(
+  state: DataSourceState<T>,
+): Map<any, number> {
+  const map = state.idToIndexMap;
+  const dataArray = state.dataArray;
+  if (state.idToIndexMapSyncedWithRef.current === dataArray) {
+    return map;
+  }
+  map.clear();
+  for (let i = 0, len = dataArray.length; i < len; i++) {
+    const rowInfo = dataArray[i];
+    if (rowInfo.data == null && !rowInfo.isGroupRow && map.has(rowInfo.id)) {
+      // with lazyLoad, a row that isn't loaded yet has its index for an
+      // id: it doesn't take the place of a loaded row with that key
+      continue;
+    }
+    map.set(rowInfo.id, rowInfo.indexInAll);
+  }
+  state.idToIndexMapSyncedWithRef.current = dataArray;
+  return map;
+}
 
 /**
  * Filters the data array locally.
@@ -478,7 +509,28 @@ export function concludeReducer<T>(params: {
   let mutations: Map<string, DataSourceMutation<T>[]> | undefined;
   let treeMutations: DeepMap<any, DataSourceMutation<T>[]> | undefined;
   const shouldIndex = originalDataArrayChanged;
-  if (shouldIndex) {
+
+  // live updates: when the changes only update rows, the rows that did not
+  // change keep their place in the index, and (below) their rowInfo objects
+  const dataArrayBeforeUpdates = state.originalDataArray;
+  const rowUpdates =
+    shouldIndex &&
+    cache &&
+    !cache.isEmpty() &&
+    !isTree &&
+    !state.lazyLoad &&
+    !refetchKeyChanged
+      ? state.indexer.updateIndexedArray(state.originalDataArray, {
+          cache,
+          primaryKey: state.primaryKey,
+          toPrimaryKey,
+        })
+      : null;
+
+  if (rowUpdates) {
+    mutations = cache?.getMutations();
+    state.originalDataArray = rowUpdates.array;
+  } else if (shouldIndex) {
     state.indexer.clear();
 
     // with lazyLoad, the rows are in their batches (originalLazyGroupData),
@@ -506,6 +558,12 @@ export function concludeReducer<T>(params: {
           nodesKey,
         },
       );
+      if (!isTree) {
+        state.indexer.setIndexedArray(
+          state.originalDataArray,
+          state.primaryKey,
+        );
+      }
       if (
         treeMutations &&
         getNodeChildren &&
@@ -870,7 +928,6 @@ export function concludeReducer<T>(params: {
         }
       : undefined;
 
-  const isRowDisabled = state.isRowDisabled || returnFalse;
   if (state.isRowSelected && state.selectionMode === 'multi-row') {
     isRowSelected = (rowInfo) =>
       state.isRowSelected!(
@@ -904,9 +961,21 @@ export function concludeReducer<T>(params: {
     isNodeExpanded = defaultIsRowExpanded;
   }
 
-  const rowInfoReducers = state.rowInfoReducers!;
+  const rowInfoReducers = state.rowInfoReducers;
+  // a function is often written inline, so another one is not another key: the
+  // rows would be built again each time the parent component renders
+  const primaryKeyChanged =
+    previousState.primaryKey !== state.primaryKey &&
+    !(
+      typeof previousState.primaryKey === 'function' &&
+      typeof state.primaryKey === 'function'
+    );
+  const selectionModeChanged = haveDepsChanged(previousState, state, [
+    'selectionMode',
+  ]);
 
   if (shouldGroup) {
+    state.lastFlatUnsortedRowInfoCache = undefined;
     if (shouldGroupAgain) {
       let groupTimestamp = now;
       if (state.devToolsDetected) {
@@ -949,22 +1018,27 @@ export function concludeReducer<T>(params: {
         rowSelectionState.getConfig = rowSelectionStateConfigGetter(state);
       }
 
-      const rowInfoReducerKeys = Object.keys(
-        rowInfoReducers || {},
-      ) as (keyof typeof rowInfoReducers)[];
+      const rowInfoReducerKeys = rowInfoReducers
+        ? (Object.keys(rowInfoReducers) as (keyof typeof rowInfoReducers)[])
+        : EMPTY_REDUCER_KEYS;
 
-      const rowInfoReducerResults = initRowInfoReducers(
-        rowInfoReducers,
-      ) as Record<keyof typeof rowInfoReducers, any>;
+      const rowInfoReducerResults = rowInfoReducers
+        ? (initRowInfoReducers(rowInfoReducers) as Record<
+            keyof typeof rowInfoReducers,
+            any
+          >)
+        : undefined;
 
-      const rowInfoReducersShape = {
-        reducers: rowInfoReducers,
-        results: rowInfoReducerResults,
-        reducerKeys: rowInfoReducerKeys,
-        rowInfo: {} as InfiniteTableRowInfo<T>,
-      };
+      const rowInfoReducersShape = rowInfoReducerResults
+        ? {
+            reducers: rowInfoReducers!,
+            results: rowInfoReducerResults,
+            reducerKeys: rowInfoReducerKeys,
+            rowInfo: {} as InfiniteTableRowInfo<T>,
+          }
+        : undefined;
 
-      const withRowInfoForReducers = rowInfoReducerResults
+      const withRowInfoForReducers = rowInfoReducersShape
         ? (rowInfo: InfiniteTableRowInfo<T>) => {
             rowInfoReducersShape.rowInfo = rowInfo;
             computeRowInfoReducersFor(rowInfoReducersShape);
@@ -1059,6 +1133,7 @@ export function concludeReducer<T>(params: {
     state.lastGroupDataArray = rowInfoDataArray;
     state.groupedAt = now;
   } else if (shouldTree) {
+    state.lastFlatUnsortedRowInfoCache = undefined;
     if (shouldTreeAgain) {
       let treeTimestamp = now;
       if (state.devToolsDetected) {
@@ -1095,22 +1170,27 @@ export function concludeReducer<T>(params: {
 
       state.treeSelectionState = treeSelectionState;
 
-      const rowInfoReducerKeys = Object.keys(
-        rowInfoReducers || {},
-      ) as (keyof typeof rowInfoReducers)[];
+      const rowInfoReducerKeys = rowInfoReducers
+        ? (Object.keys(rowInfoReducers) as (keyof typeof rowInfoReducers)[])
+        : EMPTY_REDUCER_KEYS;
 
-      const rowInfoReducerResults = initRowInfoReducers(
-        rowInfoReducers,
-      ) as Record<keyof typeof rowInfoReducers, any>;
+      const rowInfoReducerResults = rowInfoReducers
+        ? (initRowInfoReducers(rowInfoReducers) as Record<
+            keyof typeof rowInfoReducers,
+            any
+          >)
+        : undefined;
 
-      const rowInfoReducersShape = {
-        reducers: rowInfoReducers,
-        results: rowInfoReducerResults,
-        reducerKeys: rowInfoReducerKeys,
-        rowInfo: {} as InfiniteTableRowInfo<T>,
-      };
+      const rowInfoReducersShape = rowInfoReducerResults
+        ? {
+            reducers: rowInfoReducers!,
+            results: rowInfoReducerResults,
+            reducerKeys: rowInfoReducerKeys,
+            rowInfo: {} as InfiniteTableRowInfo<T>,
+          }
+        : undefined;
 
-      const withRowInfoForReducers = rowInfoReducerResults
+      const withRowInfoForReducers = rowInfoReducersShape
         ? (rowInfo: InfiniteTableRowInfo<T>) => {
             rowInfoReducersShape.rowInfo = rowInfo;
             computeRowInfoReducersFor(rowInfoReducersShape);
@@ -1194,6 +1274,21 @@ export function concludeReducer<T>(params: {
     state.pivotColumns = undefined;
     state.pivotColumnGroups = undefined;
     state.groupRowsIndexesInDataArray = undefined;
+
+    const lastFlatCache = state.lastFlatUnsortedRowInfoCache;
+
+    if (
+      originalDataArrayChanged ||
+      filterDepsChanged ||
+      selectionDepsChanged ||
+      selectionModeChanged ||
+      rowDisabledStateDepsChanged ||
+      rowInfoReducersChanged ||
+      primaryKeyChanged
+    ) {
+      state.lastFlatUnsortedRowInfoCache = undefined;
+    }
+
     const arrayDifferentAfterSortStep =
       previousState.postSortDataArray != state.postSortDataArray;
 
@@ -1201,47 +1296,162 @@ export function concludeReducer<T>(params: {
       arrayDifferentAfterSortStep ||
       groupsDepsChanged ||
       selectionDepsChanged ||
+      selectionModeChanged ||
       rowDisabledStateDepsChanged ||
-      rowInfoReducersChanged
+      rowInfoReducersChanged ||
+      primaryKeyChanged
     ) {
-      const rowInfoReducerKeys = Object.keys(
-        rowInfoReducers || {},
-      ) as (keyof typeof rowInfoReducers)[];
+      const cachedUnsorted =
+        !shouldSort &&
+        state.lastFlatUnsortedRowInfoCache &&
+        state.lastFlatUnsortedRowInfoCache.dataArray === dataArray
+          ? state.lastFlatUnsortedRowInfoCache
+          : undefined;
 
-      const rowInfoReducerResults = initRowInfoReducers(
-        rowInfoReducers,
-      ) as Record<keyof typeof rowInfoReducers, any>;
+      // only some rows were updated, and all the rows are shown in the order
+      // of the data: the other rows keep their rowInfo. The functions of the
+      // user (isRowSelected, isRowDisabled, rowInfoReducers) are still called
+      // for every row, as they can depend on more than the row
+      const rowInfosBeforeUpdates =
+        rowUpdates &&
+        lastFlatCache &&
+        lastFlatCache.dataArray === dataArrayBeforeUpdates &&
+        dataArray === rowUpdates.array &&
+        !filterDepsChanged &&
+        !selectionDepsChanged &&
+        !selectionModeChanged &&
+        !rowDisabledStateDepsChanged &&
+        !rowInfoReducersChanged &&
+        !primaryKeyChanged &&
+        !rowInfoReducers &&
+        !state.isRowSelected &&
+        !state.isRowDisabled
+          ? lastFlatCache.rowInfoDataArray
+          : undefined;
 
-      const rowInfoReducersShape = {
-        reducers: rowInfoReducers,
-        results: rowInfoReducerResults,
-        reducerKeys: rowInfoReducerKeys,
-        rowInfo: {} as InfiniteTableRowInfo<T>,
-      };
+      if (rowUpdates && rowInfosBeforeUpdates) {
+        const { updatedIndexes } = rowUpdates;
+        rowInfoDataArray = rowInfosBeforeUpdates.slice();
+        for (let i = 0, len = updatedIndexes.length; i < len; i++) {
+          const index = updatedIndexes[i];
+          const data = dataArray[index];
+          rowInfoDataArray[index] = toRowInfo(
+            data,
+            toPrimaryKey(data),
+            index,
+            isRowSelected,
+            undefined,
+            cellSelectionState,
+          );
+        }
+        if (state.idToIndexMapSyncedWithRef.current === rowInfosBeforeUpdates) {
+          // every row has the index it had
+          state.idToIndexMapSyncedWithRef.current = rowInfoDataArray;
+        }
+        state.rowInfoReducerResults = undefined;
+        state.lastFlatUnsortedRowInfoCache = {
+          dataArray,
+          rowInfoDataArray,
+          rowInfoReducerResults: undefined,
+        };
+      } else if (cachedUnsorted) {
+        rowInfoDataArray = cachedUnsorted.rowInfoDataArray;
+        state.rowInfoReducerResults = cachedUnsorted.rowInfoReducerResults;
+      } else {
+        const rowInfoReducerKeys = rowInfoReducers
+          ? (Object.keys(rowInfoReducers) as (keyof typeof rowInfoReducers)[])
+          : EMPTY_REDUCER_KEYS;
 
-      rowInfoDataArray = dataArray.map((data, index) => {
-        const rowInfo = toRowInfo(
-          data,
-          data ? toPrimaryKey(data) : index,
-          index,
-          isRowSelected,
-          isRowDisabled,
-          cellSelectionState,
-        );
+        const rowInfoReducerResults = rowInfoReducers
+          ? (initRowInfoReducers(rowInfoReducers) as Record<
+              keyof typeof rowInfoReducers,
+              any
+            >)
+          : undefined;
 
-        if (rowInfoReducerResults) {
-          rowInfoReducersShape.rowInfo = rowInfo;
-          computeRowInfoReducersFor(rowInfoReducersShape);
+        const rowInfoReducersShape = rowInfoReducerResults
+          ? {
+              reducers: rowInfoReducers!,
+              results: rowInfoReducerResults,
+              reducerKeys: rowInfoReducerKeys,
+              rowInfo: {} as InfiniteTableRowInfo<T>,
+            }
+          : undefined;
+
+        const activeIsRowDisabled = state.isRowDisabled;
+        const len = dataArray.length;
+        const nextRowInfos: InfiniteTableRowInfo<T>[] = new Array(len);
+
+        if (
+          !isRowSelected &&
+          !activeIsRowDisabled &&
+          !cellSelectionState &&
+          !rowInfoReducersShape
+        ) {
+          const primaryKeyField =
+            typeof state.primaryKey === 'function'
+              ? undefined
+              : state.primaryKey;
+          for (let index = 0; index < len; index++) {
+            const data = dataArray[index];
+            const id = data
+              ? primaryKeyField !== undefined
+                ? (data as any)[primaryKeyField]
+                : toPrimaryKey(data)
+              : index;
+            nextRowInfos[index] = {
+              dataSourceHasGrouping: false,
+              isTreeNode: false,
+              data,
+              id,
+              indexInAll: index,
+              isGroupRow: false,
+              selfLoaded: true,
+              rowSelected: false,
+              rowDisabled: false,
+              isCellSelected: returnFalse,
+              hasSelectedCells: returnFalse,
+            };
+          }
+        } else {
+          for (let index = 0; index < len; index++) {
+            const data = dataArray[index];
+            const rowInfo = toRowInfo(
+              data,
+              data ? toPrimaryKey(data) : index,
+              index,
+              isRowSelected,
+              activeIsRowDisabled,
+              cellSelectionState,
+            );
+
+            if (rowInfoReducersShape) {
+              rowInfoReducersShape.rowInfo = rowInfo;
+              computeRowInfoReducersFor(rowInfoReducersShape);
+            }
+
+            nextRowInfos[index] = rowInfo;
+          }
         }
 
-        return rowInfo;
-      });
+        rowInfoDataArray = nextRowInfos;
 
-      state.rowInfoReducerResults = finishRowInfoReducersFor<T>({
-        reducers: rowInfoReducers,
-        results: rowInfoReducerResults,
-        array: rowInfoDataArray,
-      });
+        state.rowInfoReducerResults = rowInfoReducers
+          ? finishRowInfoReducersFor<T>({
+              reducers: rowInfoReducers,
+              results: rowInfoReducerResults,
+              array: rowInfoDataArray,
+            })
+          : undefined;
+
+        if (!shouldSort) {
+          state.lastFlatUnsortedRowInfoCache = {
+            dataArray,
+            rowInfoDataArray,
+            rowInfoReducerResults: state.rowInfoReducerResults,
+          };
+        }
+      }
     }
   }
 
@@ -1252,6 +1462,37 @@ export function concludeReducer<T>(params: {
   }
 
   state.dataArray = rowInfoDataArray;
+
+  if (
+    !isTree &&
+    rowInfoDataArray.length > 0 &&
+    // updates that keep the primary keys can't add a duplicate
+    ((originalDataArrayChanged && !rowUpdates) ||
+      primaryKeyChanged ||
+      (shouldGroup && shouldGroupAgain))
+  ) {
+    if (__DEV_CHECKS__) {
+      startDuplicateKeyCheck(state.idToIndexMap);
+      for (let i = 0, len = rowInfoDataArray.length; i < len; i++) {
+        checkDuplicateKey(
+          state.idToIndexMap,
+          rowInfoDataArray[i],
+          state.primaryKey,
+          state.debugId,
+        );
+      }
+    } else if (state.debugId) {
+      const seen = new Set<any>();
+      for (let i = 0, len = rowInfoDataArray.length; i < len; i++) {
+        const rowInfo = rowInfoDataArray[i];
+        if (seen.has(rowInfo.id)) {
+          console.warn(`Duplicate id found in data source: ${rowInfo.id}`);
+        } else {
+          seen.add(rowInfo.id);
+        }
+      }
+    }
+  }
 
   state.reducedAt = now;
 

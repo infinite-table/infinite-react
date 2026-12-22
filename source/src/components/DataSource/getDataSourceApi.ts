@@ -11,6 +11,7 @@ import {
 import { InfiniteTableRowInfo } from '../InfiniteTable/types';
 import { DataSourceCache } from './DataSourceCache';
 import { getRowInfoAt, getRowInfoArray } from './dataSourceGetters';
+import { getIdToIndexMap } from './state/reducer';
 import { TreeApi, TreeApiImpl } from './TreeApi';
 import { RowDisabledState } from './RowDisabledState';
 import { NodePath } from './TreeExpandState';
@@ -1136,7 +1137,7 @@ class DataSourceApiImpl<T> implements DataSourceApi<T> {
   };
 
   getIndexByPrimaryKey = (id: any) => {
-    const map = this.getState().idToIndexMap;
+    const map = getIdToIndexMap(this.getState());
     return map.get(id) ?? -1;
   };
   getIndexByNodePath = (nodePath: NodePath) => {

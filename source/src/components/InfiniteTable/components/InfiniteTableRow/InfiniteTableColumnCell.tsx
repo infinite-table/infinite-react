@@ -133,6 +133,9 @@ export const defaultRenderSelectionCheckBox: InfiniteTableColumnRenderFunction<
  *
  * Non-function keys need no subscription: they're passed as a prop, so a
  * change in the key already re-renders the (memoized) cell.
+ *
+ * Returns a value that changes on every repaint. The memoized cell content has
+ * to depend on it, as the rowInfo stays the same when only the key changes.
  */
 function useRepaintCellsKey<T>(params: {
   repaintCellsKey: InfiniteTablePropRepaintCellsKey<T> | undefined;
@@ -149,7 +152,7 @@ function useRepaintCellsKey<T>(params: {
     getDataSourceState,
   } = params;
 
-  const [, forceRepaint] = useReducer((x: number) => x + 1, 0);
+  const [repaintTick, forceRepaint] = useReducer((x: number) => x + 1, 0);
 
   const repaintCellsKeyFn = isRepaintCellsKeyFn(repaintCellsKey)
     ? repaintCellsKey
@@ -165,6 +168,8 @@ function useRepaintCellsKey<T>(params: {
       forceRepaint,
     );
   }, [repaintCellsKeyFn, column, rowIndex, rowInfoStore, getDataSourceState]);
+
+  return repaintCellsKeyFn ? repaintTick : repaintCellsKey;
 }
 
 function InfiniteTableColumnCellFn<T>(props: InfiniteTableColumnCellProps<T>) {
@@ -231,7 +236,7 @@ function InfiniteTableColumnCellFn<T>(props: InfiniteTableColumnCellProps<T>) {
     ),
   );
 
-  useRepaintCellsKey({
+  const repaintToken = useRepaintCellsKey({
     repaintCellsKey,
     column,
     rowIndex,
@@ -635,6 +640,7 @@ function InfiniteTableColumnCellFn<T>(props: InfiniteTableColumnCellProps<T>) {
       hidden,
       inEdit,
       rowDetailState,
+      repaintToken,
       column.renderTreeIcon || column.renderTreeIconForParentNode
         ? isNodeReadOnly
         : false,

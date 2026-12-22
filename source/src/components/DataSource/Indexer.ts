@@ -205,6 +205,11 @@ export class Indexer<DataType, PrimaryKeyType = string> {
   private treeRowsNotAdded: Set<DataType> | null = null;
   private treeKeysNotAdded: Set<any> | null = null;
 
+  // the rows primaryKeyToData was made from by the last indexArray, and the
+  // primaryKey of the DataSource they were indexed with: see updateIndexedArray
+  private indexedArray: DataType[] | null = null;
+  private indexedPrimaryKey: unknown = undefined;
+
   private remove = (primaryKey: PrimaryKeyType) => {
     this.primaryKeyToData.delete(primaryKey);
   };
@@ -269,6 +274,97 @@ export class Indexer<DataType, PrimaryKeyType = string> {
   clear = () => {
     this.primaryKeyToData.clear();
     this.nodePathsToData.clear();
+    this.indexedArray = null;
+    this.indexedPrimaryKey = undefined;
+  };
+
+  /**
+   * Remembers that the index is the one of these rows, so that changes that
+   * only update rows can be applied to it by updateIndexedArray.
+   */
+  setIndexedArray = (arr: DataType[], primaryKey: unknown) => {
+    this.indexedArray = arr;
+    this.indexedPrimaryKey = primaryKey;
+  };
+
+  /**
+   * Applies changes that only update rows (live updates) without indexing all
+   * the rows again: gives the new array and the indexes of the rows updated,
+   * in ascending order. The index and the rows are the same as after `clear`
+   * and `indexArray`.
+   *
+   * Gives null, with nothing changed, when all the rows have to be indexed:
+   * there are other changes than updates, an update gives a row another
+   * primary key, two rows have the same primary key (or some are not loaded),
+   * or the index is not the one of `arr` (React.StrictMode calls the reducer
+   * twice with the same state).
+   */
+  updateIndexedArray = (
+    arr: DataType[],
+    options: {
+      cache: DataSourceCache<DataType, PrimaryKeyType>;
+      primaryKey: unknown;
+      toPrimaryKey: (data: DataType) => PrimaryKeyType;
+    },
+  ): { array: DataType[]; updatedIndexes: number[] } | null => {
+    const { cache, primaryKey, toPrimaryKey } = options;
+    if (
+      arr !== this.indexedArray ||
+      primaryKey !== this.indexedPrimaryKey ||
+      this.primaryKeyToData.size !== arr.length
+    ) {
+      return null;
+    }
+
+    const changes = cache.getChanges();
+    if (!changes.length) {
+      return null;
+    }
+
+    const updated = new Map<any, DataType>();
+    for (let i = 0, len = changes.length; i < len; i++) {
+      const change = changes[i];
+      if (change.type !== 'update') {
+        return null;
+      }
+      const pk = change.primaryKey;
+      const current = updated.get(pk) ?? this.primaryKeyToData.get(pk);
+      if (current === undefined) {
+        // not there: the update does nothing
+        continue;
+      }
+      const data = { ...current, ...change.data } as DataType;
+      if (toPrimaryKey(data) !== pk) {
+        return null;
+      }
+      updated.set(pk, data);
+    }
+
+    const array = arr.slice();
+    const updatedIndexes: number[] = [];
+    const count = updated.size;
+    for (
+      let i = 0, len = arr.length;
+      i < len && updatedIndexes.length < count;
+      i++
+    ) {
+      const data = updated.get(toPrimaryKey(arr[i]));
+      if (data !== undefined) {
+        array[i] = data;
+        updatedIndexes.push(i);
+      }
+    }
+    if (updatedIndexes.length !== count) {
+      // the rows are not the ones that were indexed (the array was mutated)
+      return null;
+    }
+
+    updated.forEach((data, pk) => {
+      this.primaryKeyToData.set(pk, data);
+    });
+    this.indexedArray = array;
+
+    return { array, updatedIndexes };
   };
 
   getDataForPrimaryKey = (primaryKey: PrimaryKeyType): DataType | undefined => {

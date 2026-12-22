@@ -44,10 +44,33 @@ of the same page that render the same rows - and, with
 really differ in that computed style (so a wrong build is caught right away).
 It also refuses to start when the machine is busy (see `BENCH_MAX_LOAD`).
 
+## In CI
+
+`.github/workflows/benchmark-check.yml` runs it at 1M rows and fails when a
+gated metric got more than 10% worse:
+
+- every night, master against the last release, when the library changed. A
+  regression opens an issue with the label `benchmark-regression`
+- on a pull request that gets the label `benchmark`, against its base
+- by hand, for any two refs: `gh workflow run benchmark-check.yml --ref <branch> -f base=master`
+
+A gated metric that could not be measured in both builds fails it too. What
+counts as a regression is in `compareBuilds.ts`, and has its own tests, as has
+the choice of the base: `examples/src/pages/tests/benchmark-check`.
+
+It is not part of the release, which does not wait for it. A change made for
+performance should show in it: put the numbers of its report in the pull
+request.
+
 ## Scenarios
 
 | id | what is measured |
 |---|---|
+| `mount` | time to the first rows painted, memory retained by the grid |
+| `sort-string`, `sort-number` | three clicks on a header: ascending, descending, not sorted |
+| `scroll-jump` | jumps to far-away scroll positions |
+| `updates-low`, `updates-low-<sorted, filtered, grouped>` | updates of 1,000 rows, one at a time |
+| `updates-high`, `updates-high-<sorted, filtered, grouped>` | a feed of 50 updates a second, of 100 rows each |
 | `scroll-vertical`, `scroll-horizontal` | the wheel gestures of the grid benchmark, with light tracing: frame outcomes (compositor `PipelineReporter`: fully presented / without the main thread's update / dropped), rAF intervals, Long Animation Frames, main-thread time (CDP) |
 | `scroll-vertical-cost`, `scroll-horizontal-cost` | the same gestures, traced in detail in their own pass: busy time of every thread of the frame pipeline (renderer main, compositor, renderer workers, GPU process main, viz - top-level tasks, overlaps counted once), Paint / PrePaint, Layerize / Commit, raster (renderer raster tasks, and the raster itself on the GPU process main thread - out-of-process raster) |
 
@@ -60,6 +83,7 @@ It also refuses to start when the machine is busy (see `BENCH_MAX_LOAD`).
 | `BENCH_RUNS` / `BENCH_WARMUP` | `15` / `1` | measured / discarded runs per build per scenario |
 | `BENCH_SCENARIOS` | all | comma separated scenario ids |
 | `BENCH_SIZE` | `300k` | `300k` or `1m` |
+| `BENCH_FAIL_ON_REGRESSION` | - | a percentage: fail when a metric with a `gate` in the spec got worse by more than this |
 | `BENCH_VIEWPORT` | `1400x1000` | e.g. `2560x1440` - more cells on screen |
 | `BENCH_CPU_THROTTLE` | `1` | CDP CPU throttling (main thread only - not raster / GPU) |
 | `BENCH_SCROLL_SPEED` / `BENCH_SCROLL_DISTANCE` | `8000` / `24000` | the wheel gesture (px/s, px) |
@@ -76,3 +100,10 @@ candidate / baseline, with its 95% bootstrap interval (the difference of
 medians when the baseline median is 0). A build is named better only when
 the interval excludes "no change". With fewer than ~10 runs the intervals
 are not worth much.
+
+With `BENCH_FAIL_ON_REGRESSION=10`, a gated metric is a regression when its
+median is more than 10% worse, the whole interval is more than 5% worse, and
+the difference is one that matters (the `gate` of the metric, e.g. 10 ms).
+
+`mount` is the only scenario that measures memory, and only right after the
+mount: what the grid keeps later (e.g. while it is sorted) is not in it.
