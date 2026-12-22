@@ -1,0 +1,196 @@
+# Did the grid get slower? Compares two production builds of the library on the
+# same machine, in the same run (examples/src/benchmark-builds): mount, memory,
+# sorting, scrolling and live updates at 1,000,000 rows. Fails when a metric got
+# worse by more than 10%.
+#
+#  - every night: master with the last release - only when the library changed
+#    since the last night. A regression opens an issue
+#  - on a pull request with the label "benchmark": the pull request with its
+#    base. Remove the label and add it again for another run
+#  - by hand (Actions > Benchmark check > Run workflow): any two refs
+#
+# The release (release.yml) does not wait for it: it takes over an hour.
+#
+# The published numbers are the ones of the benchmark repositories
+# (<react|vue|angular>-datagrid-performance-comparison), which measure each
+# version after it is on npm. Their runs are on different machines, so two of
+# them can't tell a small regression from a slower machine. This can.
+name: Benchmark check
+
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Compare with this branch or commit (empty = the last release with another source)'
+        default: ''
+      scenarios:
+        description: 'BENCH_SCENARIOS, comma separated (empty = the default ones)'
+        default: ''
+      runs:
+        description: 'Runs per build and scenario'
+        default: '10'
+      max_regression:
+        description: 'Fail when a metric is worse by more than this (%)'
+        default: '10'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: Compare two builds
+    if: github.event_name != 'pull_request' || github.event.label.name == 'benchmark'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      issues: write
+    env:
+      BASELINE_DIR: ${{ github.workspace }}/../baseline
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Which commits?
+        id: refs
+        run: node scripts/benchmark-refs.mjs
+        env:
+          BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
+
+      # a scheduled run measures the same code only once
+      - name: Was this measured already?
+        id: measured
+        if: github.event_name == 'schedule'
+        uses: actions/cache/restore@v5
+        with:
+          path: .benchmark-measured
+          key: benchmark-check-${{ steps.refs.outputs.base }}-${{ steps.refs.outputs.tree }}
+          lookup-only: true
+
+      - name: Anything to do?
+        id: go
+        run: |
+          if [ "$CHANGED" = "true" ] && [ "$MEASURED" != "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing to compare: the library source is the same as in the base, or was measured before." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+        env:
+          CHANGED: ${{ steps.refs.outputs.run }}
+          MEASURED: ${{ steps.measured.outputs.cache-hit }}
+
+      - uses: ./.github/actions/install-deps
+        if: steps.go.outputs.run == 'true'
+      - uses: ./.github/actions/playwright-chromium
+        if: steps.go.outputs.run == 'true'
+
+      # the library of the base, with the benchmark pages of this commit, so
+      # that only the library differs
+      - name: Check out and install the base
+        if: steps.go.outputs.run == 'true'
+        run: |
+          git worktree add --detach "$BASELINE_DIR" "$BASE"
+          git -C "$BASELINE_DIR" checkout "$(git rev-parse HEAD)" -- \
+            examples/src/benchmark examples/src/pages/benchmark
+          cd "$BASELINE_DIR"
+          pnpm install --frozen-lockfile
+        env:
+          BASE: ${{ steps.refs.outputs.base }}
+
+      - name: Build both
+        if: steps.go.outputs.run == 'true'
+        run: |
+          for dir in "$BASELINE_DIR" "$GITHUB_WORKSPACE"; do
+            (cd "$dir" && pnpm run build:themes && npm --prefix examples run benchmark:build)
+          done
+
+      # Chromium's sandbox needs unprivileged user namespaces, which the
+      # Ubuntu 24.04 runners restrict
+      - name: Allow the Chromium sandbox
+        if: steps.go.outputs.run == 'true'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Compare
+        if: steps.go.outputs.run == 'true'
+        id: compare
+        working-directory: examples
+        run: |
+          serve() { (cd "$1/examples" && GRID_BENCHMARK=1 exec npx --no-install next start -p "$2" > "$RUNNER_TEMP/server-$2.log" 2>&1) & }
+          serve "$BASELINE_DIR" 5571
+          serve "$GITHUB_WORKSPACE" 5572
+          for port in 5571 5572; do
+            curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors "http://localhost:$port/benchmark/infinite-1m"
+          done
+          npm run benchmark:builds
+        env:
+          BENCH_BUILDS: base=http://localhost:5571/,new=http://localhost:5572/
+          BENCH_SIZE: 1m
+          BENCH_RUNS: ${{ inputs.runs || '10' }}
+          BENCH_FAIL_ON_REGRESSION: ${{ inputs.max_regression || '10' }}
+          # without the "-cost" ones: where the time of a frame goes
+          BENCH_SCENARIOS: ${{ inputs.scenarios || 'mount,sort-string,sort-number,scroll-jump,updates-low,updates-low-sorted,updates-low-filtered,updates-low-grouped,updates-high,updates-high-sorted,updates-high-filtered,updates-high-grouped,scroll-vertical,scroll-horizontal' }}
+          # the load is the one of the builds before it, on a machine of its own
+          BENCH_MAX_LOAD: 0
+          BENCH_RUN_ID: ci
+
+      - name: Add the report to the run summary
+        if: always() && steps.go.outputs.run == 'true'
+        run: |
+          report=examples/benchmark-results/builds-base-vs-new-ci/report.md
+          if [ -f "$report" ]; then
+            { echo "Base: $BASE_NAME"; echo; cat "$report"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+        env:
+          BASE_NAME: ${{ steps.refs.outputs.base_name }}
+
+      - uses: actions/upload-artifact@v5
+        if: always() && steps.go.outputs.run == 'true'
+        with:
+          name: benchmark-check
+          path: examples/benchmark-results/builds-base-vs-new-ci
+          if-no-files-found: ignore
+
+      # measured, whatever the result: a regression has its issue
+      - name: Remember what was measured
+        if: always() && github.event_name == 'schedule' && (steps.compare.outcome == 'success' || steps.compare.outcome == 'failure')
+        run: date > .benchmark-measured
+      - uses: actions/cache/save@v5
+        if: always() && github.event_name == 'schedule' && (steps.compare.outcome == 'success' || steps.compare.outcome == 'failure')
+        with:
+          path: .benchmark-measured
+          key: benchmark-check-${{ steps.refs.outputs.base }}-${{ steps.refs.outputs.tree }}
+
+      - name: Open an issue
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_NAME: ${{ steps.refs.outputs.base_name }}
+        run: |
+          report=examples/benchmark-results/builds-base-vs-new-ci/report.md
+          title="Benchmark check failed on master"
+          {
+            echo "Master ($GITHUB_SHA) compared with $BASE_NAME: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            if [ -f "$report" ]; then
+              sed -n '/^## Regressions/,/^## [^R]/p' "$report" | sed '$d'
+            else
+              echo "There is no report: the check itself failed."
+            fi
+          } > "$RUNNER_TEMP/issue.md"
+          gh label create benchmark-regression --color B60205 --force \
+            --description "The nightly benchmark check failed"
+          open=$(gh issue list --state open --label benchmark-regression --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file "$RUNNER_TEMP/issue.md"
+          else
+            gh issue create --title "$title" --label benchmark-regression --body-file "$RUNNER_TEMP/issue.md"
+          fi

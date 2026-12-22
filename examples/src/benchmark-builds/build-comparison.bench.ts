@@ -18,6 +18,7 @@ import path from 'node:path';
 
 import {
   FRAME_TRACE_CATEGORIES,
+  LATENCY_TRACE_CATEGORIES,
   MetricDef,
   Trace,
   TraceEvent,
@@ -25,16 +26,21 @@ import {
   bootstrapRatioCI,
   collectGarbage,
   getFrameStats,
+  getMainThreadStats,
   getMark,
   getMetrics,
+  getPageMemory,
+  getVisibleLatency,
   median,
   metricsDelta,
   parseTrace,
   percentile,
   stddev,
+  trackWebAssemblyMemory,
 } from '../benchmark/benchUtils';
-import { BENCH_SIZES, BenchSize } from '../benchmark/data';
+import { BENCH_ROW_HEIGHT, BENCH_SIZES, BenchSize } from '../benchmark/data';
 import type { Bench } from '../benchmark/harness';
+import type { BenchView } from '../benchmark/updates';
 
 declare global {
   interface Window {
@@ -105,6 +111,14 @@ const EXPECT_DIFFERENT_STYLE = process.env.BENCH_EXPECT_DIFFERENT_STYLE;
 const MAX_LOAD = Number(
   process.env.BENCH_MAX_LOAD ?? Math.max(2, os.cpus().length * 0.3),
 );
+// a percentage: the run fails when a metric with a `gate` got worse by more
+// than this (see findRegressions). Not set = only report
+const FAIL_ON_REGRESSION = process.env.BENCH_FAIL_ON_REGRESSION
+  ? Number(process.env.BENCH_FAIL_ON_REGRESSION)
+  : null;
+if (FAIL_ON_REGRESSION != null && !(FAIL_ON_REGRESSION > 0)) {
+  throw new Error('BENCH_FAIL_ON_REGRESSION needs a percentage, e.g. 10');
+}
 
 const RUN_ID =
   process.env.BENCH_RUN_ID || new Date().toISOString().replace(/[:.]/g, '-');
@@ -126,12 +140,19 @@ type RunContext = {
   runName: string;
 };
 
-async function openBuild(browser: Browser, build: Build, runName: string) {
+async function openBuild(
+  browser: Browser,
+  build: Build,
+  runName: string,
+  view: BenchView = 'plain',
+) {
   const context = await browser.newContext({
     viewport: VIEWPORT,
     deviceScaleFactor: 1,
     baseURL: build.url,
   });
+  // before any of the page's scripts, for the memory of the mount scenario
+  await context.addInitScript(trackWebAssemblyMemory);
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
@@ -139,9 +160,11 @@ async function openBuild(browser: Browser, build: Build, runName: string) {
   const cdp = await context.newCDPSession(page);
   await cdp.send('Performance.enable', { timeDomain: 'timeTicks' });
 
-  await page.goto(`benchmark/infinite-${SIZE}?autoMount=0`, {
-    waitUntil: 'load',
-  });
+  await page.goto(
+    `benchmark/infinite-${SIZE}?autoMount=0` +
+      (view !== 'plain' ? `&view=${view}` : ''),
+    { waitUntil: 'load' },
+  );
   await page.waitForFunction(() => !!window.__bench, null, {
     timeout: 30_000,
   });
@@ -392,8 +415,8 @@ function getCostStats(trace: Trace, fromMark: string, toMark: string) {
         e.name === 'RasterTask')
         ? 'rendererRaster'
         : group === 'gpu' && e.name === 'RasterDecoderImpl::DoEndRasterCHROMIUM'
-          ? 'gpuRaster'
-          : null;
+        ? 'gpuRaster'
+        : null;
     if (raster) {
       sums[raster] = (sums[raster] ?? 0) + (end - start);
       counts[raster] = (counts[raster] ?? 0) + 1;
@@ -432,18 +455,28 @@ function getCostStats(trace: Trace, fromMark: string, toMark: string) {
 // scenarios
 // ---------------------------------------------------------------------------
 
+/**
+ * `gate`: the metric can fail the run (BENCH_FAIL_ON_REGRESSION), when it also
+ * got worse by at least this much, in its unit: a few ms are not a regression
+ * anybody sees, whatever the percentage
+ */
+type BuildMetric = MetricDef & { gate?: number };
+
 type Scenario = {
   id: string;
   description: string;
-  metrics: MetricDef[];
+  metrics: BuildMetric[];
+  /** what the grid shows - the sorting / filter / grouping it mounts with */
+  view?: BenchView;
   run(ctx: RunContext): Promise<Record<string, number>>;
 };
 
-const ms = (key: string, label: string): MetricDef => ({
+const ms = (key: string, label: string, gate?: number): BuildMetric => ({
   key,
   label,
   unit: 'ms',
   better: 'lower',
+  gate,
 });
 const count = (key: string, label: string): MetricDef => ({
   key,
@@ -472,7 +505,9 @@ function framesScenario(axis: 'vertical' | 'horizontal'): Scenario {
   return {
     id: `scroll-${axis}`,
     description:
-      `The ${gestureLabel(axis)} (Input.synthesizeScrollGesture), with light tracing: ` +
+      `The ${gestureLabel(
+        axis,
+      )} (Input.synthesizeScrollGesture), with light tracing: ` +
       'frame outcomes from the compositor (PipelineReporter), rAF intervals and Long Animation Frames from the page, main-thread time from CDP.',
     metrics: [
       {
@@ -505,7 +540,7 @@ function framesScenario(axis: 'vertical' | 'horizontal'): Scenario {
       ms('scriptMs', 'Main thread: scripting'),
       ms('layoutMs', 'Main thread: layout'),
       ms('styleMs', 'Main thread: style recalc'),
-      ms('taskMs', 'Main thread: all tasks'),
+      ms('taskMs', 'Main thread: all tasks', 50),
     ],
     async run(ctx) {
       const { page, cdp } = ctx;
@@ -568,7 +603,9 @@ function costScenario(axis: 'vertical' | 'horizontal'): Scenario {
   return {
     id: `scroll-${axis}-cost`,
     description:
-      `The same ${gestureLabel(axis)}, traced in detail (its own pass - the tracing overhead is the same for both builds, but it is kept out of the frame outcomes): ` +
+      `The same ${gestureLabel(
+        axis,
+      )}, traced in detail (its own pass - the tracing overhead is the same for both builds, but it is kept out of the frame outcomes): ` +
       'busy time of every thread of the frame pipeline (top-level tasks, overlaps counted once) - renderer main, compositor, renderer workers, GPU main, viz - and the paint / raster work in it. With out-of-process raster (the default) the raster itself runs on the GPU process main thread.',
     metrics: [
       ms('allBusyMs', 'All pipeline threads: busy'),
@@ -604,7 +641,259 @@ function costScenario(axis: 'vertical' | 'horizontal'): Scenario {
   };
 }
 
+// ---------------------------------------------------------------------------
+// the latency scenarios: the ones of the grid comparison with the same id,
+// with the same defaults (../benchmark/grid-comparison.bench.ts)
+// ---------------------------------------------------------------------------
+
+/** traces `fn`, with the metrics of the main thread while it runs */
+async function measured<T>(ctx: RunContext, fn: () => Promise<T>) {
+  await setThrottle(ctx, true);
+  const m0 = await getMetrics(ctx.cdp);
+  const { trace, result } = await traced(
+    ctx,
+    LATENCY_TRACE_CATEGORIES,
+    async () => {
+      const result = await fn();
+      await ctx.page.evaluate(() => window.__bench!.markIdle());
+      return result;
+    },
+  );
+  const m1 = await getMetrics(ctx.cdp);
+  await setThrottle(ctx, false);
+  return { trace, result, cpu: metricsDelta(m0, m1) };
+}
+
+const mountScenario: Scenario = {
+  id: 'mount',
+  description:
+    'Mount the grid with all the rows: from setState to the end of the first frame with the whole viewport showing the right content, and the memory the grid retains after GC.',
+  metrics: [
+    ms('visibleMs', 'Time to first rows painted', 10),
+    ms('taskMs', 'Main thread: all tasks'),
+    {
+      key: 'memoryMB',
+      label: 'Memory retained by the grid',
+      unit: 'MB',
+      better: 'lower',
+      gate: 3,
+    },
+  ],
+  async run(ctx) {
+    const { page, cdp } = ctx;
+    const total = async () => {
+      const memory = await getPageMemory(page, cdp);
+      return memory.jsHeap + memory.buffers + memory.wasm;
+    };
+    const before = await total();
+    const { trace, cpu } = await measured(ctx, async () => {
+      await page.evaluate(() => window.__bench!.mount());
+      await page.waitForTimeout(1000);
+    });
+    return {
+      visibleMs: getVisibleLatency(trace, 'mount').visible,
+      taskMs: cpu.taskMs,
+      memoryMB: ((await total()) - before) / (1024 * 1024),
+    };
+  },
+};
+
+const SORT_CLICKS = [
+  { name: 'asc', dir: 1, label: 'Ascending' },
+  { name: 'desc', dir: -1, label: 'Descending' },
+  { name: 'unsort', dir: 0, label: 'Unsort' },
+] as const;
+
+function sortScenario(field: 'code' | 'salary', kind: string): Scenario {
+  return {
+    id: `sort-${kind}`,
+    description: `Click the "${field}" column header (${kind} column) three times - ascending, descending, not sorted: from pointerdown to the end of the first frame with the rows in the right order.`,
+    metrics: SORT_CLICKS.map(({ name, label }) =>
+      ms(`${name}VisibleMs`, `${label}: click to rows painted`, 10),
+    ),
+    async run(ctx) {
+      const { page, cdp } = ctx;
+      await mountAndSettle(ctx);
+      const res: Record<string, number> = {};
+      for (const { name, dir } of SORT_CLICKS) {
+        const label = `sort-${name}`;
+        const { x, y } = await page.evaluate(
+          (field) => window.__bench!.getHeaderCellCenter(field),
+          field,
+        );
+        await page.mouse.move(x, y);
+        await page.evaluate(
+          ([label, field, dir]) => {
+            const bench = window.__bench!;
+            const first = bench.getExpectedFirstValue(field, dir);
+            bench.armInteraction(label, field, dir, first);
+          },
+          [label, field, dir] as const,
+        );
+        await collectGarbage(cdp);
+        await settle(page, 200);
+        const { trace } = await measured(ctx, async () => {
+          await page.mouse.down();
+          await page.mouse.up();
+          await page.evaluate(() => window.__bench!.awaitInteraction());
+          await page.waitForTimeout(300);
+        });
+        res[`${name}VisibleMs`] = getVisibleLatency(trace, label).visible;
+        await settle(page, 300);
+      }
+      return res;
+    },
+  };
+}
+
+// spread across the whole scroll range, in a fixed (shuffled) order
+const JUMP_TARGETS = [0.52, 0.07, 0.91, 0.33, 0.68, 0.18, 0.84, 0.45];
+
+const jumpScenario: Scenario = {
+  id: 'scroll-jump',
+  description: `Jumps to ${JUMP_TARGETS.length} far-away scroll positions: from setting scrollTop to the end of the first frame with the right rows.`,
+  metrics: [
+    ms('visibleMs', 'Jump to rows painted (median of jumps)', 5),
+    ms('taskMs', 'Main thread: all tasks'),
+  ],
+  async run(ctx) {
+    const { page, cdp } = ctx;
+    await mountAndSettle(ctx);
+    // how the grid maps its scrollbar onto the rows - it can't have an
+    // element as tall as 1M rows
+    const calibration = await page.evaluate(() =>
+      window.__bench!.calibrateScroll(),
+    );
+    await page.evaluate(
+      (ratio) => window.__bench!.setScrollRatio(ratio),
+      calibration.ratio,
+    );
+    const { scrollTopMax } = await page.evaluate(() =>
+      window.__bench!.getScrollMax(),
+    );
+    await collectGarbage(cdp);
+    await settle(page, 200);
+    const { trace, cpu } = await measured(ctx, async () => {
+      for (let i = 0; i < JUMP_TARGETS.length; i++) {
+        await page.evaluate(
+          ([label, top]) => window.__bench!.jumpTo(label, top),
+          [
+            `jump-${i}`,
+            Math.round(JUMP_TARGETS[i] * (scrollTopMax - 5 * BENCH_ROW_HEIGHT)),
+          ] as const,
+        );
+        await page.waitForTimeout(250);
+      }
+    });
+    return {
+      visibleMs: median(
+        JUMP_TARGETS.map(
+          (_, i) => getVisibleLatency(trace, `jump-${i}`).visible,
+        ),
+      ),
+      taskMs: cpu.taskMs,
+    };
+  },
+};
+
+const UPDATE_VIEWS: BenchView[] = ['plain', 'sorted', 'filtered', 'grouped'];
+const LOW_UPDATES = 5;
+const LOW_UPDATE_ROWS = 1000;
+const HIGH_UPDATE_RATE = 50;
+const HIGH_UPDATE_ROWS = 100;
+const HIGH_UPDATE_SECONDS = 4;
+
+const updatesId = (kind: string, view: BenchView) =>
+  `updates-${kind}${view === 'plain' ? '' : `-${view}`}`;
+
+function lowFrequencyScenario(view: BenchView): Scenario {
+  return {
+    id: updatesId('low', view),
+    view,
+    description: `Live updates, low frequency, with a ${view} grid: ${LOW_UPDATES} updates of ${LOW_UPDATE_ROWS} random rows (and the rows in the viewport), one at a time - from sending an update to the end of the first frame showing it.`,
+    metrics: [
+      ms('visibleMs', 'Update to rows painted (median of updates)', 10),
+      ms('taskMs', 'Main thread: all tasks (all updates)'),
+    ],
+    async run(ctx) {
+      const { page, cdp } = ctx;
+      await mountAndSettle(ctx);
+      await page.evaluate(
+        ([batches, rows]) => window.__bench!.prepareUpdates(batches, rows),
+        [LOW_UPDATES, LOW_UPDATE_ROWS] as const,
+      );
+      await collectGarbage(cdp);
+      await settle(page, 200);
+      const { trace, cpu } = await measured(ctx, async () => {
+        for (let i = 0; i < LOW_UPDATES; i++) {
+          await page.evaluate(
+            ([label, i]) => window.__bench!.pushUpdate(label, i),
+            [`update-${i}`, i] as const,
+          );
+          await page.waitForTimeout(500);
+        }
+      });
+      return {
+        visibleMs: median(
+          Array.from(
+            { length: LOW_UPDATES },
+            (_, i) => getVisibleLatency(trace, `update-${i}`).visible,
+          ),
+        ),
+        taskMs: cpu.taskMs,
+      };
+    },
+  };
+}
+
+function highFrequencyScenario(view: BenchView): Scenario {
+  const interval = 1000 / HIGH_UPDATE_RATE;
+  const updates = HIGH_UPDATE_RATE * HIGH_UPDATE_SECONDS;
+  return {
+    id: updatesId('high', view),
+    view,
+    description: `Live updates, high frequency, with a ${view} grid: a feed of ${HIGH_UPDATE_RATE} updates a second, of ${HIGH_UPDATE_ROWS} random rows each, for ${HIGH_UPDATE_SECONDS} s, handed to the grid once per animation frame.`,
+    metrics: [
+      ms('delayP95Ms', 'Update delay, p95', 10),
+      ms('lagMs', 'Lag at the end: last update to painted'),
+      ms('p95GapMs', 'Gap between frames, p95'),
+    ],
+    async run(ctx) {
+      const { page, cdp } = ctx;
+      await mountAndSettle(ctx);
+      await page.evaluate(
+        ([batches, rows]) => window.__bench!.prepareUpdates(batches, rows),
+        [updates, HIGH_UPDATE_ROWS] as const,
+      );
+      await collectGarbage(cdp);
+      await settle(page, 200);
+      const { trace, result } = await measured(ctx, async () => {
+        const stream = await page.evaluate(
+          (interval) =>
+            window.__bench!.runUpdateStream('update-stream', interval),
+          interval,
+        );
+        await page.waitForTimeout(300);
+        return stream;
+      });
+      return {
+        delayP95Ms: percentile(result.delays, 95),
+        lagMs:
+          getVisibleLatency(trace, 'update-stream').visible -
+          (updates - 1) * interval,
+        p95GapMs: getMainThreadStats(trace, 'update-stream').p95GapMs,
+      };
+    },
+  };
+}
+
 const SCENARIOS: Scenario[] = [
+  mountScenario,
+  sortScenario('code', 'string'),
+  sortScenario('salary', 'number'),
+  jumpScenario,
+  ...UPDATE_VIEWS.map(lowFrequencyScenario),
+  ...UPDATE_VIEWS.map(highFrequencyScenario),
   framesScenario('vertical'),
   costScenario('vertical'),
   framesScenario('horizontal'),
@@ -630,7 +919,7 @@ function fmt(value: number, unit: string) {
  * bootstrap interval - or, when the baseline median is 0 (0% dropped
  * frames...), the difference of medians and its interval
  */
-function compareMetric(metric: MetricDef, samples: Samples) {
+function compareMetric(metric: BuildMetric, samples: Samples) {
   const a = samples[BASELINE.id].map((s) => s[metric.key]);
   const b = samples[CANDIDATE.id].map((s) => s[metric.key]);
   const ma = median(a.filter(Number.isFinite));
@@ -642,22 +931,39 @@ function compareMetric(metric: MetricDef, samples: Samples) {
   const candidateHigher = lo > neutral;
   const candidateBetter =
     significant && (metric.better === 'lower') !== candidateHigher;
+  // a metric that has to be higher got worse when the ratio went down
+  const lowerIsBetter = metric.better === 'lower';
+  const limit = (FAIL_ON_REGRESSION ?? 0) / 100;
+  const worseRatio = lowerIsBetter ? mb / ma : ma / mb;
+  const worseRatioLow = lowerIsBetter ? lo : 1 / hi;
+  const regressed =
+    metric.gate != null &&
+    FAIL_ON_REGRESSION != null &&
+    useRatio &&
+    Math.abs(mb - ma) >= metric.gate &&
+    // the medians are over the limit, and even the end of the interval that
+    // is best for the candidate is well past "no change"
+    worseRatio > 1 + limit &&
+    worseRatioLow > 1 + limit / 2;
   return {
     a,
     b,
     ma,
     mb,
+    regressed,
     change: useRatio
       ? `×${(mb / ma).toFixed(2)} [${lo.toFixed(2)}, ${hi.toFixed(2)}]`
       : `${fmt(mb - ma, metric.unit)} [${fmt(lo, metric.unit)}, ${fmt(
           hi,
           metric.unit,
         )}]`,
-    verdict: !significant
+    verdict: regressed
+      ? '**REGRESSION**'
+      : !significant
       ? 'no significant difference'
       : candidateBetter
-        ? `**${CANDIDATE.id} better**`
-        : `**${BASELINE.id} better**`,
+      ? `**${CANDIDATE.id} better**`
+      : `**${BASELINE.id} better**`,
   };
 }
 
@@ -678,6 +984,26 @@ function scenarioTable(scenario: Scenario, samples: Samples) {
     );
   }
   return lines.join('\n');
+}
+
+/** the gated metrics that got worse by more than BENCH_FAIL_ON_REGRESSION % */
+function findRegressions(results: Stored['results']) {
+  return SCENARIOS.flatMap((scenario) => {
+    const result = results[scenario.id];
+    return result
+      ? scenario.metrics.flatMap((metric) => {
+          const c = compareMetric(metric, result.samples);
+          return c.regressed
+            ? [
+                `${scenario.id} - ${metric.label}: ${fmt(
+                  c.ma,
+                  metric.unit,
+                )} → ${fmt(c.mb, metric.unit)}, ${c.change}`,
+              ]
+            : [];
+        })
+      : [];
+  });
 }
 
 type Stored = {
@@ -715,6 +1041,15 @@ function writeStored(update: (stored: Stored) => void) {
       'baseline median is 0 the difference of medians is shown instead. A build is ' +
       'named better only when the interval excludes no change.',
   ];
+  if (FAIL_ON_REGRESSION != null) {
+    const regressions = findRegressions(stored.results);
+    report.push(
+      '',
+      `## Regressions over ${FAIL_ON_REGRESSION}%`,
+      '',
+      ...(regressions.length ? regressions.map((r) => `- ${r}`) : ['None.']),
+    );
+  }
   for (const scenario of SCENARIOS) {
     const result = stored.results[scenario.id];
     if (!result) {
@@ -745,7 +1080,9 @@ test.describe(`${CANDIDATE.id} vs ${BASELINE.id} (${SIZE} rows)`, () => {
     const load = os.loadavg()[0];
     if (MAX_LOAD > 0 && load > MAX_LOAD) {
       throw new Error(
-        `The 1-minute load average is ${load.toFixed(1)} (BENCH_MAX_LOAD ${MAX_LOAD}): ` +
+        `The 1-minute load average is ${load.toFixed(
+          1,
+        )} (BENCH_MAX_LOAD ${MAX_LOAD}): ` +
           'timings would be noise. Wait for a quiet machine, or raise BENCH_MAX_LOAD.',
       );
     }
@@ -857,6 +1194,7 @@ test.describe(`${CANDIDATE.id} vs ${BASELINE.id} (${SIZE} rows)`, () => {
             browser,
             build,
             runName,
+            scenario.view,
           );
           try {
             const sample = await scenario.run(ctx);
@@ -892,4 +1230,16 @@ test.describe(`${CANDIDATE.id} vs ${BASELINE.id} (${SIZE} rows)`, () => {
       );
     });
   }
+
+  test('no regressions', () => {
+    test.skip(
+      FAIL_ON_REGRESSION == null,
+      'BENCH_FAIL_ON_REGRESSION is not set',
+    );
+    const { results } = readStored();
+    expect(Object.keys(results).length, 'scenarios measured').toBeGreaterThan(
+      0,
+    );
+    expect(findRegressions(results)).toEqual([]);
+  });
 });
