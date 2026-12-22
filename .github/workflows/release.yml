@@ -191,9 +191,10 @@ jobs:
         run: node scripts/archive-docs-major.mjs --previous --create --deploy
 
   # Posts "📦 Infinite Table <version> published to npm" to the team Basecamp Campfire once
-  # the packages are installable. It runs beside the website rebuild, and a failure here never
-  # fails the release. Without the BASECAMP_RELEASE_URL and BASECAMP_RELEASE_TOKEN secrets it
-  # only prints a warning.
+  # the packages are installable, then announces it with its release notes in the team chat
+  # (RELEASE_NEWS_URL and RELEASE_NEWS_TOKEN). It runs beside the website rebuild, and a failure
+  # here never fails the release. Without the secrets of one of them, that one only prints a
+  # warning.
   notify-basecamp:
     needs: release
     runs-on: ubuntu-24.04
@@ -210,7 +211,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: .github/actions/notify-basecamp
+          sparse-checkout: |
+            .github/actions/notify-basecamp
+            .github/actions/announce-release
           persist-credentials: false
 
       # npm scans packages at publish time; the tarball becomes installable minutes later
@@ -231,6 +234,7 @@ jobs:
           done
 
       - name: Post the release to Basecamp
+        continue-on-error: true
         uses: './.github/actions/notify-basecamp'
         with:
           product: Infinite Table
@@ -239,6 +243,18 @@ jobs:
           packages: ${{ env.PACKAGES }}
           url: ${{ secrets.BASECAMP_RELEASE_URL }}
           token: ${{ secrets.BASECAMP_RELEASE_TOKEN }}
+
+      - name: Announce the release in the team chat
+        uses: './.github/actions/announce-release'
+        with:
+          product: Infinite Table
+          version: ${{ env.VERSION }}
+          tag: ${{ needs.release.outputs.tag }}
+          packages: ${{ env.PACKAGES }}
+          notes-file: www/content/docs/releases/{version}.page.md
+          notes-url: https://infinite-table.com/docs/releases/{version}
+          url: ${{ secrets.RELEASE_NEWS_URL }}
+          token: ${{ secrets.RELEASE_NEWS_TOKEN }}
 
   publish-docs-on-release:
     needs: release
