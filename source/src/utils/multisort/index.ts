@@ -136,7 +136,7 @@ export const multisort = <T>(
   if (
     !sortByNumberIfPossible(plainSortInfo, array, get) &&
     !(lastSort && !get && sortFromLastSort(plainSortInfo, array, lastSort)) &&
-    !sortWithDateTimes(plainSortInfo, array, get)
+    !sortWithValuesReadOnce(plainSortInfo, array, get)
   ) {
     array.sort(getMultisortFunction<T>(plainSortInfo, get));
   }
@@ -478,23 +478,42 @@ function isDateSort<T>(info: MultisortInfo<T>): boolean {
 }
 
 /**
- * A sort with the built-in date comparator reads the time of each value
- * once, before sorting: reading a date string takes much longer than
- * comparing two times, and a sort compares every value many times. The
- * indexes of the items are sorted, in the order the comparators would give
- * (a stable sort), then the items are put in that order.
+ * Whether the values of this sort are read with a function, which is called
+ * once per item before sorting - see sortWithValuesReadOnce.
+ */
+function isValueGetterSort<T>(info: MultisortInfo<T>): boolean {
+  return !!info && !!info.valueGetter && !!Math.sign(info.dir);
+}
+
+/**
+ * Sorts with the value of each item read once, before sorting, for the sorts
+ * where reading the value is what takes the time:
+ *
+ * - a sort with the built-in date comparator: reading a date string takes
+ *   much longer than comparing two times
+ * - a sort with a value getter (a column with a `valueGetter`, a group column
+ *   of a `groupBy` with one): the function is the code of the developer, and
+ *   can be slow.
+ *
+ * A sort compares every value many times (about 30 times for 100,000 items),
+ * and a comparator that reads the values would call the getter that often.
+ * So the indexes of the items are sorted, in the order the comparators would
+ * give (a stable sort), then the items are put in that order.
  *
  * Returns false, with the array untouched, when no sort uses the date
- * comparator.
+ * comparator or a value getter.
  */
-function sortWithDateTimes<T>(
+function sortWithValuesReadOnce<T>(
   sortInfo: MultisortInfo<T>[],
   array: T[],
   get?: (item: any) => T,
 ): boolean {
   const len = array.length;
 
-  if (len < 2 || !sortInfo.some(isDateSort)) {
+  if (
+    len < 2 ||
+    !sortInfo.some((info) => isDateSort(info) || isValueGetterSort(info))
+  ) {
     return false;
   }
 
@@ -505,6 +524,18 @@ function sortWithDateTimes<T>(
 
   for (const info of sortInfo) {
     if (!isDateSort(info)) {
+      if (isValueGetterSort(info)) {
+        const compareValues = getValueComparator(info)!;
+        const getValue = info.valueGetter!;
+        const values: any[] = new Array(len);
+        for (let i = 0; i < len; i++) {
+          values[i] = getValue(items[i]);
+        }
+        compareFns.push((first, second) =>
+          compareValues(values[first], values[second]),
+        );
+        continue;
+      }
       const fn = getSingleSortFunction(info);
       if (fn) {
         compareFns.push((first, second) => fn(items[first], items[second]));
@@ -568,13 +599,17 @@ function sortWithDateTimes<T>(
   return true;
 }
 
-const getSingleSortFunction = <T>(info: MultisortInfo<T>) => {
+/**
+ * The function that compares two values of a sort, in the direction of the
+ * sort. Undefined for a sort with no direction.
+ */
+const getValueComparator = <T>(
+  info: MultisortInfo<T>,
+): ((a: any, b: any) => number) | undefined => {
   if (!info) {
     return;
   }
 
-  const field = info.field;
-  const valueGetter = info.valueGetter;
   const dir = info.dir < 0 ? -1 : info.dir > 0 ? 1 : 0;
 
   if (!dir) {
@@ -609,6 +644,24 @@ Use one of ${Object.keys(multisort.knownTypes)
     fn = createDateComparatorForOneSort();
   }
 
+  const compare = fn as (a: any, b: any) => number;
+
+  return (a, b) => {
+    const result = compare(a, b);
+    return result === 0 ? result : dir * result;
+  };
+};
+
+const getSingleSortFunction = <T>(info: MultisortInfo<T>) => {
+  const compareValues = getValueComparator(info);
+
+  if (!compareValues) {
+    return;
+  }
+
+  const field = info.field;
+  const valueGetter = info.valueGetter;
+
   return (first: T, second: T) => {
     const a = valueGetter ? valueGetter(first) : field ? first[field] : first;
     const b = valueGetter
@@ -617,8 +670,7 @@ Use one of ${Object.keys(multisort.knownTypes)
       ? second[field]
       : second;
 
-    const result = fn!(a, b);
-    return result === 0 ? result : dir * result;
+    return compareValues(a, b);
   };
 };
 
