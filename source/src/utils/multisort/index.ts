@@ -266,7 +266,10 @@ export function sortTreeLevels<T>(
   }
 
   const plainSortInfo = toPlainSortInfo(sortInfo);
-  const sortFn = getMultisortFunction<T>(plainSortInfo);
+  const canReadOnce = plainSortInfo.some(
+    (info) => isDateSort(info) || isValueGetterSort(info),
+  );
+  let sortFn: ((first: T, second: T) => number) | undefined;
   const children = new Map<T, T[]>();
 
   const flips = lastSort
@@ -282,7 +285,16 @@ export function sortTreeLevels<T>(
       !lastSorted ||
       !flipSortDirs(lastSorted, flips.compareFns, flips.flipped, sorted)
     ) {
-      sorted.sort(sortFn);
+      if (
+        sorted.length > 1 &&
+        !sortByNumberIfPossible(plainSortInfo, sorted) &&
+        !(canReadOnce && sortWithValuesReadOnce(plainSortInfo, sorted))
+      ) {
+        if (!sortFn) {
+          sortFn = getMultisortFunction<T>(plainSortInfo);
+        }
+        sorted.sort(sortFn);
+      }
     }
 
     for (let i = 0, len = sorted.length; i < len; i++) {
@@ -523,17 +535,43 @@ function sortWithValuesReadOnce<T>(
   const compareFns: ((first: number, second: number) => number)[] = [];
 
   for (const info of sortInfo) {
+    const isPrimary = compareFns.length === 0;
+
     if (!isDateSort(info)) {
       if (isValueGetterSort(info)) {
         const compareValues = getValueComparator(info)!;
         const getValue = info.valueGetter!;
-        const values: any[] = new Array(len);
-        for (let i = 0; i < len; i++) {
-          values[i] = getValue(items[i]);
+
+        if (isPrimary) {
+          const values: any[] = new Array(len);
+          for (let i = 0; i < len; i++) {
+            values[i] = getValue(items[i]);
+          }
+          compareFns.push((first, second) =>
+            compareValues(values[first], values[second]),
+          );
+        } else {
+          // secondary sort: only rows that tie on earlier levels are ever
+          // compared, so read and cache each row's value on first use
+          let values: any[] | undefined;
+          let hasValue: Uint8Array | undefined;
+
+          const readValue = (index: number) => {
+            if (!values) {
+              values = new Array(len);
+              hasValue = new Uint8Array(len);
+            }
+            if (!hasValue![index]) {
+              hasValue![index] = 1;
+              values[index] = getValue(items[index]);
+            }
+            return values[index];
+          };
+
+          compareFns.push((first, second) =>
+            compareValues(readValue(first), readValue(second)),
+          );
         }
-        compareFns.push((first, second) =>
-          compareValues(values[first], values[second]),
-        );
         continue;
       }
       const fn = getSingleSortFunction(info);
@@ -545,34 +583,48 @@ function sortWithValuesReadOnce<T>(
 
     const { field, valueGetter } = info;
     const dir = info.dir < 0 ? -1 : 1;
-    const times = new Float64Array(len);
-    // the same date string is often in many rows
-    const stringTimes = new Map<string, number>();
 
-    for (let i = 0; i < len; i++) {
-      const item = items[i];
-      const value = valueGetter
-        ? valueGetter(item)
-        : field
-        ? item[field]
-        : item;
+    if (isPrimary) {
+      const times = new Float64Array(len);
+      // the same date string is often in many rows
+      const stringTimes = new Map<string, number>();
 
-      if (typeof value === 'string') {
-        let time = stringTimes.get(value);
-        if (time === undefined) {
-          time = toSortTime(value);
-          stringTimes.set(value, time);
-        }
-        times[i] = time;
-      } else {
-        times[i] = toSortTime(value);
+      for (let i = 0; i < len; i++) {
+        times[i] = readDateSortTime(items[i], field, valueGetter, stringTimes);
       }
-    }
 
-    compareFns.push((first, second) => {
-      const result = compareSortTimes(times[first], times[second]);
-      return result === 0 ? result : dir * result;
-    });
+      compareFns.push((first, second) => {
+        const result = compareSortTimes(times[first], times[second]);
+        return result === 0 ? result : dir * result;
+      });
+    } else {
+      let times: Float64Array | undefined;
+      let hasTime: Uint8Array | undefined;
+      let stringTimes: Map<string, number> | undefined;
+
+      const readTime = (index: number): number => {
+        if (!times) {
+          times = new Float64Array(len);
+          hasTime = new Uint8Array(len);
+          stringTimes = new Map();
+        }
+        if (!hasTime![index]) {
+          hasTime![index] = 1;
+          times[index] = readDateSortTime(
+            items[index],
+            field,
+            valueGetter,
+            stringTimes!,
+          );
+        }
+        return times[index];
+      };
+
+      compareFns.push((first, second) => {
+        const result = compareSortTimes(readTime(first), readTime(second));
+        return result === 0 ? result : dir * result;
+      });
+    }
   }
 
   const count = compareFns.length;
@@ -581,15 +633,19 @@ function sortWithValuesReadOnce<T>(
     indexes[i] = i;
   }
 
-  indexes.sort((first, second) => {
-    for (let k = 0; k < count; k++) {
-      const result = compareFns[k](first, second);
-      if (result !== 0) {
-        return result;
-      }
-    }
-    return 0;
-  });
+  indexes.sort(
+    count === 1
+      ? compareFns[0]
+      : (first, second) => {
+          for (let k = 0; k < count; k++) {
+            const result = compareFns[k](first, second);
+            if (result !== 0) {
+              return result;
+            }
+          }
+          return 0;
+        },
+  );
 
   const original = array.slice();
   for (let i = 0; i < len; i++) {
@@ -597,6 +653,26 @@ function sortWithValuesReadOnce<T>(
   }
 
   return true;
+}
+
+function readDateSortTime<T>(
+  item: T,
+  field: keyof T | undefined,
+  valueGetter: ((item: T) => any) | undefined,
+  stringTimes: Map<string, number>,
+): number {
+  const value = valueGetter ? valueGetter(item) : field ? item[field] : item;
+
+  if (typeof value === 'string') {
+    let time = stringTimes.get(value);
+    if (time === undefined) {
+      time = toSortTime(value);
+      stringTimes.set(value, time);
+    }
+    return time;
+  }
+
+  return toSortTime(value);
 }
 
 /**

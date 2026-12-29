@@ -1,3 +1,4 @@
+import { SORT_BY_NUMBER_MIN_LENGTH } from './sortByNumber';
 import {
   getSortedTreeNodeChildren,
   multisort,
@@ -167,6 +168,148 @@ describe('sortTreeLevels', () => {
     });
     expect(sorted.array).toEqual([]);
     expect(sorted.children.size).toBe(0);
+  });
+
+  test('calls a valueGetter at most once per node on each level and matches multisortNested', () => {
+    const makeWideTree = (): Node[] => {
+      const roots: Node[] = [];
+      for (let i = 0; i < 40; i++) {
+        const children: Node[] | undefined =
+          i % 4 === 0
+            ? Array.from({ length: 25 }, (_, j) => ({
+                id: `r${i}-c${j}`,
+                size: (i * 7 + j * 13) % 19,
+              }))
+            : i % 4 === 1
+            ? [{ id: `r${i}-only`, size: i }]
+            : i % 4 === 2
+            ? []
+            : undefined;
+        roots.push({
+          id: `r${i}`,
+          size: (i * 11) % 17,
+          children,
+        });
+      }
+      return roots;
+    };
+
+    for (const dir of [1, -1] as const) {
+      const tree = deepFreeze(makeWideTree());
+      const getValue = (node: Node) =>
+        `${String(node.size).padStart(2, '0')}-${node.id}`;
+      const valueGetter = jest.fn(getValue);
+      const sortInfo: MultisortInfoAllowMultipleFields<Node>[] = [
+        { dir, type: 'string', valueGetter },
+      ];
+
+      const sorted = sortTreeLevels(sortInfo, tree, {
+        isLeafNode,
+        getNodeChildren,
+      });
+      const nested = multisortNested(
+        [{ dir, type: 'string', valueGetter: getValue }],
+        makeWideTree(),
+        {
+          nodesKey: 'children',
+          isLeafNode,
+          getNodeChildren,
+          toKey: (node) => node.id,
+        },
+      );
+
+      expect(
+        rowIds(
+          sorted.array,
+          getSortedTreeNodeChildren(sorted, getNodeChildren),
+        ),
+      ).toEqual(rowIds(nested, getNodeChildren));
+
+      // 40 roots + 10 folders * 25 children = 290 nodes on levels with >= 2 items
+      // (single-child and empty levels do not call the getter)
+      expect(valueGetter).toHaveBeenCalledTimes(40 + 10 * 25);
+    }
+  });
+
+  test('reads secondary valueGetters lazily per tree level', () => {
+    const tree = deepFreeze(makeTree());
+    const second = jest.fn((node: Node) => node.size * 2);
+
+    // unique ids on every level => zero ties => secondary getter is never called
+    const sorted = sortTreeLevels(
+      [
+        { field: 'id', type: 'string', dir: 1 },
+        { valueGetter: second, type: 'number', dir: -1 },
+      ],
+      tree,
+      { isLeafNode, getNodeChildren },
+    );
+
+    expect(second).toHaveBeenCalledTimes(0);
+    expect(
+      rowIds(sorted.array, getSortedTreeNodeChildren(sorted, getNodeChildren)),
+    ).toEqual(['a', 'a1', 'a2', 'a21', 'a22', 'a3', 'b', 'c']);
+  });
+
+  test('sorts large numeric and date tree levels with the same order as multisortNested', () => {
+    const bigRoots = (): Node[] =>
+      Array.from({ length: SORT_BY_NUMBER_MIN_LENGTH + 200 }, (_, i) => ({
+        id: `n${i}`,
+        size: (i * 37) % 101,
+      }));
+
+    for (const dir of [1, -1] as const) {
+      const sortInfo: MultisortInfoAllowMultipleFields<Node>[] = [
+        { field: 'size', type: 'number', dir },
+      ];
+      const sorted = sortTreeLevels(sortInfo, deepFreeze(bigRoots()), {
+        isLeafNode,
+        getNodeChildren,
+      });
+      const nested = multisortNested(sortInfo, bigRoots(), {
+        nodesKey: 'children',
+        isLeafNode,
+        getNodeChildren,
+        toKey: (node) => node.id,
+      });
+      expect(sorted.array.map((n) => n.id)).toEqual(nested.map((n) => n.id));
+    }
+
+    type DateNode = { id: string; date: string; children?: DateNode[] };
+    const makeDateTree = (): DateNode[] => [
+      {
+        id: 'p1',
+        date: '2024-05-10',
+        children: [
+          { id: 'c1', date: '2024-02-01' },
+          { id: 'c2', date: '2023-12-31' },
+          { id: 'c3', date: '2024-02-01' },
+        ],
+      },
+      { id: 'p2', date: '2024-01-15' },
+      { id: 'p3', date: '2024-05-10' },
+    ];
+
+    const dateSort: MultisortInfoAllowMultipleFields<DateNode>[] = [
+      { field: 'date', type: 'date', dir: -1 },
+    ];
+    const sortedDates = sortTreeLevels(dateSort, deepFreeze(makeDateTree()), {
+      isLeafNode: (n) => n.children === undefined,
+      getNodeChildren: (n) => n.children ?? null,
+    });
+    const nestedDates = multisortNested(dateSort, makeDateTree(), {
+      nodesKey: 'children',
+      isLeafNode: (n) => n.children === undefined,
+      getNodeChildren: (n) => n.children ?? null,
+      toKey: (n) => n.id,
+    });
+
+    expect(sortedDates.array.map((n) => n.id)).toEqual(
+      nestedDates.map((n) => n.id),
+    );
+    expect(
+      sortedDates.children.get(sortedDates.array[0])!.map((n) => n.id),
+    ).toEqual(nestedDates[0].children!.map((n) => n.id));
   });
 });
 

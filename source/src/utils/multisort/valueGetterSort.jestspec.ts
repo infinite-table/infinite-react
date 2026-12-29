@@ -1,4 +1,10 @@
-import { getMultisortFunction, multisort, MultisortInfo } from './index';
+import {
+  getMultisortFunction,
+  multisort,
+  MultisortInfo,
+  MultisortInfoAllowMultipleFields,
+} from './index';
+import { SORT_BY_NUMBER_MIN_LENGTH } from './sortByNumber';
 
 type Item = { id: number; first: string; last: string; n: number; d: string };
 
@@ -69,7 +75,7 @@ describe('multisort with a valueGetter', () => {
     });
   }
 
-  it('calls the getter once per item', () => {
+  it('calls the primary getter once per item and the secondary at most once per item', () => {
     const valueGetter = jest.fn(fullName);
     const second = jest.fn(double);
 
@@ -82,7 +88,207 @@ describe('multisort with a valueGetter', () => {
     );
 
     expect(valueGetter).toHaveBeenCalledTimes(items.length);
-    expect(second).toHaveBeenCalledTimes(items.length);
+    expect(second.mock.calls.length).toBeLessThanOrEqual(items.length);
+    const seenBySecond = new Set(second.mock.calls.map(([item]) => item));
+    expect(seenBySecond.size).toBe(second.mock.calls.length);
+  });
+
+  it('does not call a secondary valueGetter when the primary sort has no ties', () => {
+    const second = jest.fn(fullName);
+    const secondDate = jest.fn((item: Item) => item.d);
+
+    const byString = multisort(
+      [
+        { dir: 1, type: 'number', field: 'id' },
+        { dir: -1, type: 'string', valueGetter: second },
+      ],
+      [...items],
+    );
+    expect(second).toHaveBeenCalledTimes(0);
+    expect(ids(byString)).toEqual(
+      ids(
+        sortWithComparator(
+          [
+            { dir: 1, type: 'number', field: 'id' },
+            { dir: -1, type: 'string', valueGetter: fullName },
+          ],
+          items,
+        ),
+      ),
+    );
+
+    const byDate = multisort(
+      [
+        { dir: 1, type: 'number', field: 'id' },
+        { dir: 1, type: 'date', valueGetter: secondDate },
+      ],
+      [...items],
+    );
+    expect(secondDate).toHaveBeenCalledTimes(0);
+    expect(ids(byDate)).toEqual(ids(items));
+  });
+
+  it('reads a secondary valueGetter lazily on ties, caching undefined values', () => {
+    // Only ids 10..19 share a primary key; all other items have unique keys.
+    const partialTies = items.slice(0, 200).map((item, i) => ({
+      ...item,
+      group: i >= 10 && i < 20 ? 10 : i,
+    }));
+    const tiedIds = new Set(partialTies.slice(10, 20).map((item) => item.id));
+
+    const getSecond = (item: (typeof partialTies)[number]) =>
+      item.id % 2 === 0 ? undefined : `v-${item.n}`;
+    const second = jest.fn(getSecond);
+    const sortInfo: MultisortInfo<(typeof partialTies)[number]>[] = [
+      { dir: 1, type: 'number', field: 'group' },
+      { dir: -1, type: 'string', valueGetter: second },
+    ];
+
+    const result = multisort(sortInfo, [...partialTies]);
+    const expected = [...partialTies].sort(
+      getMultisortFunction([
+        { dir: 1, type: 'number', field: 'group' },
+        { dir: -1, type: 'string', valueGetter: getSecond },
+      ]),
+    );
+
+    expect(result.map((item) => item.id)).toEqual(
+      expected.map((item) => item.id),
+    );
+    const seen = new Set(second.mock.calls.map(([item]) => item.id));
+    expect(seen.size).toBe(second.mock.calls.length);
+    for (const id of seen) {
+      expect(tiedIds.has(id)).toBe(true);
+    }
+
+    // Secondary date valueGetter on the same partial-tie dataset
+    const getSecondDate = (item: (typeof partialTies)[number]) =>
+      item.id % 3 === 0 ? undefined : item.d;
+    const secondDate = jest.fn(getSecondDate);
+    const dateSortInfo: MultisortInfo<(typeof partialTies)[number]>[] = [
+      { dir: 1, type: 'number', field: 'group' },
+      { dir: -1, type: 'date', valueGetter: secondDate },
+    ];
+    const dateResult = multisort(dateSortInfo, [...partialTies]);
+    const dateExpected = [...partialTies].sort(
+      getMultisortFunction([
+        { dir: 1, type: 'number', field: 'group' },
+        { dir: -1, type: 'date', valueGetter: getSecondDate },
+      ]),
+    );
+
+    expect(dateResult.map((item) => item.id)).toEqual(
+      dateExpected.map((item) => item.id),
+    );
+    const dateSeen = new Set(secondDate.mock.calls.map(([item]) => item.id));
+    expect(dateSeen.size).toBe(secondDate.mock.calls.length);
+    for (const id of dateSeen) {
+      expect(tiedIds.has(id)).toBe(true);
+    }
+  });
+
+  it('supports the groupBy field-array shape through toPlainSortInfo', () => {
+    const firstGetter = jest.fn(fullName);
+    const secondGetter = jest.fn(double);
+
+    const singleGroupSort: MultisortInfoAllowMultipleFields<Item>[] = [
+      { dir: 1, type: ['string'], field: [firstGetter] },
+    ];
+    const singleResult = multisort(singleGroupSort, [...items]);
+    expect(firstGetter).toHaveBeenCalledTimes(items.length);
+    expect(ids(singleResult)).toEqual(
+      ids(
+        sortWithComparator(
+          [{ dir: 1, type: 'string', valueGetter: fullName }],
+          items,
+        ),
+      ),
+    );
+
+    const mixedGroupSort: MultisortInfoAllowMultipleFields<Item>[] = [
+      {
+        dir: -1,
+        type: ['string', 'number'],
+        field: ['first', secondGetter],
+      },
+    ];
+    const mixedResult = multisort(mixedGroupSort, [...items]);
+    expect(secondGetter.mock.calls.length).toBeLessThanOrEqual(items.length);
+    expect(ids(mixedResult)).toEqual(
+      ids(
+        sortWithComparator(
+          [
+            { dir: -1, type: 'string', field: 'first' },
+            { dir: -1, type: 'number', valueGetter: double },
+          ],
+          items,
+        ),
+      ),
+    );
+  });
+
+  it('falls back cleanly when a numeric valueGetter returns null, undefined, or NaN at >= SORT_BY_NUMBER_MIN_LENGTH', () => {
+    const bigItems = makeItems(SORT_BY_NUMBER_MIN_LENGTH + 500);
+    const getNullableNumber = (item: Item) => {
+      if (item.id === 10) return null;
+      if (item.id === 500) return undefined;
+      if (item.id === 1200) return NaN;
+      if (item.id === 1300) return '7';
+      return item.n * 2;
+    };
+
+    for (const dir of [1, -1] as const) {
+      const valueGetter = jest.fn(getNullableNumber);
+      const sortInfo: MultisortInfo<Item>[] = [
+        { dir, type: 'number', valueGetter },
+      ];
+      const result = multisort(sortInfo, [...bigItems]);
+
+      expect(ids(result)).toEqual(
+        ids(
+          sortWithComparator(
+            [{ dir, type: 'number', valueGetter: getNullableNumber }],
+            bigItems,
+          ),
+        ),
+      );
+      // sortByNumber stops on the first non-number (id 10), then
+      // sortWithValuesReadOnce reads each row once
+      expect(valueGetter.mock.calls.length).toBeLessThanOrEqual(
+        bigItems.length * 2,
+      );
+    }
+  });
+
+  it('does not call valueGetter on empty or single-item arrays', () => {
+    const valueGetter = jest.fn(fullName);
+
+    expect(multisort([{ dir: 1, type: 'string', valueGetter }], [])).toEqual(
+      [],
+    );
+    expect(
+      multisort([{ dir: 1, type: 'string', valueGetter }], [items[0]]),
+    ).toEqual([items[0]]);
+    expect(valueGetter).toHaveBeenCalledTimes(0);
+  });
+
+  it('treats a valueGetter after a zero-direction sort as primary', () => {
+    const valueGetter = jest.fn(fullName);
+    const sortInfo: MultisortInfo<Item>[] = [
+      { dir: 0 as any, type: 'string', field: 'first' },
+      { dir: 1, type: 'string', valueGetter },
+    ];
+
+    const result = multisort(sortInfo, [...items]);
+    expect(valueGetter).toHaveBeenCalledTimes(items.length);
+    expect(ids(result)).toEqual(
+      ids(
+        sortWithComparator(
+          [{ dir: 1, type: 'string', valueGetter: fullName }],
+          items,
+        ),
+      ),
+    );
   });
 
   it('sorts in place and returns the same array', () => {
