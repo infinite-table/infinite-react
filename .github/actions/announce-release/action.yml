@@ -1,0 +1,47 @@
+name: 'Announce the release to the team'
+description: >-
+  Tells the team chat about a version that was just published to npm, with its release notes,
+  or with its commits when it has none. Does nothing, with a warning, when the two secrets are
+  not set. A failure should not fail a release: use it with continue-on-error.
+
+inputs:
+  product:
+    description: 'What the team calls the product'
+    required: true
+  version:
+    description: 'The version just published'
+    required: true
+  tag:
+    description: 'The npm dist-tag it was published under (latest, canary, ...)'
+    required: true
+  packages:
+    description: 'Published package names, space separated, the main one first'
+    required: true
+  notes-file:
+    description: >-
+      The file with the release notes, read from the tip of the branch. {version}, {major} and
+      {minor} are filled in. Without {version}, it is a changelog with a heading per version.
+    required: false
+  notes-url:
+    description: 'The public page of the release notes, with the same placeholders'
+    required: false
+  tag-prefix:
+    description: 'What the git tags of the releases have before the version. Without it, no commits are listed'
+    required: false
+  paths:
+    description: 'Only list commits that changed something in these folders, space separated'
+    required: false
+  github-token:
+    description: 'Reads the notes and the commits of this repository (contents: read)'
+    required: false
+    default: ${{ github.token }}
+  url:
+    description: 'Where to announce it (secrets.RELEASE_NEWS_URL)'
+    required: true
+  token:
+    description: 'The bearer token for that address (secrets.RELEASE_NEWS_TOKEN)'
+    required: true
+
+runs:
+  using: node24
+  main: index.mjs
