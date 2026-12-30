@@ -81,6 +81,27 @@ export const stringComparator = function (
     : first.localeCompare(second);
 };
 
+/**
+ * Compares two values that are already strings, in the order of the default
+ * locale, with the collator resolved once (see LOCALES_WITH_FAST_LOCALE_COMPARE).
+ */
+export function getStringValueComparator(): (
+  first: string,
+  second: string,
+) => number {
+  if (collator === undefined) {
+    collator = getCollator();
+  }
+
+  if (collator) {
+    const activeCollator = collator;
+    return (first: string, second: string) =>
+      activeCollator.compare(first, second);
+  }
+
+  return (first: string, second: string) => first.localeCompare(second);
+}
+
 // a string that is a plain number, eg epoch milliseconds or 20230115
 const NUMBER_STRING = /^\s*[+-]?\d+(\.\d+)?\s*$/;
 
