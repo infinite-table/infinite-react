@@ -1,12 +1,18 @@
 import type { PerfMarker } from '../devTools/PerfMarker';
 import { treeTraverse } from '../groupAndPivot/treeUtils';
-import { flipSortDirs } from './flipSortDirs';
+import {
+  flipSortDirs,
+  FlipSortLevel,
+  FlipSortValueLevel,
+} from './flipSortDirs';
 import { sortByNumber, SORT_BY_NUMBER_MIN_LENGTH } from './sortByNumber';
 import TYPES, {
   compareSortTimes,
   createDateComparatorForOneSort,
   dateComparator,
+  getStringValueComparator,
   numberComparator,
+  stringComparator,
   toSortTime,
 } from './sortTypes';
 import { devWarning } from '../../devChecks/devWarning';
@@ -163,15 +169,14 @@ function sortFromLastSort<T>(
   const flips = getSortDirFlips(sortInfo, toPlainSortInfo(lastSort.sortInfo));
 
   return (
-    !!flips &&
-    flipSortDirs(lastSort.array, flips.compareFns, flips.flipped, array)
+    !!flips && flipSortDirs(lastSort.array, flips.levels, flips.flipped, array)
   );
 }
 
 /**
  * When `sortInfo` only differs from `lastSortInfo` in the direction of some
  * of the sorts (the same fields, types and functions, in the same order): the
- * comparators of the last sort and which of its levels change direction - what
+ * value levels of the last sort and which of its levels change direction - what
  * flipSortDirs needs to reuse the order of the last sort. Undefined otherwise.
  */
 function getSortDirFlips<T>(
@@ -179,7 +184,7 @@ function getSortDirFlips<T>(
   lastSortInfo: MultisortInfo<T>[],
 ):
   | {
-      compareFns: ((first: T, second: T) => number)[];
+      levels: FlipSortLevel<T>[];
       flipped: boolean[];
     }
   | undefined {
@@ -209,13 +214,58 @@ function getSortDirFlips<T>(
     flipped.push(lastDir !== dir);
   }
 
-  // no direction is 0, so there is a function for every sort
-  const compareFns = getSortFunctions(lastSortInfo) as ((
-    first: T,
-    second: T,
-  ) => number)[];
+  // no direction is 0, so every sort produces a level
+  const levels = lastSortInfo.map(getFlipSortLevel);
 
-  return { compareFns, flipped };
+  return { levels, flipped };
+}
+
+function getFlipSortLevel<T>(info: MultisortInfo<T>): FlipSortValueLevel<T> {
+  const { field, valueGetter } = info;
+  const dir = info.dir < 0 ? -1 : 1;
+
+  if (isDateSort(info)) {
+    const stringTimes = new Map<string, number>();
+    return {
+      read: (item: T) =>
+        readDateSortTime(item, field, valueGetter, stringTimes),
+      compare:
+        dir > 0
+          ? compareSortTimes
+          : (a: number, b: number) => compareSortTimes(b, a),
+    };
+  }
+
+  if (isStringSort(info)) {
+    const compareStrings = getStringValueComparator();
+    const read: (item: T) => string = valueGetter
+      ? (item) => {
+          const v = valueGetter(item);
+          return typeof v === 'string' ? v : `${v}`;
+        }
+      : field
+      ? (item) => {
+          const v = item[field];
+          return typeof v === 'string' ? v : `${v}`;
+        }
+      : (item) => (typeof item === 'string' ? item : `${item}`);
+    return {
+      read,
+      compare:
+        dir > 0
+          ? compareStrings
+          : (a: string, b: string) => compareStrings(b, a),
+    };
+  }
+
+  const compare = getValueComparator(info)!;
+  const read: (item: T) => any = valueGetter
+    ? valueGetter
+    : field
+    ? (item) => item[field]
+    : (item) => item;
+
+  return { read, compare };
 }
 
 function getSortType<T>(info: MultisortInfo<T>) {
@@ -267,7 +317,7 @@ export function sortTreeLevels<T>(
 
   const plainSortInfo = toPlainSortInfo(sortInfo);
   const canReadOnce = plainSortInfo.some(
-    (info) => isDateSort(info) || isValueGetterSort(info),
+    (info) => isDateSort(info) || isValueGetterSort(info) || isStringSort(info),
   );
   let sortFn: ((first: T, second: T) => number) | undefined;
   const children = new Map<T, T[]>();
@@ -283,7 +333,7 @@ export function sortTreeLevels<T>(
     if (
       !flips ||
       !lastSorted ||
-      !flipSortDirs(lastSorted, flips.compareFns, flips.flipped, sorted)
+      !flipSortDirs(lastSorted, flips.levels, flips.flipped, sorted)
     ) {
       if (
         sorted.length > 1 &&
@@ -490,6 +540,31 @@ function isDateSort<T>(info: MultisortInfo<T>): boolean {
 }
 
 /**
+ * Plain-field string arrays shorter than this are left to the direct
+ * comparator sort: the rows fit in cache, so allocating values and indexes
+ * does not pay off.
+ */
+export const SORT_STRING_READ_ONCE_MIN_LENGTH = 1_000;
+
+/**
+ * Whether this sort uses the built-in string comparator (type 'string' or
+ * omitted, without a custom comparator or an overridden string type).
+ */
+function isStringSort<T>(info: MultisortInfo<T>): boolean {
+  if (!info || info.fn || !Math.sign(info.dir)) {
+    return false;
+  }
+  if (!info.type) {
+    return true;
+  }
+  const type = Array.isArray(info.type) ? info.type[0] : info.type;
+
+  // the type could be overridden with a custom comparator, or unknown (which
+  // falls back to stringComparator after logging a dev warning)
+  return multisort.knownTypes[type] === stringComparator;
+}
+
+/**
  * Whether the values of this sort are read with a function, which is called
  * once per item before sorting - see sortWithValuesReadOnce.
  */
@@ -497,23 +572,43 @@ function isValueGetterSort<T>(info: MultisortInfo<T>): boolean {
   return !!info && !!info.valueGetter && !!Math.sign(info.dir);
 }
 
+function needsValuesReadOnce<T>(
+  sortInfo: MultisortInfo<T>[],
+  len: number,
+): boolean {
+  if (len < 2) {
+    return false;
+  }
+  for (const info of sortInfo) {
+    if (
+      isDateSort(info) ||
+      isValueGetterSort(info) ||
+      (len >= SORT_STRING_READ_ONCE_MIN_LENGTH && isStringSort(info))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Sorts with the value of each item read once, before sorting, for the sorts
- * where reading the value is what takes the time:
+ * where reading/coercing the value on every comparison dominates:
  *
  * - a sort with the built-in date comparator: reading a date string takes
  *   much longer than comparing two times
  * - a sort with a value getter (a column with a `valueGetter`, a group column
  *   of a `groupBy` with one): the function is the code of the developer, and
- *   can be slow.
+ *   can be slow
+ * - a large sort (`>= SORT_STRING_READ_ONCE_MIN_LENGTH`) with the built-in
+ *   string comparator: pre-reading strings into a dense array avoids repeated
+ *   row-object lookups and string coercions during sorting.
  *
- * A sort compares every value many times (about 30 times for 100,000 items),
- * and a comparator that reads the values would call the getter that often.
- * So the indexes of the items are sorted, in the order the comparators would
- * give (a stable sort), then the items are put in that order.
+ * Primary levels are read eagerly once before sorting; secondary levels are
+ * read and cached lazily on ties. The row indexes (`Uint32Array`) are sorted
+ * stably, then the items are placed in that order.
  *
- * Returns false, with the array untouched, when no sort uses the date
- * comparator or a value getter.
+ * Returns false, with the array untouched, when no sort qualifies.
  */
 function sortWithValuesReadOnce<T>(
   sortInfo: MultisortInfo<T>[],
@@ -522,10 +617,7 @@ function sortWithValuesReadOnce<T>(
 ): boolean {
   const len = array.length;
 
-  if (
-    len < 2 ||
-    !sortInfo.some((info) => isDateSort(info) || isValueGetterSort(info))
-  ) {
+  if (!needsValuesReadOnce(sortInfo, len)) {
     return false;
   }
 
@@ -537,98 +629,189 @@ function sortWithValuesReadOnce<T>(
   for (const info of sortInfo) {
     const isPrimary = compareFns.length === 0;
 
-    if (!isDateSort(info)) {
-      if (isValueGetterSort(info)) {
-        const compareValues = getValueComparator(info)!;
-        const getValue = info.valueGetter!;
+    if (isDateSort(info)) {
+      const { field, valueGetter } = info;
+      const dir = info.dir < 0 ? -1 : 1;
 
-        if (isPrimary) {
-          const values: any[] = new Array(len);
-          for (let i = 0; i < len; i++) {
-            values[i] = getValue(items[i]);
-          }
-          compareFns.push((first, second) =>
-            compareValues(values[first], values[second]),
-          );
-        } else {
-          // secondary sort: only rows that tie on earlier levels are ever
-          // compared, so read and cache each row's value on first use
-          let values: any[] | undefined;
-          let hasValue: Uint8Array | undefined;
+      if (isPrimary) {
+        const times = new Float64Array(len);
+        // the same date string is often in many rows
+        const stringTimes = new Map<string, number>();
 
-          const readValue = (index: number) => {
-            if (!values) {
-              values = new Array(len);
-              hasValue = new Uint8Array(len);
-            }
-            if (!hasValue![index]) {
-              hasValue![index] = 1;
-              values[index] = getValue(items[index]);
-            }
-            return values[index];
-          };
-
-          compareFns.push((first, second) =>
-            compareValues(readValue(first), readValue(second)),
+        for (let i = 0; i < len; i++) {
+          times[i] = readDateSortTime(
+            items[i],
+            field,
+            valueGetter,
+            stringTimes,
           );
         }
-        continue;
-      }
-      const fn = getSingleSortFunction(info);
-      if (fn) {
-        compareFns.push((first, second) => fn(items[first], items[second]));
+
+        compareFns.push(
+          dir > 0
+            ? (first, second) => compareSortTimes(times[first], times[second])
+            : (first, second) => compareSortTimes(times[second], times[first]),
+        );
+      } else {
+        let times: Float64Array | undefined;
+        let hasTime: Uint8Array | undefined;
+        let stringTimes: Map<string, number> | undefined;
+
+        const readTime = (index: number): number => {
+          if (!times) {
+            times = new Float64Array(len);
+            hasTime = new Uint8Array(len);
+            stringTimes = new Map();
+          }
+          if (!hasTime![index]) {
+            hasTime![index] = 1;
+            times[index] = readDateSortTime(
+              items[index],
+              field,
+              valueGetter,
+              stringTimes!,
+            );
+          }
+          return times[index];
+        };
+
+        compareFns.push(
+          dir > 0
+            ? (first, second) =>
+                compareSortTimes(readTime(first), readTime(second))
+            : (first, second) =>
+                compareSortTimes(readTime(second), readTime(first)),
+        );
       }
       continue;
     }
 
-    const { field, valueGetter } = info;
-    const dir = info.dir < 0 ? -1 : 1;
+    if (isStringSort(info)) {
+      const { field, valueGetter } = info;
+      const dir = info.dir < 0 ? -1 : 1;
+      const compareStrings = getStringValueComparator();
 
-    if (isPrimary) {
-      const times = new Float64Array(len);
-      // the same date string is often in many rows
-      const stringTimes = new Map<string, number>();
+      if (isPrimary) {
+        const values: string[] = new Array(len);
+        if (valueGetter) {
+          for (let i = 0; i < len; i++) {
+            const value = valueGetter(items[i]);
+            values[i] = typeof value === 'string' ? value : `${value}`;
+          }
+        } else if (field) {
+          for (let i = 0; i < len; i++) {
+            const value = items[i][field];
+            values[i] = typeof value === 'string' ? value : `${value}`;
+          }
+        } else {
+          for (let i = 0; i < len; i++) {
+            const value = items[i];
+            values[i] = typeof value === 'string' ? value : `${value}`;
+          }
+        }
 
-      for (let i = 0; i < len; i++) {
-        times[i] = readDateSortTime(items[i], field, valueGetter, stringTimes);
+        compareFns.push(
+          dir > 0
+            ? (first, second) => compareStrings(values[first], values[second])
+            : (first, second) => compareStrings(values[second], values[first]),
+        );
+      } else {
+        let values: string[] | undefined;
+        let hasValue: Uint8Array | undefined;
+
+        const readString = (index: number): string => {
+          if (!values) {
+            values = new Array(len);
+            hasValue = new Uint8Array(len);
+          }
+          if (!hasValue![index]) {
+            hasValue![index] = 1;
+            const item = items[index];
+            const value = valueGetter
+              ? valueGetter(item)
+              : field
+              ? item[field]
+              : item;
+            values[index] = typeof value === 'string' ? value : `${value}`;
+          }
+          return values[index];
+        };
+
+        compareFns.push(
+          dir > 0
+            ? (first, second) =>
+                compareStrings(readString(first), readString(second))
+            : (first, second) =>
+                compareStrings(readString(second), readString(first)),
+        );
       }
+      continue;
+    }
 
-      compareFns.push((first, second) => {
-        const result = compareSortTimes(times[first], times[second]);
-        return result === 0 ? result : dir * result;
-      });
-    } else {
-      let times: Float64Array | undefined;
-      let hasTime: Uint8Array | undefined;
-      let stringTimes: Map<string, number> | undefined;
+    if (isValueGetterSort(info)) {
+      const compareValues = getValueComparator(info)!;
+      const getValue = info.valueGetter!;
 
-      const readTime = (index: number): number => {
-        if (!times) {
-          times = new Float64Array(len);
-          hasTime = new Uint8Array(len);
-          stringTimes = new Map();
+      if (isPrimary) {
+        const values: any[] = new Array(len);
+        for (let i = 0; i < len; i++) {
+          values[i] = getValue(items[i]);
         }
-        if (!hasTime![index]) {
-          hasTime![index] = 1;
-          times[index] = readDateSortTime(
-            items[index],
-            field,
-            valueGetter,
-            stringTimes!,
-          );
-        }
-        return times[index];
-      };
+        compareFns.push((first, second) =>
+          compareValues(values[first], values[second]),
+        );
+      } else {
+        // secondary sort: only rows that tie on earlier levels are ever
+        // compared, so read and cache each row's value on first use
+        let values: any[] | undefined;
+        let hasValue: Uint8Array | undefined;
 
-      compareFns.push((first, second) => {
-        const result = compareSortTimes(readTime(first), readTime(second));
-        return result === 0 ? result : dir * result;
-      });
+        const readValue = (index: number) => {
+          if (!values) {
+            values = new Array(len);
+            hasValue = new Uint8Array(len);
+          }
+          if (!hasValue![index]) {
+            hasValue![index] = 1;
+            values[index] = getValue(items[index]);
+          }
+          return values[index];
+        };
+
+        compareFns.push((first, second) =>
+          compareValues(readValue(first), readValue(second)),
+        );
+      }
+      continue;
+    }
+
+    const fn = getSingleSortFunction(info);
+    if (fn) {
+      compareFns.push((first, second) => fn(items[first], items[second]));
     }
   }
 
   const count = compareFns.length;
-  const indexes: number[] = new Array(len);
+  // Built-in string and date comparators are strict weak orderings (never NaN),
+  // so Uint32Array.prototype.sort gives the exact same stable order with half
+  // the memory and faster V8 sorting. Other comparators (e.g. number with
+  // undefined/NaN, or a custom fn) may be non-transitive, so sort a plain
+  // number[] to preserve Array.prototype.sort's exact order.
+  let allStrictOrder = true;
+  for (const info of sortInfo) {
+    if (
+      info &&
+      Math.sign(info.dir) &&
+      !isStringSort(info) &&
+      !isDateSort(info)
+    ) {
+      allStrictOrder = false;
+      break;
+    }
+  }
+  const indexes = allStrictOrder
+    ? new Uint32Array(len)
+    : new Array<number>(len);
   for (let i = 0; i < len; i++) {
     indexes[i] = i;
   }

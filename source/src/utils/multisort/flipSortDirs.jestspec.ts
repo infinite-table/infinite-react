@@ -52,13 +52,16 @@ function sortWithLastSort(items: Item[], from: SortInfo, to: SortInfo) {
   const lastSorted = multisort(from, [...items]);
   const lastSortedIds = ids(lastSorted);
 
-  const sort = jest.spyOn(Array.prototype, 'sort');
+  const arraySort = jest.spyOn(Array.prototype, 'sort');
+  const typedSort = jest.spyOn(Uint32Array.prototype, 'sort');
   const array = [...items];
   const result = multisort(to, array, {
     lastSort: { sortInfo: from, array: lastSorted },
   });
-  const reused = sort.mock.calls.length === 0;
-  sort.mockRestore();
+  const reused =
+    arraySort.mock.calls.length === 0 && typedSort.mock.calls.length === 0;
+  arraySort.mockRestore();
+  typedSort.mockRestore();
 
   expect(result).toBe(array);
   expect(ids(result)).toEqual(expected);
@@ -219,6 +222,83 @@ describe('multisort with the lastSort option', () => {
     });
 
     expect(compare).toHaveBeenCalledTimes(items.length - 1);
+  });
+
+  it('calls a valueGetter once per item on a single-level direction flip', () => {
+    for (const [type, rawGetter] of [
+      ['string', (item: Item) => `${item.country}-${item.name}`],
+      ['number', (item: Item) => item.age * 2],
+      [
+        'date',
+        (item: Item) =>
+          `2024-01-${String(1 + (item.id % 28)).padStart(2, '0')}`,
+      ],
+    ] as const) {
+      const getter = jest.fn((item: Item): any => rawGetter(item));
+      const from: SortInfo = [{ valueGetter: getter, type, dir: 1 }];
+      const to: SortInfo = [{ valueGetter: getter, type, dir: -1 }];
+      const lastSorted = multisort(from, [...items]);
+
+      getter.mockClear();
+      const result = multisort(to, [...items], {
+        lastSort: { sortInfo: from, array: lastSorted },
+      });
+
+      expect(getter).toHaveBeenCalledTimes(items.length);
+      expect(ids(result)).toEqual(ids(multisort(to, [...items])));
+    }
+  });
+
+  it('reads each row at most once per level on multi-level direction flips', () => {
+    // Unique primary key -> secondary valueGetter is never called on flip
+    const unusedSecond = jest.fn(
+      (item: Item) => `${item.country}-${item.name}`,
+    );
+    const uniqueFrom: SortInfo = [
+      { field: 'id', type: 'number', dir: 1 },
+      { valueGetter: unusedSecond, type: 'string', dir: 1 },
+    ];
+    const uniqueTo: SortInfo = [
+      { field: 'id', type: 'number', dir: -1 },
+      { valueGetter: unusedSecond, type: 'string', dir: -1 },
+    ];
+    const uniqueLast = multisort(uniqueFrom, [...items]);
+
+    unusedSecond.mockClear();
+    const uniqueFlipped = multisort(uniqueTo, [...items], {
+      lastSort: { sortInfo: uniqueFrom, array: uniqueLast },
+    });
+    expect(unusedSecond).toHaveBeenCalledTimes(0);
+    expect(ids(uniqueFlipped)).toEqual(ids(multisort(uniqueTo, [...items])));
+
+    // Low-cardinality primary + secondary valueGetter -> each row read at most once per level
+    const primary = jest.fn((item: Item) => item.country);
+    const secondary = jest.fn((item: Item) =>
+      item.id % 5 === 0 ? undefined : `${item.name}-${item.age}`,
+    );
+    const tiedFrom: SortInfo = [
+      { valueGetter: primary, type: 'string', dir: 1 },
+      { valueGetter: secondary, type: 'string', dir: 1 },
+    ];
+    const tiedTo: SortInfo = [
+      { valueGetter: primary, type: 'string', dir: -1 },
+      { valueGetter: secondary, type: 'string', dir: -1 },
+    ];
+    const tiedLast = multisort(tiedFrom, [...items]);
+
+    primary.mockClear();
+    secondary.mockClear();
+    const tiedFlipped = multisort(tiedTo, [...items], {
+      lastSort: { sortInfo: tiedFrom, array: tiedLast },
+    });
+
+    expect(primary).toHaveBeenCalledTimes(items.length);
+    const seenSecondary = new Set(
+      secondary.mock.calls.map(([item]) => item.id),
+    );
+    expect(seenSecondary.size).toBe(secondary.mock.calls.length);
+    expect(secondary.mock.calls.length).toBeLessThanOrEqual(items.length);
+    expect(ids(tiedFlipped)).toEqual(ids(multisort(tiedTo, [...items])));
   });
 
   it('sorts when the two sorts differ in more than directions', () => {

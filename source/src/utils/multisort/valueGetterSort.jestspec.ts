@@ -3,6 +3,7 @@ import {
   multisort,
   MultisortInfo,
   MultisortInfoAllowMultipleFields,
+  SORT_STRING_READ_ONCE_MIN_LENGTH,
 } from './index';
 import { SORT_BY_NUMBER_MIN_LENGTH } from './sortByNumber';
 
@@ -314,5 +315,90 @@ describe('multisort with a valueGetter', () => {
     expect(result.map((w: any) => w.item.id)).toEqual(
       ids(sortWithComparator(sortInfo, items)),
     );
+  });
+});
+
+describe('multisort plain string columns (>= SORT_STRING_READ_ONCE_MIN_LENGTH)', () => {
+  const mixedValues: any[] = [
+    'a',
+    'A',
+    'b',
+    'Émile',
+    'Zoë',
+    'adam',
+    'résumé',
+    'resume',
+    '',
+    null,
+    undefined,
+    10,
+    9,
+  ];
+  const makeBigStringItems = () =>
+    makeItems(SORT_STRING_READ_ONCE_MIN_LENGTH + 500).map((item, i) => ({
+      ...item,
+      text:
+        i % 13 === 0
+          ? mixedValues[i % mixedValues.length]
+          : `${item.first}-${item.last}`,
+    }));
+
+  it('matches the comparator sort in both directions, including non-string values and omitted type', () => {
+    const bigItems = makeBigStringItems();
+    for (const dir of [1, -1] as const) {
+      for (const type of ['string', undefined] as const) {
+        const sortInfo: MultisortInfo<(typeof bigItems)[number]>[] = [
+          { field: 'text', type, dir },
+        ];
+        const expected = [...bigItems].sort(getMultisortFunction(sortInfo));
+        const actual = multisort(sortInfo, [...bigItems]);
+        expect(actual.map((item) => item.id)).toEqual(
+          expected.map((item) => item.id),
+        );
+      }
+    }
+  });
+
+  it('works with the get option and multi-column sorts', () => {
+    const bigItems = makeBigStringItems();
+    const sortInfo: MultisortInfo<(typeof bigItems)[number]>[] = [
+      { field: 'n', type: 'number', dir: 1 },
+      { field: 'text', type: 'string', dir: -1 },
+    ];
+    const expected = [...bigItems].sort(getMultisortFunction(sortInfo));
+
+    const wrapped = bigItems.map((item) => ({ item }));
+    const actual = multisort(
+      sortInfo,
+      [...wrapped] as any[],
+      (w: any) => w.item,
+    );
+    expect(actual.map((w: any) => w.item.id)).toEqual(
+      expected.map((item) => item.id),
+    );
+  });
+
+  it('still uses a custom comparator overridden on multisort.knownTypes.string', () => {
+    const bigItems = makeBigStringItems();
+    const custom = jest.fn(
+      (a: any, b: any) => String(a).length - String(b).length,
+    );
+    const prevKnownTypes = multisort.knownTypes;
+    multisort.knownTypes = { ...prevKnownTypes, string: custom };
+    try {
+      const sortInfo: MultisortInfo<(typeof bigItems)[number]>[] = [
+        { field: 'text', type: 'string', dir: 1 },
+      ];
+      const expected = [...bigItems].sort(getMultisortFunction(sortInfo));
+      custom.mockClear();
+
+      const actual = multisort(sortInfo, [...bigItems]);
+      expect(custom).toHaveBeenCalled();
+      expect(actual.map((item) => item.id)).toEqual(
+        expected.map((item) => item.id),
+      );
+    } finally {
+      multisort.knownTypes = prevKnownTypes;
+    }
   });
 });

@@ -2,6 +2,20 @@
 const EQUAL = 255;
 
 /**
+ * A sort level whose value is read from each row once and carried forward to
+ * the next comparison, avoiding repeated property lookups, coercions and
+ * `valueGetter` calls on adjacent rows.
+ */
+export type FlipSortValueLevel<T> = {
+  read: (item: T) => any;
+  compare: (first: any, second: any) => number;
+};
+
+export type FlipSortLevel<T> =
+  | ((first: T, second: T) => number)
+  | FlipSortValueLevel<T>;
+
+/**
  * Re-sorts an array that is already sorted, for the same sort with some of
  * the directions flipped (a column going from ascending to descending) -
  * without sorting again.
@@ -15,32 +29,107 @@ const EQUAL = 255;
  * sort with the new directions gives for the array that `sorted` was sorted
  * from.
  *
- * `compareFns` are the comparators of the sort levels, in order, with the
- * directions that `sorted` is sorted in, and `flipped` tells which of the
- * levels change direction. The rows are written to `target`, another array of
- * the same length.
+ * `levels` are the comparators (or `{ read, compare }` value levels) of the
+ * sort levels, in order, with the directions that `sorted` is sorted in, and
+ * `flipped` tells which of the levels change direction. The rows are written
+ * to `target`, another array of the same length.
  *
  * Returns false, with `target` untouched, when `sorted` turns out not to be
- * in the order of `compareFns` (the values changed since, or a comparator
- * gives NaN, for example for undefined values in a number column) - the
- * caller then has to sort.
+ * in the order of `levels` (the values changed since, or a comparator gives
+ * NaN, for example for undefined values in a number column) - the caller then
+ * has to sort.
  */
 export function flipSortDirs<T>(
   sorted: T[],
-  compareFns: ((first: T, second: T) => number)[],
+  levels: FlipSortLevel<T>[],
   flipped: boolean[],
   target: T[],
 ): boolean {
   const len = sorted.length;
-  const levelCount = compareFns.length;
+  const levelCount = levels.length;
 
   if (levelCount >= EQUAL || target === sorted || target.length !== len) {
     return false;
   }
 
+  if (len < 2) {
+    if (len === 1) {
+      target[0] = sorted[0];
+    }
+    return true;
+  }
+
   // firstDifference[i] = the first sort level at which sorted[i - 1] and
   // sorted[i] differ, so the level at which a new group starts at i
   const firstDifference = new Uint8Array(len);
+
+  if (levelCount === 1) {
+    const level0 = levels[0];
+    let hasEqual = false;
+
+    if (typeof level0 === 'function') {
+      for (let i = 1; i < len; i++) {
+        const result = level0(sorted[i - 1], sorted[i]);
+        if (result < 0) {
+          continue;
+        }
+        if (result === 0) {
+          firstDifference[i] = EQUAL;
+          hasEqual = true;
+          continue;
+        }
+        return false;
+      }
+    } else {
+      const { read, compare } = level0;
+      let prevValue = read(sorted[0]);
+      for (let i = 1; i < len; i++) {
+        const currValue = read(sorted[i]);
+        const result = compare(prevValue, currValue);
+        if (result < 0) {
+          prevValue = currValue;
+          continue;
+        }
+        if (result === 0) {
+          firstDifference[i] = EQUAL;
+          hasEqual = true;
+          prevValue = currValue;
+          continue;
+        }
+        return false;
+      }
+    }
+
+    if (!flipped[0]) {
+      for (let i = 0; i < len; i++) {
+        target[i] = sorted[i];
+      }
+    } else if (!hasEqual) {
+      for (let i = 0; i < len; i++) {
+        target[i] = sorted[len - 1 - i];
+      }
+    } else {
+      let targetIndex = 0;
+      let groupEnd = len;
+      for (let i = len - 1; i >= 0; i--) {
+        if (i === 0 || firstDifference[i] === 0) {
+          for (let j = i; j < groupEnd; j++) {
+            target[targetIndex++] = sorted[j];
+          }
+          groupEnd = i;
+        }
+      }
+    }
+
+    return true;
+  }
+
+  // Carry-forward 1-element cache per level: at level `l`, `cachedIndex[l]`
+  // holds the last row index whose value was read, so each row is read at most
+  // once at level 0 and at most once across runs of ties at deeper levels.
+  const cachedIndex = new Int32Array(levelCount);
+  cachedIndex.fill(-1);
+  const cachedValue: any[] = new Array(levelCount);
 
   for (let i = 1; i < len; i++) {
     const previous = sorted[i - 1];
@@ -48,7 +137,20 @@ export function flipSortDirs<T>(
 
     let level = 0;
     for (; level < levelCount; level++) {
-      const result = compareFns[level](previous, current);
+      const levelSpec = levels[level];
+      let result: number;
+
+      if (typeof levelSpec === 'function') {
+        result = levelSpec(previous, current);
+      } else {
+        const { read, compare } = levelSpec;
+        const a =
+          cachedIndex[level] === i - 1 ? cachedValue[level] : read(previous);
+        const b = read(current);
+        cachedIndex[level] = i;
+        cachedValue[level] = b;
+        result = compare(a, b);
+      }
 
       if (result === 0) {
         continue;
