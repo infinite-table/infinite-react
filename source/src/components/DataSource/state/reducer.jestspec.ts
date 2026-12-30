@@ -20,7 +20,9 @@ import {
   forwardProps,
   deriveStateFromProps,
 } from './getInitialState';
-import { concludeReducer } from './reducer';
+import { concludeReducer, getIdToIndexMap } from './reducer';
+import { RowDisabledState } from '../RowDisabledState';
+import { CellSelectionState } from '../CellSelectionState';
 import {
   defaultFilterFunction,
   defaultTreeFilterFunction,
@@ -1289,5 +1291,403 @@ describe('DataSource filterFunction replaces the built-in column filtering', () 
     expect(harness.getState().dataArray.map((ri: any) => ri.id)).toEqual([
       1, 3,
     ]);
+  });
+});
+
+describe('DataSource reducer pipeline - unsort caching and lazy idToIndexMap', () => {
+  test('unsorting flat data reuses the unsorted rowInfo array and skips rebuilding idToIndexMap', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+    });
+
+    harness.setData(developers);
+    const unsortedRowInfos = harness.getState().dataArray;
+    expect(unsortedRowInfos.map((ri: any) => ri.id)).toEqual([1, 2, 3, 4]);
+    // idToIndexMap is not populated eagerly during load
+    expect(harness.getState().idToIndexMap.size).toBe(0);
+
+    // sort ascending, then descending, then unsort
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    expect(harness.getState().dataArray.map((ri: any) => ri.id)).toEqual([
+      2, 1, 4, 3,
+    ]);
+    expect(harness.getState().idToIndexMap.size).toBe(0);
+
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: -1 }]);
+    expect(harness.getState().dataArray.map((ri: any) => ri.id)).toEqual([
+      3, 4, 1, 2,
+    ]);
+    expect(harness.getState().idToIndexMap.size).toBe(0);
+
+    harness.setStateValue('sortInfo', null);
+    expect(harness.getState().dataArray).toBe(unsortedRowInfos);
+    expect(harness.getState().idToIndexMap.size).toBe(0);
+  });
+
+  test('unsorting filtered flat data reuses the filtered unsorted rowInfo array', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+      defaultFilterValue: [
+        {
+          field: 'country',
+          filter: { type: 'string', operator: 'includes', value: 'france' },
+        },
+      ],
+    });
+
+    harness.setData(developers);
+    const filteredUnsorted = harness.getState().dataArray;
+    expect(filteredUnsorted.map((ri: any) => ri.id)).toEqual([2, 4]);
+
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: -1 }]);
+    expect(harness.getState().dataArray.map((ri: any) => ri.id)).toEqual([
+      4, 2,
+    ]);
+
+    harness.setStateValue('sortInfo', []);
+    expect(harness.getState().dataArray).toBe(filteredUnsorted);
+  });
+
+  test('unsorting preserves custom rowInfoReducerResults and recomputes when rowInfoReducers change', () => {
+    const totalAgeReducer = {
+      totalAge: {
+        initialValue: 0,
+        reducer: (acc: number, rowInfo: any) => acc + rowInfo.data.age,
+      },
+    };
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+      rowInfoReducers: totalAgeReducer,
+    });
+
+    harness.setData(developers);
+    const unsortedRowInfos = harness.getState().dataArray;
+    expect(harness.getState().rowInfoReducerResults).toEqual({ totalAge: 130 });
+
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    harness.setStateValue('sortInfo', null);
+    expect(harness.getState().dataArray).toBe(unsortedRowInfos);
+    expect(harness.getState().rowInfoReducerResults).toEqual({ totalAge: 130 });
+
+    // changing rowInfoReducers while sorted invalidates the cache
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    const countReducer = {
+      count: {
+        initialValue: 0,
+        reducer: (acc: number) => acc + 1,
+      },
+    };
+    harness.setStateValue('rowInfoReducers', countReducer);
+    harness.setStateValue('sortInfo', null);
+    expect(harness.getState().dataArray).not.toBe(unsortedRowInfos);
+    expect(harness.getState().rowInfoReducerResults).toEqual({ count: 4 });
+  });
+
+  test('rowInfoReducers get the group rows and the data rows', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+      groupBy: [{ field: 'country' }],
+      rowInfoReducers: {
+        rows: {
+          initialValue: () => [],
+          reducer: (acc: any[], rowInfo: any) => [
+            ...acc,
+            rowInfo.isGroupRow ? rowInfo.value : rowInfo.id,
+          ],
+          done: (acc: any[]) => acc.join(),
+        },
+      },
+    });
+    harness.setData(developers);
+    expect(harness.getState().rowInfoReducerResults).toEqual({
+      rows: 'USA,1,3,France,2,4',
+    });
+  });
+
+  test('a row that is not there has its index for an id', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: [],
+    });
+    harness.setData([developers[2], null as any, developers[3]]);
+    expect(harness.getState().dataArray.map((ri: any) => ri.id)).toEqual([
+      3, 1, 4,
+    ]);
+  });
+
+  test('the production build warns about duplicate keys when there is a debugId', () => {
+    const g = globalThis as any;
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    g.__DEV_CHECKS__ = false;
+    try {
+      const messages = (debugId?: string) => {
+        warn.mockClear();
+        const harness = createDataSourceHarness<Developer>({
+          primaryKey: 'id',
+          data: [],
+          debugId,
+        });
+        harness.setData([...developers, developers[1]]);
+        return warn.mock.calls.map(([message]) => message);
+      };
+      expect(messages('grid')).toEqual([
+        'Duplicate id found in data source: 2',
+      ]);
+      expect(messages()).toEqual([]);
+    } finally {
+      g.__DEV_CHECKS__ = true;
+      warn.mockRestore();
+    }
+  });
+
+  test('changing rowSelection while sorted invalidates the unsorted cache', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+      defaultRowSelection: { selectedRows: [], defaultSelection: false },
+    });
+
+    harness.setData(developers);
+    const unsortedBefore = harness.getState().dataArray;
+    expect(unsortedBefore.map((ri: any) => ri.rowSelected)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    harness.setStateValue('rowSelection', {
+      selectedRows: [1, 3],
+      defaultSelection: false,
+    });
+    harness.setStateValue('sortInfo', null);
+
+    const unsortedAfter = harness.getState().dataArray;
+    expect(unsortedAfter).not.toBe(unsortedBefore);
+    expect(unsortedAfter.map((ri: any) => [ri.id, ri.rowSelected])).toEqual([
+      [1, true],
+      [2, false],
+      [3, true],
+      [4, false],
+    ]);
+  });
+
+  test('changing rowDisabledState while sorted invalidates the unsorted cache', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+      defaultRowDisabledState: { disabledRows: [], enabledRows: true },
+    });
+
+    harness.setData(developers);
+    const unsortedBefore = harness.getState().dataArray;
+    expect(unsortedBefore.map((ri: any) => ri.rowDisabled)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    harness.setStateValue(
+      'rowDisabledState',
+      new RowDisabledState({ disabledRows: [2], enabledRows: true }),
+    );
+    harness.setStateValue('sortInfo', null);
+
+    const unsortedAfter = harness.getState().dataArray;
+    expect(unsortedAfter).not.toBe(unsortedBefore);
+    expect(unsortedAfter.map((ri: any) => [ri.id, ri.rowDisabled])).toEqual([
+      [1, false],
+      [2, true],
+      [3, false],
+      [4, false],
+    ]);
+  });
+
+  test('changing cellSelection while sorted invalidates the unsorted cache', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+      defaultCellSelection: { selectedCells: [], defaultSelection: false },
+    });
+
+    harness.setData(developers);
+    const unsortedBefore = harness.getState().dataArray;
+    expect(unsortedBefore[0].isCellSelected('name')).toBe(false);
+
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    harness.setStateValue(
+      'cellSelection',
+      new CellSelectionState({
+        selectedCells: [[1, 'name']],
+        defaultSelection: false,
+      }),
+    );
+    harness.setStateValue('sortInfo', null);
+
+    const unsortedAfter = harness.getState().dataArray;
+    expect(unsortedAfter).not.toBe(unsortedBefore);
+    expect(unsortedAfter[0].isCellSelected('name')).toBe(true);
+    expect(unsortedAfter[1].isCellSelected('name')).toBe(false);
+  });
+
+  test('changing selectionMode while sorted invalidates the unsorted cache', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+      selectionMode: 'multi-row',
+      defaultRowSelection: { selectedRows: [2], defaultSelection: false },
+    });
+
+    harness.setData(developers);
+    const selected = () =>
+      harness.getState().dataArray.map((ri: any) => ri.rowSelected);
+    expect(selected()).toEqual([false, true, false, false]);
+
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    harness.setProps({ selectionMode: false });
+    harness.dispatch({ payload: { updatedProps: null, mappedState: null } });
+    // Alice is the first one, and nothing is selected any more
+    expect(selected()).toEqual([false, false, false, false]);
+    harness.setStateValue('sortInfo', null);
+    expect(selected()).toEqual([false, false, false, false]);
+  });
+
+  test('changing the filter while sorted invalidates the unsorted cache', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+    });
+    harness.setData(developers);
+    const ids = () => harness.getState().dataArray.map((ri: any) => ri.id);
+
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    harness.setStateValue('filterValue', [
+      {
+        field: 'country',
+        filter: { type: 'string', operator: 'eq', value: 'France' },
+      },
+    ]);
+    expect(ids()).toEqual([2, 4]);
+    harness.setStateValue('sortInfo', null);
+    expect(ids()).toEqual([2, 4]);
+    harness.setStateValue('filterValue', []);
+    expect(ids()).toEqual([1, 2, 3, 4]);
+  });
+
+  test('changing primaryKey while sorted invalidates the unsorted cache', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+    });
+    harness.setData(developers);
+    const ids = () => harness.getState().dataArray.map((ri: any) => ri.id);
+
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    harness.setStateValue('primaryKey', 'name');
+    expect(ids()).toEqual(['Alice', 'Bob', 'Dana', 'Carl']);
+    harness.setStateValue('sortInfo', null);
+    expect(ids()).toEqual(['Bob', 'Alice', 'Carl', 'Dana']);
+  });
+
+  test('grouping while sorted, then removing both, gives rows without groups', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+    });
+    harness.setData(developers);
+
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    harness.setStateValue('groupBy', [{ field: 'country' }]);
+    expect(harness.getState().dataArray[0].isGroupRow).toBe(true);
+    // the rows of the data order are not kept in memory for a grouped view
+    expect(harness.getState().lastFlatUnsortedRowInfoCache).toBe(undefined);
+
+    harness.setStateValue('sortInfo', null);
+    harness.setStateValue('groupBy', []);
+    expect(
+      harness
+        .getState()
+        .dataArray.map((ri: any) => [ri.id, ri.dataSourceHasGrouping]),
+    ).toEqual([
+      [1, false],
+      [2, false],
+      [3, false],
+      [4, false],
+    ]);
+  });
+
+  test('changing data while sorted invalidates the unsorted cache', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+    });
+
+    harness.setData(developers);
+    const unsortedBefore = harness.getState().dataArray;
+
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    const nextData = [...developers.slice(0, 3)];
+    harness.setData(nextData);
+    harness.setStateValue('sortInfo', null);
+
+    const unsortedAfter = harness.getState().dataArray;
+    expect(unsortedAfter).not.toBe(unsortedBefore);
+    expect(unsortedAfter.map((ri: any) => ri.id)).toEqual([1, 2, 3]);
+  });
+
+  test('getIdToIndexMap lazily syncs with current dataArray across load, sort and unsort', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: developers,
+    });
+
+    harness.setData(developers);
+    expect(harness.getState().idToIndexMap.size).toBe(0);
+
+    // first lookup populates the map for unsorted order
+    const unsortedMap = getIdToIndexMap(harness.getState());
+    expect(unsortedMap.get(1)).toBe(0);
+    expect(unsortedMap.get(2)).toBe(1);
+    expect(unsortedMap.get(3)).toBe(2);
+    expect(unsortedMap.get(4)).toBe(3);
+
+    // sorting does not eagerly rebuild the map, but lookup reflects sorted order
+    harness.setStateValue('sortInfo', [{ field: 'age', dir: 1 }]);
+    const sortedMap = getIdToIndexMap(harness.getState());
+    expect(sortedMap).toBe(unsortedMap);
+    expect(sortedMap.get(2)).toBe(0); // Alice (25)
+    expect(sortedMap.get(1)).toBe(1); // Bob (30)
+    expect(sortedMap.get(4)).toBe(2); // Dana (35)
+    expect(sortedMap.get(3)).toBe(3); // Carl (40)
+
+    // unsorting hits the rowInfo cache, and lookup reflects unsorted order again
+    harness.setStateValue('sortInfo', null);
+    const afterUnsortMap = getIdToIndexMap(harness.getState());
+    expect(afterUnsortMap.get(1)).toBe(0);
+    expect(afterUnsortMap.get(2)).toBe(1);
+    expect(afterUnsortMap.get(3)).toBe(2);
+    expect(afterUnsortMap.get(4)).toBe(3);
+  });
+
+  test('getIdToIndexMap does not let an unloaded lazy placeholder overwrite a loaded row with the same key', () => {
+    const harness = createDataSourceHarness<Developer>({
+      primaryKey: 'id',
+      data: [],
+    });
+
+    // index 0 is loaded with id 1; index 1 is an unloaded placeholder whose fallback id is 1
+    harness.setData([
+      { id: 1, name: 'Bob', age: 30, country: 'USA' },
+      undefined as any,
+    ]);
+    const map = getIdToIndexMap(harness.getState());
+    expect(map.get(1)).toBe(0);
   });
 });

@@ -1,10 +1,6 @@
 import { type DebugLogger } from '../../../utils/debugPackage';
 import { devWarning } from '../../../devChecks/devWarning';
-import {
-  checkDuplicateKey,
-  startDuplicateKeyCheck,
-  warnAboutDuplicateNodePath,
-} from '../../../devChecks/duplicateKeys';
+import { warnAboutDuplicateNodePath } from '../../../devChecks/duplicateKeys';
 import type {
   DataSourceComponentActions,
   DataSourceDataParams,
@@ -139,6 +135,7 @@ export function initSetupState<T>(
     },
 
     idToIndexMap: new Map<any, number>(),
+    idToIndexMapSyncedWithRef: { current: null },
     idToPathMap: new Map<any, NodePath>(),
     pathToIndexMap: new DeepMap<any, number>(),
 
@@ -228,6 +225,7 @@ export function initSetupState<T>(
     lastSortTree: undefined,
     lastSortParams: undefined,
     lastGroupDataArray: undefined,
+    lastFlatUnsortedRowInfoCache: undefined,
 
     forceRerenderTimestamp: 0,
   };
@@ -266,6 +264,8 @@ export const cleanupDataSource = <T>(state: DataSourceState<T>) => {
   state.treeSelectionState?.destroy();
   state.idToPathMap.clear();
   state.idToIndexMap.clear();
+  state.idToIndexMapSyncedWithRef.current = null;
+  state.lastFlatUnsortedRowInfoCache = undefined;
   state.lazyRowIndex.clear();
   state.rowInfoStore.clear();
 };
@@ -315,86 +315,49 @@ export const forwardProps = <T>(
     sortFunction: 1,
     onReady: 1,
     rowInfoReducers: (reducers, state) => {
-      const idToIndexReducer: DataSourceRowInfoReducer<T> = {
+      if (!props.nodesKey) {
+        return reducers;
+      }
+
+      const pathToIndexReducer: DataSourceRowInfoReducer<T> = {
         initialValue: () => {
-          state.idToIndexMap.clear();
-          if (__DEV_CHECKS__ && !props.nodesKey) {
-            startDuplicateKeyCheck(state.idToIndexMap);
-          }
+          state.idToPathMap.clear();
+          state.pathToIndexMap.clear();
         },
         reducer: (_, rowInfo) => {
-          if (__DEV_CHECKS__) {
-            checkDuplicateKey(
-              state.idToIndexMap,
-              rowInfo,
-              props.primaryKey,
-              props.debugId,
-            );
-          } else if (
-            props.debugId &&
-            !props.nodesKey &&
-            state.idToIndexMap.has(rowInfo.id)
-          ) {
-            console.warn(`Duplicate id found in data source: ${rowInfo.id}`);
+          if (rowInfo.isTreeNode) {
+            state.idToPathMap.set(rowInfo.id, rowInfo.nodePath);
+            if (__DEV_CHECKS__) {
+              if (state.pathToIndexMap.has(rowInfo.nodePath)) {
+                warnAboutDuplicateNodePath(
+                  state.idToIndexMap,
+                  rowInfo.nodePath,
+                  props.debugId,
+                );
+              }
+            } else if (
+              props.debugId &&
+              state.pathToIndexMap.has(rowInfo.nodePath)
+            ) {
+              console.warn(
+                `Duplicate node path found in data source (debugId: ${
+                  props.debugId || 'none'
+                }): ${rowInfo.nodePath}`,
+              );
+            }
+            state.pathToIndexMap.set(rowInfo.nodePath, rowInfo.indexInAll);
           }
-          if (
-            rowInfo.data == null &&
-            !rowInfo.isGroupRow &&
-            state.idToIndexMap.has(rowInfo.id)
-          ) {
-            // with lazyLoad, a row that isn't loaded yet has its index for an
-            // id: it doesn't take the place of a loaded row with that key
-            return;
-          }
-          state.idToIndexMap.set(rowInfo.id, rowInfo.indexInAll);
         },
       };
 
-      const result = reducers
+      return reducers
         ? {
             ...reducers,
-            __idToIndex: idToIndexReducer,
+            __pathToIndex: pathToIndexReducer,
           }
         : {
-            __idToIndex: idToIndexReducer,
+            __pathToIndex: pathToIndexReducer,
           };
-
-      if (props.nodesKey) {
-        const pathToIndexReducer: DataSourceRowInfoReducer<T> = {
-          initialValue: () => {
-            state.idToPathMap.clear();
-            state.pathToIndexMap.clear();
-          },
-          reducer: (_, rowInfo) => {
-            if (rowInfo.isTreeNode) {
-              state.idToPathMap.set(rowInfo.id, rowInfo.nodePath);
-              if (__DEV_CHECKS__) {
-                if (state.pathToIndexMap.has(rowInfo.nodePath)) {
-                  warnAboutDuplicateNodePath(
-                    state.idToIndexMap,
-                    rowInfo.nodePath,
-                    props.debugId,
-                  );
-                }
-              } else if (
-                props.debugId &&
-                state.pathToIndexMap.has(rowInfo.nodePath)
-              ) {
-                console.warn(
-                  `Duplicate node path found in data source (debugId: ${
-                    props.debugId || 'none'
-                  }): ${rowInfo.nodePath}`,
-                );
-              }
-              state.pathToIndexMap.set(rowInfo.nodePath, rowInfo.indexInAll);
-            }
-          },
-        };
-        //@ts-ignore ignore
-        result.__pathToIndex = pathToIndexReducer;
-      }
-
-      return result;
     },
 
     onNodeCollapse: 1,

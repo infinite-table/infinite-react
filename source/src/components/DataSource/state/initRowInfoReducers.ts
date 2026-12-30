@@ -43,14 +43,17 @@ export function computeRowInfoReducersFor<T>(params: {
 }
 
 export function finishRowInfoReducersFor<T>(params: {
-  reducers: Record<string, DataSourceRowInfoReducer<T>>;
-  results: Record<keyof (typeof params)['reducers'], any> | undefined;
+  reducers?: Record<string, DataSourceRowInfoReducer<T>>;
+  results: Record<string, any> | undefined;
 
   array: InfiniteTableRowInfo<T>[];
 }) {
-  const keys = Object.keys(params.reducers || {});
+  if (!params.reducers || !params.results) {
+    return params.results;
+  }
+  const keys = Object.keys(params.reducers);
 
-  if (!keys.length || !params.results) {
+  if (!keys.length) {
     return params.results;
   }
 

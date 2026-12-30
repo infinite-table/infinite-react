@@ -462,6 +462,49 @@ describe('Vue DataSource', () => {
     harness.unmount();
   });
 
+  test('the rows are found by their primary key after sorting, updating and unsorting', async () => {
+    const harness = mountDataSource({ primaryKey: 'id', data: people });
+    await flush();
+    const { dataSourceApi } = harness.getContext();
+    // every row is found, at the index it is shown at
+    const ids = () => {
+      const rowInfos = dataSourceApi.getRowInfoArray();
+      rowInfos.forEach((rowInfo, index) => {
+        expect(dataSourceApi.getIndexByPrimaryKey(rowInfo.id)).toBe(index);
+        expect(dataSourceApi.getRowInfoByPrimaryKey(rowInfo.id)).toBe(rowInfo);
+      });
+      return rowInfos.map((rowInfo) => rowInfo.id);
+    };
+    expect(ids()).toEqual([1, 2, 3]);
+
+    await harness.setProps({
+      primaryKey: 'id',
+      data: people,
+      sortInfo: { field: 'age', dir: 1, type: 'number' },
+    });
+    expect(ids()).toEqual([2, 1, 3]);
+
+    dataSourceApi.updateData({ id: 2, name: 'ALICE', age: 35 });
+    await flush();
+    expect(ids()).toEqual([1, 2, 3]);
+
+    await harness.setProps({
+      primaryKey: 'id',
+      data: people,
+      sortInfo: { field: 'age', dir: -1, type: 'number' },
+    });
+    expect(ids()).toEqual([3, 2, 1]);
+
+    await harness.setProps({ primaryKey: 'id', data: people, sortInfo: null });
+    expect(ids()).toEqual([1, 2, 3]);
+    dataSourceApi.updateData({ id: 3, name: 'CAROL' });
+    await flush();
+    expect(ids()).toEqual([1, 2, 3]);
+    expect(harness.renderedNames()).toEqual(['bob', 'ALICE', 'CAROL']);
+
+    harness.unmount();
+  });
+
   test('an update of a row added in the same batch is applied', async () => {
     const harness = mountDataSource({ primaryKey: 'id', data: people });
     await flush();
