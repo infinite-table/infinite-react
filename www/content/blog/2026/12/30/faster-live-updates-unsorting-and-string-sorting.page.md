@@ -56,23 +56,10 @@ In `12.2.1`, `multisort` changes four things:
 - **Carry-forward caching on direction flips (`asc` → `desc`).** Reversing an already-sorted column walks adjacent pairs `(i - 1, i)` to preserve tie order; carrying the previous row's value forward cuts value reads in half (1× per row instead of 2×) and adds a single-level fast path.
 - **Tree grids (`sortTreeLevels`).** Each level of a tree now goes through the same numeric fast path and read-once value sort instead of calling `valueGetter` on every comparison.
 
-### 1,000,000-row sorting results across React, Vue, and Angular
+## Catching regressions
 
-Measured on GitHub Actions (`ubuntu-24.04`, headless Chromium, 5 measured runs + 1 warmup) in our [React](https://github.com/infinite-table/react-datagrid-performance-comparison), [Vue](https://github.com/infinite-table/vue-datagrid-performance-comparison), and [Angular](https://github.com/infinite-table/angular-datagrid-performance-comparison) benchmark suites. Because separate CI runs can land on different runner CPUs, the `Inf / TanStack` and `Inf / AG Grid` ratios (`< 1.00×` means Infinite Table is faster) normalize for runner speed:
+Performance work is easy to undo by accident a few PRs later, so we set up two checks to keep an eye on these numbers.
 
-| Framework | Plain string sort (`asc`) | `Inf / TanStack` | `Inf / AG Grid` | `valueGetter` string sort (`asc`) | `valueGetter` flip (`desc`) |
-|---|---:|---:|---:|---:|---:|
-| **React** | 2,057 ms → **1,143 ms** | 1.30× → **0.76×** | 0.55× → **0.30×** | **1,218 ms** (`0.76×` TS · `0.26×` AG) | **889 ms** (`0.54×` TS · `0.19×` AG) |
-| **Vue** | 2,085 ms → **1,221 ms** | 1.35× → **0.83×** | 0.44× → **0.29×** | **1,226 ms** (`0.82×` TS · `0.24×` AG) | **795 ms** (`0.52×` TS · `0.16×` AG) |
-| **Angular** | 1,790 ms → **1,055 ms** | 1.22× → **0.82×** | 0.50× → **0.35×** | **1,051 ms** (`0.81×` TS · `0.31×` AG) | **677 ms** (`0.52×` TS · `0.20×` AG) |
+In `infinite-react`, a nightly workflow now builds `master` next to the last release on the same machine and opens an issue if any metric slows down by more than 10%. We can also trigger it on any pull request by adding the `benchmark` label. And in our [React](https://github.com/infinite-table/react-datagrid-performance-comparison), [Vue](https://github.com/infinite-table/vue-datagrid-performance-comparison), and [Angular](https://github.com/infinite-table/angular-datagrid-performance-comparison) benchmark repos, we can now pass any branch or commit through `INFINITE_REF` (plus an optional `baseline_ref` to run two builds back-to-back on the same runner), so we can measure a change before it ships.
 
-Same-runner A/B checks (300k rows, `12.2.0` vs the new sort path on the exact same CPU) confirmed **−45% to −55%** on `valueGetter` ascending sorts and **−16.5% to −29.6%** on plain string ascending sorts across all three frameworks. In Node microbenchmarks with an `Intl`-formatted getter, 100k-row sorting drops from `1,260 ms → 98 ms` (**12.8×**), direction flips drop `95.6 ms → 54.5 ms` (**1.75×**), and 50.5k-row tree sorting drops `216 ms → 28.5 ms` (**7.6×**).
-
-## Keeping the gains
-
-Alongside the runtime changes, we added two pieces of benchmark automation so regressions don't sneak back in:
-
-- An in-repo **Benchmark check** workflow that compares two builds on the same runner every night (and on any PR with the `benchmark` label), failing if a metric regresses by more than 10%.
-- First-class `INFINITE_REF` and `baseline_ref` support in the React, Vue, and Angular benchmark repositories so any branch or commit can be benchmarked against competitors or A/B-tested on the same runner without hardcoding versions.
-
-Update with `npm install @infinite-table/infinite-react@12.2.1` (or `infinite-vue` / `infinite-angular`).
+You can update now with `npm install @infinite-table/infinite-react@12.2.1` (or `@infinite-table/infinite-vue@12.2.1` / `@infinite-table/infinite-angular@12.2.1`).
